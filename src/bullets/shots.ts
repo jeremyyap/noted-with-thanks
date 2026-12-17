@@ -180,7 +180,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     id: 'laser',
     spec: { radius: 3, speed: 10, power: 0, windFactor: 0, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
-    beam: { damagePerTick: 0.38, halfWidth: 3, echoMax: 200 },
+    beam: { damagePerTick: 0.3, halfWidth: 3, echoMax: 200 },
   },
 };
 

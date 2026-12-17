@@ -88,7 +88,7 @@ export function burstRings(threshold: number): number {
 export const BURST_RINGS = burstRings(BURST_THRESHOLD);
 /**
  * Length of a laser-triggered burst's lances: as long as a laser echo lance grows
- * while the beam deals the threshold's worth of damage (12 → about 126 px).
+ * while the beam deals the threshold's worth of damage (12 → 160 px).
  */
 export function burstLanceLength(threshold: number): number {
   const beam = SHOTS.laser.beam!;

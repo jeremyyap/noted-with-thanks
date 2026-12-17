@@ -495,8 +495,7 @@ describe('laser contact', () => {
     const ring = pool.active.slice(0, pool.count);
     expect(ring).toHaveLength(BURST_COUNT);
     const len = burstLanceLength(BURST_THRESHOLD);
-    expect(len).toBeGreaterThan(100);
-    expect(len).toBeLessThan(150);
+    expect(len).toBeCloseTo(160);
     for (const l of ring) {
       // Starts as a stub, growing to the full length.
       expect(l.length).toBe(1);
