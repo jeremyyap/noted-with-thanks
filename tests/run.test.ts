@@ -150,7 +150,7 @@ describe('the run as an email chain', () => {
     expect(managerEmail(run).body).toContain('"APPROVED" stamp');
     expect(yourEmail('intro', 0, run).body).toContain('procure the stamp');
     expect(replyEmail('intro', 0, run).body).toContain('PR-01');
-    expect(replyEmail('intro', 2, run).body).toContain('For the stamp: Legal, IT and Internal Audit, in that order');
+    expect(replyEmail('intro', 2, run).body).toContain('the stamp requires approval from the following stakeholder departments, in this order: Legal, IT and Internal Audit.');
   });
 
   it('an email has attachments exactly when its body says something is attached', () => {

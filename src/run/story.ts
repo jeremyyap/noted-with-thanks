@@ -154,9 +154,8 @@ function procurementReply(part: number, run: StoryRun): string {
     );
   const depts = run.route.filter((l): l is Department => l !== 'intro' && l !== 'boss').map(levelName);
   return sign(
-    'Noted with thanks. As per policy, pls obtain approval from 3 (three) of our 7 stakeholder departments ' +
-      '(Finance, IT, Legal, HR, Corporate Communications, Facilities and Internal Audit).\n\n' +
-      `For ${ITEM[run.item].short}: ${listed(depts)}, in that order, then final approval from the Office of the Director. ` +
+    `Noted with thanks. As per policy, ${ITEM[run.item].short} requires approval from the following stakeholder departments, in this order: ${listed(depts)}. ` +
+      'Thereafter, final approval from the Office of the Director.\n\n' +
       'Approvals via email are acceptable. Pls keep Procurement in cc for visibility.',
   );
 }
