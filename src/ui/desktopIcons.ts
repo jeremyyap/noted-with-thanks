@@ -1,11 +1,13 @@
 /**
- * Icons on the desktop wallpaper, for the look of a work computer. Not clickable.
+ * Icons on the desktop wallpaper, for the look of a work computer. Only the website
+ * shortcut does anything: it opens its page in a new tab.
  * Each is drawn as a small SVG: a folder, a file with its type, a drive, the bin.
  */
-type Kind = 'folder' | 'docx' | 'xlsx' | 'pdf' | 'pptx' | 'drive' | 'bin' | 'link';
+type Kind = 'folder' | 'docx' | 'xlsx' | 'pdf' | 'pptx' | 'drive' | 'bin' | 'link' | 'web';
 
-const ICONS: { kind: Kind; label: string }[] = [
+const ICONS: { kind: Kind; label: string; url?: string }[] = [
   { kind: 'bin', label: 'Recycle bin' },
+  { kind: 'web', label: 'jeremyy.dev', url: 'https://jeremyy.dev/' },
   { kind: 'drive', label: 'Shared Drive (S:)' },
   { kind: 'link', label: 'Staff Self-Service' },
   { kind: 'folder', label: 'New folder (3)' },
@@ -37,6 +39,14 @@ function svg(kind: Kind): string {
         '<circle cx="36" cy="24" r="2.5" fill="#4caf50"/><path d="M10 24h16" stroke="#9aa7b5" stroke-width="2"/>' +
         '<path d="M14 34l-3 7h26l-3-7" fill="#9aa7b5"/><circle cx="24" cy="41" r="2" fill="#2f6fbd"/>'
       );
+    case 'web':
+      // A website shortcut: a globe, with the shortcut arrow badge.
+      return (
+        '<circle cx="24" cy="22" r="16" fill="#4fa3e0" stroke="#1d5f99" stroke-width="2"/>' +
+        '<ellipse cx="24" cy="22" rx="7" ry="16" fill="none" stroke="#e8f3fc" stroke-width="1.6"/>' +
+        '<path d="M8 22h32M11 13h26M11 31h26" stroke="#e8f3fc" stroke-width="1.6"/>' +
+        '<rect x="4" y="30" width="14" height="14" rx="2" fill="#fff" stroke="#9aa7b5"/><path d="M8 40l6-6M10 34h4v4" stroke="#2f6fbd" stroke-width="1.8" fill="none"/>'
+      );
     case 'bin':
       return (
         '<path d="M12 12h24l-3 31H15z" fill="#dfe5ec" stroke="#9aa7b5"/><path d="M9 11h30" stroke="#9aa7b5" stroke-width="3" stroke-linecap="round"/>' +
@@ -55,9 +65,17 @@ function svg(kind: Kind): string {
 
 /** Puts the icons into `root` (an empty element on the desktop). */
 export function drawDesktopIcons(root: HTMLElement): void {
-  for (const { kind, label } of ICONS) {
-    const item = document.createElement('div');
+  for (const { kind, label, url } of ICONS) {
+    const item = document.createElement(url ? 'a' : 'div');
     item.className = 'desk-icon';
+    if (item instanceof HTMLAnchorElement && url) {
+      item.href = url;
+      item.target = '_blank';
+      item.rel = 'noopener noreferrer';
+      item.classList.add('desk-icon--link');
+    } else {
+      item.setAttribute('aria-hidden', 'true');
+    }
     // Our own static SVG; the label goes in as text.
     item.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${svg(kind)}</svg>`;
     const name = document.createElement('span');
