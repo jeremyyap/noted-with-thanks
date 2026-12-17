@@ -1,7 +1,7 @@
 import { levelName, recipientOf, type Department, type ItemId, type LevelId } from './run';
 
 /**
- * The story, as email text (docs/STORY.md). You are the new intern; your manager asks
+ * The story, as email text. You are the new intern; your manager asks
  * you to procure the run's item. Each level is a series of exchanges with one
  * recipient: each section of the level sends your next email and gets a reply.
  * Procurement (the tutorial) ends by naming the run's three departments. Departments

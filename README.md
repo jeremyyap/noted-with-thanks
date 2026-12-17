@@ -50,8 +50,7 @@ the next email in that request's chain: the game window reads as the draft, with
 To and Subject. Each section you clear sends an email, and the recipient replies,
 usually to push back; press Reply under it (or Z) and a third window, a Staff Self-Service request form, pops up across both windows with the three options
 side by side (click Select or press 1–3). New weapons list their pros and cons.
-The story is in [docs/STORY.md](docs/STORY.md); so far only Procurement (the
-tutorial) has its final text.
+So far only Procurement (the tutorial) has its final story text.
 
 **Demo build:** `DEMO` in `src/run/run.ts` is on, so a run is Procurement only (three
 sections, then a boss), ending on an END OF DEMO screen. Set it to `false` for the full run.

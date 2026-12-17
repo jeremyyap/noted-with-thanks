@@ -1,2 +1,5 @@
 node_modules
 dist
+# Private design notes, kept out of the repo
+docs/PLAN.md
+docs/STORY.md
