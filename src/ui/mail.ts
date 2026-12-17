@@ -9,7 +9,10 @@ import { givingUpEmail, ITEM, managerEmail, replyEmail, replySubject, yourEmail,
  */
 export type GameEvent =
   | { type: 'run'; item: ItemId; route: readonly LevelId[] }
-  | { type: 'level'; id: LevelId; at: number }
+  /** A level starts or resumes after a section: your next email's draft begins. */
+  | { type: 'level'; id: LevelId; at: number; part: number }
+  /** How much of the section is done (0–1): that much of the draft is typed. */
+  | { type: 'typing'; progress: number }
   | { type: 'sent'; id: LevelId; at: number; part: number; final: boolean }
   | { type: 'reply'; id: LevelId; at: number; part: number; final: boolean }
   | { type: 'pick'; cards: CardView[]; first: boolean; next: string }
@@ -90,6 +93,9 @@ const FILLER: Thread[] = [
 export class MailClient {
   private chain: Thread = { subject: '', emails: [], unread: false };
   private run: StoryRun | null = null;
+  /** The email you are writing, and how many characters of it are typed so far. */
+  private draft: { mail: Omit<Email, 'time'>; typed: number } | null = null;
+  private draftBody: HTMLElement | null = null;
 
   constructor(
     private list: HTMLElement,
@@ -106,11 +112,47 @@ export class MailClient {
       this.chain.emails = [];
     }
     if (!this.run) return;
+    if (e.type === 'level') {
+      this.draft = { mail: yourEmail(e.id, e.part, this.run), typed: 0 };
+      this.render();
+      return;
+    }
+    if (e.type === 'typing') {
+      this.type(e.progress);
+      return;
+    }
+    if (e.type === 'sent' || e.type === 'gameover') this.draft = null;
     const mail = storyEmail(e, this.run);
     if (!mail) return;
     this.chain.emails.push(mail);
     this.chain.unread = mail.from !== 'You';
     this.render();
+  }
+
+  /** Types the draft up to `progress` (0–1) of its length; only the draft's text changes. */
+  private type(progress: number): void {
+    const d = this.draft;
+    if (!d) return;
+    const n = Math.floor(progress * d.mail.body.length);
+    if (n <= d.typed) return;
+    d.typed = n;
+    if (this.draftBody) this.draftBody.textContent = d.mail.body.slice(0, n);
+  }
+
+  /** The draft, as the top message of the thread. */
+  private draftView(): HTMLElement {
+    const d = this.draft!;
+    const box = el('section', 'msg draft');
+    const header = el('header', '');
+    header.append(el('span', 'avatar draft-icon', '✎'));
+    const who = el('div', 'who');
+    who.append(el('b', '', 'Draft'), el('span', '', d.mail.role));
+    header.append(who, el('time', '', 'typing…'));
+    const body = el('div', 'body');
+    this.draftBody = el('span', '', d.mail.body.slice(0, d.typed));
+    body.append(this.draftBody, el('span', 'caret'));
+    box.append(header, body);
+    return box;
   }
 
   /** The chain shows RE: once you have replied to your manager. */
@@ -157,7 +199,9 @@ export class MailClient {
         box.append(header, el('div', 'body', m.body));
         return box;
       });
-    this.reader.replaceChildren(head, ...msgs);
+    this.draftBody = null;
+    const draft = t === this.chain && this.draft ? [this.draftView()] : [];
+    this.reader.replaceChildren(head, ...draft, ...msgs);
   }
 }
 

@@ -123,6 +123,13 @@ body {
 .msg .who span, .msg time { color: var(--muted); font-size: 11px; }
 .msg .body { padding: 0 12px 12px 52px; white-space: pre-line; }
 .msg .sig { color: var(--muted); font-size: 11px; margin-top: 8px; }
+.msg.draft { border-style: dashed; border-color: var(--accent); background: #f7faff; }
+.msg.draft .draft-icon { background: var(--muted); font-size: 14px; }
+.msg.draft .caret {
+  display: inline-block; width: 2px; height: 1.1em; margin-left: 1px; vertical-align: text-bottom;
+  background: var(--accent); animation: caret-blink 1s steps(1) infinite;
+}
+@keyframes caret-blink { 50% { opacity: 0; } }
 .mail-empty { color: var(--muted); margin-top: 40px; text-align: center; }
 
 /* ---------------------------------------------------------------- taskbar */

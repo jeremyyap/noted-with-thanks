@@ -110,6 +110,10 @@ export class Game implements Arena {
   private part = 0;
   /** True while waiting on a section's email mid-level: the choice resumes the level. */
   private midLevel = false;
+  /** Total shield (all phases) of the enemies spawned in this section. */
+  private sectionShield = 0;
+  /** How much of the section's shield is gone, 0–1; it never goes back (your email types out with it). */
+  private progress = 0;
 
   private playerShip = new Graphics();
   private playerHitbox = new Graphics();
@@ -232,7 +236,23 @@ export class Game implements Arena {
     this.applyRunStats();
     this.player.invuln = 60;
     this.state = 'playing';
-    this.onEvent({ type: 'level', id: run.route[run.at], at: run.at });
+    this.sectionShield = 0;
+    this.progress = 0;
+    this.onEvent({ type: 'level', id: run.route[run.at], at: run.at, part: this.part });
+  }
+
+  /** In a run: how much of the section's shield is drained, which types out your email. */
+  private trackProgress(): void {
+    if (!this.run || this.sectionShield <= 0) return;
+    let left = 0;
+    for (const e of this.enemies) {
+      left += Math.max(0, e.shield.value);
+      for (let i = e.phase + 1; i < e.phases.length; i++) left += e.phases[i].max;
+    }
+    const p = Math.min(1, 1 - left / this.sectionShield);
+    if (p <= this.progress) return;
+    this.progress = p;
+    this.onEvent({ type: 'typing', progress: p });
   }
 
   /** Echo speed and hitbox, which depend on the run's upgrades. */
@@ -260,7 +280,9 @@ export class Game implements Arena {
     this.applyRunStats();
     this.stage = new Script(levelScript(this, run.route[run.at], run.route));
     this.state = 'playing';
-    this.onEvent({ type: 'level', id: run.route[run.at], at: run.at });
+    this.sectionShield = 0;
+    this.progress = 0;
+    this.onEvent({ type: 'level', id: run.route[run.at], at: run.at, part: this.part });
   }
 
   /** After a section or a level: the reply arrives, then the next choice (or, after the boss, the end). */
@@ -320,6 +342,7 @@ export class Game implements Arena {
 
   spawn(e: Enemy): Enemy {
     this.enemies.push(e);
+    this.sectionShield += e.phases.reduce((t, p) => t + p.max, 0);
     return e;
   }
 
@@ -379,6 +402,7 @@ export class Game implements Arena {
     this.updateBullets();
     this.fx.step();
     if (this.captionTicks > 0) this.captionTicks--;
+    this.trackProgress();
     if (this.clearIn > 0 && --this.clearIn === 0) {
       this.pool.clear((b) => b.faction === 'enemy');
       const run = this.run;
