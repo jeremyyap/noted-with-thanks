@@ -10,7 +10,9 @@ import { Script } from './core/script';
 import { DebugOverlay } from './debug';
 import { advancePhase, retreat, type Enemy } from './enemies/enemy';
 import { createPlayer, movePlayer, type Player } from './player';
+import { Sfx } from './audio/sfx';
 import { BulletView } from './render/bulletView';
+import { Effects } from './render/effects';
 import { EnemyView } from './render/enemyView';
 import { Hud } from './render/hud';
 import { drawHitbox, drawPlayerShip } from './render/shapes';
@@ -54,6 +56,8 @@ export class Game implements Arena {
   private enemyView = new EnemyView();
   private windView: WindView;
   private hud = new Hud(WEAPONS);
+  private fx = new Effects();
+  private sfx = new Sfx();
 
   constructor(private app: Application) {
     const tex = makeTextures(app.renderer);
@@ -66,6 +70,7 @@ export class Game implements Arena {
     world.addChild(
       this.windView.view,
       this.enemyView.view,
+      this.fx.view,
       this.playerShip,
       this.bulletView.view,
       this.playerHitbox,
@@ -91,6 +96,7 @@ export class Game implements Arena {
     this.score = 0;
     this.captionTicks = 0;
     this.clearIn = -1;
+    this.fx.clear();
     this.stage = new Script(stage1(this));
     this.state = 'playing';
   }
@@ -122,6 +128,7 @@ export class Game implements Arena {
     const input = this.input;
     input.beginTick();
     if (input.wasPressed('F3', 'Backquote')) this.debug.toggle();
+    if (input.wasPressed('KeyM')) this.sfx.muted = !this.sfx.muted;
 
     if (this.state === 'title' || this.state === 'gameover' || this.state === 'clear') {
       if (input.wasPressed('KeyZ', 'Enter', 'Space')) this.start();
@@ -138,6 +145,7 @@ export class Game implements Arena {
     this.updateWeapon();
     this.updateEnemies();
     this.updateBullets();
+    this.fx.step();
     if (this.captionTicks > 0) this.captionTicks--;
     if (this.clearIn > 0 && --this.clearIn === 0) {
       this.score += this.player.lives * 2000;
@@ -151,9 +159,11 @@ export class Game implements Arena {
   private updateWeapon(): void {
     const p = this.player;
     const input = this.input;
+    const before = p.weapon;
     for (let i = 0; i < WEAPONS.length; i++) if (input.wasPressed(`Digit${i + 1}`)) p.weapon = i;
     if (input.wasPressed('KeyQ')) p.weapon = (p.weapon + WEAPONS.length - 1) % WEAPONS.length;
     if (input.wasPressed('KeyE')) p.weapon = (p.weapon + 1) % WEAPONS.length;
+    if (p.weapon !== before) this.sfx.play('switch', this.tickCount);
 
     if (p.fireTimer > 0) p.fireTimer--;
     p.firing = input.isDown('KeyZ', 'KeyJ', 'Space');
@@ -161,6 +171,7 @@ export class Game implements Arena {
       const w = WEAPONS[p.weapon];
       w.fire({ x: p.x, y: p.y, focus: p.focus, pool: this.pool });
       p.fireTimer = w.fireInterval;
+      this.sfx.play('shoot', this.tickCount);
     }
   }
 
@@ -211,19 +222,32 @@ export class Game implements Arena {
       const r = s.radius + b.radius;
       if (dx * dx + dy * dy >= r * r) continue;
       const before = s.value;
+      const hx = b.x;
+      const hy = b.y;
       const result = SHIELDS[s.type].onHit(s, b, e.x, e.y, this.shieldCtx);
-      this.onShieldHit(e, result, before - s.value);
+      this.onShieldHit(e, result, before - s.value, hx, hy);
       return;
     }
   }
 
-  private onShieldHit(e: Enemy, _result: HitResult, damage: number): void {
+  private onShieldHit(e: Enemy, result: HitResult, damage: number, hx: number, hy: number): void {
+    const color = SHIELDS[e.shield.type].color;
     if (damage > 0) {
       e.flash = 4;
       this.score += Math.round(damage * 10);
     }
+    if (result === 'reflect') {
+      this.fx.ring(hx, hy, 2, 12, 12, color);
+      this.sfx.play('reflect', this.tickCount);
+    } else if (result === 'burst') {
+      this.fx.ring(e.x, e.y, e.shield.radius, e.shield.radius + 30, 18, color, 3);
+      this.sfx.play('burst', this.tickCount);
+    }
     if (e.shield.value <= 0 && e.shield.locked === 0) {
+      this.fx.ring(e.x, e.y, e.shield.radius * 0.5, e.shield.radius * 2.6, 30, color, 4);
+      this.fx.ring(e.x, e.y, 4, e.shield.radius * 1.6, 22, 0xffffff, 2);
       if (advancePhase(e)) {
+        this.sfx.play('phase', this.tickCount);
         if (e.kind === 'boss') {
           const name = SHIELDS[e.shield.type].name.toUpperCase();
           this.caption(`PHASE ${e.phase + 1}: ${name} SHIELD`, 120);
@@ -233,6 +257,7 @@ export class Game implements Arena {
       } else {
         e.alive = false;
         this.score += e.score;
+        this.sfx.play('break', this.tickCount);
       }
     }
   }
@@ -241,6 +266,9 @@ export class Game implements Arena {
     const p = this.player;
     p.lives--;
     p.invuln = PLAYER.invulnTicks;
+    this.fx.ring(p.x, p.y, 4, 120, 40, 0xffffff, 3);
+    this.fx.ring(p.x, p.y, 4, 70, 30, 0xff6b8a, 2);
+    this.sfx.play('hit', this.tickCount);
     // Clear every enemy and reflected bullet so the respawn is fair.
     this.pool.clear((b) => b.faction === 'enemy');
     if (p.lives < 0) {
@@ -282,7 +310,7 @@ export class Game implements Arena {
   private banner(): string {
     switch (this.state) {
       case 'title':
-        return 'SHIELDFALL\n\nYour shots bounce off their shields.\nPick the weapon whose echo you can dodge.\n\nZ fire · Shift focus · 1/2/3 or Q/E weapon\nP pause · F3 debug\n\npress Z to start';
+        return 'SHIELDFALL\n\nYour shots bounce off their shields.\nPick the weapon whose echo you can dodge.\n\nZ fire · Shift focus · 1/2/3 or Q/E weapon\nP pause · M mute · F3 debug\n\npress Z to start';
       case 'paused':
         return 'PAUSED';
       case 'gameover':
@@ -305,6 +333,7 @@ export class Game implements Arena {
     this.bulletView.sync(this.tickCount);
     this.enemyView.sync(this.enemies, this.tickCount);
     this.windView.sync(this.wind);
+    this.fx.draw();
     this.hud.sync({
       score: this.score,
       lives: p.lives,

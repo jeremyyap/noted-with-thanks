@@ -1,0 +1,48 @@
+# Shieldfall (working title)
+
+A browser bullet hell where enemies have **shields instead of HP**. Every shot you land
+drains a shield, and the shield sends something back:
+
+| Shield | Look | What comes back |
+|---|---|---|
+| Mirror | solid blue ring | your shot, aimed back at you (with a little spread) and slowed |
+| Amplify | double amber ring | your shot, aimed back at you, 1.8× bigger and a bit faster |
+| Burst | dashed magenta ring | nothing, until it has stored 12 damage; then 3 rings of 12 in quick succession, built from the shot that set it off |
+
+So the weapon you pick decides what you'll have to dodge:
+
+| Weapon | Shot | Echo |
+|---|---|---|
+| 1 Needle | fast, thin, ignores wind | fast thin lines |
+| 2 Spread | 5-way fan, some drift | lots of echoes, fanning outward |
+| 3 Orb | slow, big, wobbles, rides the wind | big but slow and readable; drifts in wind |
+
+## Run
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm test         # unit tests for pool, motion, wind, weapons, shields
+npm run build    # typecheck + production build into dist/
+```
+
+## Controls
+
+Arrows/WASD move · **Shift** focus (slow, shows hitbox) · **Z** fire · **1/2/3** or **Q/E** weapon ·
+**P** pause · **M** mute · **F3** debug overlay
+
+Debug overlay keys: `[` `]` wind · `B` spawn 5,000 bullets · `G` god mode · `N` kill current wave
+
+## Code map
+
+- `src/game.ts`: game states, the tick, collisions, effects hooks
+- `src/bullets/`: one pooled `Bullet` type for player, enemy and reflected shots; motion and wind
+- `src/weapons/weapons.ts`: weapon data and fire functions
+- `src/shields/shields.ts`: shield types; each `onHit` turns a player bullet into what comes back
+- `src/enemies/`: enemies, movers, boss phases (`enemy.ts`); attack patterns as generator scripts (`patterns.ts`)
+- `src/stage/`: wind, and the stage 1 timeline (`stage1.ts`), also a generator script
+- `src/render/`: Pixi views (batched particle bullets, enemies, HUD, wind streaks, effects)
+- `src/audio/sfx.ts`: sound effects synthesised at startup (no audio files)
+
+Tuning lives in the data: weapon `bullet` specs, shield constants (`AMPLIFY_*`, `BURST_*`,
+`REFLECT_*`), and the waves in `stage1.ts`.
