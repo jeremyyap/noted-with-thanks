@@ -25,7 +25,7 @@ import {
   DEMO,
   BEGINNER_WEAPONS,
 } from '../src/run/run';
-import { givingUpEmail, ITEM, managerEmail, replyEmail, replySubject, yourEmail } from '../src/run/story';
+import { exchangeAt, givingUpEmail, ITEM, writeStory, type Story } from '../src/run/story';
 import { SHIELDS } from '../src/shields/shields';
 
 const key = (c: Card) => (c.kind === 'life' ? 'life' : c.kind === 'weapon' ? c.weapon : c.upgrade);
@@ -132,10 +132,27 @@ describe('upgrade effects', () => {
 });
 
 describe('the run as an email chain', () => {
-  it('each run requests one of the items, and your emails reply to its subject', () => {
+  const ROUTE = ['intro', 'legal', 'it', 'audit', 'boss'] as const;
+  /** Every email of a run's story, in thread order. */
+  const thread = (st: Story) => [st.manager, ...ROUTE.flatMap((id) => (st.levels[id] ?? []).flatMap((x) => [x.you, x.reply]))];
+
+  it('each run requests one of the items, and every email replies to its subject', () => {
     const items = new Set(Array.from({ length: 40 }, (_, s) => newRun(new Rng(s + 1)).item));
     expect(items).toEqual(new Set(ITEMS));
-    expect(replySubject('toner')).toBe(`RE: ${ITEM.toner.subject}`);
+    const st = writeStory({ item: 'poster', route: ROUTE, name: 'Intern' });
+    expect(st.manager.subject).toBe(ITEM.poster.subject);
+    for (const m of thread(st).slice(1)) expect(m.subject).toBe(`RE: ${ITEM.poster.subject}`);
+  });
+
+  it('the stickers drop "(URGENT)" from the subject from the exception request on', () => {
+    const st = writeStory({ item: 'stickers', route: ROUTE, name: 'Intern' });
+    const [first, second] = st.levels.intro!;
+    expect(first.you.subject).toBe('RE: Request for "URGENT" stickers (URGENT)');
+    expect(first.reply.subject).toBe('RE: Request for "URGENT" stickers (URGENT)');
+    expect(second.you.subject).toBe('RE: Request for "URGENT" stickers');
+    expect(exchangeAt(st, 'boss', 0).reply.subject).toBe('RE: Request for "URGENT" stickers');
+    // The toner moves to the Level 4 printer the same way.
+    expect(writeStory({ item: 'toner', route: ROUTE, name: 'Intern' }).levels.intro![1].you.subject).toBe('RE: Request for printer toner (Level 4)');
   });
 
   it('each level has a recipient, and each department features a different shield', () => {
@@ -147,32 +164,45 @@ describe('the run as an email chain', () => {
     for (const s of shields) expect(SHIELDS[s]).toBeDefined();
   });
 
-  it('your manager asks for the item; Procurement ends by naming the route', () => {
-    const run = { item: 'stamp' as const, route: ['intro', 'legal', 'it', 'audit', 'boss'] as const, name: 'Intern' };
-    expect(managerEmail(run).body).toContain('"APPROVED" stamp');
-    expect(yourEmail('intro', 0, run).body).toContain('procure the stamp');
-    expect(replyEmail('intro', 0, run).body).toContain('PR-01');
-    expect(replyEmail('intro', 2, run).body).toContain('the stamp requires approval from the following stakeholder departments, in this order: Legal, IT and Internal Audit.');
+  it('your manager asks for the item; Procurement refuses, then ends by naming the route', () => {
+    const st = writeStory({ item: 'stamp', route: ROUTE, name: 'Intern' });
+    const intro = st.levels.intro!;
+    expect(intro).toHaveLength(4);
+    expect(st.manager.body).toContain('"APPROVED" stamp');
+    expect(intro[0].you.body).toContain('procure the stamp');
+    expect(intro[0].reply.body).toContain('reclassified as hazardous items');
+    expect(intro[1].you.body).toContain('injured his writing hand');
+    expect(intro[1].reply.body).toContain('FormSIN');
+    expect(intro[2].reply.body).toContain('3 (three) quotations');
+    expect(intro[3].reply.body).toContain('the stamp requires approval from the following stakeholder departments, in this order: Legal, IT and Internal Audit.');
+  });
+
+  it('a level with more sections than exchanges repeats its last', () => {
+    const st = writeStory({ item: 'stamp', route: ROUTE, name: 'Intern' });
+    expect(exchangeAt(st, 'intro', 9)).toBe(st.levels.intro![3]);
   });
 
   it('an email has attachments exactly when its body says something is attached', () => {
-    const run = { item: 'toner' as const, route: ['intro', 'hr', 'it', 'audit', 'boss'] as const, name: 'Intern' };
-    const mails = [managerEmail(run), ...[0, 1, 2].flatMap((i) => [yourEmail('intro', i, run), replyEmail('intro', i, run)])];
-    for (const m of mails) expect(Boolean(m.attachments?.length), m.body).toBe(/attached/i.test(m.body));
-    expect(yourEmail('intro', 2, run).attachments).toHaveLength(4);
+    for (const item of ITEMS) {
+      for (const m of [...thread(writeStory({ item, route: ROUTE, name: 'Intern' }))]) {
+        expect(Boolean(m.attachments?.length), m.body).toBe(/attached/i.test(m.body));
+      }
+    }
+    expect(writeStory({ item: 'toner', route: ROUTE, name: 'Intern' }).levels.intro![3].you.attachments).toHaveLength(3);
   });
 
   it('on game over the intern sends "Noted with thanks."', () => {
-    const mail = givingUpEmail('intro', { item: 'stamp', route: ['intro', 'boss'], name: 'Intern' });
+    const mail = givingUpEmail('intro', { item: 'stamp', route: ['intro', 'boss'], name: 'Intern' }, 'RE: x');
     expect(mail.from).toBe('You');
+    expect(mail.subject).toBe('RE: x');
     expect(mail.body).toBe('Hi Bryan,\n\nNoted with thanks.\n\nIntern');
   });
 
   it("the player's name signs their emails and greets them in replies", () => {
-    const run = { item: 'stamp' as const, route: ['intro', 'legal', 'it', 'audit', 'boss'] as const, name: 'Mei Ling' };
-    expect(yourEmail('intro', 0, run).body.endsWith('\nMei Ling')).toBe(true);
-    expect(replyEmail('intro', 0, run).body.startsWith('Hi Mei Ling,')).toBe(true);
-    expect(managerEmail(run).body.startsWith('Hi Mei Ling,')).toBe(true);
+    const st = writeStory({ item: 'stamp', route: ROUTE, name: 'Mei Ling' });
+    expect(st.levels.intro![0].you.body.endsWith('\nMei Ling')).toBe(true);
+    expect(st.levels.intro![0].reply.body.startsWith('Hi Mei Ling,')).toBe(true);
+    expect(st.manager.body.startsWith('Hi Mei Ling,')).toBe(true);
   });
 
   it('card views name their icon and, for a weapon you carry, the next level', () => {

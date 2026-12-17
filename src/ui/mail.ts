@@ -1,17 +1,6 @@
 import { playerName } from './playerName';
 import { DEMO, type CardView, type ItemId, type LevelId } from '../run/run';
-import {
-  demoEndEmail,
-  givingUpEmail,
-  ITEM,
-  managerEmail,
-  replyEmail,
-  replySubject,
-  yourEmail,
-  type Attachment,
-  type Email as StoryEmail,
-  type StoryRun,
-} from '../run/story';
+import { exchangeAt, givingUpEmail, writeStory, type Attachment, type Email as StoryEmail, type Story, type StoryRun } from '../run/story';
 
 /**
  * What the game tells the page about the run: the mail client follows the email
@@ -34,7 +23,9 @@ export type GameEvent =
   | { type: 'clear' }
   | { type: 'gameover'; id: LevelId | null };
 
-export interface Email extends StoryEmail {
+/** An email as the client shows it. The inbox filler's emails go by their thread's subject. */
+export interface Email extends Omit<StoryEmail, 'subject'> {
+  subject?: string;
   time: string;
 }
 
@@ -67,14 +58,16 @@ export function sgTime(d = new Date()): string {
   return d.toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Singapore' });
 }
 
-/** The email a game event adds to the chain, if any (the text is in src/run/story.ts). */
-function storyEmail(e: GameEvent, run: StoryRun): Email | null {
-  const time = sgTime();
-  if (e.type === 'run') return { ...managerEmail(run), time };
-  if (e.type === 'sent') return { ...yourEmail(e.id, e.part, run), time };
-  if (e.type === 'reply') return { ...replyEmail(e.id, e.part, run), time };
-  if (e.type === 'gameover' && e.id) return { ...givingUpEmail(e.id, run), time };
-  if (e.type === 'clear' && DEMO) return { ...demoEndEmail(run), time };
+/**
+ * The email a game event adds to the chain, if any: looked up in the run's story
+ * (src/run/story.ts). On game over, `draft` is the email that was being written.
+ */
+function storyEmail(e: GameEvent, run: StoryRun, story: Story, draft: StoryEmail | null): StoryEmail | null {
+  if (e.type === 'run') return story.manager;
+  if (e.type === 'sent') return exchangeAt(story, e.id, e.part).you;
+  if (e.type === 'reply') return exchangeAt(story, e.id, e.part).reply;
+  if (e.type === 'gameover' && e.id) return givingUpEmail(e.id, run, draft?.subject ?? story.manager.subject);
+  if (e.type === 'clear' && DEMO) return story.demoEnd;
   return null;
 }
 
@@ -213,8 +206,10 @@ const OLDER_UNREAD = 1284;
 export class MailClient {
   private chain: Thread = { subject: '', emails: [], unread: false };
   private run: StoryRun | null = null;
+  /** The run's whole thread, written when the run starts. */
+  private story: Story | null = null;
   /** The email you are writing, and how many characters of it are typed so far. */
-  private draft: { mail: Omit<Email, 'time'>; typed: number } | null = null;
+  private draft: { mail: StoryEmail; typed: number } | null = null;
   private draftBody: HTMLElement | null = null;
   /** The Reply button under the newest email, while a choice waits for you. */
   private reply: { hint: string; onClick: () => void } | null = null;
@@ -234,12 +229,13 @@ export class MailClient {
     this.reading = null;
     if (e.type === 'run') {
       this.run = { item: e.item, route: e.route, name: playerName() };
-      this.chain.subject = ITEM[e.item].subject;
+      this.story = writeStory(this.run);
       this.chain.emails = [];
+      this.draft = null;
     }
-    if (!this.run) return;
+    if (!this.run || !this.story) return;
     if (e.type === 'level') {
-      this.draft = { mail: yourEmail(e.id, e.part, this.run), typed: 0 };
+      this.draft = { mail: exchangeAt(this.story, e.id, e.part).you, typed: 0 };
       this.render();
       return;
     }
@@ -247,12 +243,24 @@ export class MailClient {
       this.type(e.progress);
       return;
     }
+    const mail = storyEmail(e, this.run, this.story, this.draft?.mail ?? null);
     if (e.type === 'sent' || e.type === 'gameover') this.draft = null;
-    const mail = storyEmail(e, this.run);
     if (!mail) return;
-    this.chain.emails.push(mail);
+    // The thread goes by its latest email's subject.
+    this.chain.subject = mail.subject;
+    this.chain.emails.push({ ...mail, time: sgTime() });
     this.chain.unread = mail.from !== 'You';
     this.render();
+  }
+
+  /** The subject of the email being written (for the game window), or '' between drafts. */
+  get draftSubject(): string {
+    return this.draft?.mail.subject ?? '';
+  }
+
+  /** The subject of the run's first email (for the window title before any draft). */
+  get runSubject(): string {
+    return this.story?.manager.subject ?? '';
   }
 
   /** How many emails the run's chain holds. */
@@ -315,9 +323,9 @@ export class MailClient {
     return box;
   }
 
-  /** The chain shows RE: once you have replied to your manager. */
+  /** The chain's subject is its latest email's (RE: once you have replied to your manager). */
   private subjectOf(t: Thread): string {
-    return t === this.chain && this.run && t.emails.length > 1 ? replySubject(this.run.item) : t.subject;
+    return t.subject;
   }
 
   /** Shows a thread in the reading pane; reading it marks it read. The chain shows as usual. */

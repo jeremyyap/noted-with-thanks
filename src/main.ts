@@ -7,7 +7,6 @@ import { TouchControls } from './ui/touchControls';
 /** Height of the touch control strip under the playfield (CSS px). */
 const TOUCH_STRIP = 108;
 import { DEMO, recipientOf } from './run/run';
-import { ITEM, replySubject } from './run/story';
 import { MailClient, type GameEvent } from './ui/mail';
 import { ChoiceDialog } from './ui/choice';
 import { MailPopup } from './ui/mailPopup';
@@ -108,10 +107,12 @@ async function boot(): Promise<void> {
       case 'run':
         popup.hide();
         shown = 0;
-        subject = replySubject(e.item);
-        setWindow(`${ITEM[e.item].subject} – Inbox`, '—', '—');
+        // The mail client has read the event first, so it knows the run's emails.
+        subject = mail.runSubject;
+        setWindow(`${subject} – Inbox`, '—', '—');
         break;
       case 'level':
+        subject = mail.draftSubject;
         setWindow(`${subject} – Draft`, recipientOf(e.id), subject);
         break;
       case 'sent':

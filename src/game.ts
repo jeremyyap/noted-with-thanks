@@ -896,7 +896,7 @@ export class Game implements Arena {
         return `GAME OVER${this.run ? `\n${levelName(this.run.route[this.run.at])}` : ''}\n\nscore ${this.score}\n\n${this.pressTo('retry')}`;
       case 'clear':
         if (this.run && DEMO)
-          return `END OF DEMO\n\nPR-01 signed off.\nThe departments and the Director\nawait in the full game.\n\nscore ${this.score}\n\n${this.pressTo('play again')}`;
+          return `END OF DEMO\n\nProcurement signed off.\nThe departments and the Director\nawait in the full game.\n\nscore ${this.score}\n\n${this.pressTo('play again')}`;
         return `${this.run ? 'APPROVED' : 'STAGE CLEAR'}\n\nscore ${this.score}\n\n${this.pressTo('play again')}`;
       default:
         return '';

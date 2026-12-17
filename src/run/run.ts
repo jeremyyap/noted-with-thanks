@@ -28,7 +28,7 @@ export const FEATURED: Record<Department, ShieldId> = {
 };
 
 /** The item the run's emails request; one is drawn for each run. */
-export const ITEMS = ['redTape', 'stamp', 'stickers', 'poster', 'toner'] as const;
+export const ITEMS = ['ribbon', 'stamp', 'stickers', 'poster', 'toner'] as const;
 export type ItemId = (typeof ITEMS)[number];
 
 export const MAX_WEAPONS = 3;

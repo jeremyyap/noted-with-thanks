@@ -2,16 +2,20 @@ import { levelName, recipientOf, type Department, type ItemId, type LevelId } fr
 
 /**
  * The story, as email text (docs/STORY.md). You are the new intern; your manager asks
- * you to procure the run's item. Each level is an exchange with one recipient: each
- * section of the level sends your next email and gets a reply. Procurement (the
- * tutorial) ends by naming the run's three departments. Departments (3 emails each)
- * and the Director (1 email, at the end) still have placeholder text.
+ * you to procure the run's item. Each level is a series of exchanges with one
+ * recipient: each section of the level sends your next email and gets a reply.
+ * Procurement (the tutorial) ends by naming the run's three departments. Departments
+ * (3 exchanges each) and the Director (1) still have placeholder text.
+ *
+ * writeStory() writes a run's whole thread up front: every email complete, with its
+ * own subject, body and attachments. Callers only look emails up.
  */
 
 export interface Email {
   from: string;
   /** Short role or department line under the name. */
   role: string;
+  subject: string;
   body: string;
   /** Files the body says are attached. */
   attachments?: Attachment[];
@@ -22,48 +26,63 @@ export interface Attachment {
   size: string;
 }
 
-const PR_01: Attachment = { name: 'PR-01_Purchase_Requisition (2019).docx', size: '86 KB' };
 
 interface Item {
   subject: string;
   /** How the emails refer to it. */
   short: string;
+  /** Procurement's first reply: why it won't order this. */
+  refusal: string;
+  /** Your case for reconsidering (an exception, or a loophole), in your second email (whole sentences). */
+  exception: string;
+  /** What that email attaches, if its case mentions an attachment. */
+  exceptionAttachment?: Attachment;
+  /** The subject your second email to Procurement changes it to, if it does. */
+  laterSubject?: string;
   /** What your manager asks for, after "Quick win for you: ". */
   ask: string;
 }
 
 export const ITEM: Record<ItemId, Item> = {
-  redTape: {
-    subject: 'Request for red tape (1 roll)',
-    short: 'the red tape',
-    ask: 'please get 1 (one) roll of red tape. We need it to tie up the audit files.',
+  ribbon: {
+    refusal: 'FYI, all departments agreed to discontinue the use of red ribbon after the last Red Tape Cutting exercise, as red ribbon was found to be indistinguishable from red tape. Procurement is therefore unable to support this request.',
+    exception: 'Our feng shui master has advised that the ribbon for the opening of the new pantry must be red, for good luck. I understand the opening is next week, so the timing is quite important.',
+    subject: 'Request for red ribbon (1 roll)',
+    short: 'the red ribbon',
+    ask: 'please get 1 (one) roll of red ribbon. We need it for the ribbon-cutting at the opening of the new pantry next week.',
   },
   stamp: {
+    refusal: 'FYI, rubber stamps were reclassified as hazardous items following an incident at last year\'s D&D. They can only be issued with a valid permit or a medical certificate.',
+    exception: 'Since the old stamp wore out, a colleague in Finance has been writing "APPROVED" by hand on every form, and has injured his writing hand. His medical certificate is attached. Unfortunately, his left-handed approvals are illegible, and Finance has started to reject them.',
+    exceptionAttachment: { name: 'MC_Finance_Writing_Hand.pdf', size: '96 KB' },
     subject: 'Request for "APPROVED" stamp',
     short: 'the stamp',
     ask: 'please get a new "APPROVED" stamp. The old one now says "APPRO ED".',
   },
   stickers: {
+    refusal: 'FYI, there is a freeze on urgent requests for "URGENT" stickers under the Urgency Rationalisation Framework, as too many items were marked urgent last FY.',
+    exception: 'If I have understood the Urgency Rationalisation Framework correctly, the freeze only applies to urgent requests. I would like to clarify that "(URGENT)" in the title of my earlier email was a typo, and I have since removed it. As my request is not urgent, I believe the freeze would not apply to it.',
     subject: 'Request for "URGENT" stickers (URGENT)',
+    laterSubject: 'Request for "URGENT" stickers',
     short: 'the stickers',
-    ask: `please get a pack of "URGENT" stickers. It's urgent.`,
+    ask: 'please get a pack of "URGENT" stickers. It\'s urgent.',
   },
   poster: {
+    refusal: 'FYI, posters are classified as wall assets, which were owned by the Workplace Aesthetics Committee. The committee was dissolved in the last reorg, so wall assets currently have no owner. Procurement is therefore unable to support this request.',
+    exception: 'To help, I have set up an ad-hoc Workplace Aesthetics (Interim) Committee to take ownership of wall assets. I am its chair, secretary and only member for now, and teamwork is the first item on our agenda.',
     subject: 'Request for TEAMWORK poster',
     short: 'the poster',
-    ask: `please get a "TEAMWORK: Together Everyone Achieves More" poster for the pantry. It's Engagement Month.`,
+    ask: 'please get a "TEAMWORK: Together Everyone Achieves More" poster for the pantry. It\'s Engagement Month.',
   },
   toner: {
+    refusal: 'FYI, the Level 3 printer is scheduled for replacement in Q3 of next FY, so no further toner will be purchased for it. Kindly note that all forms must still be submitted in hard copy.',
+    exception: 'To comply with the policy, I would like to amend my request to toner for the Level 4 printer instead, which is not scheduled for replacement. It is the same model as the Level 3 printer.',
     subject: 'Request for printer toner (Level 3)',
+    laterSubject: 'Request for printer toner (Level 4)',
     short: 'the toner',
-    ask: 'please get toner for the Level 3 printer. Forms must be submitted in hard copy, and it has run out.',
+    ask: 'please get toner for the printer on our floor. Forms must be submitted in hard copy, and it has run out.',
   },
 };
-
-/** The subject of your emails, which all reply to your manager's. */
-export function replySubject(item: ItemId): string {
-  return `RE: ${ITEM[item].subject}`;
-}
 
 interface Person {
   name: string;
@@ -95,124 +114,180 @@ export interface StoryRun {
   name: string;
 }
 
-/** Your manager's email at the start of a run. */
-export function managerEmail(run: StoryRun): Email {
-  return {
-    from: MANAGER.name,
-    role: MANAGER.role,
-    body: `Hi ${run.name},\n\nWelcome onboard! Quick win for you: ${ITEM[run.item].ask}\n\nPls align with Procurement on the process and keep me in the loop.\n\nThanks,\n${MANAGER.greet}`,
-  };
+/** One section's emails: yours, and the reply to it. */
+export interface Exchange {
+  you: Email;
+  reply: Email;
 }
 
-function you(id: LevelId, name: string, text: string, signoff = 'Thank you!'): Email {
-  const p = CAST[id];
-  const hi = id === 'boss' ? 'Dear Director' : `Hi ${p.greet}`;
-  return { from: 'You', role: `To: ${recipientOf(id)}`, body: `${hi},\n\n${text}\n\n${signoff ? `${signoff}\n` : ''}${name}` };
+/** A run's whole thread. */
+export interface Story {
+  /** Your manager's request, which starts the thread. */
+  manager: Email;
+  /** Each level's exchanges, one per section, in order. */
+  levels: Partial<Record<LevelId, Exchange[]>>;
+  /** The demo's last email: your manager, once Procurement has signed off. */
+  demoEnd: Email;
 }
 
-function from(id: LevelId, text: string): Email {
-  const p = CAST[id];
-  return { from: p.name, role: p.role, body: text };
+/** What one exchange says. Greetings, sign-offs and subjects are added by writeStory. */
+interface Step {
+  /** Your email's text, between the greeting and the sign-off. */
+  you: string;
+  youAttach?: Attachment[];
+  /** A new subject from your email on (it stays for the rest of the thread). */
+  newSubject?: string;
+  /** The whole reply. */
+  reply: string;
+  replyAttach?: Attachment[];
 }
+
+/** The request's reference number on FormSIN (a spoof of FormSG). */
+const FORM_REF = 'PRQ-2026-04821';
 
 /** "A, B and C". */
 function listed(xs: string[]): string {
   return xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
 }
 
-/** Procurement, the tutorial: your emails, one per section. */
-const PROCUREMENT_YOU = [
-  (item: string) =>
-    'I hope this email finds you well, and apologies in advance for the trouble.\n\n' +
-    `I am the new intern in Operations, and today is my first day. My manager, Alvin, has kindly asked me to procure ${item} for our team. ` +
-    'I tried to look up the process on the intranet, but the procurement page says "Under construction", so I thought it best to check with you directly.\n\n' +
-    'Would you be so kind as to advise on the process, and whether there is a form I should fill in? I would be happy to provide any further details you may need.\n\n' +
-    'Thank you very much for your time and guidance!',
-  () =>
-    'Thank you so much for getting back to me so quickly, and for pointing me to the right form.\n\n' +
-    'Please find the completed PR-01 form attached. I have filled in all the fields, including the optional ones, as advised. ' +
-    'The only field I have left blank is "Vendor", as I was unsure which vendor would be most appropriate and did not want to make an assumption.\n\n' +
-    'Please do let me know if I have missed anything, or if there is anything else I can provide to help move this along.\n\n' +
-    'Thank you once again for your patience!',
-  () =>
-    'Thank you for the clarification, and my apologies for not including the quotations earlier.\n\n' +
-    'Please find attached 3 (three) quotations from vendors on the approved list, none of which are marked with an asterisk. ' +
-    'The cheapest is $4.20, from Vendor B. I have attached all three to the PR-01 and resubmitted it, as requested.\n\n' +
-    'I really appreciate your help with this. Please let me know if anything else is required.',
-  () =>
-    'Thank you for the list of departments. Before I approach them, may I check whether the PR-01 needs to be signed off by Procurement first?\n\n' +
-    'I would not want to trouble the departments with an incomplete request.',
-];
-
-/** Procurement's replies; the last names the run's departments. */
-function procurementReply(part: number, run: StoryRun): string {
-  const sign = (text: string) => `Hi ${run.name},\n\n${text}\n\nRegards,\nBryan`;
-  if (part === 0)
-    return sign(
-      'Noted. FYI, Procurement does not accept requests via email. Pls submit via PR-01 ' +
-        '(shared drive > Forms > Procurement > Current > PR-01 (2019)). All fields are mandatory, incl. the optional ones. Will action upon receipt.',
-    );
-  if (part === 1)
-    return sign(
-      'Thanks for the PR. As per SOP, all purchases require 3 (three) quotations from approved vendors, regardless of quantum. ' +
-        'Vendor list attached; vendors marked * have ceased operations. Pls resubmit with quotes so we can close the loop.',
-    );
-  if (part === 3)
-    return sign(
-      'Noted. PR-01 signed off by Procurement (attached). Pls proceed with the stakeholder approvals as listed below.\n\n' +
-        'Kindly note that a signed PR-01 is valid for 14 (fourteen) calendar days.',
-    );
+/** Procurement, the tutorial: a refusal, the form, the quotes, then the sign-off naming the run's departments. */
+function procurement(run: StoryRun): Step[] {
+  const item = ITEM[run.item];
+  const bryan = (text: string) => `Hi ${run.name},\n\n${text}\n\nRegards,\nBryan`;
   const depts = run.route.filter((l): l is Department => l !== 'intro' && l !== 'boss').map(levelName);
-  return sign(
-    `Noted with thanks. As per policy, ${ITEM[run.item].short} requires approval from the following stakeholder departments, in this order: ${listed(depts)}. ` +
-      'Thereafter, final approval from the Office of the Director.\n\n' +
-      'Approvals via email are acceptable. Pls keep Procurement in cc for visibility.',
-  );
-}
-
-/** Your email `part` (0 = the first) in level `id`, the `at`th level of the run. */
-export function yourEmail(id: LevelId, part: number, run: StoryRun): Email {
-  const item = ITEM[run.item].short;
-  if (id === 'intro') {
-    const mail = you(id, run.name, (PROCUREMENT_YOU[part] ?? PROCUREMENT_YOU[2])(item), 'Best regards,');
-    if (part === 1) mail.attachments = [PR_01];
-    if (part === 2)
-      mail.attachments = [
-        { ...PR_01, name: 'PR-01_Purchase_Requisition (2019)_v2.docx' },
+  return [
+    {
+      you:
+        'I hope this email finds you well, and apologies in advance for the trouble.\n\n' +
+        `I am the new intern in Operations, and today is my first day. My manager, Alvin, has kindly asked me to procure ${item.short} for our team. ` +
+        'I tried to look up the process on the intranet, but the procurement page says "Under construction", so I thought it best to check with you directly.\n\n' +
+        'Would you be so kind as to advise on the process, and whether there is a form I should fill in? I would be happy to provide any further details you may need.\n\n' +
+        'Thank you very much for your time and guidance!',
+      reply: bryan(`Noted. ${item.refusal}`),
+    },
+    {
+      you:
+        'Thank you for your reply, and for taking the time to explain the background. I completely understand, and I apologise for not being aware of this.\n\n' +
+        `If I may, I would be very grateful if you could kindly reconsider. ${item.exception}\n\n` +
+        'I am of course happy to follow whatever process is required, and to provide any justification you may need.\n\n' +
+        'Thank you very much for your understanding!',
+      youAttach: item.exceptionAttachment && [item.exceptionAttachment],
+      newSubject: item.laterSubject,
+      reply: bryan(
+        'Noted. All requests must be submitted via FormSIN (form.gov.sin/procurement-request-v3). ' +
+          'Requests via email will not be actioned. All fields are mandatory, incl. the optional ones.',
+      ),
+    },
+    {
+      you:
+        'Thank you so much for pointing me to the right form, and for your patience with my questions.\n\n' +
+        `I have submitted the request on FormSIN, and the acknowledgement (reference ${FORM_REF}) is attached. I have filled in all the fields, including the optional ones, as advised. ` +
+        'The only field I have left blank is "Vendor", as I was unsure which vendor would be most appropriate and did not want to make an assumption.\n\n' +
+        'Please do let me know if I have missed anything, or if there is anything else I can provide to help move this along.\n\n' +
+        'Thank you once again for your patience!',
+      youAttach: [{ name: `FormSIN_Acknowledgement_${FORM_REF}.pdf`, size: '58 KB' }],
+      reply: bryan(
+        'Thanks for the submission. As per SOP, all purchases require 3 (three) quotations from approved vendors, regardless of quantum. ' +
+          'Vendor list attached; vendors marked * have ceased operations. Pls resubmit with quotes so we can close the loop.',
+      ),
+      replyAttach: [{ name: 'Approved_Vendor_List_FINAL (2016).xlsx', size: '1.8 MB' }],
+    },
+    {
+      you:
+        'Thank you for the clarification, and my apologies for not including the quotations earlier.\n\n' +
+        'Please find attached 3 (three) quotations from vendors on the approved list, none of which are marked with an asterisk. ' +
+        'The cheapest is $4.20, from Vendor B. I have also uploaded all three to the FormSIN submission, as requested.\n\n' +
+        'I really appreciate your help with this. Please let me know if anything else is required.',
+      youAttach: [
         { name: 'Quotation_Vendor_A.pdf', size: '212 KB' },
         { name: 'Quotation_Vendor_B.pdf', size: '64 KB' },
         { name: 'Quotation_Vendor_C.pdf', size: '1.3 MB' },
-      ];
-    return mail;
-  }
-  // Placeholders until the departments and the Director are written.
-  if (id === 'boss') return you(id, run.name, `The request for ${item} has been approved by 3 (three) departments (see trail below). Seeking your kind approval.`, 'Yours sincerely,');
-  return you(id, run.name, part === 0 ? `Seeking your kind approval for ${item} (see below). [Content TBD]` : 'I have addressed the comments below. [Content TBD]');
+      ],
+      reply: bryan(
+        `Noted with thanks. Your request ${FORM_REF} has been signed off by Procurement (attached). ` +
+          `As per policy, ${item.short} requires approval from the following stakeholder departments, in this order: ${listed(depts)}. ` +
+          'Thereafter, final approval from the Office of the Director.\n\n' +
+          'Approvals via email are acceptable. Pls keep Procurement in cc for visibility. Kindly note that sign-off is valid for 14 (fourteen) calendar days.',
+      ),
+      replyAttach: [{ name: `FormSIN_${FORM_REF}_SIGNED_OFF.pdf`, size: '412 KB' }],
+    },
+  ];
 }
 
-/** The reply to your email `part` in level `id`. */
-export function replyEmail(id: LevelId, part: number, run: StoryRun): Email {
-  if (id === 'intro') {
-    const mail = from(id, procurementReply(part, run));
-    if (part === 1) mail.attachments = [{ name: 'Approved_Vendor_List_FINAL (2016).xlsx', size: '1.8 MB' }];
-    if (part === 3) mail.attachments = [{ name: 'PR-01_Purchase_Requisition (2019)_v2_SIGNED.pdf', size: '412 KB' }];
-    return mail;
-  }
-  // Placeholders until the departments and the Director are written.
-  if (id === 'boss') return from(id, 'Approved.\n\nNoted with thanks.');
-  return from(id, `Hi ${run.name},\n\n${part < 2 ? 'Please resubmit. [Pushback TBD]' : 'Approved. [Reply TBD]'}\n\n${CAST[id].greet}`);
+/** A department: placeholders until the departments are written. */
+function department(id: Department, run: StoryRun): Step[] {
+  const reply = (text: string) => `Hi ${run.name},\n\n${text}\n\n${CAST[id].greet}`;
+  return [
+    { you: `Seeking your kind approval for ${ITEM[run.item].short} (see below). [Content TBD]`, reply: reply('Please resubmit. [Pushback TBD]') },
+    { you: 'I have addressed the comments below. [Content TBD]', reply: reply('Please resubmit. [Pushback TBD]') },
+    { you: 'I have addressed the comments below. [Content TBD]', reply: reply('Approved. [Reply TBD]') },
+  ];
 }
 
-/** The demo's last email: your manager, once Procurement has signed off. */
-export function demoEndEmail(run: StoryRun): Email {
+/** The Director: a placeholder until it is written. */
+function director(run: StoryRun): Step[] {
+  return [
+    {
+      you: `The request for ${ITEM[run.item].short} has been approved by 3 (three) departments (see trail below). Seeking your kind approval.`,
+      reply: 'Approved.\n\nNoted with thanks.',
+    },
+  ];
+}
+
+/** How you open and close your emails to each recipient. */
+function yourGreeting(id: LevelId): string {
+  return id === 'boss' ? 'Dear Director' : `Hi ${CAST[id].greet}`;
+}
+const SIGN_OFF: Partial<Record<LevelId, string>> = { intro: 'Best regards,', boss: 'Yours sincerely,' };
+
+function yours(id: LevelId, run: StoryRun, subject: string, text: string, signOff = SIGN_OFF[id] ?? 'Thank you!'): Email {
   return {
-    from: MANAGER.name,
-    role: MANAGER.role,
-    body: `Hi ${run.name},\n\nNoted with thanks. Good progress for day 1!\n\nThe departments can wait till tomorrow.\n\nThanks,\n${MANAGER.greet}`,
+    from: 'You',
+    role: `To: ${recipientOf(id)}`,
+    subject,
+    body: `${yourGreeting(id)},\n\n${text}\n\n${signOff ? `${signOff}\n` : ''}${run.name}`,
   };
 }
 
-/** On game over the intern gives up: this is sent instead of the email being written. */
-export function givingUpEmail(id: LevelId, run: StoryRun): Email {
-  return you(id, run.name, 'Noted with thanks.', '');
+/** Writes a run's whole thread. */
+export function writeStory(run: StoryRun): Story {
+  const item = ITEM[run.item];
+  let subject = item.subject;
+  const manager: Email = {
+    from: MANAGER.name,
+    role: MANAGER.role,
+    subject,
+    body: `Hi ${run.name},\n\nWelcome onboard! Quick win for you: ${item.ask}\n\nPls align with Procurement on the process and keep me in the loop.\n\nThanks,\n${MANAGER.greet}`,
+  };
+  const levels: Story['levels'] = {};
+  for (const id of run.route) {
+    const steps = id === 'intro' ? procurement(run) : id === 'boss' ? director(run) : department(id, run);
+    levels[id] = steps.map((s) => {
+      if (s.newSubject) subject = s.newSubject;
+      const re = `RE: ${subject}`;
+      const you = yours(id, run, re, s.you);
+      if (s.youAttach) you.attachments = s.youAttach;
+      const reply: Email = { from: CAST[id].name, role: CAST[id].role, subject: re, body: s.reply };
+      if (s.replyAttach) reply.attachments = s.replyAttach;
+      return { you, reply };
+    });
+  }
+  const demoEnd: Email = {
+    from: MANAGER.name,
+    role: MANAGER.role,
+    subject: `RE: ${subject}`,
+    body: `Hi ${run.name},\n\nNoted with thanks. Good progress for day 1!\n\nThe departments can wait till tomorrow.\n\nThanks,\n${MANAGER.greet}`,
+  };
+  return { manager, levels, demoEnd };
+}
+
+/** Exchange `part` of level `id` (a level with more sections than exchanges repeats its last). */
+export function exchangeAt(story: Story, id: LevelId, part: number): Exchange {
+  const xs = story.levels[id] ?? [];
+  return xs[Math.min(part, xs.length - 1)];
+}
+
+/** On game over the intern gives up: this goes out instead of the email being written. */
+export function givingUpEmail(id: LevelId, run: StoryRun, subject: string): Email {
+  return yours(id, run, subject, 'Noted with thanks.', '');
 }
