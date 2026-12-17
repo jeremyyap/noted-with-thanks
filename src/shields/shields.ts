@@ -1,4 +1,4 @@
-import type { Bullet } from '../bullets/bullet';
+import type { Bullet, ShotType } from '../bullets/bullet';
 import type { BulletPool } from '../bullets/pool';
 import { echoOf, SHOTS } from '../bullets/shots';
 import type { Rng } from '../core/rng';
@@ -104,8 +104,13 @@ export const REFLECT_SPREAD = 0.12;
  */
 export const REFLECT_JITTER = 0.09;
 
-function jitter(ctx: ShieldCtx): number {
-  return ctx.rng.range(-ctx.jitter, ctx.jitter);
+function jitter(ctx: ShieldCtx, shot: ShotType | null): number {
+  return exact(shot) ? 0 : ctx.rng.range(-ctx.jitter, ctx.jitter);
+}
+
+/** Laser echoes are aimed exactly: no reflection spread and no per-bullet jitter. */
+function exact(shot: ShotType | null): boolean {
+  return !!shot && !!SHOTS[shot].beam;
 }
 
 /** Speed of a reflected shot (or burst ring bullet) made from a shot of this speed. */
@@ -201,14 +206,14 @@ export function reflectAtTarget(
   b.y = cy + Math.sin(toward) * reach;
   const aim =
     (opts.through ? heading : Math.atan2(target.y - b.y, target.x - b.x)) +
-    ctx.rng.range(-REFLECT_SPREAD, REFLECT_SPREAD);
+    (exact(b.shot) ? 0 : ctx.rng.range(-REFLECT_SPREAD, REFLECT_SPREAD));
 
   const { count, gap } = opts.fan ?? echoOf(b.shot);
   for (let i = 0; i < count; i++) {
     // The original bullet takes the first slot; the rest are copies of it.
     const e = i === 0 ? b : copyOf(b, ctx.pool);
     if (!e) break;
-    const a = aim + (i - (count - 1) / 2) * gap + jitter(ctx);
+    const a = aim + (i - (count - 1) / 2) * gap + jitter(ctx, b.shot);
     e.vx = Math.cos(a) * speed;
     e.vy = Math.sin(a) * speed;
     armEcho(e, cx, cy);
@@ -418,7 +423,7 @@ function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield,
     for (let k = 0; k < count; k++) {
       const b = ctx.pool.alloc();
       if (!b) return;
-      const a = spoke + (k - (count - 1) / 2) * gap + jitter(ctx);
+      const a = spoke + (k - (count - 1) / 2) * gap + jitter(ctx, r.shot);
       b.x = x;
       b.y = y;
       b.vx = Math.cos(a) * r.speed;

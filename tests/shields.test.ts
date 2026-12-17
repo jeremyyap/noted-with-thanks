@@ -464,7 +464,33 @@ describe('laser contact', () => {
     AMPLIFY.onHit(makeShield('amplify', 40, 22), b, CX, CY, ctx);
     expect(b.faction).toBe('enemy');
     expect(b.length).toBe(120);
-    expect(aimError(b, ctx.target)).toBeLessThan(REFLECT_SPREAD + 1e-9);
+    expect(aimError(b, ctx.target)).toBeLessThan(1e-9);
+  });
+
+  it('laser echoes have no spread or jitter, whatever the seed', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const { pool, ctx } = setup(seed, 0.09);
+      const b = pool.alloc()!;
+      applySpec(b, SHOTS.laser.spec, -Math.PI / 2);
+      b.faction = 'player';
+      b.shot = 'laser';
+      b.x = CX;
+      b.y = CY;
+      NORMAL.onHit(makeShield('normal', 40, 22), b, CX, CY, ctx);
+      expect(aimError(b, ctx.target)).toBeLessThan(1e-9);
+    }
+  });
+
+  it('laser Burst rings are evenly spaced, with no jitter', () => {
+    const { pool, ctx } = setup(3, 0.09);
+    const s = makeShield('burst', 100, 22);
+    for (let i = 0; i < 100 && beamHit(s, 0.5, CX, CY, ctx) !== 'burst'; i++);
+    const angles = pool.active.slice(0, pool.count).map((b) => Math.atan2(b.vy, b.vx));
+    const step = (Math.PI * 2) / BURST_COUNT;
+    for (const a of angles) {
+      const rel = (a - angles[0]) / step;
+      expect(Math.abs(rel - Math.round(rel))).toBeLessThan(1e-6);
+    }
   });
 });
 
