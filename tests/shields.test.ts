@@ -13,6 +13,7 @@ import {
   BLITZ_RING_GAP,
   BLITZ_RINGS,
   BLITZ_THRESHOLD,
+  BLITZ_WAVE_JITTER,
   beamHit,
   hitShield,
   burstLanceLength,
@@ -195,6 +196,31 @@ describe('waves keep their shape', () => {
       expect(Math.abs(Math.atan2(Math.sin(a - spoke), Math.cos(a - spoke)))).toBeLessThan(1e-9);
     }
   });
+
+  it('Blitz waves after the first turn by a random bit, each keeping its shape', () => {
+    const offsets = new Set<number>();
+    for (let seed = 1; seed <= 8; seed++) {
+      const { pool, ctx } = setup(seed);
+      const s = makeShield('blitz', 100, 22);
+      s.charge = BLITZ_THRESHOLD - 0.01;
+      BLITZ.onHit(s, shot(pool, PING), CX, CY, ctx);
+      const first = Math.atan2(pool.active[0].vy, pool.active[0].vx);
+      const before = pool.count;
+      while (pool.count === before) tickShield(s, CX, CY, ctx);
+      const wave = pool.active.slice(before, pool.count).map((b) => Math.atan2(b.vy, b.vx));
+      const step = (Math.PI * 2) / BLITZ_COUNT;
+      // Evenly spaced within the wave...
+      for (const a of wave) {
+        const rel = (a - wave[0]) / step;
+        expect(Math.abs(rel - Math.round(rel))).toBeLessThan(1e-6);
+      }
+      // ...turned half a spoke from the first wave, give or take the jitter.
+      let d = (((wave[0] - first - step / 2) % step) + step * 1.5) % step - step / 2;
+      expect(Math.abs(d)).toBeLessThanOrEqual(BLITZ_WAVE_JITTER + 1e-9);
+      offsets.add(Math.round(d * 1000));
+    }
+    expect(offsets.size).toBeGreaterThan(3);
+  });
 });
 
 describe('leverage shield', () => {
@@ -246,13 +272,14 @@ describe('blitz shield', () => {
     expect(pool.count).toBe(BLITZ_COUNT); // not yet
     tickShield(s, CX, CY, ctx);
     expect(pool.count).toBe(BLITZ_COUNT * 2);
-    // Every bullet of the second ring sits half a gap round from the first ring's.
+    // Every bullet of the second ring sits about half a gap round from the first
+    // ring's (give or take the wave jitter), so it covers the gaps.
     const step = (Math.PI * 2) / BLITZ_COUNT;
     const base = Math.atan2([...firstRing][0].vy, [...firstRing][0].vx);
     for (const b of live()) {
       if (firstRing.has(b)) continue;
       const off = (((Math.atan2(b.vy, b.vx) - base) % step) + step) % step;
-      expect(off).toBeCloseTo(step / 2);
+      expect(Math.abs(off - step / 2)).toBeLessThanOrEqual(BLITZ_WAVE_JITTER + 1e-9);
     }
     for (let t = 0; t < BLITZ_RING_GAP * BLITZ_RINGS; t++) tickShield(s, CX, CY, ctx);
     expect(pool.count).toBe(BLITZ_COUNT * BLITZ_RINGS);
@@ -501,8 +528,10 @@ describe('laser contact', () => {
     expect(l.growTo).toBe(0);
   });
 
-  it('lance length is proportional to the threshold', () => {
-    expect(burstLanceLength(24)).toBeCloseTo(2 * burstLanceLength(12));
+  it('lance length is proportional to the threshold, capped at the echo lance maximum', () => {
+    expect(burstLanceLength(8)).toBeCloseTo(2 * burstLanceLength(4));
+    expect(burstLanceLength(16)).toBe(SHOTS.stream.beam!.echoMax);
+    expect(burstLanceLength(24)).toBe(SHOTS.stream.beam!.echoMax);
     const { pool, ctx } = setup();
     const s = makeShield('blitz', 100, 22, 4);
     s.charge = 3.9;

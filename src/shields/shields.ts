@@ -90,9 +90,12 @@ export const BLITZ_RINGS = burstRings(BLITZ_THRESHOLD);
  */
 export function burstLanceLength(threshold: number): number {
   const beam = SHOTS.stream.beam!;
-  return (threshold / beam.damagePerTick) * reflectSpeed(SHOTS.stream.spec.speed);
+  // Capped like an echo lance, so a high threshold means more rings, not longer lances.
+  return Math.min(beam.echoMax, (threshold / beam.damagePerTick) * reflectSpeed(SHOTS.stream.spec.speed));
 }
 export const BLITZ_RING_GAP = 14;
+/** Random turn of each Blitz wave after the first, either way (radians): a quarter spoke. */
+export const BLITZ_WAVE_JITTER = Math.PI / BLITZ_COUNT / 2;
 /** Reflected shots come back slower than they went out, so they stay dodgeable. */
 export const REFLECT_SPEED_SCALE = 0.4;
 export const REFLECT_MIN_SPEED = 2;
@@ -151,7 +154,9 @@ export function tickShield(s: Shield, cx: number, cy: number, ctx: ShieldCtx): v
   for (let i = s.bursts.length - 1; i >= 0; i--) {
     const p = s.bursts[i];
     if (--p.timer > 0) continue;
-    fireRing(p.ring, p.angle, cx, cy, s, ctx);
+    // Waves after the first turn by a random bit on top of their half-spoke step, so
+    // a burst isn't a perfectly regular lattice. Each wave still keeps its shape.
+    fireRing(p.ring, p.angle + ctx.rng.range(-BLITZ_WAVE_JITTER, BLITZ_WAVE_JITTER), cx, cy, s, ctx);
     p.angle += Math.PI / BLITZ_COUNT;
     p.timer = BLITZ_RING_GAP;
     if (--p.ringsLeft === 0) s.bursts.splice(i, 1);
