@@ -1,7 +1,7 @@
 import { Application, Container, Graphics } from 'pixi.js';
 import type { Bullet } from './bullets/bullet';
 import { stepEmitter } from './bullets/emitter';
-import { stepBullet } from './bullets/motion';
+import { steerToward, stepBullet, stepReturn, wrapTop } from './bullets/motion';
 import { BulletPool } from './bullets/pool';
 import { H, PLAYER, W } from './config';
 import { Input } from './core/input';
@@ -241,7 +241,20 @@ export class Game implements Arena {
     const hitR = PLAYER.hitbox;
     for (let i = pool.count - 1; i >= 0; i--) {
       const b = pool.active[i];
+      if (b.homeTicks > 0) {
+        // Player shots home on the nearest enemy, enemy bullets on the player.
+        const t = b.faction === 'player' ? this.nearestEnemy(b.x, b.y) : p;
+        if (t) steerToward(b, t.x, t.y);
+      }
+      if (b.motion === 'return' && b.anchor) {
+        const home = b.anchor === 'player';
+        if (stepReturn(b, home ? p.x : b.anchorX, home ? p.y : b.anchorY)) {
+          pool.release(b);
+          continue;
+        }
+      }
       stepBullet(b, wind);
+      wrapTop(b, H);
       const m = OFFSCREEN + b.radius;
       if (b.x < -m || b.x > W + m || b.y < -m || b.y > H + m) {
         pool.release(b);
@@ -264,6 +277,21 @@ export class Game implements Arena {
         }
       }
     }
+  }
+
+  /** The closest living enemy that isn't leaving, or null. */
+  private nearestEnemy(x: number, y: number): Enemy | null {
+    let best: Enemy | null = null;
+    let bestD = Infinity;
+    for (const e of this.enemies) {
+      if (!e.alive || e.retreating) continue;
+      const d = (e.x - x) ** 2 + (e.y - y) ** 2;
+      if (d < bestD) {
+        bestD = d;
+        best = e;
+      }
+    }
+    return best;
   }
 
   private hitShields(b: Bullet): void {

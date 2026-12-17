@@ -1,7 +1,7 @@
 import type { EmitterSpec } from './emitter';
 
 export type Faction = 'player' | 'enemy';
-export type Motion = 'straight' | 'sine' | 'accel' | 'boomerang' | 'brake';
+export type Motion = 'straight' | 'sine' | 'accel' | 'boomerang' | 'brake' | 'return';
 /** Kinds of player shot; each carries its own stats and reflection rules (see shots.ts). */
 export type ShotType = 'needle' | 'spread' | 'orb';
 
@@ -35,6 +35,7 @@ export class Bullet {
   /**
    * accel: speed gained per tick, up to maxSpeed. boomerang: vy gained per tick.
    * brake: fraction of speed lost per tick, so the bullet glides to a stop.
+   * return: speed lost per tick on the way out, then gained on the way back (up to maxSpeed).
    */
   accel = 0;
   maxSpeed = 0;
@@ -47,6 +48,25 @@ export class Bullet {
   shot: ShotType | null = null;
   /** Colour says what the bullet is: yours, an enemy's, or reflected (its shield's colour). */
   tint = 0xffffff;
+
+  /**
+   * Homing: turns toward its target by up to turnRate radians a tick, for homeTicks
+   * more ticks. Player shots home on the nearest enemy, enemy bullets on the player.
+   */
+  turnRate = 0;
+  homeTicks = 0;
+
+  /**
+   * Return flight (motion 'return'): slows down, then flies back to its anchor and is
+   * removed on arrival. 'player' = the player's ship; 'point' = anchorX/anchorY.
+   */
+  anchor: 'player' | 'point' | null = null;
+  anchorX = 0;
+  anchorY = 0;
+  returning = false;
+
+  /** Times it can still leave the top of the screen and come back in from the bottom. */
+  wraps = 0;
 
   /** Makes this bullet fire bullets of its own (see emitter.ts); null for none. */
   emit: EmitterSpec | null = null;
@@ -71,6 +91,11 @@ export class Bullet {
     this.shot = null;
     this.tint = 0xffffff;
     this.emit = null;
+    this.turnRate = this.homeTicks = 0;
+    this.anchor = null;
+    this.anchorX = this.anchorY = 0;
+    this.returning = false;
+    this.wraps = 0;
     this.emitTimer = this.emitLeft = this.emitAngle = 0;
   }
 

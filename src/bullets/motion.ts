@@ -48,6 +48,7 @@ export function stepBullet(b: Bullet, wind: Vec): void {
       my = b.vy;
       break;
     case 'straight':
+    case 'return': // steered by stepReturn; moves in a straight line between steps
       break;
   }
   applyWind(b, wind);
@@ -58,4 +59,66 @@ export function stepBullet(b: Bullet, wind: Vec): void {
 export function applyWind(b: Bullet, wind: Vec): void {
   b.dx += (wind.x * b.windFactor - b.dx) * WIND_RESPONSE;
   b.dy += (wind.y * b.windFactor - b.dy) * WIND_RESPONSE;
+}
+
+/**
+ * Homing: turns the bullet toward (tx, ty) by at most turnRate radians, keeping its
+ * speed, while it has homing ticks left. Does nothing for non-homing bullets.
+ */
+export function steerToward(b: Bullet, tx: number, ty: number): void {
+  if (b.turnRate <= 0 || b.homeTicks <= 0) return;
+  b.homeTicks--;
+  const s = Math.hypot(b.vx, b.vy);
+  if (s === 0) return;
+  const cur = Math.atan2(b.vy, b.vx);
+  const want = Math.atan2(ty - b.y, tx - b.x);
+  const diff = Math.atan2(Math.sin(want - cur), Math.cos(want - cur));
+  const a = cur + Math.max(-b.turnRate, Math.min(b.turnRate, diff));
+  b.vx = Math.cos(a) * s;
+  b.vy = Math.sin(a) * s;
+}
+
+/** Speed at which a returning bullet turns round. */
+export const RETURN_TURN_SPEED = 0.3;
+/** A returning bullet is caught this close to its anchor (plus its radius). */
+export const RETURN_CATCH = 8;
+
+/**
+ * Return flight: on the way out the bullet loses `accel` speed a tick; once nearly
+ * stopped it turns for the anchor (ax, ay) and speeds back up to maxSpeed, re-aiming
+ * every tick so it follows a moving anchor. Wind drift still applies on top.
+ * Returns true when it has arrived and should be removed.
+ */
+export function stepReturn(b: Bullet, ax: number, ay: number): boolean {
+  const dx = ax - b.x;
+  const dy = ay - b.y;
+  const d = Math.hypot(dx, dy);
+  if (!b.returning) {
+    const s = Math.hypot(b.vx, b.vy);
+    const next = s - b.accel;
+    if (next > RETURN_TURN_SPEED) {
+      b.vx *= next / s;
+      b.vy *= next / s;
+      return false;
+    }
+    b.returning = true;
+    // Wind drift belongs to the outward leg; start the way back clean.
+    b.dx = b.dy = 0;
+  }
+  if (d < b.radius + RETURN_CATCH) return true;
+  const s = Math.min(b.maxSpeed, Math.max(RETURN_TURN_SPEED, Math.hypot(b.vx, b.vy)) + b.accel);
+  b.vx = (dx / d) * s;
+  b.vy = (dy / d) * s;
+  return false;
+}
+
+/**
+ * Screen wrap: a bullet with wraps left that has gone fully off the top comes back
+ * in just below the bottom edge, same x, same velocity. Returns true if it wrapped.
+ */
+export function wrapTop(b: Bullet, height: number): boolean {
+  if (b.wraps <= 0 || b.y >= -b.radius) return false;
+  b.wraps--;
+  b.y = height + b.radius;
+  return true;
 }

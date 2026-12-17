@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Bullet } from '../src/bullets/bullet';
-import { stepBullet } from '../src/bullets/motion';
+import { RETURN_CATCH, steerToward, stepBullet, stepReturn, wrapTop } from '../src/bullets/motion';
 import { Rng } from '../src/core/rng';
 import { Wind } from '../src/stage/wind';
 
@@ -77,5 +77,71 @@ describe('Rng', () => {
     expect(sa).toEqual(sb);
     expect(sa).not.toEqual(sc);
     expect(sa.every((v) => v >= 0 && v < 1)).toBe(true);
+  });
+});
+
+describe('homing', () => {
+  it('turns toward the target by at most turnRate a tick, keeping its speed', () => {
+    const b = bullet({ vx: 3, vy: 0, turnRate: 0.1, homeTicks: 100 });
+    steerToward(b, 0, 100); // target straight below: a quarter turn away
+    expect(Math.atan2(b.vy, b.vx)).toBeCloseTo(0.1);
+    expect(b.speed()).toBeCloseTo(3);
+  });
+
+  it('ends up flying at the target, and stops homing when its ticks run out', () => {
+    const b = bullet({ x: 0, y: 0, vx: 0, vy: -2, turnRate: 0.08, homeTicks: 60 });
+    for (let i = 0; i < 60; i++) {
+      steerToward(b, 200, 0);
+      stepBullet(b, still);
+    }
+    expect(b.homeTicks).toBe(0);
+    const aim = Math.atan2(0 - b.y, 200 - b.x);
+    expect(Math.abs(Math.atan2(b.vy, b.vx) - aim)).toBeLessThan(0.05);
+    const before = { vx: b.vx, vy: b.vy };
+    steerToward(b, -500, 500);
+    expect({ vx: b.vx, vy: b.vy }).toEqual(before);
+  });
+});
+
+describe('return flight', () => {
+  it('slows, turns round, and comes back to a moving anchor', () => {
+    const b = bullet({ x: 100, y: 500, vx: 0, vy: -8, motion: 'return', accel: 0.2, maxSpeed: 8, radius: 6 });
+    const anchor = { x: 100, y: 500 };
+    let topY = b.y;
+    let arrived = -1;
+    for (let t = 0; t < 400 && arrived < 0; t++) {
+      anchor.x += 0.5; // the ship moves while the shot is out
+      if (stepReturn(b, anchor.x, anchor.y)) arrived = t;
+      else stepBullet(b, still);
+      topY = Math.min(topY, b.y);
+    }
+    expect(topY).toBeLessThan(400); // went well out first
+    expect(arrived).toBeGreaterThan(0); // and was caught on the way back
+    expect(Math.hypot(b.x - anchor.x, b.y - anchor.y)).toBeLessThan(b.radius + RETURN_CATCH + 8);
+  });
+
+  it('never goes faster than maxSpeed on the way back', () => {
+    const b = bullet({ x: 0, y: 0, vx: 1, vy: 0, motion: 'return', accel: 0.5, maxSpeed: 4 });
+    for (let t = 0; t < 30; t++) {
+      stepReturn(b, 1000, 0);
+      expect(b.speed()).toBeLessThanOrEqual(4 + 1e-9);
+    }
+  });
+});
+
+describe('screen wrap', () => {
+  it('brings a bullet that leaves the top back in from the bottom, once', () => {
+    const b = bullet({ x: 120, y: -10, vy: -3, radius: 5, wraps: 1 });
+    expect(wrapTop(b, 640)).toBe(true);
+    expect(b.y).toBe(645);
+    expect(b.x).toBe(120);
+    expect(b.vy).toBe(-3);
+    b.y = -10;
+    expect(wrapTop(b, 640)).toBe(false);
+  });
+
+  it('waits until the bullet is fully off screen', () => {
+    const b = bullet({ y: -3, radius: 5, wraps: 1 });
+    expect(wrapTop(b, 640)).toBe(false);
   });
 });
