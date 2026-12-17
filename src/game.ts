@@ -357,9 +357,10 @@ export class Game implements Arena {
     const hitR = PLAYER.hitbox;
     for (let i = pool.count - 1; i >= 0; i--) {
       const b = pool.active[i];
-      if (b.homeTicks > 0) {
-        // Player shots home on the nearest enemy, enemy bullets on the player.
-        // Enemy bullets home on the player, plus their own offset if they're in a fan.
+      // A Pride echo holds its homing until it has wrapped, so it flies off the top first.
+      if (b.homeTicks > 0 && b.wraps === 0) {
+        // Player shots home on the nearest enemy; enemy bullets on the player, plus
+        // their own offset if they're in a fan.
         if (b.faction === 'player') {
           const t = this.nearestEnemy(b.x, b.y);
           if (t) steerToward(b, t.x, t.y);

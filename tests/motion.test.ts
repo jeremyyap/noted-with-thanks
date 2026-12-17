@@ -190,3 +190,16 @@ describe('comet trails', () => {
     expect(b.trailN).toBe(0);
   });
 });
+
+describe('wrapping a returning bullet', () => {
+  it('moves its anchor by the same amount, so it comes back the way it came', () => {
+    const b = bullet({ y: -10, radius: 5, wraps: 1 });
+    b.motion = 'return';
+    b.anchor = 'point';
+    b.anchorX = 100;
+    b.anchorY = 150;
+    wrapTop(b, 640);
+    expect(b.y).toBe(645);
+    expect(b.anchorY).toBe(150 + 655);
+  });
+});

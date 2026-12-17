@@ -119,7 +119,11 @@ export function stepReturn(b: Bullet, ax: number, ay: number): boolean {
 export function wrapTop(b: Bullet, height: number): boolean {
   if (b.wraps <= 0 || b.y >= -b.radius) return false;
   b.wraps--;
-  b.y = height + b.radius;
+  const shift = height + b.radius - b.y;
+  b.y += shift;
+  // A returning bullet's anchor moves with the wrap, so a Pride boomerang echo
+  // turns round and heads back down the way it came, off the bottom.
+  if (b.anchor === 'point') b.anchorY += shift;
   // Don't draw a tail across the whole screen.
   b.trailN = 0;
   return true;
