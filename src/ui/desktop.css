@@ -76,8 +76,8 @@ body {
 #game-host { flex: 1; min-height: 0; background: #0a0c18; display: flex; align-items: center; justify-content: center; }
 #game-host canvas { display: block; }
 
-/* Takes all the width the game window leaves. */
-#mail-window { flex: 1 1 640px; min-width: 0; }
+/* On the left (before the game), taking all the width the game window leaves. */
+#mail-window { flex: 1 1 640px; min-width: 0; order: -1; }
 
 /* ---------------------------------------------------------------- mail */
 .mail { flex: 1; min-height: 0; display: grid; grid-template-columns: 132px minmax(210px, 22%) 1fr; background: #fff; }

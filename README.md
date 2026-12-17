@@ -40,8 +40,8 @@ npm test         # unit tests for pool, motion, wind, weapons, shields
 npm run build    # typecheck + production build into dist/
 ```
 
-The page is a corporate desktop: the game runs in a window on the left, and a mail
-client on the right (it hides below 900 px wide). You are the new intern, and your
+The page is a corporate desktop: a mail client on the left (it hides below 900 px
+wide), and the game runs in a window on the right. You are the new intern, and your
 manager wants you to procure something small (red tape, an "APPROVED" stamp, "URGENT"
 stickers, a TEAMWORK poster or printer toner, one per run). Each level is you drafting
 the next email in that request's chain: the game window reads as the draft, with its
