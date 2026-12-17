@@ -9,6 +9,7 @@ import { Rng } from './core/rng';
 import { Script } from './core/script';
 import { DebugOverlay } from './debug';
 import { advancePhase, retreat, type Enemy } from './enemies/enemy';
+import { ENEMY_COLOR } from './enemies/patterns';
 import { createPlayer, movePlayer, type Player } from './player';
 import { Sfx } from './audio/sfx';
 import { BulletView } from './render/bulletView';
@@ -298,8 +299,7 @@ export class Game implements Arena {
         b.y = H / 3;
         b.vx = Math.cos(a) * s;
         b.vy = Math.sin(a) * s;
-        b.tint = 0xffe0d0;
-        b.outline = 0xff4a2a;
+        b.tint = ENEMY_COLOR;
         b.windFactor = 0.3;
       }
     }
@@ -330,7 +330,7 @@ export class Game implements Arena {
     this.playerShip.alpha = p.invuln > 0 && Math.floor(p.invuln / 4) % 2 === 0 ? 0.3 : 1;
     this.playerHitbox.position.set(p.x, p.y);
     this.playerHitbox.visible = playing && (p.focus || this.debug.enabled);
-    this.bulletView.sync(this.tickCount);
+    this.bulletView.sync();
     this.enemyView.sync(this.enemies, this.tickCount);
     this.windView.sync(this.wind);
     this.fx.draw();

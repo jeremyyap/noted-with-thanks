@@ -1,6 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import type { Enemy } from '../enemies/enemy';
 import { BURST_THRESHOLD, SHIELDS } from '../shields/shields';
+import { drawEnvelope } from './shapes';
 
 interface Sprite {
   root: Container;
@@ -10,7 +11,7 @@ interface Sprite {
   type: string;
 }
 
-/** One small container per enemy: body, shield ring (style per shield type), shield bar. */
+/** One small container per enemy: envelope icon, shield ring (style per shield type), shield bar. */
 export class EnemyView {
   readonly view = new Container();
   private sprites = new Map<number, Sprite>();
@@ -42,13 +43,9 @@ export class EnemyView {
     const ring = new Graphics();
     const bar = new Graphics();
     const r = e.shield.radius;
-    if (e.kind === 'boss') {
-      body.poly([0, 26, 30, 4, 22, -18, 0, -10, -22, -18, -30, 4]).fill(0x3a2a4a).stroke({ width: 2, color: 0xe8d5ff });
-      body.circle(0, 2, 8).fill(0xff6b8a);
-    } else {
-      body.poly([0, 14, 13, 0, 8, -11, -8, -11, -13, 0]).fill(0x2b2f45).stroke({ width: 1.5, color: 0xc9d2f0 });
-      body.circle(0, 0, 4).fill(0xff6b8a);
-    }
+    // Enemies are emails: an envelope icon inside a circular shield.
+    if (e.kind === 'boss') drawEnvelope(body, 60, 40);
+    else drawEnvelope(body, 26, 18);
     bar.position.set(-r, -r - 10);
     root.addChild(body, ring, bar);
     this.view.addChild(root);

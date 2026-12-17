@@ -39,9 +39,8 @@ export class Bullet {
   amplified = false;
   /** Weapon that fired it (kept through reflection, so bursts can inherit its traits). */
   weapon: WeaponId | null = null;
+  /** Colour says what the bullet is: yours, an enemy's, or reflected (its shield's colour). */
   tint = 0xffffff;
-  /** Outline colour; 0 = no outline. Reflected bullets get their shield's colour. */
-  outline = 0;
 
   constructor(readonly id: number) {}
 
@@ -58,7 +57,6 @@ export class Bullet {
     this.amplified = false;
     this.weapon = null;
     this.tint = 0xffffff;
-    this.outline = 0;
   }
 
   speed(): number {

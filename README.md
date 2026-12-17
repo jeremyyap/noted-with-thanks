@@ -6,7 +6,7 @@ drains a shield, and the shield sends something back:
 | Shield | Look | What comes back |
 |---|---|---|
 | Mirror | solid blue ring | your shot, aimed back at you (with a little spread) and slowed |
-| Amplify | double amber ring | your shot, aimed back at you, 1.8× bigger and a bit faster |
+| Amplify | double red ring | your shot, aimed back at you, 1.8× bigger and a bit faster |
 | Burst | dashed magenta ring | nothing, until it has stored 12 damage; then 3 rings of 12 in quick succession, built from the shot that set it off |
 
 So the weapon you pick decides what you'll have to dodge:

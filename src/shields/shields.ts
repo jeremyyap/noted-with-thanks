@@ -133,8 +133,7 @@ export function reflectAtTarget(
   const { target } = ctx;
   b.faction = 'enemy';
   ctx.pool.markReflected(b);
-  b.tint = 0xffffff;
-  b.outline = color;
+  b.tint = color;
   // A boomerang shot should keep falling toward the player, not curve back up.
   if (b.motion === 'boomerang') b.accel = Math.abs(b.accel);
   const speed = reflectSpeed(b.speed()) * speedScale;
@@ -181,7 +180,6 @@ function copyOf(src: Bullet, pool: BulletPool): Bullet | null {
   b.amplified = src.amplified;
   b.weapon = src.weapon;
   b.tint = src.tint;
-  b.outline = src.outline;
   if (src.reflected) pool.markReflected(b);
   return b;
 }
@@ -202,7 +200,7 @@ export const NORMAL: ShieldDef = {
 export const AMPLIFY: ShieldDef = {
   id: 'amplify',
   name: 'Amplify',
-  color: 0xffb02e,
+  color: 0xff4f5e,
   onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
     // Grow first so the bigger bullet is placed clear of the shield.
@@ -221,7 +219,7 @@ export const AMPLIFY: ShieldDef = {
 export const BURST: ShieldDef = {
   id: 'burst',
   name: 'Burst',
-  color: 0xff4fd8,
+  color: 0xe46bff,
   onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
     s.charge += b.power;
@@ -277,8 +275,7 @@ function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield,
     b.freq = r.freq;
     b.weapon = r.weapon;
     b.faction = 'enemy';
-    b.tint = 0xffffff;
-    b.outline = r.color;
+    b.tint = r.color;
     ctx.pool.markReflected(b);
   }
 }

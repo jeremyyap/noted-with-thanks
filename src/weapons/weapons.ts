@@ -20,6 +20,9 @@ export interface WeaponDef {
   fire(ctx: FireContext): void;
 }
 
+/** All player shots share one muted colour: they can't hurt you, so they shouldn't draw the eye. */
+export const PLAYER_SHOT = 0xbfd4ff;
+
 const UP = -Math.PI / 2;
 const DEG = Math.PI / 180;
 
@@ -40,7 +43,7 @@ export const NEEDLE: WeaponDef = {
   fireInterval: 4,
   color: 0x7fd8ff,
   blurb: 'fast · thin · ignores wind',
-  bullet: { radius: 3, speed: 14, power: 1, windFactor: 0.1, motion: 'straight', tint: 0x7fd8ff },
+  bullet: { radius: 3, speed: 14, power: 1, windFactor: 0.1, motion: 'straight', tint: PLAYER_SHOT },
   fire(ctx) {
     const gap = ctx.focus ? 5 : 9;
     shoot(ctx, this, ctx.x - gap, UP);
@@ -55,7 +58,7 @@ export const SPREAD: WeaponDef = {
   fireInterval: 7,
   color: 0x9dff8a,
   blurb: 'wide fan · many hits · some drift',
-  bullet: { radius: 4, speed: 9, power: 0.8, windFactor: 0.5, motion: 'straight', tint: 0x9dff8a },
+  bullet: { radius: 4, speed: 9, power: 0.8, windFactor: 0.5, motion: 'straight', tint: PLAYER_SHOT },
   fire(ctx) {
     const step = (ctx.focus ? 4 : 11) * DEG;
     for (let i = -2; i <= 2; i++) shoot(ctx, this, ctx.x, UP + i * step);
@@ -77,7 +80,7 @@ export const ORB: WeaponDef = {
     motion: 'sine',
     amp: 1.2,
     freq: 0.15,
-    tint: 0xd59bff,
+    tint: PLAYER_SHOT,
   },
   fire(ctx) {
     shoot(ctx, this, ctx.x, UP);

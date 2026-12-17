@@ -13,12 +13,11 @@ export interface ShotStyle {
   maxSpeed?: number;
   amp?: number;
   freq?: number;
-  outline?: number;
+  tint?: number;
 }
 
-/** Enemies' own bullets: pale core, red-orange ring (reflections use shield colours instead). */
-export const ENEMY_OUTLINE = 0xff4a2a;
-export const ENEMY_CORE = 0xffe6dc;
+/** Enemies' own bullets are orange; reflected ones take their shield's colour instead. */
+export const ENEMY_COLOR = 0xff9a3c;
 
 export function fire(a: Arena, x: number, y: number, angle: number, speed: number, st: ShotStyle = {}): void {
   const b = a.pool.alloc();
@@ -35,8 +34,7 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
   b.amp = st.amp ?? 0;
   b.freq = st.freq ?? 0;
   b.faction = 'enemy';
-  b.tint = ENEMY_CORE;
-  b.outline = st.outline ?? ENEMY_OUTLINE;
+  b.tint = st.tint ?? ENEMY_COLOR;
 }
 
 const onScreen = (e: Enemy) => e.alive && e.y > 0 && e.y < 600;
