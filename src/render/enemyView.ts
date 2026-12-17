@@ -45,7 +45,11 @@ export class EnemyView {
     const r = e.shield.radius;
     // Enemies are emails: an envelope icon inside a circular shield.
     if (e.kind === 'boss') drawEnvelope(body, 60, 40);
-    else drawEnvelope(body, 26, 18);
+    else {
+      // Small (swarm) enemies get a smaller envelope so it stays inside the shield.
+      const w = Math.min(26, r * 1.2);
+      drawEnvelope(body, w, w * 0.7);
+    }
     bar.position.set(-r, -r - 10);
     root.addChild(body, ring, bar);
     this.view.addChild(root);

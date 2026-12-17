@@ -12,6 +12,8 @@ export interface HudState {
   windY: number;
   banner: string;
   caption: string;
+  /** Small status line under the wind gauge (the sandbox's settings). */
+  status: string;
 }
 
 /** Score, lives, weapon slots and a wind gauge. Text is only rebuilt when it changes. */
@@ -31,6 +33,10 @@ export class Hud {
     text: '',
     style: { fontFamily: FONT, fontSize: 13, fill: 0xdfe8ff, align: 'center', lineHeight: 18 },
   });
+  private status = new Text({
+    text: '',
+    style: { fontFamily: FONT, fontSize: 10, fill: 0xb8c4e0, align: 'center', lineHeight: 14 },
+  });
   private last: Partial<HudState> = {};
 
   constructor(private weapons: WeaponDef[]) {
@@ -44,7 +50,9 @@ export class Hud {
     this.caption.anchor.set(0.5, 0);
     this.caption.position.set(W / 2, 250);
     this.caption.alpha = 0.9;
-    this.view.addChild(this.score, this.lives, this.blurb, this.wind, this.windLabel, this.banner, this.caption);
+    this.status.anchor.set(0.5, 0);
+    this.status.position.set(W / 2, 48);
+    this.view.addChild(this.score, this.lives, this.blurb, this.wind, this.windLabel, this.banner, this.caption, this.status);
     weapons.forEach((w, i) => {
       const box = new Graphics();
       const label = new Text({
@@ -78,6 +86,7 @@ export class Hud {
     if (l.windX !== s.windX || l.windY !== s.windY) this.drawWind(s.windX, s.windY);
     if (l.banner !== s.banner) this.banner.text = s.banner;
     if (l.caption !== s.caption) this.caption.text = s.caption;
+    if (l.status !== s.status) this.status.text = s.status;
     Object.assign(this.last, s);
   }
 

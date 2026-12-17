@@ -23,6 +23,7 @@ import { WindView } from './render/windView';
 import { REFLECT_JITTER, SHIELDS, tickShield, type HitResult, type ShieldCtx } from './shields/shields';
 import type { Arena } from './stage/arena';
 import { demoFromUrl, emitterDemo, practice, practiceShieldFromUrl } from './stage/practice';
+import { Sandbox, sandboxFromUrl } from './stage/sandbox';
 import { stage1 } from './stage/stage1';
 import { Wind } from './stage/wind';
 import { WEAPONS } from './weapons/weapons';
@@ -55,6 +56,8 @@ export class Game implements Arena {
   private score = 0;
   private captionText = '';
   private captionTicks = 0;
+  /** Set when the page is opened with ?sandbox. */
+  private sandbox: Sandbox | null = sandboxFromUrl(window.location.search) ? new Sandbox() : null;
   /** Ticks until the clear screen shows, once the stage script reports it is done. */
   private clearIn = -1;
 
@@ -105,6 +108,12 @@ export class Game implements Arena {
     this.captionTicks = 0;
     this.clearIn = -1;
     this.fx.clear();
+    if (this.sandbox) {
+      this.god = true;
+      this.restartSandbox();
+      this.state = 'playing';
+      return;
+    }
     const practiceShield = practiceShieldFromUrl(window.location.search);
     this.stage = new Script(
       demoFromUrl(window.location.search)
@@ -114,6 +123,29 @@ export class Game implements Arena {
           : stage1(this),
     );
     this.state = 'playing';
+  }
+
+  /** Clears the screen and respawns the sandbox targets with the current settings. */
+  private restartSandbox(): void {
+    if (!this.sandbox) return;
+    this.pool.clear();
+    this.enemies = [];
+    this.fx.clear();
+    this.stage = new Script(this.sandbox.script(this));
+  }
+
+  private sandboxKeys(): void {
+    const sb = this.sandbox;
+    if (!sb) return;
+    const input = this.input;
+    let restart = false;
+    if (input.wasPressed('Comma')) (sb.cycleShield(-1), (restart = true));
+    if (input.wasPressed('Period')) (sb.cycleShield(1), (restart = true));
+    if (input.wasPressed('KeyF')) (sb.toggleFormation(), (restart = true));
+    if (input.wasPressed('KeyV')) (sb.cycleWind(), (restart = true));
+    if (input.wasPressed('KeyR')) restart = true;
+    if (input.wasPressed('KeyG')) this.god = !this.god;
+    if (restart) this.restartSandbox();
   }
 
   // Arena: what the stage script and patterns can do.
@@ -154,6 +186,7 @@ export class Game implements Arena {
 
     this.tickCount++;
     if (this.debug.enabled) this.debugKeys();
+    this.sandboxKeys();
     this.stage?.step();
     this.wind.step();
     movePlayer(this.player, input);
@@ -302,7 +335,7 @@ export class Game implements Arena {
     if (input.wasPressed('BracketLeft')) this.wind.set(this.wind.x - 0.75);
     if (input.wasPressed('BracketRight')) this.wind.set(this.wind.x + 0.75);
     if (input.wasPressed('KeyB')) this.stress();
-    if (input.wasPressed('KeyG')) this.god = !this.god;
+    if (input.wasPressed('KeyG') && !this.sandbox) this.god = !this.god;
     if (input.wasPressed('KeyN')) this.enemies.forEach((e) => (e.alive = false));
   }
 
@@ -329,6 +362,7 @@ export class Game implements Arena {
   private banner(): string {
     switch (this.state) {
       case 'title':
+        if (this.sandbox) return 'SANDBOX\n\nTry any shield against any shot.\nTargets don\'t attack; you are invincible.\n\npress Z to start';
         return 'NOTED WITH THANKS\n\nYour shots bounce off their shields.\nPick the weapon whose echo you can dodge.\n\nZ fire · Shift focus · 1/2/3 or Q/E weapon\nP pause · M mute · F3 debug\n\npress Z to start';
       case 'paused':
         return 'PAUSED';
@@ -361,6 +395,9 @@ export class Game implements Arena {
       windY: Math.round(this.wind.y * 20) / 20,
       banner: this.banner(),
       caption: this.state === 'playing' && this.captionTicks > 0 ? this.captionText : '',
+      status: this.sandbox && playing
+        ? `${this.sandbox.label(WEAPONS[p.weapon].name)}\n1-${WEAPONS.length} shot  , . shield  F swarm  V wind  R reset  G god ${this.god ? 'ON' : 'off'}`
+        : '',
     });
     this.debug.update({
       fps: this.app.ticker.FPS,
