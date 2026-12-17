@@ -2,7 +2,7 @@ import { Application, Container, Graphics } from 'pixi.js';
 import { applySpec, type Bullet } from './bullets/bullet';
 import { stepEmitter } from './bullets/emitter';
 import { distSqToBullet, pushTrail, steerToward, wrapBottom, stepBullet, stepReturn, wrapTop } from './bullets/motion';
-import { PLAYER_SHOT, SHOTS, spawnImpact } from './bullets/shots';
+import { PLAYER_SHOT, SHOTS, spawnImpact, tickFuse } from './bullets/shots';
 import { BulletPool } from './bullets/pool';
 import { H, PLAYER, W } from './config';
 import { Input } from './core/input';
@@ -379,6 +379,11 @@ export class Game implements Arena {
       wrapTop(b, H);
       wrapBottom(b, H);
       if (b.shot && SHOTS[b.shot].look === 'comet') pushTrail(b);
+      // Cluster echoes burst in mid-air into a ring that flies to the screen edge.
+      if (b.fuse > 0 && b.shot) {
+        const burst = SHOTS[b.shot].echoBurst;
+        if (burst && tickFuse(b, pool, burst, W, H, this.rng)) continue;
+      }
       if (b.life > 0 && --b.life === 0) {
         pool.release(b);
         continue;

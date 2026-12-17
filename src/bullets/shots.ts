@@ -1,6 +1,7 @@
 import { armEmitter, type EmitterSpec } from './emitter';
 import type { Bullet, BulletSpec, ShotType } from './bullet';
 import type { BulletPool } from './pool';
+import type { Rng } from '../core/rng';
 
 /**
  * How a shot comes back when a shield returns it: `count` bullets in a fan,
@@ -33,6 +34,19 @@ export interface BeamSpec {
 }
 
 /** Cluster: when the shell hits a shield it bursts into short-lived fragments that splash around. */
+/**
+ * A Cluster echo's mid-air burst: after flying a random distance between minDist and
+ * maxDist (px, along its path) it bursts into a ring of `count` fragments that fly
+ * on until they leave the screen.
+ */
+export interface EchoBurstSpec {
+  minDist: number;
+  maxDist: number;
+  count: number;
+  speed: number;
+  radius: number;
+}
+
 export interface ImpactSpec {
   count: number;
   /** Angle the fragments cover, centred on the outward direction from the shield (radians). */
@@ -70,6 +84,8 @@ export interface ShotDef {
    * once off the top to come in from the bottom (Cluster). Pride still sends it on.
    */
   echoBack?: boolean;
+  /** Its echoes burst in mid-air after a random distance into a ring (Cluster). */
+  echoBurst?: EchoBurstSpec;
   /**
    * Extra drawing behind the orb: 'comet' = a short fading tail along the path it
    * actually flew (so turns show); 'boomerang' = two arms trailing back in a V.
@@ -150,6 +166,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     echo: SINGLE,
     wrapsBottom: 1,
     echoBack: true,
+    echoBurst: { minDist: 90, maxDist: 380, count: 10, speed: 2.2, radius: 3.5 },
     impact: { count: 8, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3.5, power: 1.5, life: 18 },
   },
   /** A continuous beam: easiest to aim. Its echo is a lance, longer the longer you held it on. */
@@ -216,4 +233,47 @@ export function spawnImpact(
     // Fragments are plain shots: they don't burst again, and come back as single echoes.
     b.shot = null;
   }
+}
+
+/**
+ * Counts down a bullet's fuse. When it runs out on screen, the bullet bursts into a
+ * ring of plain enemy fragments in its colour (random rotation), which fly on until
+ * they leave the screen, and is released. Off screen it waits until it is back on
+ * (a wrapping echo), so the burst is never wasted. Returns true if it burst.
+ */
+export function tickFuse(
+  b: Bullet,
+  pool: BulletPool,
+  spec: EchoBurstSpec,
+  width: number,
+  height: number,
+  rng: Rng,
+): boolean {
+  if (b.fuse <= 0) return false;
+  if (b.fuse > 1) {
+    b.fuse--;
+    return false;
+  }
+  if (b.x < 0 || b.x > width || b.y < 0 || b.y > height) return false;
+  b.fuse = 0;
+  const { x, y, tint, faction } = b;
+  const rotation = rng.range(0, Math.PI * 2);
+  pool.release(b);
+  for (let i = 0; i < spec.count; i++) {
+    const a = rotation + (i / spec.count) * Math.PI * 2;
+    const f = pool.alloc();
+    if (!f) return true;
+    f.x = x;
+    f.y = y;
+    f.vx = Math.cos(a) * spec.speed;
+    f.vy = Math.sin(a) * spec.speed;
+    f.radius = spec.radius;
+    f.power = 1;
+    f.windFactor = 0;
+    f.motion = 'straight';
+    f.tint = tint;
+    f.faction = faction;
+    f.shot = null;
+  }
+  return true;
 }

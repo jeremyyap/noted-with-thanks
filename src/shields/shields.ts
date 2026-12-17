@@ -232,6 +232,9 @@ export function reflectAtTarget(
     const off = (i - (count - 1) / 2) * HOME_FAN_SPACING;
     e.homeDX = -Math.sin(aim) * off;
     e.homeDY = Math.cos(aim) * off;
+    // Cluster: each echo bursts after its own random distance.
+    const burst = def?.echoBurst;
+    e.fuse = burst && speed > 0 ? Math.max(1, Math.round(ctx.rng.range(burst.minDist, burst.maxDist) / speed)) : 0;
   }
 }
 
@@ -335,6 +338,7 @@ function copyOf(src: Bullet, pool: BulletPool): Bullet | null {
   b.returning = src.returning;
   b.wraps = src.wraps;
   b.wrapsBottom = src.wrapsBottom;
+  b.fuse = src.fuse;
   b.length = src.length;
   b.emitTimer = src.emitTimer;
   b.emitLeft = src.emitLeft;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applySpec, type Bullet } from '../src/bullets/bullet';
 import { steerToward, stepBullet } from '../src/bullets/motion';
 import { BulletPool } from '../src/bullets/pool';
-import { launchShot, SHOTS, spawnImpact } from '../src/bullets/shots';
+import { launchShot, SHOTS, spawnImpact, tickFuse } from '../src/bullets/shots';
 import { Rng } from '../src/core/rng';
 import { advancePhase, createEnemy, enterHover, LUST_RANGE, updateImmunity } from '../src/enemies/enemy';
 import {
@@ -725,6 +725,79 @@ describe('homing echoes', () => {
     }
     const xs = echoes.map((e) => e.x).sort((a, b) => a - b);
     expect(xs[xs.length - 1] - xs[0]).toBeGreaterThan(3 * HOME_FAN_SPACING);
+  });
+});
+
+describe('cluster echoes burst in mid-air', () => {
+  const spec = SHOTS.cluster.echoBurst!;
+
+  function clusterEcho(seed: number) {
+    const { pool, ctx } = setup(seed);
+    const b = shot(pool, CLUSTER, Math.PI / 2);
+    b.y = CY - 20;
+    NORMAL.onHit(makeShield('normal', 40, 22), b, CX, CY, ctx);
+    return { pool, b };
+  }
+
+  it('each gets a fuse for a random distance in range, different from seed to seed', () => {
+    const fuses = new Set<number>();
+    for (let seed = 1; seed <= 20; seed++) {
+      const { b } = clusterEcho(seed);
+      const dist = b.fuse * b.speed();
+      expect(dist).toBeGreaterThanOrEqual(spec.minDist - b.speed());
+      expect(dist).toBeLessThanOrEqual(spec.maxDist + b.speed());
+      fuses.add(b.fuse);
+    }
+    expect(fuses.size).toBeGreaterThan(5);
+  });
+
+  it('Sloth fan members each get their own fuse', () => {
+    const { pool, ctx } = setup(2);
+    const b = shot(pool, CLUSTER, Math.PI / 2);
+    b.y = CY - 20;
+    SLOTH.onHit(makeShield('sloth', 40, 22), b, CX, CY, ctx);
+    const fuses = pool.active.slice(0, pool.count).map((e) => e.fuse);
+    expect(fuses.every((f) => f > 0)).toBe(true);
+    expect(new Set(fuses).size).toBeGreaterThan(1);
+  });
+
+  it('bursts on screen into a full ring of lasting enemy fragments in its colour', () => {
+    const { pool, b } = clusterEcho(1);
+    b.fuse = 1;
+    b.x = 200;
+    b.y = 300;
+    const rng = new Rng(9);
+    expect(tickFuse(b, pool, spec, 480, 640, rng)).toBe(true);
+    const frags = pool.active.slice(0, pool.count);
+    expect(frags).toHaveLength(spec.count);
+    for (const f of frags) {
+      expect(f.faction).toBe('enemy');
+      expect(f.tint).toBe(NORMAL.color);
+      expect(f.life).toBe(0);
+      expect(f.shot).toBeNull();
+      expect(f.speed()).toBeCloseTo(spec.speed);
+    }
+    const sumX = frags.reduce((t, f) => t + f.vx, 0);
+    const sumY = frags.reduce((t, f) => t + f.vy, 0);
+    expect(Math.hypot(sumX, sumY)).toBeLessThan(1e-9);
+  });
+
+  it('waits until it is back on screen before bursting', () => {
+    const { pool, b } = clusterEcho(1);
+    b.fuse = 1;
+    b.y = -20;
+    const rng = new Rng(9);
+    expect(tickFuse(b, pool, spec, 480, 640, rng)).toBe(false);
+    expect(b.fuse).toBe(1);
+    b.y = 600;
+    expect(tickFuse(b, pool, spec, 480, 640, rng)).toBe(true);
+  });
+
+  it('non-cluster echoes have no fuse', () => {
+    const { pool, ctx } = setup();
+    const b = shot(pool, NEEDLE);
+    NORMAL.onHit(makeShield('normal', 40, 22), b, CX, CY, ctx);
+    expect(b.fuse).toBe(0);
   });
 });
 
