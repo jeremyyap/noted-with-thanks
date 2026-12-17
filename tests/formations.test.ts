@@ -126,7 +126,7 @@ describe('swarm attacks', () => {
     }
   });
 
-  it('swarm enemies are tougher than a Spread volley', () => {
+  it('swarm enemies are tougher than a Broadcast volley', () => {
     expect(SWARM_SHIELD).toBeGreaterThan(5 * 0.8);
   });
 });

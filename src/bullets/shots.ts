@@ -33,9 +33,9 @@ export interface BeamSpec {
   echoMax: number;
 }
 
-/** Cluster: when the shell hits a shield it bursts into short-lived fragments that splash around. */
+/** Spam: when the shell hits a shield it bursts into short-lived fragments that splash around. */
 /**
- * A Cluster echo's mid-air burst: after flying a random distance between minDist and
+ * A Spam echo's mid-air burst: after flying a random distance between minDist and
  * maxDist (px, along its path) it bursts into a ring of `count` fragments that fly
  * on until they leave the screen.
  */
@@ -71,31 +71,31 @@ export interface ShotDef {
   echoSpeed?: number;
   /** Flies out, slows (spec.accel) and comes back to the ship; its echo does the same to the shield. */
   returns?: boolean;
-  /** Fires bullets of its own in flight (Cluster splits). */
+  /** Fires bullets of its own in flight. */
   emit?: EmitterSpec;
   /** A continuous beam instead of bullets. */
   beam?: BeamSpec;
   /** Bursts into fragments when it hits a shield. */
   impact?: ImpactSpec;
-  /** Times the shot may leave the bottom and come back in at the top (Cluster). */
+  /** Times the shot may leave the bottom and come back in at the top (Spam). */
   wrapsBottom?: number;
   /**
    * Its echo goes back the way the shot came instead of at the player, and may wrap
-   * once off the top to come in from the bottom (Cluster). Disruption still sends it on.
+   * once off the top to come in from the bottom (Spam). Disruption still sends it on.
    */
   echoBack?: boolean;
   /**
    * Pellets of one volley that hit the same shield share one echo: the first is
-   * reflected (with its fan), the rest just drain it (Spread).
+   * reflected (with its fan), the rest just drain it (Broadcast).
    */
   mergeVolley?: boolean;
-  /** Its echoes burst in mid-air after a random distance into a ring (Cluster). */
+  /** Its echoes burst in mid-air after a random distance into a ring (Spam). */
   echoBurst?: EchoBurstSpec;
   /**
    * Extra drawing behind the orb: 'comet' = a short fading tail along the path it
-   * actually flew (so turns show); 'boomerang' = two arms trailing back in a V.
+   * actually flew (so turns show); 'wings' = two arms trailing back in a V.
    */
-  look?: 'comet' | 'boomerang';
+  look?: 'comet' | 'wings';
 }
 
 /** All player shots share one muted colour: they can't hurt you, so they shouldn't draw the eye. */
@@ -105,21 +105,21 @@ const SINGLE: EchoFan = { count: 1, gap: 0 };
 
 export const SHOTS: Record<ShotType, ShotDef> = {
   /** Fast, thin, barely moved by wind. Comes back as single fast bullets. */
-  needle: {
-    id: 'needle',
+  ping: {
+    id: 'ping',
     spec: { radius: 3, speed: 14, power: 0.9, windFactor: 0.1, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
   },
   /** Medium pellet with some drift. Comes back as a 5-way fan like its own, from mirrors and bursts alike. */
-  spread: {
-    id: 'spread',
+  broadcast: {
+    id: 'broadcast',
     spec: { radius: 4, speed: 9, power: 0.8, windFactor: 0.5, motion: 'straight', tint: PLAYER_SHOT },
     mergeVolley: true,
     echo: { count: 5, gap: (8 * Math.PI) / 180 },
   },
   /** Slow, big, wobbling, carried by the wind. Comes back as single big bullets. */
-  orb: {
-    id: 'orb',
+  payload: {
+    id: 'payload',
     spec: {
       radius: 9,
       speed: 5,
@@ -133,8 +133,8 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     echo: SINGLE,
   },
   /** Homes on the nearest enemy: easy to aim, low damage. Its echo is quicker and homes on you, gently. */
-  seeker: {
-    id: 'seeker',
+  chaser: {
+    id: 'chaser',
     spec: { radius: 5.5, speed: 7, power: 1.4, windFactor: 0.2, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     look: 'comet',
@@ -146,8 +146,8 @@ export const SHOTS: Record<ShotType, ShotDef> = {
    * Heavy, flies out, slows and comes back to the ship, bent by the wind both ways.
    * Its echo comes at you, overshoots, and returns to the shield: it passes you twice.
    */
-  boomerang: {
-    id: 'boomerang',
+  bounce: {
+    id: 'bounce',
     spec: {
       radius: 7,
       speed: 9,
@@ -159,15 +159,15 @@ export const SHOTS: Record<ShotType, ShotDef> = {
       tint: PLAYER_SHOT,
     },
     echo: SINGLE,
-    look: 'boomerang',
+    look: 'wings',
     returns: true,
   },
   /**
    * A shell the wind carries. When it hits a shield it bursts into 6 short-lived
    * fragments that splash the enemies packed around the one it hit: for groups.
    */
-  cluster: {
-    id: 'cluster',
+  spam: {
+    id: 'spam',
     spec: { radius: 6, speed: 6, power: 4, windFactor: 0.9, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     wrapsBottom: 1,
@@ -176,8 +176,8 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3.5, power: 1.5, life: 32 },
   },
   /** A continuous beam: easiest to aim. Its echo is a lance, longer the longer you held it on. */
-  laser: {
-    id: 'laser',
+  stream: {
+    id: 'stream',
     spec: { radius: 3, speed: 10, power: 0, windFactor: 0, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     beam: { damagePerTick: 0.3, halfWidth: 3, echoMax: 200 },
@@ -205,7 +205,7 @@ export function launchShot(b: Bullet, def: ShotDef): void {
 }
 
 /**
- * A Cluster shell has hit the shield centred on (cx, cy) with radius `shieldR` at
+ * A Spam shell has hit the shield centred on (cx, cy) with radius `shieldR` at
  * (hx, hy): spawns its fragments just outside the shield, fanned around the
  * outward direction, as player shots that fade after `life` ticks.
  */

@@ -19,7 +19,7 @@ export interface RingSpec {
   maxSpeed: number;
   shot: Bullet['shot'];
   color: number;
-  /** Laser: each spoke is a lance this long (px), its tail at the shield's edge. */
+  /** Stream: each spoke is a lance this long (px), its tail at the shield's edge. */
   length?: number;
 }
 
@@ -47,7 +47,7 @@ export interface Shield {
   sinceHit: number;
   /** Blitz shields: damage needed to set off a burst; also sets its rings and lance length. */
   burstThreshold: number;
-  /** Volley of the last pellet it reflected (Spread pellets of that volley just drain it). */
+  /** Volley of the last pellet it reflected (Broadcast pellets of that volley just drain it). */
   lastVolley: number;
 }
 
@@ -89,8 +89,8 @@ export const BLITZ_RINGS = burstRings(BLITZ_THRESHOLD);
  * while the beam deals the threshold's worth of damage (12 → 160 px).
  */
 export function burstLanceLength(threshold: number): number {
-  const beam = SHOTS.laser.beam!;
-  return (threshold / beam.damagePerTick) * reflectSpeed(SHOTS.laser.spec.speed);
+  const beam = SHOTS.stream.beam!;
+  return (threshold / beam.damagePerTick) * reflectSpeed(SHOTS.stream.spec.speed);
 }
 export const BLITZ_RING_GAP = 14;
 /** Reflected shots come back slower than they went out, so they stay dodgeable. */
@@ -121,7 +121,7 @@ export const HOME_FAN_SPACING = 28;
  */
 export const REFLECT_SPREAD = 0.12;
 
-/** Laser echoes are aimed exactly: no reflection spread. */
+/** Stream echoes are aimed exactly: no reflection spread. */
 function exact(shot: ShotType | null): boolean {
   return !!shot && !!SHOTS[shot].beam;
 }
@@ -178,15 +178,15 @@ export interface ReflectOptions {
   through?: boolean;
 }
 
-/** True if this echo goes back the way its shot came (Cluster), rather than at the player. */
+/** True if this echo goes back the way its shot came (Spam), rather than at the player. */
 function goesBack(b: Bullet, opts: ReflectOptions): boolean {
   return !opts.through && !!b.shot && !!SHOTS[b.shot].echoBack;
 }
 
 /**
  * A player bullet touching a shield. Usually the shield's own onHit, but:
- * - Cluster splash fragments only drain it; they are never reflected;
- * - a Spread pellet from a volley this shield has already reflected only drains it,
+ * - Spam splash fragments only drain it; they are never reflected;
+ * - a Broadcast pellet from a volley this shield has already reflected only drains it,
  *   so one volley makes one echo fan per shield.
  */
 export function hitShield(s: Shield, b: Bullet, cx: number, cy: number, ctx: ShieldCtx): HitResult {
@@ -270,7 +270,7 @@ export function reflectAtTarget(
     const off = (i - (count - 1) / 2) * HOME_FAN_SPACING;
     e.homeDX = -Math.sin(aim) * off;
     e.homeDY = Math.cos(aim) * off;
-    // Cluster: each echo bursts after its own random distance.
+    // Spam: each echo bursts after its own random distance.
     const burst = def?.echoBurst;
     e.fuse = burst && speed > 0 ? Math.max(1, Math.round(ctx.rng.range(burst.minDist, burst.maxDist) / speed)) : 0;
   }
@@ -320,7 +320,7 @@ export function beamHit(s: Shield, amount: number, cx: number, cy: number, ctx: 
   let fired = false;
   while (s.charge >= s.burstThreshold) {
     s.charge -= s.burstThreshold;
-    const spec = SHOTS.laser.spec;
+    const spec = SHOTS.stream.spec;
     startBurst(
       {
         radius: spec.radius,
@@ -332,7 +332,7 @@ export function beamHit(s: Shield, amount: number, cx: number, cy: number, ctx: 
         freq: 0,
         accel: 0,
         maxSpeed: 0,
-        shot: 'laser',
+        shot: 'stream',
         color: BLITZ.color,
         length: burstLanceLength(s.burstThreshold),
       },
@@ -417,8 +417,8 @@ export const LEVERAGE: ShieldDef = {
 /**
  * Swallows every shot and stores its power. Each time the store passes the threshold
  * it bursts: BLITZ_RINGS rings in quick succession, built from the shot that tipped it
- * over. Orb makes slow rings of big wobbling bullets, Needle fast rings of thin ones,
- * and Spread rings whose every bullet is a small fan (its shot type's echo rule).
+ * over. Payload makes slow rings of big wobbling bullets, Ping fast rings of thin ones,
+ * and Broadcast rings whose every bullet is a small fan (its shot type's echo rule).
  */
 export const BLITZ: ShieldDef = {
   id: 'blitz',
@@ -472,7 +472,7 @@ function startBurst(ring: RingSpec, cx: number, cy: number, s: Shield, ctx: Shie
 /** One ring: BLITZ_COUNT spokes, each a single bullet or a fan per the shot type's echo rule. */
 function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield, ctx: ShieldCtx): void {
   const { count, gap } = echoOf(r.shot);
-  // Cluster: the whole ring bursts at once, after one random distance.
+  // Spam: the whole ring bursts at once, after one random distance.
   const burst = r.shot ? SHOTS[r.shot].echoBurst : undefined;
   const fuse =
     burst && r.speed > 0 ? Math.max(1, Math.round(ctx.rng.range(burst.minDist, burst.maxDist) / r.speed)) : 0;
@@ -520,7 +520,7 @@ export const GRANULARITY_SPEED = 0.5;
 /**
  * Granularity: every shot comes back as GRANULARITY_COUNT slow bullets fanned at the player.
  * Each is easy to dodge; together they pile up into a slow field. This replaces
- * the shot type's own fan (a Spread hit is 5 bullets, not 15).
+ * the shot type's own fan (a Broadcast hit is 5 bullets, not 15).
  */
 export const GRANULARITY: ShieldDef = {
   id: 'granularity',

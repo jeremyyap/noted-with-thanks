@@ -114,7 +114,7 @@ export function stepReturn(b: Bullet, ax: number, ay: number): boolean {
 
 /**
  * The other way: a bullet with bottom wraps left that has gone fully off the bottom
- * comes back in just above the top edge, same x, same velocity (Cluster shells).
+ * comes back in just above the top edge, same x, same velocity (Spam shells).
  */
 export function wrapBottom(b: Bullet, height: number): boolean {
   if (b.wrapsBottom <= 0 || b.y <= height + b.radius) return false;

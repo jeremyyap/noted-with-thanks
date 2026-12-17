@@ -9,7 +9,7 @@ export type Faction = 'player' | 'enemy';
 export const TRAIL_LEN = 16;
 export type Motion = 'straight' | 'sine' | 'accel' | 'boomerang' | 'brake' | 'return';
 /** Kinds of player shot; each carries its own stats and reflection rules (see shots.ts). */
-export type ShotType = 'needle' | 'spread' | 'orb' | 'seeker' | 'boomerang' | 'cluster' | 'laser';
+export type ShotType = 'ping' | 'broadcast' | 'payload' | 'chaser' | 'bounce' | 'spam' | 'stream';
 
 /**
  * One bullet slot. Player shots, enemy shots and reflected shots all share this shape,
@@ -76,15 +76,15 @@ export class Bullet {
 
   /** Times it can still leave the top of the screen and come back in from the bottom. */
   wraps = 0;
-  /** Times it may still leave the bottom and come back in at the top (Cluster). */
+  /** Times it may still leave the bottom and come back in at the top (Spam). */
   wrapsBottom = 0;
-  /** Ticks until it bursts into a ring of fragments (Cluster echoes); 0 = never. */
+  /** Ticks until it bursts into a ring of fragments (Spam echoes); 0 = never. */
   fuse = 0;
   /** A lance still growing to this length (Blitz lances); 0 = done. */
   growTo = 0;
-  /** Which trigger pull fired it (player shots); 0 = none. Spread pellets of one volley share one echo. */
+  /** Which trigger pull fired it (player shots); 0 = none. Broadcast pellets of one volley share one echo. */
   volley = 0;
-  /** A Cluster splash fragment: drains shields but is never reflected. */
+  /** A Spam splash fragment: drains shields but is never reflected. */
   splash = false;
 
   /**
@@ -93,7 +93,7 @@ export class Bullet {
    */
   length = 0;
 
-  /** Ticks left before it fades out (Cluster fragments); 0 = lasts until it leaves the screen. */
+  /** Ticks left before it fades out (Spam fragments); 0 = lasts until it leaves the screen. */
   life = 0;
 
   /** Recent positions for a comet tail: a ring buffer, newest at trailI - 1. */

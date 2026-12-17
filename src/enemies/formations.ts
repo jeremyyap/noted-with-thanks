@@ -20,7 +20,7 @@ export const FORMATION_NAMES: Record<FormationId, string> = {
   pincer: 'pincer',
 };
 
-/** Shield of one swarm enemy: two close-range Spread volleys, or 9 Needle shots. */
+/** Shield of one swarm enemy: two close-range Broadcast volleys, or 9 Ping shots. */
 export const SWARM_SHIELD = 8;
 
 /**
@@ -179,7 +179,7 @@ function cloud(): Member[] {
 /**
  * Pincer: two columns of 5 slide in from the left and right edges, low on the screen
  * beside the player, and hold there, bobbing. Shots that only go up can't reach them
- * from below: move under them, or use Seeker, Spread's edges or Cluster.
+ * from below: move under them, or use Chaser, Broadcast's edges or Spam.
  */
 function pincer(): Member[] {
   const members: Member[] = [];

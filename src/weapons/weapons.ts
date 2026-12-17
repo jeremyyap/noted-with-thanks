@@ -45,14 +45,14 @@ function shoot(ctx: FireContext, def: WeaponDef, x: number, angle: number): void
 }
 
 /** Twin streams of needle shots. */
-export const NEEDLE: WeaponDef = {
-  id: 'needle',
-  name: 'Needle',
+export const PING: WeaponDef = {
+  id: 'ping',
+  name: 'Ping',
   fireInterval: 5,
   color: 0x7fd8ff,
   blurb: 'fast · thin · ignores wind',
-  shot: 'needle',
-  bullet: SHOTS.needle.spec,
+  shot: 'ping',
+  bullet: SHOTS.ping.spec,
   fire(ctx) {
     const gap = ctx.focus ? 5 : 9;
     shoot(ctx, this, ctx.x - gap, UP);
@@ -61,14 +61,14 @@ export const NEEDLE: WeaponDef = {
 };
 
 /** A 5-way fan of spread shots: lots of hits, and each comes back as a fan. */
-export const SPREAD: WeaponDef = {
-  id: 'spread',
-  name: 'Spread',
+export const BROADCAST: WeaponDef = {
+  id: 'broadcast',
+  name: 'Broadcast',
   fireInterval: 7,
   color: 0x9dff8a,
   blurb: 'wide fan · many hits · some drift',
-  shot: 'spread',
-  bullet: SHOTS.spread.spec,
+  shot: 'broadcast',
+  bullet: SHOTS.broadcast.spec,
   fire(ctx) {
     const step = (ctx.focus ? 4 : 8) * DEG;
     for (let i = -2; i <= 2; i++) shoot(ctx, this, ctx.x, UP + i * step);
@@ -76,28 +76,28 @@ export const SPREAD: WeaponDef = {
 };
 
 /** One orb shot at a time: big and slow, so its echoes are big but easy to read. */
-export const ORB: WeaponDef = {
-  id: 'orb',
-  name: 'Orb',
+export const PAYLOAD: WeaponDef = {
+  id: 'payload',
+  name: 'Payload',
   fireInterval: 16,
   color: 0xd59bff,
   blurb: 'slow · heavy · rides the wind',
-  shot: 'orb',
-  bullet: SHOTS.orb.spec,
+  shot: 'payload',
+  bullet: SHOTS.payload.spec,
   fire(ctx) {
     shoot(ctx, this, ctx.x, UP);
   },
 };
 
 /** Two homing shots angled outward: they find their own way to the nearest enemy. */
-export const SEEKER: WeaponDef = {
-  id: 'seeker',
-  name: 'Seeker',
-  shot: 'seeker',
+export const CHASER: WeaponDef = {
+  id: 'chaser',
+  name: 'Chaser',
+  shot: 'chaser',
   fireInterval: 12,
   color: 0x6fffd2,
   blurb: 'homing · easy to aim · echoes chase you',
-  bullet: SHOTS.seeker.spec,
+  bullet: SHOTS.chaser.spec,
   fire(ctx) {
     const out = (ctx.focus ? 12 : 26) * DEG;
     shoot(ctx, this, ctx.x - 6, UP - out);
@@ -106,28 +106,28 @@ export const SEEKER: WeaponDef = {
 };
 
 /** One heavy boomerang at a time-ish: it comes back to you, and so does its echo. */
-export const BOOMERANG: WeaponDef = {
-  id: 'boomerang',
-  name: 'Boomerang',
-  shot: 'boomerang',
+export const BOUNCE: WeaponDef = {
+  id: 'bounce',
+  name: 'Bounce',
+  shot: 'bounce',
   fireInterval: 28,
   color: 0xffc46b,
   blurb: 'heavy · comes back · echo passes you twice',
-  bullet: SHOTS.boomerang.spec,
+  bullet: SHOTS.bounce.spec,
   fire(ctx) {
     shoot(ctx, this, ctx.x, UP);
   },
 };
 
 /** A shell that rides the wind and bursts on impact, splashing the enemies around: for groups. */
-export const CLUSTER: WeaponDef = {
-  id: 'cluster',
-  name: 'Cluster',
-  shot: 'cluster',
+export const SPAM: WeaponDef = {
+  id: 'spam',
+  name: 'Spam',
+  shot: 'spam',
   fireInterval: 24,
   color: 0xff8fd0,
   blurb: 'fires backward · wraps to the top · bursts on impact',
-  bullet: SHOTS.cluster.spec,
+  bullet: SHOTS.spam.spec,
   fire(ctx) {
     // Backward: it hits what's behind you, then leaves the bottom and falls from the top.
     shoot(ctx, this, ctx.x, DOWN);
@@ -135,15 +135,15 @@ export const CLUSTER: WeaponDef = {
 };
 
 /** A continuous beam straight up. The game handles it (see Game.updateBeam); fire() spawns nothing. */
-export const LASER: WeaponDef = {
-  id: 'laser',
-  name: 'Laser',
-  shot: 'laser',
+export const STREAM: WeaponDef = {
+  id: 'stream',
+  name: 'Stream',
+  shot: 'stream',
   fireInterval: 1,
   color: 0xff6b6b,
   blurb: 'beam · easiest to aim · echo lance grows while you hold',
-  bullet: SHOTS.laser.spec,
+  bullet: SHOTS.stream.spec,
   fire() {},
 };
 
-export const WEAPONS: WeaponDef[] = [NEEDLE, SPREAD, ORB, SEEKER, BOOMERANG, CLUSTER, LASER];
+export const WEAPONS: WeaponDef[] = [PING, BROADCAST, PAYLOAD, CHASER, BOUNCE, SPAM, STREAM];

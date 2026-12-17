@@ -314,16 +314,16 @@ export class Game implements Arena {
     const first = this.pool.count;
     const b = this.pool.alloc();
     if (!b) return;
-    applySpec(b, SHOTS.laser.spec, -Math.PI / 2);
+    applySpec(b, SHOTS.stream.spec, -Math.PI / 2);
     b.x = e.x;
     b.y = e.y;
     b.faction = 'player';
-    b.shot = 'laser';
+    b.shot = 'stream';
     b.length = 1;
     const result = SHIELDS[e.shield.type].onHit(e.shield, b, e.x, e.y, this.shieldCtx);
     e.lances = this.pool.active
       .slice(first, this.pool.count)
-      .filter((l) => l.shot === 'laser' && l.length > 0 && l.faction === 'enemy');
+      .filter((l) => l.shot === 'stream' && l.length > 0 && l.faction === 'enemy');
     if (result === 'reflect') {
       this.fx.ring(e.x, e.y, e.shield.radius, e.shield.radius + 14, 12, SHIELDS[e.shield.type].color);
       this.sfx.play('reflect', this.tickCount);
@@ -391,7 +391,7 @@ export class Game implements Arena {
       wrapBottom(b, H);
       growLance(b);
       if (b.shot && SHOTS[b.shot].look === 'comet') pushTrail(b);
-      // Cluster echoes burst in mid-air into a ring that flies to the screen edge.
+      // Spam echoes burst in mid-air into a ring that flies to the screen edge.
       if (b.fuse > 0 && b.shot) {
         const burst = SHOTS[b.shot].echoBurst;
         if (burst && tickFuse(b, pool, burst, W, H, this.rng)) continue;
@@ -453,7 +453,7 @@ export class Game implements Arena {
       if (e.immune) b.power = 0;
       const impact = b.shot ? SHOTS[b.shot].impact : undefined;
       const result = hitShield(s, b, e.x, e.y, this.shieldCtx);
-      // A Cluster shell bursts where it hit, splashing the enemies around.
+      // A Spam shell bursts where it hit, splashing the enemies around.
       if (impact) spawnImpact(this.pool, impact, e.x, e.y, s.radius, hx, hy);
       this.onShieldHit(e, result, before - s.value, hx, hy);
       return;

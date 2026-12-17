@@ -13,8 +13,8 @@ const ARM_SPREAD = 0.8;
 const ARM_BASE = 0.45;
 
 /**
- * Extra drawing behind the orbs for shot types with a look: Seeker's comet tail
- * (along the path it really flew, so you can see it turn) and Boomerang's two
+ * Extra drawing behind the orbs for shot types with a look: Chaser's comet tail
+ * (along the path it really flew, so you can see it turn) and Bounce's two
  * trailing arms. Drawn under the orb layer; only a handful are ever on screen.
  */
 export class ShotLookView {
