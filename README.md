@@ -1,4 +1,4 @@
-# Shieldfall (working title)
+# Noted with Thanks
 
 A browser bullet hell where enemies have **shields instead of HP**. Every shot you land
 drains a shield, and the shield sends something back:

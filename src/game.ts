@@ -310,7 +310,7 @@ export class Game implements Arena {
   private banner(): string {
     switch (this.state) {
       case 'title':
-        return 'SHIELDFALL\n\nYour shots bounce off their shields.\nPick the weapon whose echo you can dodge.\n\nZ fire · Shift focus · 1/2/3 or Q/E weapon\nP pause · M mute · F3 debug\n\npress Z to start';
+        return 'NOTED WITH THANKS\n\nYour shots bounce off their shields.\nPick the weapon whose echo you can dodge.\n\nZ fire · Shift focus · 1/2/3 or Q/E weapon\nP pause · M mute · F3 debug\n\npress Z to start';
       case 'paused':
         return 'PAUSED';
       case 'gameover':
