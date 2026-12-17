@@ -36,7 +36,6 @@ export class Hud {
   private score = new Text({ text: '', style: { fontFamily: FONT, fontSize: 14, fill: 0xffffff } });
   private lives = new Text({ text: '', style: { fontFamily: FONT, fontSize: 14, fill: 0xff8fb0 } });
   private slots: { box: Graphics; label: Text }[] = [];
-  private blurb = new Text({ text: '', style: { fontFamily: FONT, fontSize: 11, fill: 0xb8c4e0 } });
   private wind = new Graphics();
   private windLabel = new Text({ text: 'WIND', style: { fontFamily: FONT, fontSize: 10, fill: 0x8fa0c8 } });
   private banner = new Text({
@@ -58,7 +57,6 @@ export class Hud {
   constructor(private weapons: WeaponDef[]) {
     this.score.position.set(8, 8);
     this.lives.position.set(8, 26);
-    this.blurb.position.set(8, H - 18);
     this.windLabel.position.set(W - 60, 8);
     this.wind.position.set(W - 34, 30);
     this.banner.anchor.set(0.5);
@@ -68,7 +66,7 @@ export class Hud {
     this.caption.alpha = 0.9;
     this.status.anchor.set(0.5, 0);
     this.status.position.set(W / 2, 48);
-    this.view.addChild(this.score, this.lives, this.blurb, this.wind, this.windLabel, this.banner, this.caption, this.status);
+    this.view.addChild(this.score, this.lives, this.wind, this.windLabel, this.banner, this.caption, this.status);
     // One slot per weapon; only those in the loadout are shown (see layout).
     this.fontSize = slotWidth(weapons.length) < 80 ? 9 : 12;
     weapons.forEach((w) => {
@@ -87,7 +85,7 @@ export class Hud {
       const k = s.loadout.indexOf(i);
       box.visible = label.visible = k >= 0;
       if (k < 0) return;
-      box.position.set(8 + k * (w + 4), H - 44);
+      box.position.set(8 + k * (w + 4), H - 32);
       label.position.set(box.x + w / 2, box.y + 12);
       const lv = s.levels[i] ?? 1;
       label.text = `${k + 1} ${this.weapons[i].name}${lv > 1 ? ` Lv${lv}` : ''}`;
@@ -117,8 +115,6 @@ export class Hud {
         });
         label.alpha = on ? 1 : 0.5;
       });
-      // No weapon yet (choosing the first one): no blurb.
-      this.blurb.text = s.loadout.length ? this.weapons[s.weapon].blurb : '';
     }
     if (l.windX !== s.windX || l.windY !== s.windY) this.drawWind(s.windX, s.windY);
     if (l.banner !== s.banner) this.banner.text = s.banner;
