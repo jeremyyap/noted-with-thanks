@@ -146,7 +146,7 @@ describe('the run as an email chain', () => {
   });
 
   it('your manager asks for the item; Procurement ends by naming the route', () => {
-    const run = { item: 'stamp' as const, route: ['intro', 'legal', 'it', 'audit', 'boss'] as const };
+    const run = { item: 'stamp' as const, route: ['intro', 'legal', 'it', 'audit', 'boss'] as const, name: 'Intern' };
     expect(managerEmail(run).body).toContain('"APPROVED" stamp');
     expect(yourEmail('intro', 0, run).body).toContain('procure the stamp');
     expect(replyEmail('intro', 0, run).body).toContain('PR-01');
@@ -154,16 +154,23 @@ describe('the run as an email chain', () => {
   });
 
   it('an email has attachments exactly when its body says something is attached', () => {
-    const run = { item: 'toner' as const, route: ['intro', 'hr', 'it', 'audit', 'boss'] as const };
+    const run = { item: 'toner' as const, route: ['intro', 'hr', 'it', 'audit', 'boss'] as const, name: 'Intern' };
     const mails = [managerEmail(run), ...[0, 1, 2].flatMap((i) => [yourEmail('intro', i, run), replyEmail('intro', i, run)])];
     for (const m of mails) expect(Boolean(m.attachments?.length), m.body).toBe(/attached/i.test(m.body));
     expect(yourEmail('intro', 2, run).attachments).toHaveLength(4);
   });
 
   it('on game over the intern sends "Noted with thanks."', () => {
-    const mail = givingUpEmail('intro');
+    const mail = givingUpEmail('intro', { item: 'stamp', route: ['intro', 'boss'], name: 'Intern' });
     expect(mail.from).toBe('You');
     expect(mail.body).toBe('Hi Bryan,\n\nNoted with thanks.\n\nIntern');
+  });
+
+  it("the player's name signs their emails and greets them in replies", () => {
+    const run = { item: 'stamp' as const, route: ['intro', 'legal', 'it', 'audit', 'boss'] as const, name: 'Mei Ling' };
+    expect(yourEmail('intro', 0, run).body.endsWith('\nMei Ling')).toBe(true);
+    expect(replyEmail('intro', 0, run).body.startsWith('Hi Mei Ling,')).toBe(true);
+    expect(managerEmail(run).body.startsWith('Hi Mei Ling,')).toBe(true);
   });
 
   it('card views name their icon and, for a weapon you carry, the next level', () => {

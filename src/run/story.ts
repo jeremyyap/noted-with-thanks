@@ -91,6 +91,8 @@ export const CAST: Record<LevelId, Person> = {
 export interface StoryRun {
   item: ItemId;
   route: readonly LevelId[];
+  /** The player's name: how they sign off and how others greet them. */
+  name: string;
 }
 
 /** Your manager's email at the start of a run. */
@@ -98,14 +100,14 @@ export function managerEmail(run: StoryRun): Email {
   return {
     from: MANAGER.name,
     role: MANAGER.role,
-    body: `Hi,\n\nWelcome onboard! Quick win for you: ${ITEM[run.item].ask}\n\nPls align with Procurement on the process and keep me in the loop.\n\nThanks,\n${MANAGER.greet}`,
+    body: `Hi ${run.name},\n\nWelcome onboard! Quick win for you: ${ITEM[run.item].ask}\n\nPls align with Procurement on the process and keep me in the loop.\n\nThanks,\n${MANAGER.greet}`,
   };
 }
 
-function you(id: LevelId, text: string, signoff = 'Thank you!'): Email {
+function you(id: LevelId, name: string, text: string, signoff = 'Thank you!'): Email {
   const p = CAST[id];
   const hi = id === 'boss' ? 'Dear Director' : `Hi ${p.greet}`;
-  return { from: 'You', role: `To: ${recipientOf(id)}`, body: `${hi},\n\n${text}\n\n${signoff ? `${signoff}\n` : ''}Intern` };
+  return { from: 'You', role: `To: ${recipientOf(id)}`, body: `${hi},\n\n${text}\n\n${signoff ? `${signoff}\n` : ''}${name}` };
 }
 
 function from(id: LevelId, text: string): Email {
@@ -144,7 +146,7 @@ const PROCUREMENT_YOU = [
 
 /** Procurement's replies; the last names the run's departments. */
 function procurementReply(part: number, run: StoryRun): string {
-  const sign = (text: string) => `Hi,\n\n${text}\n\nRegards,\nBryan`;
+  const sign = (text: string) => `Hi ${run.name},\n\n${text}\n\nRegards,\nBryan`;
   if (part === 0)
     return sign(
       'Noted. FYI, Procurement does not accept requests via email. Pls submit via PR-01 ' +
@@ -172,7 +174,7 @@ function procurementReply(part: number, run: StoryRun): string {
 export function yourEmail(id: LevelId, part: number, run: StoryRun): Email {
   const item = ITEM[run.item].short;
   if (id === 'intro') {
-    const mail = you(id, (PROCUREMENT_YOU[part] ?? PROCUREMENT_YOU[2])(item), 'Best regards,');
+    const mail = you(id, run.name, (PROCUREMENT_YOU[part] ?? PROCUREMENT_YOU[2])(item), 'Best regards,');
     if (part === 1) mail.attachments = [PR_01];
     if (part === 2)
       mail.attachments = [
@@ -184,8 +186,8 @@ export function yourEmail(id: LevelId, part: number, run: StoryRun): Email {
     return mail;
   }
   // Placeholders until the departments and the Director are written.
-  if (id === 'boss') return you(id, `The request for ${item} has been approved by 3 (three) departments (see trail below). Seeking your kind approval.`, 'Yours sincerely,');
-  return you(id, part === 0 ? `Seeking your kind approval for ${item} (see below). [Content TBD]` : 'I have addressed the comments below. [Content TBD]');
+  if (id === 'boss') return you(id, run.name, `The request for ${item} has been approved by 3 (three) departments (see trail below). Seeking your kind approval.`, 'Yours sincerely,');
+  return you(id, run.name, part === 0 ? `Seeking your kind approval for ${item} (see below). [Content TBD]` : 'I have addressed the comments below. [Content TBD]');
 }
 
 /** The reply to your email `part` in level `id`. */
@@ -198,19 +200,19 @@ export function replyEmail(id: LevelId, part: number, run: StoryRun): Email {
   }
   // Placeholders until the departments and the Director are written.
   if (id === 'boss') return from(id, 'Approved.\n\nNoted with thanks.');
-  return from(id, `Hi,\n\n${part < 2 ? 'Please resubmit. [Pushback TBD]' : 'Approved. [Reply TBD]'}\n\n${CAST[id].greet}`);
+  return from(id, `Hi ${run.name},\n\n${part < 2 ? 'Please resubmit. [Pushback TBD]' : 'Approved. [Reply TBD]'}\n\n${CAST[id].greet}`);
 }
 
 /** The demo's last email: your manager, once Procurement has signed off. */
-export function demoEndEmail(): Email {
+export function demoEndEmail(run: StoryRun): Email {
   return {
     from: MANAGER.name,
     role: MANAGER.role,
-    body: `Hi,\n\nNoted with thanks. Good progress for day 1!\n\nThe departments can wait till tomorrow.\n\nThanks,\n${MANAGER.greet}`,
+    body: `Hi ${run.name},\n\nNoted with thanks. Good progress for day 1!\n\nThe departments can wait till tomorrow.\n\nThanks,\n${MANAGER.greet}`,
   };
 }
 
 /** On game over the intern gives up: this is sent instead of the email being written. */
-export function givingUpEmail(id: LevelId): Email {
-  return you(id, 'Noted with thanks.', '');
+export function givingUpEmail(id: LevelId, run: StoryRun): Email {
+  return you(id, run.name, 'Noted with thanks.', '');
 }

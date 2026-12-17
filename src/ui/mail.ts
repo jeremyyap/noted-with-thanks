@@ -1,3 +1,4 @@
+import { playerName } from './playerName';
 import { DEMO, type CardView, type ItemId, type LevelId } from '../run/run';
 import {
   demoEndEmail,
@@ -72,8 +73,8 @@ function storyEmail(e: GameEvent, run: StoryRun): Email | null {
   if (e.type === 'run') return { ...managerEmail(run), time };
   if (e.type === 'sent') return { ...yourEmail(e.id, e.part, run), time };
   if (e.type === 'reply') return { ...replyEmail(e.id, e.part, run), time };
-  if (e.type === 'gameover' && e.id) return { ...givingUpEmail(e.id), time };
-  if (e.type === 'clear' && DEMO) return { ...demoEndEmail(), time };
+  if (e.type === 'gameover' && e.id) return { ...givingUpEmail(e.id, run), time };
+  if (e.type === 'clear' && DEMO) return { ...demoEndEmail(run), time };
   return null;
 }
 
@@ -232,7 +233,7 @@ export class MailClient {
     // Anything from the game brings the run's chain back into view.
     this.reading = null;
     if (e.type === 'run') {
-      this.run = { item: e.item, route: e.route };
+      this.run = { item: e.item, route: e.route, name: playerName() };
       this.chain.subject = ITEM[e.item].subject;
       this.chain.emails = [];
     }

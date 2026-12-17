@@ -325,3 +325,52 @@ body {
 }
 .choice:hover .choice-select { background: var(--accent); color: #fff; }
 .choice-foot { margin: 14px 0 0; color: var(--muted); font-size: 11px; text-align: right; }
+
+/* ---------------------------------------------------------------- name dialog */
+.name-window {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  width: min(400px, calc(100% - 28px));
+  z-index: 20;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  animation: pop-name 0.16s ease-out;
+}
+.name-window[hidden] { display: none; }
+@keyframes pop-name { from { transform: translate(-50%, -47%) scale(0.97); opacity: 0; } }
+.name-body { background: #fff; padding: 20px 22px 16px; display: flex; flex-direction: column; gap: 10px; }
+.name-body h2 { margin: 0; font-size: 17px; font-weight: 600; }
+.name-body p { margin: 0; color: var(--muted); font-size: 12px; }
+.name-body label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.name-body input {
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  padding: 7px 9px;
+  border: 1px solid var(--chrome-line);
+  border-radius: 4px;
+  outline: none;
+}
+.name-body input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.name-actions { display: flex; justify-content: flex-end; }
+.name-actions button {
+  padding: 6px 18px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tray-user {
+  border: 0;
+  background: none;
+  color: #dce3ec;
+  font: inherit;
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.tray-user:hover { background: rgba(255, 255, 255, 0.08); }

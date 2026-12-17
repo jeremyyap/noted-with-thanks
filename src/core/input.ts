@@ -2,6 +2,10 @@ const BLOCKED = new Set([
   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'F3', 'ShiftLeft', 'ShiftRight',
 ]);
 
+function isTextField(t: EventTarget | null): boolean {
+  return typeof HTMLElement !== 'undefined' && t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
+}
+
 /**
  * Keyboard state, read once per simulation tick.
  * "pressed" holds keys that went down since the last tick, so a press is never lost
@@ -14,6 +18,8 @@ export class Input {
 
   constructor(target: Window = window) {
     target.addEventListener('keydown', (e) => {
+      // Typing in a text field on the page (your name) is not playing.
+      if (isTextField(e.target)) return;
       if (BLOCKED.has(e.code)) e.preventDefault();
       if (!e.repeat) this.queued.add(e.code);
       this.held.add(e.code);

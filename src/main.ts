@@ -6,6 +6,8 @@ import { ITEM, replySubject } from './run/story';
 import { MailClient, type GameEvent } from './ui/mail';
 import { ChoiceDialog } from './ui/choice';
 import { drawDesktopIcons } from './ui/desktopIcons';
+import { NameDialog } from './ui/nameDialog';
+import { hasPlayerName, playerName } from './ui/playerName';
 import './ui/desktop.css';
 
 /** Ticks the taskbar clock: Singapore time and date. */
@@ -123,6 +125,13 @@ async function boot(): Promise<void> {
   fit();
 
   drawDesktopIcons(document.getElementById('desktop-icons')!);
+
+  // Your name, for the emails: asked on a first visit, changed from the taskbar.
+  const trayUser = document.getElementById('tray-user')!;
+  trayUser.textContent = playerName();
+  const nameDialog = new NameDialog(document.getElementById('desktop')!, (name) => (trayUser.textContent = name));
+  trayUser.addEventListener('click', () => nameDialog.show());
+  if (!hasPlayerName()) nameDialog.show();
   startClock(document.getElementById('clock')!);
   app.ticker.add((t) => game.frame(t.deltaMS));
   // Expose for debugging in the console.
