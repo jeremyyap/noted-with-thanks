@@ -73,12 +73,12 @@ describe('swarm formations', () => {
     for (const id of ['v', 'conga', 'cloud', 'pincer'] as const) expect(formation(id).every((m) => !m.leaves)).toBe(true);
   });
 
-  it('the pincer comes in from both sides and holds low, beside the player', () => {
+  it('the pincer comes in from both sides and holds in the upper half, within reach from below', () => {
     const start = at('pincer', 0);
     expect(start.filter((p) => p.x < 0)).toHaveLength(5);
     expect(start.filter((p) => p.x > W)).toHaveLength(5);
     const held = at('pincer', 400);
-    expect(held.every((p) => p.y > H / 2)).toBe(true);
+    expect(held.every((p) => p.y < H / 2)).toBe(true);
     expect(held.filter((p) => p.x < W / 3)).toHaveLength(5);
     expect(held.filter((p) => p.x > (2 * W) / 3)).toHaveLength(5);
   });

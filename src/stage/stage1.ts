@@ -59,7 +59,7 @@ export function* stage1(a: Arena): ScriptGen {
   yield 60;
 
   // 2. Leverage shields -------------------------------------------------------
-  a.caption('LEVERAGE SHIELD\nechoes come back bigger and faster\nthin shots make small echoes');
+  a.caption('LEVERAGE SHIELD\npushback comes back bigger and faster\nthin shots get small pushback');
   yield 90;
   grunt(a, 'leverage', 30, 150, 130, ringPulse(a, { every: 110, n: 10, speed: 1.8 }));
   grunt(a, 'leverage', 30, 330, 130, ringPulse(a, { every: 110, n: 10, speed: 1.8 }));
@@ -82,7 +82,7 @@ export function* stage1(a: Arena): ScriptGen {
   yield 60;
 
   // 4. Wind ------------------------------------------------------------------
-  a.caption('CROSSWIND\nheavy shots and their echoes drift\nwatch the gauge, top right');
+  a.caption('CROSSWIND\nheavy shots and their pushback drift\nwatch the gauge, top right');
   a.wind.set(1.3, 0, 120);
   yield 120;
   grunt(a, 'plain', 26, 100, 150, aim(90));

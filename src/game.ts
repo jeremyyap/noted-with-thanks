@@ -839,7 +839,7 @@ export class Game implements Arena {
     switch (this.state) {
       case 'title':
         if (this.sandbox) return 'SANDBOX\n\nTry any shield against any shot.\nTargets don\'t attack; you are invincible.\n\npress Z to start';
-        return `NOTED WITH THANKS${DEMO ? '\n· demo ·' : ''}\n\nYour shots bounce off their shields.\nPick the weapon whose echo you can dodge.\n\n${CONTROLS}\n\npress Z to start`;
+        return `NOTED WITH THANKS${DEMO ? '\n· demo ·' : ''}\n\nYour shots bounce off their shields.\nPick the weapon whose pushback you can dodge.\n\n${CONTROLS}\n\npress Z to start`;
       case 'pick':
         // The choice is shown in a dialog window on the page (see ui/choice.ts), once you reply.
         return this.formOpen ? '' : 'NEW EMAIL\n\nread it, then press Reply\n(or Z)';

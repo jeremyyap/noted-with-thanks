@@ -177,10 +177,14 @@ function cloud(): Member[] {
 }
 
 /**
- * Pincer: two columns of 5 slide in from the left and right edges, low on the screen
- * beside the player, and hold there, bobbing. Shots that only go up can't reach them
- * from below: move under them, or use Chaser, Broadcast's edges or Spam.
+ * Pincer: two columns of 5 slide in from the left and right edges, in the upper half
+ * of the screen, and hold there, bobbing. Any weapon can reach them from below. (They
+ * used to hold low beside the player, out of reach of shots that only go up: too hard
+ * for a first level without Chaser, Broadcast or Spam.)
  */
+/** Where the pincer's columns start (their top member); they run 136 px down from here. */
+const PINCER_TOP = 150;
+
 function pincer(): Member[] {
   const members: Member[] = [];
   for (const side of [-1, 1]) {
@@ -194,7 +198,7 @@ function pincer(): Member[] {
           const t = Math.max(0, e.t - j * 8);
           const k = ease(Math.min(1, t / 100));
           e.x = start + (hold - start) * k;
-          e.y = 400 + j * 34 + 12 * Math.sin((e.t / 240) * TAU + side);
+          e.y = PINCER_TOP + j * 34 + 12 * Math.sin((e.t / 240) * TAU + side);
         },
       });
     }

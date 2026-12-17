@@ -49,8 +49,8 @@ export interface UpgradeDef {
 }
 
 export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
-  outOfOffice: { name: 'Out of office', blurb: '10% of hits drain the shield without an echo', max: 3 },
-  slowReply: { name: 'Slow reply', blurb: 'echoes fly 8% slower', max: 3 },
+  outOfOffice: { name: 'Out of office', blurb: '10% of hits drain the shield with no pushback', max: 3 },
+  slowReply: { name: 'Slow reply', blurb: 'pushback flies 8% slower', max: 3 },
   lowProfile: { name: 'Low profile', blurb: 'your hitbox is 20% smaller', max: 2 },
 };
 export const UPGRADE_IDS = Object.keys(UPGRADES) as UpgradeId[];

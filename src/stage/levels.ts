@@ -4,7 +4,7 @@ import { createEnemy, enterHover, totalShield, type Phase } from '../enemies/ene
 import { FORMATION_IDS, spawnFormation, swarmAttack } from '../enemies/formations';
 import { aimedVolley, bossAmplify, bossBurst, bossMirror, ringPulse, spiral } from '../enemies/patterns';
 import { FEATURED, levelName, type Department, type LevelId } from '../run/run';
-import { SHIELDS, type ShieldId } from '../shields/shields';
+import type { ShieldId } from '../shields/shields';
 import type { Arena } from './arena';
 
 /**
@@ -62,8 +62,13 @@ function swarmWave(a: Arena, core: ShieldId): void {
 const ring = (a: Arena) => ringPulse(a, { every: 110, n: 10, speed: 1.8 });
 const spin = (a: Arena) => spiral(a, { arms: 2, every: 12, turn: 0.23, speed: 1.8 });
 
+/** A level's opening caption: "STAGE n" and its name, nothing more. */
+function stageTitle(n: number, id: LevelId): string {
+  return `STAGE ${n}\n${levelName(id).toUpperCase()}`;
+}
+
 function* intro(a: Arena): ScriptGen {
-  a.caption(`${levelName('intro').toUpperCase()}\nyour shots bounce back as echoes\nfire from an angle, then step aside`, 200);
+  a.caption(stageTitle(1, 'intro'), 200);
   yield 120;
   // 1. A few Plain shields.
   yield* section(a, [
@@ -109,7 +114,7 @@ function* intro(a: Arena): ScriptGen {
   a.sectionClear();
   yield 60;
   // 4. Procurement's sign-off: a boss with three Plain phases.
-  a.caption('PROCUREMENT SIGN-OFF\nthree phases, all Plain\nwatch where your echoes go', 200);
+  a.caption('PROCUREMENT SIGN-OFF', 200);
   yield 120;
   yield* section(a, [
     () =>
@@ -129,10 +134,9 @@ function* intro(a: Arena): ScriptGen {
   ]);
 }
 
-function* department(a: Arena, dept: Department): ScriptGen {
+function* department(a: Arena, dept: Department, n: number): ScriptGen {
   const d = FEATURED[dept];
-  const s = SHIELDS[d];
-  a.caption(`${levelName(dept).toUpperCase()}\n${s.name} shields`, 200);
+  a.caption(stageTitle(n, dept), 200);
   yield 120;
   // 1. The shield on its own.
   yield* section(a, [
@@ -182,8 +186,8 @@ const BOSS_PATTERN: Partial<Record<ShieldId, (a: Arena) => Phase['pattern']>> = 
   blitz: bossBurst,
 };
 
-function* boss(a: Arena, departments: Department[]): ScriptGen {
-  a.caption(`${levelName('boss').toUpperCase()}\nits shield changes each phase`, 200);
+function* boss(a: Arena, departments: Department[], n: number): ScriptGen {
+  a.caption(stageTitle(n, 'boss'), 200);
   yield 120;
   const phases: Phase[] = (['plain', ...departments.map((d) => FEATURED[d])] as ShieldId[]).map((shield) => ({
     shield,
@@ -197,9 +201,10 @@ function* boss(a: Arena, departments: Department[]): ScriptGen {
 /** The script for one level of a run. `route` gives the boss its phases. */
 export function* levelScript(a: Arena, id: LevelId, route: readonly LevelId[]): ScriptGen {
   yield 60;
+  const n = route.indexOf(id) + 1;
   if (id === 'intro') yield* intro(a);
-  else if (id === 'boss') yield* boss(a, route.filter((l): l is Department => l !== 'intro' && l !== 'boss'));
-  else yield* department(a, id);
+  else if (id === 'boss') yield* boss(a, route.filter((l): l is Department => l !== 'intro' && l !== 'boss'), n);
+  else yield* department(a, id, n);
   yield 60;
   a.stageClear();
 }

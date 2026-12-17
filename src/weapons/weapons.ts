@@ -104,7 +104,7 @@ export const CHASER: WeaponDef = {
   shot: 'chaser',
   fireInterval: 12,
   color: 0x6fffd2,
-  blurb: 'homing · easy to aim · echoes chase you',
+  blurb: 'homing · easy to aim · pushback chases you',
   bullet: SHOTS.chaser.spec,
   fire(ctx) {
     const out = (ctx.focus ? 12 : 26) * DEG;
@@ -120,7 +120,7 @@ export const BOUNCE: WeaponDef = {
   shot: 'bounce',
   fireInterval: 28,
   color: 0xffc46b,
-  blurb: 'heavy · comes back · echo passes you twice',
+  blurb: 'heavy · comes back · pushback passes you twice',
   bullet: SHOTS.bounce.spec,
   fire(ctx) {
     shoot(ctx, this, ctx.x, UP);
@@ -149,7 +149,7 @@ export const STREAM: WeaponDef = {
   shot: 'stream',
   fireInterval: 1,
   color: 0xff6b6b,
-  blurb: 'beam · easiest to aim · echo lance grows while you hold',
+  blurb: 'beam · easiest to aim · pushback lance grows while you hold',
   bullet: SHOTS.stream.spec,
   fire() {},
 };
@@ -159,12 +159,12 @@ export const WEAPONS: WeaponDef[] = [PING, BROADCAST, PAYLOAD, CHASER, BOUNCE, S
 /** Shown when a weapon is offered: what it is good and bad at, a few words each. */
 export const PROS_CONS: Record<WeaponId, { pros: string[]; cons: string[] }> = {
   ping: {
-    pros: ['fast, steady fire', 'ignores wind', 'echoes come back one at a time'],
+    pros: ['fast, steady fire', 'ignores wind', 'pushback comes one shot at a time'],
     cons: ['low damage per shot', 'hits only what is straight ahead'],
   },
   broadcast: {
-    pros: ['wide fan hits whole groups', 'side pellets never echo'],
-    cons: ['centre pellet echoes as a fan', 'drifts in the wind'],
+    pros: ['wide fan hits whole groups', 'side pellets never get pushback'],
+    cons: ['centre pellet comes back as a fan', 'drifts in the wind'],
   },
   payload: {
     pros: ['heavy hits drain shields fast', 'the wind carries it further'],
@@ -172,18 +172,18 @@ export const PROS_CONS: Record<WeaponId, { pros: string[]; cons: string[] }> = {
   },
   chaser: {
     pros: ['homes in on enemies', 'easy to aim'],
-    cons: ['its echoes chase you too', 'slow to fire'],
+    cons: ['its pushback chases you too', 'slow to fire'],
   },
   bounce: {
     pros: ['heavy hits', 'comes back and can hit again'],
-    cons: ['slow to fire', 'its echo passes you twice'],
+    cons: ['slow to fire', 'its pushback passes you twice'],
   },
   spam: {
-    pros: ['hits from above', 'burst fragments never echo'],
+    pros: ['hits from above', 'burst fragments never get pushback'],
     cons: ['fires backward', 'slow to land a hit'],
   },
   stream: {
     pros: ['continuous beam', 'easiest to aim'],
-    cons: ['echo lance grows while you hold', 'hard to dodge while firing'],
+    cons: ['pushback lance grows while you hold', 'hard to dodge while firing'],
   },
 };

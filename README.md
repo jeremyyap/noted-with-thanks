@@ -16,6 +16,8 @@ drains a shield, and the shield sends something back:
 | Disruption | cream ring with a crown | your shot carries on upward, off the top, and comes back in from the bottom |
 | Synergy | pink ring with a pulsing outer ring | nothing (it swallows shots); enemies within 110 px, tethered to it, take no damage while it lives |
 
+In the game's text, echoes are called **pushback**; these notes and the code still say echo.
+
 Every echo replays your shot's flight, just slower: the same path, curve and wobble at
 the echo's speed (a boomerang echo turns round as far out as the boomerang would have).
 
