@@ -54,8 +54,6 @@ export class Game implements Arena {
   rng = new Rng(SEED);
   readonly pool = new BulletPool(MAX_BULLETS);
   readonly wind = new Wind();
-  /** Trigger pulls so far: each volley's id. */
-  private volleys = 0;
   player: Player = createPlayer();
   private enemies: Enemy[] = [];
   private stage: Script | null = null;
@@ -250,7 +248,7 @@ export class Game implements Arena {
     p.firing = input.isDown('KeyZ', 'KeyJ', 'Space');
     if (p.firing && p.fireTimer === 0) {
       const w = WEAPONS[p.weapon];
-      w.fire({ x: p.x, y: p.y, focus: p.focus, pool: this.pool, volley: ++this.volleys });
+      w.fire({ x: p.x, y: p.y, focus: p.focus, pool: this.pool });
       p.fireTimer = w.fireInterval;
       this.sfx.play('shoot', this.tickCount);
     }

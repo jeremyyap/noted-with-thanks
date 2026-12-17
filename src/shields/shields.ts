@@ -50,8 +50,6 @@ export interface Shield {
   sinceHit: number;
   /** Blitz shields: damage needed to set off a burst; also sets its rings and lance length. */
   burstThreshold: number;
-  /** Volley of the last pellet it reflected (Broadcast pellets of that volley just drain it). */
-  lastVolley: number;
 }
 
 export interface ShieldCtx {
@@ -152,7 +150,7 @@ export function makeShield(
   radius: number,
   burstThreshold = BLITZ_THRESHOLD,
 ): Shield {
-  return { type, value: max, max, radius, charge: 0, bursts: [], locked: 0, sinceHit: 0, burstThreshold, lastVolley: 0 };
+  return { type, value: max, max, radius, charge: 0, bursts: [], locked: 0, sinceHit: 0, burstThreshold };
 }
 
 /** Advances a shield one tick; burst shields fire any rings that are due. */
@@ -201,22 +199,17 @@ function goesBack(b: Bullet, opts: ReflectOptions): boolean {
 }
 
 /**
- * A player bullet touching a shield. Usually the shield's own onHit, but:
- * - Spam splash fragments only drain it; they are never reflected;
- * - a Broadcast pellet from a volley this shield has already reflected only drains it,
- *   so one volley makes one echo fan per shield.
+ * A player bullet touching a shield. Usually the shield's own onHit, but a drain-only
+ * bullet (Spam fragments, Broadcast's side pellets) just drains it: it is never
+ * reflected and charges no Blitz burst.
  */
 export function hitShield(s: Shield, b: Bullet, cx: number, cy: number, ctx: ShieldCtx): HitResult {
-  const merges = b.volley > 0 && !!b.shot && !!SHOTS[b.shot].mergeVolley;
-  if (b.splash || (merges && s.lastVolley === b.volley)) {
+  if (b.drainOnly) {
     if (!drain(s, b, ctx)) return 'locked';
     ctx.pool.release(b);
     return 'absorb';
   }
-  const volley = b.volley;
-  const result = SHIELDS[s.type].onHit(s, b, cx, cy, ctx);
-  if (merges && result === 'reflect') s.lastVolley = volley;
-  return result;
+  return SHIELDS[s.type].onHit(s, b, cx, cy, ctx);
 }
 
 /**
@@ -240,7 +233,6 @@ export function reflectAtTarget(
   const heading = Math.atan2(b.vy, b.vx);
   const back = goesBack(b, opts);
   b.faction = 'enemy';
-  b.volley = 0;
   // An echo never inherits the shell's bottom wrap. One sent back the way it came
   // may leave the top once and come in from the bottom, like the shell did the other way.
   b.wrapsBottom = 0;
@@ -518,7 +510,8 @@ export const BLITZ: ShieldDef = {
 function ringFrom(src: Bullet, color: number): RingSpec {
   const spec = src.shot ? SHOTS[src.shot].spec : null;
   const out = spec ? spec.speed : src.speed();
-  const speed = reflectSpeed(out);
+  // Same speed as the shot type's echo (Ping and Broadcast are slowed, Chaser sped up).
+  const speed = reflectSpeed(out) * ((src.shot && SHOTS[src.shot].echoSpeed) || 1);
   const k = out > 0 ? speed / out : 1;
   return {
     radius: spec ? spec.radius : src.radius,

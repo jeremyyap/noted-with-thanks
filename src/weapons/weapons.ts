@@ -1,4 +1,4 @@
-import { applySpec, type BulletSpec, type ShotType } from '../bullets/bullet';
+import { applySpec, type Bullet, type BulletSpec, type ShotType } from '../bullets/bullet';
 import type { BulletPool } from '../bullets/pool';
 import { launchShot, SHOTS } from '../bullets/shots';
 
@@ -9,8 +9,6 @@ export interface FireContext {
   y: number;
   focus: boolean;
   pool: BulletPool;
-  /** Id of this trigger pull, given to every bullet it fires (0 = none). */
-  volley?: number;
 }
 
 export interface WeaponDef {
@@ -32,16 +30,16 @@ const UP = -Math.PI / 2;
 const DOWN = Math.PI / 2;
 const DEG = Math.PI / 180;
 
-function shoot(ctx: FireContext, def: WeaponDef, x: number, angle: number): void {
+function shoot(ctx: FireContext, def: WeaponDef, x: number, angle: number, spec = def.bullet): Bullet | null {
   const b = ctx.pool.alloc();
-  if (!b) return;
-  applySpec(b, def.bullet, angle);
+  if (!b) return null;
+  applySpec(b, spec, angle);
   b.x = x;
   // From the nose, or the tail for shots fired backward.
   b.y = ctx.y + (Math.sin(angle) > 0 ? 12 : -12);
   b.faction = 'player';
-  b.volley = ctx.volley ?? 0;
   launchShot(b, SHOTS[def.shot]);
+  return b;
 }
 
 /** Twin streams of needle shots. */
@@ -60,7 +58,10 @@ export const PING: WeaponDef = {
   },
 };
 
-/** A 5-way fan of spread shots: lots of hits, and each comes back as a fan. */
+/** Broadcast's centre pellet: bigger and stronger than the rest, and the only one that echoes. */
+export const BROADCAST_CENTRE = { ...SHOTS.broadcast.spec, radius: 5.5, power: 1.4 };
+
+/** A 5-way fan: the side pellets only drain shields; the bigger centre one comes back as a fan. */
 export const BROADCAST: WeaponDef = {
   id: 'broadcast',
   name: 'Broadcast',
@@ -71,7 +72,11 @@ export const BROADCAST: WeaponDef = {
   bullet: SHOTS.broadcast.spec,
   fire(ctx) {
     const step = (ctx.focus ? 4 : 8) * DEG;
-    for (let i = -2; i <= 2; i++) shoot(ctx, this, ctx.x, UP + i * step);
+    for (let i = -2; i <= 2; i++) {
+      const b = shoot(ctx, this, ctx.x, UP + i * step, i === 0 ? BROADCAST_CENTRE : this.bullet);
+      // Only the centre pellet is reflected (as a 5-way fan); the rest just drain.
+      if (b && i !== 0) b.drainOnly = true;
+    }
   },
 };
 

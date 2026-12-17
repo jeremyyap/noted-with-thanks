@@ -84,11 +84,6 @@ export interface ShotDef {
    * once off the top to come in from the bottom (Spam). Disruption still sends it on.
    */
   echoBack?: boolean;
-  /**
-   * Pellets of one volley that hit the same shield share one echo: the first is
-   * reflected (with its fan), the rest just drain it (Broadcast).
-   */
-  mergeVolley?: boolean;
   /** Its echoes burst in mid-air after a random distance into a ring (Spam). */
   echoBurst?: EchoBurstSpec;
   /**
@@ -104,18 +99,21 @@ export const PLAYER_SHOT = 0xbfd4ff;
 const SINGLE: EchoFan = { count: 1, gap: 0 };
 
 export const SHOTS: Record<ShotType, ShotDef> = {
-  /** Fast, thin, barely moved by wind. Comes back as single fast bullets. */
+  /** Fast, thin, barely moved by wind. Comes back as single bullets, the quickest echoes but dodgeable. */
   ping: {
     id: 'ping',
     spec: { radius: 3, speed: 14, power: 0.9, windFactor: 0.1, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
+    // A plain reflection would be 5 (the cap): too fast to dodge (playtest). 3.5.
+    echoSpeed: 0.7,
   },
   /** Medium pellet with some drift. Comes back as a 5-way fan like its own, from mirrors and bursts alike. */
   broadcast: {
     id: 'broadcast',
     spec: { radius: 4, speed: 9, power: 0.8, windFactor: 0.5, motion: 'straight', tint: PLAYER_SHOT },
-    mergeVolley: true,
     echo: { count: 5, gap: (8 * Math.PI) / 180 },
+    // A plain reflection would be 3.6: too fast to slip a 5-wide fan (playtest). 3.0.
+    echoSpeed: 5 / 6,
   },
   /** Slow, big, wobbling, carried by the wind. Comes back as single big bullets. */
   payload: {
@@ -238,7 +236,7 @@ export function spawnImpact(
     b.life = impact.life;
     // Fragments are plain splash: they don't burst again, and shields soak them up.
     b.shot = null;
-    b.splash = true;
+    b.drainOnly = true;
   }
 }
 

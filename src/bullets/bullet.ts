@@ -82,10 +82,8 @@ export class Bullet {
   fuse = 0;
   /** A lance still growing to this length (Blitz lances); 0 = done. */
   growTo = 0;
-  /** Which trigger pull fired it (player shots); 0 = none. Broadcast pellets of one volley share one echo. */
-  volley = 0;
-  /** A Spam splash fragment: drains shields but is never reflected. */
-  splash = false;
+  /** Drains shields but is never reflected (Spam fragments, Broadcast's side pellets). */
+  drainOnly = false;
 
   /**
    * Lances (laser echoes): a line this long trailing behind (x, y) against the
@@ -134,8 +132,7 @@ export class Bullet {
     this.wrapsBottom = 0;
     this.fuse = 0;
     this.growTo = 0;
-    this.volley = 0;
-    this.splash = false;
+    this.drainOnly = false;
     this.length = 0;
     this.life = 0;
     this.trailN = this.trailI = 0;
