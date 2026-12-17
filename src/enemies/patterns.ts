@@ -1,0 +1,155 @@
+import type { Motion } from '../bullets/bullet';
+import type { ScriptGen } from '../core/script';
+import type { Arena } from '../stage/arena';
+import type { Enemy } from './enemy';
+
+const TAU = Math.PI * 2;
+
+export interface ShotStyle {
+  radius?: number;
+  windFactor?: number;
+  motion?: Motion;
+  accel?: number;
+  maxSpeed?: number;
+  amp?: number;
+  freq?: number;
+  outline?: number;
+}
+
+/** Enemies' own bullets: pale core, red-orange ring (reflections use shield colours instead). */
+export const ENEMY_OUTLINE = 0xff4a2a;
+export const ENEMY_CORE = 0xffe6dc;
+
+export function fire(a: Arena, x: number, y: number, angle: number, speed: number, st: ShotStyle = {}): void {
+  const b = a.pool.alloc();
+  if (!b) return;
+  b.x = x;
+  b.y = y;
+  b.vx = Math.cos(angle) * speed;
+  b.vy = Math.sin(angle) * speed;
+  b.radius = st.radius ?? 5;
+  b.windFactor = st.windFactor ?? 0.25;
+  b.motion = st.motion ?? 'straight';
+  b.accel = st.accel ?? 0;
+  b.maxSpeed = st.maxSpeed ?? 0;
+  b.amp = st.amp ?? 0;
+  b.freq = st.freq ?? 0;
+  b.faction = 'enemy';
+  b.tint = ENEMY_CORE;
+  b.outline = st.outline ?? ENEMY_OUTLINE;
+}
+
+const onScreen = (e: Enemy) => e.alive && e.y > 0 && e.y < 600;
+
+export function angleTo(a: Arena, e: Enemy): number {
+  return Math.atan2(a.player.y - e.y, a.player.x - e.x);
+}
+
+export function ring(a: Arena, e: Enemy, n: number, speed: number, offset = 0, st?: ShotStyle): void {
+  for (let i = 0; i < n; i++) fire(a, e.x, e.y, offset + (i / n) * TAU, speed, st);
+}
+
+export function fan(a: Arena, e: Enemy, center: number, n: number, spread: number, speed: number, st?: ShotStyle): void {
+  for (let i = 0; i < n; i++) {
+    const t = n === 1 ? 0 : i / (n - 1) - 0.5;
+    fire(a, e.x, e.y, center + t * spread, speed, st);
+  }
+}
+
+// ------------------------------------------------------------------ grunt patterns
+
+/** Every `every` ticks, a small fan aimed at the player. */
+export const aimedVolley =
+  (a: Arena, o: { every: number; n: number; spread: number; speed: number; delay?: number }) =>
+  function* (e: Enemy): ScriptGen {
+    yield o.delay ?? 50 + a.rng.int(0, 40);
+    for (;;) {
+      if (onScreen(e)) fan(a, e, angleTo(a, e), o.n, o.spread, o.speed);
+      yield o.every;
+    }
+  };
+
+/** Every `every` ticks, a ring with a drifting offset. */
+export const ringPulse =
+  (a: Arena, o: { every: number; n: number; speed: number; delay?: number }) =>
+  function* (e: Enemy): ScriptGen {
+    yield o.delay ?? 60 + a.rng.int(0, 40);
+    let off = a.rng.range(0, TAU);
+    for (;;) {
+      if (onScreen(e)) ring(a, e, o.n, o.speed, off);
+      off += 0.21;
+      yield o.every;
+    }
+  };
+
+/** A slowly turning spiral of single shots. */
+export const spiral =
+  (a: Arena, o: { arms: number; every: number; turn: number; speed: number; delay?: number }) =>
+  function* (e: Enemy): ScriptGen {
+    yield o.delay ?? 70;
+    let ang = a.rng.range(0, TAU);
+    for (;;) {
+      if (onScreen(e)) ring(a, e, o.arms, o.speed, ang);
+      ang += o.turn;
+      yield o.every;
+    }
+  };
+
+/** For enemies passing through: drop a shot straight down now and then. */
+export const dropper =
+  (a: Arena, o: { every: number; speed: number }) =>
+  function* (e: Enemy): ScriptGen {
+    yield 20 + a.rng.int(0, 30);
+    for (;;) {
+      if (onScreen(e)) fire(a, e.x, e.y, Math.PI / 2, o.speed);
+      yield o.every;
+    }
+  };
+
+// ------------------------------------------------------------------ boss patterns
+
+/** Phase 1 (mirror shield): rings alternated with aimed triples. */
+export const bossMirror = (a: Arena) =>
+  function* (e: Enemy): ScriptGen {
+    yield 40;
+    let off = 0;
+    for (;;) {
+      ring(a, e, 22, 2.1, off);
+      off += 0.13;
+      yield 35;
+      fan(a, e, angleTo(a, e), 3, 0.3, 3.2);
+      yield 35;
+    }
+  };
+
+/** Phase 2 (amplify shield): three-armed spiral, then an aimed 7-way fan. */
+export const bossAmplify = (a: Arena) =>
+  function* (e: Enemy): ScriptGen {
+    yield 40;
+    let ang = 0;
+    for (;;) {
+      for (let i = 0; i < 26; i++) {
+        ring(a, e, 3, 2.4, ang);
+        ang += 0.17;
+        yield 5;
+      }
+      yield 20;
+      fan(a, e, angleTo(a, e), 7, 1.1, 2.8, { radius: 6 });
+      yield 50;
+    }
+  };
+
+/**
+ * Phase 3 (burst shield): lobs shots upward that arc over and fall (boomerang),
+ * carried by the wind, plus slow accelerating rings.
+ */
+export const bossBurst = (a: Arena) =>
+  function* (e: Enemy): ScriptGen {
+    yield 40;
+    for (;;) {
+      fan(a, e, -Math.PI / 2, 9, 2.2, 3.2, { motion: 'boomerang', accel: 0.045, windFactor: 0.8, radius: 6 });
+      yield 45;
+      ring(a, e, 16, 0.8, a.rng.range(0, TAU), { motion: 'accel', accel: 0.03, maxSpeed: 3.2 });
+      yield 45;
+    }
+  };

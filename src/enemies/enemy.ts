@@ -28,6 +28,8 @@ export interface Enemy {
   flash: number;
   /** Removed without score when it flies off screen. */
   leaves: boolean;
+  /** Flying away after its wave timed out. */
+  retreating: boolean;
 }
 
 export interface EnemyOptions {
@@ -58,6 +60,7 @@ export function createEnemy(o: EnemyOptions): Enemy {
     score: o.score ?? 500,
     flash: 0,
     leaves: o.leaves ?? false,
+    retreating: false,
   };
   e.move(e);
   if (first.pattern) e.script = new Script(first.pattern(e));
@@ -98,6 +101,21 @@ export function enterHover(x: number, y: number, swayAmp = 0, swayPeriod = 240, 
     const t = e.t - enterTicks;
     e.x = x + swayAmp * Math.sin((t / swayPeriod) * Math.PI * 2);
     e.y = y;
+  };
+}
+
+/** Leave upward from wherever the enemy is now (used when a wave runs out of time). */
+export function retreat(e: Enemy): void {
+  const x0 = e.x;
+  const y0 = e.y;
+  const t0 = e.t;
+  e.leaves = true;
+  e.retreating = true;
+  e.script = null;
+  e.move = (en) => {
+    const t = en.t - t0;
+    en.x = x0;
+    en.y = y0 - 0.04 * t * t;
   };
 }
 

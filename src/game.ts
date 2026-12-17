@@ -8,7 +8,7 @@ import { FixedLoop } from './core/loop';
 import { Rng } from './core/rng';
 import { Script } from './core/script';
 import { DebugOverlay } from './debug';
-import { advancePhase, createEnemy, enterHover, type Enemy } from './enemies/enemy';
+import { advancePhase, retreat, type Enemy } from './enemies/enemy';
 import { createPlayer, movePlayer, type Player } from './player';
 import { BulletView } from './render/bulletView';
 import { EnemyView } from './render/enemyView';
@@ -17,6 +17,8 @@ import { drawHitbox, drawPlayerShip } from './render/shapes';
 import { makeTextures } from './render/textures';
 import { WindView } from './render/windView';
 import { SHIELDS, tickShield, type HitResult, type ShieldCtx } from './shields/shields';
+import type { Arena } from './stage/arena';
+import { stage1 } from './stage/stage1';
 import { Wind } from './stage/wind';
 import { WEAPONS } from './weapons/weapons';
 
@@ -26,13 +28,13 @@ const SEED = 1234;
 
 type State = 'title' | 'playing' | 'paused' | 'gameover' | 'clear';
 
-export class Game {
+export class Game implements Arena {
   private input = new Input();
   private loop = new FixedLoop(() => this.tick());
-  private rng = new Rng(SEED);
-  private pool = new BulletPool(MAX_BULLETS);
-  private wind = new Wind();
-  private player: Player = createPlayer();
+  rng = new Rng(SEED);
+  readonly pool = new BulletPool(MAX_BULLETS);
+  readonly wind = new Wind();
+  player: Player = createPlayer();
   private enemies: Enemy[] = [];
   private stage: Script | null = null;
   private shieldCtx: ShieldCtx = { pool: this.pool, rng: this.rng, target: this.player };
@@ -41,6 +43,10 @@ export class Game {
   private god = false;
   private tickCount = 0;
   private score = 0;
+  private captionText = '';
+  private captionTicks = 0;
+  /** Ticks until the clear screen shows, once the stage script reports it is done. */
+  private clearIn = -1;
 
   private playerShip = new Graphics();
   private playerHitbox = new Graphics();
@@ -83,24 +89,33 @@ export class Game {
     this.player = createPlayer();
     this.shieldCtx.target = this.player;
     this.score = 0;
-    this.stage = new Script(this.testWaves());
+    this.captionTicks = 0;
+    this.clearIn = -1;
+    this.stage = new Script(stage1(this));
     this.state = 'playing';
   }
 
-  /** Placeholder timeline: one enemy per shield type, respawned when cleared. */
-  private *testWaves() {
-    for (;;) {
-      this.spawn(createEnemy({ phases: [{ shield: 'normal', max: 40 }], move: enterHover(120, 150, 30) }));
-      this.spawn(createEnemy({ phases: [{ shield: 'amplify', max: 40 }], move: enterHover(240, 110, 30) }));
-      this.spawn(createEnemy({ phases: [{ shield: 'burst', max: 60 }], move: enterHover(360, 150, 30) }));
-      while (this.enemies.length > 0) yield 1;
-      yield 60;
-    }
+  // Arena: what the stage script and patterns can do.
+  enemyCount(): number {
+    return this.enemies.length;
   }
 
-  private spawn(e: Enemy): Enemy {
+  spawn(e: Enemy): Enemy {
     this.enemies.push(e);
     return e;
+  }
+
+  retreatAll(): void {
+    for (const e of this.enemies) if (e.kind !== 'boss') retreat(e);
+  }
+
+  caption(text: string, ticks = 180): void {
+    this.captionText = text;
+    this.captionTicks = ticks;
+  }
+
+  stageClear(): void {
+    this.clearIn = 30;
   }
 
   private tick(): void {
@@ -123,6 +138,12 @@ export class Game {
     this.updateWeapon();
     this.updateEnemies();
     this.updateBullets();
+    if (this.captionTicks > 0) this.captionTicks--;
+    if (this.clearIn > 0 && --this.clearIn === 0) {
+      this.score += this.player.lives * 2000;
+      this.pool.clear((b) => b.faction === 'enemy');
+      this.state = 'clear';
+    }
   }
 
   // ---------------------------------------------------------------- update
@@ -150,7 +171,8 @@ export class Game {
       e.script?.step();
       tickShield(e.shield, e.x, e.y, this.shieldCtx);
       if (e.flash > 0) e.flash--;
-      if (e.leaves && e.t > 60 && (e.y > H + 60 || e.x < -60 || e.x > W + 60 || e.y < -80)) e.alive = false;
+      // Passing enemies start above the screen, so the top only counts for retreating ones.
+      if (e.leaves && e.t > 60 && (e.y > H + 60 || e.x < -60 || e.x > W + 60 || (e.retreating && e.y < -60))) e.alive = false;
     }
     this.enemies = this.enemies.filter((e) => e.alive);
   }
@@ -201,7 +223,14 @@ export class Game {
       this.score += Math.round(damage * 10);
     }
     if (e.shield.value <= 0 && e.shield.locked === 0) {
-      if (!advancePhase(e)) {
+      if (advancePhase(e)) {
+        if (e.kind === 'boss') {
+          const name = SHIELDS[e.shield.type].name.toUpperCase();
+          this.caption(`PHASE ${e.phase + 1}: ${name} SHIELD`, 120);
+          // Clear the screen between phases so the new shield is readable.
+          this.pool.clear((b) => b.faction === 'enemy');
+        }
+      } else {
         e.alive = false;
         this.score += e.score;
       }
@@ -226,6 +255,7 @@ export class Game {
     if (input.wasPressed('BracketRight')) this.wind.set(this.wind.x + 0.75);
     if (input.wasPressed('KeyB')) this.stress();
     if (input.wasPressed('KeyG')) this.god = !this.god;
+    if (input.wasPressed('KeyN')) this.enemies.forEach((e) => (e.alive = false));
   }
 
   /** Spawns ~5000 slow enemy bullets in rings to test rendering throughput. */
@@ -282,6 +312,7 @@ export class Game {
       windX: Math.round(this.wind.x * 20) / 20,
       windY: Math.round(this.wind.y * 20) / 20,
       banner: this.banner(),
+      caption: this.state === 'playing' && this.captionTicks > 0 ? this.captionText : '',
     });
     this.debug.update({
       fps: this.app.ticker.FPS,
@@ -290,7 +321,7 @@ export class Game {
         `bullets ${this.pool.count}  reflected ${this.pool.reflectedCount}`,
         `enemies ${this.enemies.length}  wind ${this.wind.x.toFixed(2)}`,
         `god ${this.god ? 'ON' : 'off'}`,
-        `[ ] wind  B stress  G god`,
+        `[ ] wind  B stress  G god  N kill wave`,
       ],
     });
   }

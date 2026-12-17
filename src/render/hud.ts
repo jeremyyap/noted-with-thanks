@@ -11,6 +11,7 @@ export interface HudState {
   windX: number;
   windY: number;
   banner: string;
+  caption: string;
 }
 
 /** Score, lives, weapon slots and a wind gauge. Text is only rebuilt when it changes. */
@@ -26,6 +27,10 @@ export class Hud {
     text: '',
     style: { fontFamily: FONT, fontSize: 16, fill: 0xffe58a, align: 'center' },
   });
+  private caption = new Text({
+    text: '',
+    style: { fontFamily: FONT, fontSize: 13, fill: 0xdfe8ff, align: 'center', lineHeight: 18 },
+  });
   private last: Partial<HudState> = {};
 
   constructor(private weapons: WeaponDef[]) {
@@ -36,7 +41,10 @@ export class Hud {
     this.wind.position.set(W - 34, 30);
     this.banner.anchor.set(0.5);
     this.banner.position.set(W / 2, H * 0.4);
-    this.view.addChild(this.score, this.lives, this.blurb, this.wind, this.windLabel, this.banner);
+    this.caption.anchor.set(0.5, 0);
+    this.caption.position.set(W / 2, 250);
+    this.caption.alpha = 0.9;
+    this.view.addChild(this.score, this.lives, this.blurb, this.wind, this.windLabel, this.banner, this.caption);
     weapons.forEach((w, i) => {
       const box = new Graphics();
       const label = new Text({
@@ -69,6 +77,7 @@ export class Hud {
     }
     if (l.windX !== s.windX || l.windY !== s.windY) this.drawWind(s.windX, s.windY);
     if (l.banner !== s.banner) this.banner.text = s.banner;
+    if (l.caption !== s.caption) this.caption.text = s.caption;
     Object.assign(this.last, s);
   }
 
