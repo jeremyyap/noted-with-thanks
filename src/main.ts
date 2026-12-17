@@ -52,7 +52,8 @@ async function boot(): Promise<void> {
     taskEl.textContent = title;
     toEl.textContent = to;
     subjectEl.textContent = subject;
-    document.title = `${title} · Noted with Thanks`;
+    // The game's name once: some window titles already end with it.
+    document.title = title.endsWith('Noted with Thanks') ? title : `${title} · Noted with Thanks`;
   };
   setWindow('Noted with Thanks', '—', '—');
   /** The subject of the run's emails, once a run has started. */
