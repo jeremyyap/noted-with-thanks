@@ -338,12 +338,9 @@ export class Game implements Arena {
       l.length = Math.min(max, l.length + Math.hypot(l.vx, l.vy));
       if (l.length >= max) full = true;
     }
-    // A full-length lance breaks off; the next tick of contact starts a new one.
-    // (Blitz lances keep their own count: they started later.)
-    if (full) {
-      e.lances = [];
-      e.beamTicks = 0;
-    }
+    // A full-length lance breaks off and flies on; a new one starts at once, since
+    // the beam is still on.
+    if (full) this.startLance(e);
   }
 
   /** Contact has ended: the growing lances fly on at their current length. */
