@@ -13,6 +13,7 @@ import { DebugOverlay } from './debug';
 import { advancePhase, SYNERGY_RANGE, retreat, totalShield, updateImmunity, type Enemy } from './enemies/enemy';
 import { ENEMY_COLOR } from './enemies/patterns';
 import { createPlayer, movePlayer, type Player } from './player';
+import type { Touch } from './core/touch';
 import { Sfx } from './audio/sfx';
 import { BulletView } from './render/bulletView';
 import { Effects } from './render/effects';
@@ -97,7 +98,16 @@ const CONTROLS = [
   ['P', 'pause'],
   ['M', 'mute'],
 ]
-  .map(([k, what]) => `${k.padEnd(10)}${what}`.padEnd(23))
+  // No-break spaces at the end: a wrapping banner trims ordinary ones, unaligning the rows.
+  .map(([k, what]) => `${k.padEnd(10)}${what}`.padEnd(23, '\u00a0'))
+  .join('\n');
+
+/** The title screen's controls on a touch screen. */
+const TOUCH_CONTROLS = [
+  ['hold a weapon', 'fire'],
+  ['drag', 'move'],
+]
+  .map(([k, what]) => `${k.padEnd(15)}${what}`.padEnd(19, '\u00a0'))
   .join('\n');
 
 type State = 'title' | 'pick' | 'mail' | 'playing' | 'paused' | 'gameover' | 'clear';
@@ -108,6 +118,10 @@ const PICK_AT = 150;
 
 export class Game implements Arena {
   private input = new Input();
+  /** Touch on the playfield, if the page set it up (see main.ts). */
+  touch: Touch | null = null;
+  /** The weapon whose touch button is held (fires it), or null. */
+  touchFire: number | null = null;
   private loop = new FixedLoop(() => this.tick());
   rng = new Rng(SEED);
   readonly pool = new BulletPool(MAX_BULLETS);
@@ -340,6 +354,27 @@ export class Game implements Arena {
     this.onEvent({ type: 'level', id: run.route[run.at], at: run.at, part: this.part });
   }
 
+  /** Larger text for a playfield drawn small (phones, small windows). */
+  setLargeText(on: boolean): void {
+    this.hud.setLarge(on);
+  }
+
+  /** Pauses or resumes play (P, Escape, or the pause button on touch screens). */
+  togglePause(): void {
+    if (this.state === 'playing') this.state = 'paused';
+    else if (this.state === 'paused') this.state = 'playing';
+  }
+
+  /** Whether to show touch hints ("tap") instead of keys. */
+  private get touchHints(): boolean {
+    return !!this.touch?.used || (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches);
+  }
+
+  /** "press Z to <what>", or "tap to <what>" on a touch screen. */
+  private pressTo(what: string): string {
+    return this.touchHints ? `tap to ${what}` : `press Z to ${what}`;
+  }
+
   /** After a section or a level: the reply arrives, then the next choice (or, after the boss, the end). */
   private stepMail(): void {
     const run = this.run!;
@@ -361,7 +396,7 @@ export class Game implements Arena {
   }
 
   /** Indices into WEAPONS of the weapons you can switch to, in key order. */
-  private loadout(): number[] {
+  loadout(): number[] {
     // The start screen shows no weapons; outside a run (sandbox, practice) all of them.
     if (this.state === 'title') return [];
     return this.run ? this.run.weapons.map(weaponIndex) : WEAPONS.map((_, i) => i);
@@ -448,11 +483,13 @@ export class Game implements Arena {
   private tick(): void {
     const input = this.input;
     input.beginTick();
+    this.touch?.beginTick();
+    const tapped = (this.touch?.taps.length ?? 0) > 0;
     if (input.wasPressed('F3', 'Backquote')) this.debug.toggle();
     if (input.wasPressed('KeyM')) this.sfx.muted = !this.sfx.muted;
 
     if (this.state === 'title' || this.state === 'gameover' || this.state === 'clear') {
-      if (input.wasPressed('KeyZ', 'Enter', 'Space')) this.start();
+      if (input.wasPressed('KeyZ', 'Enter', 'Space') || tapped) this.start();
       return;
     }
     if (this.state === 'pick') {
@@ -467,15 +504,19 @@ export class Game implements Arena {
       this.stepMail();
       return;
     }
-    if (input.wasPressed('KeyP', 'Escape')) this.state = this.state === 'paused' ? 'playing' : 'paused';
-    if (this.state === 'paused') return;
+    if (input.wasPressed('KeyP', 'Escape')) this.togglePause();
+    if (this.state === 'paused') {
+      if (tapped) this.togglePause();
+      return;
+    }
 
     this.tickCount++;
     if (this.debug.enabled) this.debugKeys();
     this.sandboxKeys();
     this.stage?.step();
     this.wind.step();
-    movePlayer(this.player, input);
+    const t = this.touch;
+    movePlayer(this.player, input, t ? { x: t.moveX, y: t.moveY } : undefined);
     this.updateWeapon();
     this.updateEnemies();
     this.updateBullets();
@@ -508,10 +549,13 @@ export class Game implements Arena {
     const at = Math.max(0, own.indexOf(p.weapon));
     if (input.wasPressed('KeyQ')) p.weapon = own[(at + own.length - 1) % own.length];
     if (input.wasPressed('KeyE')) p.weapon = own[(at + 1) % own.length];
+    // Holding a weapon's touch button switches to it (and fires, below).
+    if (this.touchFire !== null && own.includes(this.touchFire)) p.weapon = this.touchFire;
     if (p.weapon !== before) this.sfx.play('switch', this.tickCount);
 
     if (p.fireTimer > 0) p.fireTimer--;
-    p.firing = input.isDown('KeyZ', 'KeyJ', 'Space');
+    // Fires while a key is held, or a weapon's touch button.
+    p.firing = input.isDown('KeyZ', 'KeyJ', 'Space') || this.touchFire !== null;
     if (p.firing && p.fireTimer === 0) {
       const w = WEAPONS[p.weapon];
       w.fire({ x: p.x, y: p.y, focus: p.focus, pool: this.pool, power: damageScale(this.run, w.id) });
@@ -839,21 +883,21 @@ export class Game implements Arena {
   private banner(): string {
     switch (this.state) {
       case 'title':
-        if (this.sandbox) return 'SANDBOX\n\nTry any shield against any shot.\nTargets don\'t attack; you are invincible.\n\npress Z to start';
-        return `NOTED WITH THANKS${DEMO ? '\n· demo ·' : ''}\n\nYour shots bounce off their shields.\nPick the weapon whose pushback you can dodge.\n\n${CONTROLS}\n\npress Z to start`;
+        if (this.sandbox) return `SANDBOX\n\nTry any shield against any shot.\nTargets don't attack; you are invincible.\n\n${this.pressTo('start')}`;
+        return `NOTED WITH THANKS${DEMO ? '\n· demo ·' : ''}\n\nYour shots bounce off their shields.\nPick the weapon whose pushback you can dodge.\n\n${this.touchHints ? TOUCH_CONTROLS : CONTROLS}\n\n${this.pressTo('start')}`;
       case 'pick':
         // The choice is shown in a dialog window on the page (see ui/choice.ts), once you reply.
-        return this.formOpen ? '' : 'NEW EMAIL\n\nread it, then press Reply\n(or Z)';
+        return this.formOpen ? '' : this.touchHints ? 'NEW EMAIL' : 'NEW EMAIL\n\nread it, then press Reply\n(or Z)';
       case 'mail':
         return this.mailTicks < REPLY_AT ? 'MESSAGE SENT\n\nwaiting for a reply…' : 'NEW REPLY';
       case 'paused':
         return 'PAUSED';
       case 'gameover':
-        return `GAME OVER${this.run ? `\n${levelName(this.run.route[this.run.at])}` : ''}\n\nscore ${this.score}\n\npress Z to retry`;
+        return `GAME OVER${this.run ? `\n${levelName(this.run.route[this.run.at])}` : ''}\n\nscore ${this.score}\n\n${this.pressTo('retry')}`;
       case 'clear':
         if (this.run && DEMO)
-          return `END OF DEMO\n\nPR-01 signed off.\nThe departments and the Director\nawait in the full game.\n\nscore ${this.score}\n\npress Z to play again`;
-        return `${this.run ? 'APPROVED' : 'STAGE CLEAR'}\n\nscore ${this.score}\n\npress Z to play again`;
+          return `END OF DEMO\n\nPR-01 signed off.\nThe departments and the Director\nawait in the full game.\n\nscore ${this.score}\n\n${this.pressTo('play again')}`;
+        return `${this.run ? 'APPROVED' : 'STAGE CLEAR'}\n\nscore ${this.score}\n\n${this.pressTo('play again')}`;
       default:
         return '';
     }

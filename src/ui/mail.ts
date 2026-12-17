@@ -255,6 +255,12 @@ export class MailClient {
     this.render();
   }
 
+  /** The newest email in the run's chain, and its subject (for the pop-up on phones). */
+  latest(): { subject: string; mail: Email } | null {
+    const mail = this.chain.emails[this.chain.emails.length - 1];
+    return mail ? { subject: this.subjectOf(this.chain), mail } : null;
+  }
+
   /** Shows a large Reply button under the newest email; `hint` says what comes next. */
   showReply(hint: string, onClick: () => void): void {
     this.reply = { hint, onClick };

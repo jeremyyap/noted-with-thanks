@@ -186,7 +186,136 @@ body {
 
 /* Narrow screens: the game alone. */
 @media (max-width: 900px) {
-  #mail-window, #mail-task, #desktop-icons { display: none; }
+  #mail-window, #mail-task { display: none; }
+}
+
+/* ---------------------------------------------------------------- phones */
+html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+#game-host { position: relative; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#desktop { padding-top: env(safe-area-inset-top); }
+
+@media (max-width: 900px) {
+  /* The game takes the screen: a thin desktop margin, a compact taskbar. */
+  #windows { padding: 6px; }
+  #taskbar { height: calc(32px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
+  #taskbar .task, .tray-status { display: none; }
+  .start { height: 24px; padding: 0 10px; }
+  .titlebar { height: 26px; }
+  .controls i { line-height: 26px; width: 28px; }
+}
+
+/* The pause button, on touch screens only, over the playfield's top edge. */
+.pause-button {
+  display: none;
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40px;
+  height: 30px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+  background: rgba(10, 12, 24, 0.6);
+  color: #dce3ec;
+  font: 700 12px/1 var(--font);
+  letter-spacing: 1px;
+}
+@media (pointer: coarse) {
+  .pause-button { display: block; }
+  .pause-button[hidden] { display: none; }
+}
+
+/* The touch control strip under the playfield: hold a weapon to fire, drag to move. */
+#game-host.has-touch-controls { flex-direction: column; justify-content: flex-start; }
+.touch-controls {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  box-sizing: border-box;
+  background: #11142a;
+  border-top: 1px solid #262b48;
+}
+.touch-weapons { display: flex; gap: 8px; }
+.touch-weapon {
+  width: 88px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 2px solid color-mix(in srgb, var(--weapon) 55%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--weapon) 12%, #0a0c18);
+  color: var(--weapon);
+  font: 600 12px/1 var(--font);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.touch-weapon svg { width: 34px; height: 34px; }
+.touch-weapon--held { background: color-mix(in srgb, var(--weapon) 35%, #0a0c18); border-color: var(--weapon); transform: scale(0.96); }
+.touch-pad {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed #343a60;
+  border-radius: 12px;
+  color: #5d6690;
+  font-size: 12px;
+}
+
+/* Landscape on a phone: ask to turn it upright. */
+#rotate-hint { display: none; }
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  #rotate-hint {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: var(--taskbar);
+    color: #dce3ec;
+    font-size: 15px;
+  }
+  #rotate-hint span { font-size: 40px; }
+}
+
+/* ---------------------------------------------------------------- mail pop-up (phones) */
+.mail-popup {
+  display: flex;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(440px, calc(100% - 16px));
+  max-height: calc(100% - 24px);
+  z-index: 15;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  animation: pop-name 0.16s ease-out;
+}
+.mail-popup[hidden] { display: none; }
+.mail-popup-body { background: #fff; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; }
+.mail-popup-body h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.mail-popup-from { display: flex; flex-direction: column; font-size: 12px; }
+.mail-popup-from span { color: var(--muted); font-size: 11px; }
+.mail-popup-text { white-space: pre-line; overflow: auto; font-size: 13px; border-top: 1px solid var(--chrome-line); padding-top: 8px; min-height: 0; flex: 1; }
+.mail-popup-actions { display: flex; justify-content: flex-end; }
+.mail-popup-actions button {
+  padding: 8px 22px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 /* ---------------------------------------------------------------- desktop icons */
@@ -376,3 +505,37 @@ body {
   cursor: pointer;
 }
 .tray-user:hover { background: rgba(255, 255, 255, 0.08); }
+
+/* ---------------------------------------------------------------- narrow screens
+   Last in the file, so these win over the base rules above. */
+@media (max-width: 900px) {
+  #desktop-icons { display: none; }
+}
+@media (max-width: 600px) {
+  /* No room for To/Subject: the title bar still says what you're drafting. */
+  .compose-head { display: none; }
+  /* The request form: each option is a row you tap (the whole row selects). */
+  .choice-window { max-height: calc(100% - 24px); }
+  .choice-body { padding: 14px; }
+  .choice-sub { margin-bottom: 10px; }
+  .choice-list { grid-template-columns: 1fr; gap: 8px; }
+  .choice { flex-direction: row; align-items: flex-start; text-align: left; padding: 10px 10px 10px 34px; gap: 10px; }
+  .choice-icon { width: 40px; height: 40px; padding: 7px; border-radius: 9px; }
+  .choice-points { margin: 4px 0 0; }
+  .choice-select { display: none; }
+  .choice-foot { display: none; }
+  /* Text sized for reading on a phone. */
+  .choice-heading { font-size: 18px; }
+  .choice-sub { font-size: 13px; }
+  .choice-kind { font-size: 11px; }
+  .choice-text b { font-size: 16px; }
+  .choice-points { font-size: 14px; }
+  .mail-popup-body h2 { font-size: 17px; }
+  .mail-popup-from { font-size: 14px; }
+  .mail-popup-from span { font-size: 12px; }
+  .mail-popup-text { font-size: 15px; line-height: 1.45; }
+  .mail-popup-actions button { font-size: 15px; padding: 10px 26px; }
+  .name-window { font-size: 15px; }
+  .touch-weapon { font-size: 13px; }
+  .touch-pad { font-size: 14px; }
+}

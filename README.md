@@ -75,6 +75,13 @@ http://localhost:5173/?demo=emitters.
 Arrows/WASD move · **Shift** focus (slow, shows hitbox) · **Z** fire · **1–3** or **Q/E** weapon (1–7 in the sandbox) · **1–3** choose a card ·
 **P** pause · **M** mute · **F3** debug overlay
 
+On a phone (portrait), a strip under the game has your weapons on the left and a move pad on the
+right. Press and hold a weapon to fire it (that also switches to it); drag on the right, or anywhere
+else, to move without firing. The ship moves as far as your finger does, so your finger never
+covers it. Tap to start, **II** to pause. There is no focus on touch screens.
+When the game is drawn small (phones, small windows), its text is drawn larger to stay readable. On narrow screens the mail
+window is hidden and each email pops up over the game instead.
+
 Debug overlay keys: `[` `]` wind · `B` spawn 5,000 bullets · `G` god mode · `N` kill current wave
 
 Sandbox (`?sandbox`): `,` `.` shield · `F` formation (single, V, conga, block, cloud, pincer) · `V` wind · `-` `=` Blitz threshold (2–24; one ring

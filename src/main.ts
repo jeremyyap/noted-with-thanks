@@ -1,10 +1,16 @@
 import { Application } from 'pixi.js';
 import { H, W } from './config';
 import { Game } from './game';
+import { Touch } from './core/touch';
+import { TouchControls } from './ui/touchControls';
+
+/** Height of the touch control strip under the playfield (CSS px). */
+const TOUCH_STRIP = 108;
 import { DEMO, recipientOf } from './run/run';
 import { ITEM, replySubject } from './run/story';
 import { MailClient, type GameEvent } from './ui/mail';
 import { ChoiceDialog } from './ui/choice';
+import { MailPopup } from './ui/mailPopup';
 import { drawDesktopIcons } from './ui/desktopIcons';
 import { NameDialog } from './ui/nameDialog';
 import { hasPlayerName, playerName } from './ui/playerName';
@@ -62,10 +68,34 @@ async function boot(): Promise<void> {
   let pick: Extract<GameEvent, { type: 'pick' }> | null = null;
   const mailWindow = document.getElementById('mail-window')!;
 
+  const popup = new MailPopup(document.getElementById('desktop')!);
+  // Touch screens get a control strip under the playfield: weapon buttons to hold
+  // (fire), and room to drag (move). Built once the game exists, below.
+  const touchScreen = matchMedia('(pointer: coarse)').matches;
+  let controls: TouchControls | null = null;
+  // A pause button, shown on touch screens (CSS), over the playfield's top edge.
+  const pause = document.createElement('button');
+  pause.className = 'pause-button';
+  pause.type = 'button';
+  pause.setAttribute('aria-label', 'Pause');
+  pause.textContent = 'II';
+  pause.hidden = true;
+  host.appendChild(pause);
+  pause.addEventListener('click', () => game.togglePause());
+
   const onEvent = (e: GameEvent) => {
     mail.onGameEvent(e);
+    // The pause button only during a level: shown when one starts, hidden when it ends.
+    if (e.type === 'level') {
+      pause.hidden = false;
+      controls?.setWeapons(game.loadout());
+    } else if (e.type === 'sent' || e.type === 'gameover' || e.type === 'clear' || e.type === 'run') {
+      pause.hidden = true;
+      controls?.setWeapons([]);
+    }
     switch (e.type) {
       case 'run':
+        popup.hide();
         subject = replySubject(e.item);
         setWindow(`${ITEM[e.item].subject} – Inbox`, '—', '—');
         break;
@@ -75,15 +105,20 @@ async function boot(): Promise<void> {
       case 'sent':
         setWindow(`${subject} – Sent`, recipientOf(e.id), subject);
         break;
-      case 'pick':
+      case 'pick': {
         // Let the email be read first: the form opens on Reply. With the mail window
-        // hidden (narrow screens) there is nothing to read, so it opens at once.
+        // hidden (narrow screens), the email pops up over the game instead.
         pick = e;
-        if (mailWindow.offsetParent === null) game.openForm();
-        else mail.showReply(`or press Z · then ${e.first ? 'choose your weapon' : 'choose 1 of 3 on the request form'}`, () => game.openForm());
+        const latest = mail.latest();
+        if (mailWindow.offsetParent === null) {
+          if (latest) popup.show(latest.subject, latest.mail, 'Reply', () => game.openForm());
+          else game.openForm();
+        } else mail.showReply(`or press Z · then ${e.first ? 'choose your weapon' : 'choose 1 of 3 on the request form'}`, () => game.openForm());
         break;
+      }
       case 'form':
         mail.hideReply();
+        popup.hide();
         if (pick) choice.show(pick.cards, pick.first ? 'CHOOSE YOUR WEAPON' : 'CHOOSE ONE', pick.next);
         break;
       case 'picked':
@@ -93,12 +128,23 @@ async function boot(): Promise<void> {
         // The intern gives up and sends "Noted with thanks." instead.
         if (e.id) setWindow(`${subject} – Sent`, recipientOf(e.id), subject);
         break;
-      case 'clear':
+      case 'clear': {
         setWindow(DEMO ? 'End of demo · Noted with Thanks' : 'Approved · Noted with Thanks', '—', '—');
+        // The last email (your manager's, in the demo) pops up on narrow screens too.
+        const latest = mail.latest();
+        if (latest && mailWindow.offsetParent === null) popup.show(latest.subject, latest.mail, 'Close', () => {});
         break;
+      }
     }
   };
   const game = new Game(app, onEvent);
+  // Touch: drag to move (core/touch.ts); hold a weapon button to fire it.
+  game.touch = new Touch(host, () => host.querySelector('canvas') ?? host, W);
+  if (touchScreen) {
+    controls = new TouchControls(host, (w) => (game.touchFire = w));
+    host.classList.add('has-touch-controls');
+    window.addEventListener('blur', () => controls?.release());
+  }
   const choice = new ChoiceDialog(
     document.getElementById('desktop')!,
     [gameWindow, document.getElementById('mail-window')!],
@@ -112,15 +158,21 @@ async function boot(): Promise<void> {
     // Everything in the window but the playfield: title bar, To and Subject.
     const chrome = gameWindow.getBoundingClientRect().height - host.getBoundingClientRect().height;
     const room = gameWindow.parentElement!.getBoundingClientRect();
-    const availH = room.height - 28 - chrome;
-    const availW = window.innerWidth <= 900 ? room.width - 28 : room.width * 0.5;
+    // The desktop's padding around the windows (smaller on phones, see desktop.css).
+    const pad = 2 * parseFloat(getComputedStyle(gameWindow.parentElement!).paddingTop);
+    // On touch screens, the control strip under the playfield.
+    const strip = controls ? TOUCH_STRIP : 0;
+    const availH = room.height - pad - chrome - strip;
+    const availW = window.innerWidth <= 900 ? room.width - pad : room.width * 0.5;
     const s = Math.max(0.3, Math.min(availH / H, availW / W));
     const w = Math.floor(W * s);
     const h = Math.floor(H * s);
     app.renderer.resize(w, h);
     app.stage.scale.set(s);
+    // Below 85% the game's text gets too small to read: draw it larger.
+    game.setLargeText(s < 0.85);
     host.style.width = `${w}px`;
-    host.style.height = `${h}px`;
+    host.style.height = `${h + strip}px`;
   };
   window.addEventListener('resize', fit);
   fit();

@@ -25,7 +25,16 @@ export function createPlayer(): Player {
   };
 }
 
-export function movePlayer(p: Player, input: Input): void {
+/**
+ * A finger drag this tick, in playfield units. There is no focus on touch screens: a
+ * finger already moves the ship as finely as you like.
+ */
+export interface Drag {
+  x: number;
+  y: number;
+}
+
+export function movePlayer(p: Player, input: Input, drag?: Drag): void {
   p.focus = input.isDown('ShiftLeft', 'ShiftRight');
   const speed = p.focus ? PLAYER.focusSpeed : PLAYER.speed;
   let dx = 0;
@@ -38,8 +47,9 @@ export function movePlayer(p: Player, input: Input): void {
     dx *= Math.SQRT1_2;
     dy *= Math.SQRT1_2;
   }
-  p.x = clamp(p.x + dx * speed, PLAYER.margin, W - PLAYER.margin);
-  p.y = clamp(p.y + dy * speed, PLAYER.margin, H - PLAYER.margin);
+  // A drag moves the ship as far as the finger went.
+  p.x = clamp(p.x + dx * speed + (drag?.x ?? 0), PLAYER.margin, W - PLAYER.margin);
+  p.y = clamp(p.y + dy * speed + (drag?.y ?? 0), PLAYER.margin, H - PLAYER.margin);
   if (p.invuln > 0) p.invuln--;
 }
 

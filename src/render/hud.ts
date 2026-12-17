@@ -53,6 +53,8 @@ export class Hud {
   private last: Partial<HudState> = {};
   private lastLoadout = '';
   private fontSize: number;
+  /** Larger text, for when the playfield is drawn small (phones); see setLarge. */
+  private large = false;
 
   constructor(private weapons: WeaponDef[]) {
     this.score.position.set(8, 8);
@@ -89,8 +91,32 @@ export class Hud {
       label.position.set(box.x + w / 2, box.y + 12);
       const lv = s.levels[i] ?? 1;
       label.text = `${k + 1} ${this.weapons[i].name}${lv > 1 ? ` Lv${lv}` : ''}`;
-      label.style.fontSize = w < 80 ? 9 : 12;
+      label.style.fontSize = w < 80 ? 9 : this.large ? 15 : 12;
     });
+  }
+
+  /**
+   * Larger text when the playfield is drawn small (a phone shows it at about 80%), so
+   * every label is still 12px or more on screen. Long lines of the banner wrap.
+   */
+  setLarge(on: boolean): void {
+    if (on === this.large) return;
+    this.large = on;
+    const k = (n: number) => (on ? Math.round(n * 1.35) : n);
+    this.score.style.fontSize = k(14);
+    this.lives.style.fontSize = k(14);
+    this.lives.position.set(8, on ? 30 : 26);
+    this.windLabel.style.fontSize = k(10);
+    // Larger, it sits left of the gauge instead of above it.
+    this.windLabel.position.set(on ? W - 92 : W - 60, on ? 21 : 8);
+    this.banner.style.fontSize = on ? 20 : 16;
+    this.banner.style.wordWrap = on;
+    this.banner.style.wordWrapWidth = W - 32;
+    this.caption.style.fontSize = k(13);
+    this.caption.style.lineHeight = on ? 23 : 18;
+    this.status.style.fontSize = k(10);
+    this.status.style.lineHeight = on ? 18 : 14;
+    this.lastLoadout = ''; // relayout the slots with the new size
   }
 
   sync(s: HudState): void {
