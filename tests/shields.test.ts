@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applySpec, type Bullet } from '../src/bullets/bullet';
 import { BulletPool } from '../src/bullets/pool';
+import { SHOTS } from '../src/bullets/shots';
 import { Rng } from '../src/core/rng';
 import { advancePhase, createEnemy, enterHover } from '../src/enemies/enemy';
 import {
@@ -11,7 +12,6 @@ import {
   BURST_RING_GAP,
   BURST_RINGS,
   BURST_THRESHOLD,
-  ECHO_FANS,
   NORMAL,
   REFLECT_SPREAD,
   makeShield,
@@ -45,7 +45,7 @@ function shot(pool: BulletPool, w: WeaponDef, angle = -Math.PI / 2): Bullet {
   const b = pool.alloc()!;
   applySpec(b, w.bullet, angle);
   b.faction = 'player';
-  b.weapon = w.id;
+  b.shot = w.shot;
   b.x = CX + 5;
   b.y = CY + 20;
   return b;
@@ -116,10 +116,10 @@ describe('normal shield', () => {
 
 });
 
-describe('echo fans', () => {
+describe('echo fans (from the shot type)', () => {
   it('sends a reflected Spread shot back as a fan centred on the player', () => {
     const { pool, ctx } = setup();
-    const fan = ECHO_FANS.spread!;
+    const fan = SHOTS.spread.echo;
     NORMAL.onHit(makeShield('normal', 40, 22), shot(pool, SPREAD), CX, CY, ctx);
     const echoes = pool.active.slice(0, pool.count);
     expect(echoes).toHaveLength(fan.count);
@@ -135,7 +135,7 @@ describe('echo fans', () => {
     }
   });
 
-  it('only fans weapons listed in ECHO_FANS', () => {
+  it('sends single-bullet shot types back as one bullet', () => {
     const { pool, ctx } = setup();
     NORMAL.onHit(makeShield('normal', 40, 22), shot(pool, NEEDLE), CX, CY, ctx);
     expect(pool.count).toBe(1);
@@ -145,7 +145,7 @@ describe('echo fans', () => {
     const { pool, ctx } = setup();
     AMPLIFY.onHit(makeShield('amplify', 40, 22), shot(pool, SPREAD), CX, CY, ctx);
     const echoes = pool.active.slice(0, pool.count);
-    expect(echoes).toHaveLength(ECHO_FANS.spread!.count);
+    expect(echoes).toHaveLength(SHOTS.spread.echo.count);
     for (const b of echoes) {
       expect(b.amplified).toBe(true);
       expect(b.radius).toBeCloseTo(SPREAD.bullet.radius * AMPLIFY_SIZE);
@@ -216,7 +216,24 @@ describe('burst shield', () => {
     expect(s.bursts).toHaveLength(0);
   });
 
-  it('builds the ring from the weapon that triggered it', () => {
+  it('turns every ring bullet into a fan when a Spread shot sets it off', () => {
+    const { pool, ctx } = setup();
+    const s = makeShield('burst', 100, 22);
+    s.charge = BURST_THRESHOLD - 0.01;
+    BURST.onHit(s, shot(pool, SPREAD), CX, CY, ctx);
+    const fan = SHOTS.spread.echo;
+    expect(pool.count).toBe(BURST_COUNT * fan.count);
+    // Bullets come in clusters: within a spoke they are `gap` apart.
+    const angles = pool.active
+      .slice(0, pool.count)
+      .map((b) => (Math.atan2(b.vy, b.vx) + Math.PI * 2) % (Math.PI * 2))
+      .sort((x, y) => x - y);
+    const gaps = angles.slice(1).map((a, i) => a - angles[i]);
+    const close = gaps.filter((g) => Math.abs(g - fan.gap) < 1e-6).length;
+    expect(close).toBeGreaterThanOrEqual(BURST_COUNT * (fan.count - 1) - 1);
+  });
+
+  it('builds the ring from the shot type that triggered it', () => {
     const ring = (w: WeaponDef) => {
       const { pool, ctx } = setup();
       const s = makeShield('burst', 100, 22);

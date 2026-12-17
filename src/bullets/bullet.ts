@@ -1,6 +1,7 @@
 export type Faction = 'player' | 'enemy';
 export type Motion = 'straight' | 'sine' | 'accel' | 'boomerang';
-export type WeaponId = 'needle' | 'spread' | 'orb';
+/** Kinds of player shot; each carries its own stats and reflection rules (see shots.ts). */
+export type ShotType = 'needle' | 'spread' | 'orb';
 
 /**
  * One bullet slot. Player shots, enemy shots and reflected shots all share this shape,
@@ -37,8 +38,8 @@ export class Bullet {
   faction: Faction = 'enemy';
   reflected = false;
   amplified = false;
-  /** Weapon that fired it (kept through reflection, so bursts can inherit its traits). */
-  weapon: WeaponId | null = null;
+  /** Player shot type (kept through reflection, so echoes and bursts follow its rules); null for enemy shots. */
+  shot: ShotType | null = null;
   /** Colour says what the bullet is: yours, an enemy's, or reflected (its shield's colour). */
   tint = 0xffffff;
 
@@ -55,7 +56,7 @@ export class Bullet {
     this.faction = 'enemy';
     this.reflected = false;
     this.amplified = false;
-    this.weapon = null;
+    this.shot = null;
     this.tint = 0xffffff;
   }
 

@@ -1,7 +1,7 @@
-import type { Bullet, WeaponId } from '../bullets/bullet';
+import type { Bullet } from '../bullets/bullet';
 import type { BulletPool } from '../bullets/pool';
+import { echoOf, SHOTS } from '../bullets/shots';
 import type { Rng } from '../core/rng';
-import { weaponById } from '../weapons/weapons';
 
 export type ShieldId = 'normal' | 'amplify' | 'burst';
 
@@ -14,7 +14,7 @@ export interface RingSpec {
   motion: Bullet['motion'];
   amp: number;
   freq: number;
-  weapon: Bullet['weapon'];
+  shot: Bullet['shot'];
   color: number;
 }
 
@@ -74,14 +74,6 @@ export const REFLECT_MAX_SPEED = 5;
 /** Reflected shots aim at the player, off by up to this many radians either way. */
 export const REFLECT_SPREAD = 0.12;
 
-/**
- * Weapons whose shots come back as a fan instead of a single bullet: `count` bullets
- * centred on the aim at the player, `gap` radians apart.
- */
-export const ECHO_FANS: Partial<Record<WeaponId, { count: number; gap: number }>> = {
-  spread: { count: 3, gap: 0.2 },
-};
-
 /** Speed of a reflected shot (or burst ring bullet) made from a shot of this speed. */
 export function reflectSpeed(outgoing: number): number {
   return Math.min(REFLECT_MAX_SPEED, Math.max(REFLECT_MIN_SPEED, outgoing * REFLECT_SPEED_SCALE));
@@ -118,8 +110,8 @@ function drain(s: Shield, b: Bullet, ctx: ShieldCtx): boolean {
  * Turns a player bullet into an enemy bullet sent back at the player: it leaves the
  * shield's edge on the side facing the player, aimed at them with a small random
  * spread, slowed to reflectSpeed() (times speedScale). Standing still is never safe;
- * moving makes the returns trail behind you. Shots from a weapon in ECHO_FANS come
- * back as a fan of copies centred on that aim.
+ * moving makes the returns trail behind you. The shot type's echo rule decides
+ * whether it comes back as one bullet or a fan of copies centred on that aim.
  */
 export function reflectAtTarget(
   b: Bullet,
@@ -145,9 +137,7 @@ export function reflectAtTarget(
   b.y = cy + Math.sin(toward) * reach;
   const aim = Math.atan2(target.y - b.y, target.x - b.x) + ctx.rng.range(-REFLECT_SPREAD, REFLECT_SPREAD);
 
-  const fan = b.weapon ? ECHO_FANS[b.weapon] : undefined;
-  const count = fan ? fan.count : 1;
-  const gap = fan ? fan.gap : 0;
+  const { count, gap } = echoOf(b.shot);
   for (let i = 0; i < count; i++) {
     // The original bullet takes the first slot; the rest are copies of it.
     const e = i === 0 ? b : copyOf(b, ctx.pool);
@@ -178,7 +168,7 @@ function copyOf(src: Bullet, pool: BulletPool): Bullet | null {
   b.age = src.age;
   b.faction = src.faction;
   b.amplified = src.amplified;
-  b.weapon = src.weapon;
+  b.shot = src.shot;
   b.tint = src.tint;
   if (src.reflected) pool.markReflected(b);
   return b;
@@ -214,7 +204,8 @@ export const AMPLIFY: ShieldDef = {
 /**
  * Swallows every shot and stores its power. Each time the store passes the threshold
  * it bursts: BURST_RINGS rings in quick succession, built from the shot that tipped it
- * over. Orb makes slow rings of big wobbling bullets, Needle fast rings of thin ones.
+ * over. Orb makes slow rings of big wobbling bullets, Needle fast rings of thin ones,
+ * and Spread rings whose every bullet is a small fan (its shot type's echo rule).
  */
 export const BURST: ShieldDef = {
   id: 'burst',
@@ -235,7 +226,7 @@ export const BURST: ShieldDef = {
 };
 
 function ringFrom(src: Bullet, color: number): RingSpec {
-  const spec = src.weapon ? weaponById(src.weapon).bullet : null;
+  const spec = src.shot ? SHOTS[src.shot].spec : null;
   return {
     radius: spec ? spec.radius : src.radius,
     speed: reflectSpeed(spec ? spec.speed : src.speed()),
@@ -244,7 +235,7 @@ function ringFrom(src: Bullet, color: number): RingSpec {
     motion: src.motion,
     amp: src.amp,
     freq: src.freq,
-    weapon: src.weapon,
+    shot: src.shot,
     color,
   };
 }
@@ -258,25 +249,32 @@ function startBurst(ring: RingSpec, cx: number, cy: number, s: Shield, ctx: Shie
   }
 }
 
+/** One ring: BURST_COUNT spokes, each a single bullet or a fan per the shot type's echo rule. */
 function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield, ctx: ShieldCtx): void {
+  const { count, gap } = echoOf(r.shot);
   for (let i = 0; i < BURST_COUNT; i++) {
-    const b = ctx.pool.alloc();
-    if (!b) return;
-    const a = angle + (i / BURST_COUNT) * Math.PI * 2;
-    b.x = cx + Math.cos(a) * (s.radius + 2);
-    b.y = cy + Math.sin(a) * (s.radius + 2);
-    b.vx = Math.cos(a) * r.speed;
-    b.vy = Math.sin(a) * r.speed;
-    b.radius = r.radius;
-    b.power = r.power;
-    b.windFactor = r.windFactor;
-    b.motion = r.motion;
-    b.amp = r.amp;
-    b.freq = r.freq;
-    b.weapon = r.weapon;
-    b.faction = 'enemy';
-    b.tint = r.color;
-    ctx.pool.markReflected(b);
+    const spoke = angle + (i / BURST_COUNT) * Math.PI * 2;
+    const x = cx + Math.cos(spoke) * (s.radius + 2);
+    const y = cy + Math.sin(spoke) * (s.radius + 2);
+    for (let k = 0; k < count; k++) {
+      const b = ctx.pool.alloc();
+      if (!b) return;
+      const a = spoke + (k - (count - 1) / 2) * gap;
+      b.x = x;
+      b.y = y;
+      b.vx = Math.cos(a) * r.speed;
+      b.vy = Math.sin(a) * r.speed;
+      b.radius = r.radius;
+      b.power = r.power;
+      b.windFactor = r.windFactor;
+      b.motion = r.motion;
+      b.amp = r.amp;
+      b.freq = r.freq;
+      b.shot = r.shot;
+      b.faction = 'enemy';
+      b.tint = r.color;
+      ctx.pool.markReflected(b);
+    }
   }
 }
 

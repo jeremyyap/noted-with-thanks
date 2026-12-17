@@ -9,13 +9,13 @@ function fire(w: typeof NEEDLE, focus = false) {
 }
 
 describe('weapons', () => {
-  it('fire upward as player bullets tagged with their weapon', () => {
+  it('fire upward as player bullets tagged with their shot type', () => {
     for (const w of [NEEDLE, SPREAD, ORB]) {
       const shots = fire(w);
       expect(shots.length).toBeGreaterThan(0);
       for (const b of shots) {
         expect(b.faction).toBe('player');
-        expect(b.weapon).toBe(w.id);
+        expect(b.shot).toBe(w.shot);
         expect(b.vy).toBeLessThan(0);
         expect(b.speed()).toBeCloseTo(w.bullet.speed);
       }

@@ -14,7 +14,7 @@ So the weapon you pick decides what you'll have to dodge:
 | Weapon | Shot | Echo |
 |---|---|---|
 | 1 Needle | fast, thin, ignores wind | fast thin lines |
-| 2 Spread | 5-way fan, some drift | lots of echoes, fanning outward |
+| 2 Spread | 5-way fan, some drift | every echo is a 3-way fan, from mirrors and in burst rings |
 | 3 Orb | slow, big, wobbles, rides the wind | big but slow and readable; drifts in wind |
 
 ## Run
@@ -39,7 +39,8 @@ Debug overlay keys: `[` `]` wind · `B` spawn 5,000 bullets · `G` god mode · `
 ## Code map
 
 - `src/game.ts`: game states, the tick, collisions, effects hooks
-- `src/bullets/`: one pooled `Bullet` type for player, enemy and reflected shots; motion and wind
+- `src/bullets/`: one pooled `Bullet` type for player, enemy and reflected shots; motion and wind;
+  shot types (`shots.ts`), which hold each player shot's stats and how it comes back (single or fan)
 - `src/weapons/weapons.ts`: weapon data and fire functions
 - `src/shields/shields.ts`: shield types; each `onHit` turns a player bullet into what comes back
 - `src/enemies/`: enemies, movers, boss phases (`enemy.ts`); attack patterns as generator scripts (`patterns.ts`)
@@ -47,5 +48,5 @@ Debug overlay keys: `[` `]` wind · `B` spawn 5,000 bullets · `G` god mode · `
 - `src/render/`: Pixi views (batched particle bullets, enemies, HUD, wind streaks, effects)
 - `src/audio/sfx.ts`: sound effects synthesised at startup (no audio files)
 
-Tuning lives in the data: weapon `bullet` specs, shield constants (`AMPLIFY_*`, `BURST_*`,
+Tuning lives in the data: shot types in `shots.ts`, shield constants (`AMPLIFY_*`, `BURST_*`,
 `REFLECT_*`), and the waves in `stage1.ts`.
