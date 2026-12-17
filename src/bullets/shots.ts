@@ -138,7 +138,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
   /** Medium pellet with some drift. Comes back as a 5-way fan like its own, from mirrors and bursts alike. */
   broadcast: {
     id: 'broadcast',
-    spec: { radius: 3, speed: 9, power: 0.8, windFactor: 0.5, motion: 'straight', tint: PLAYER_SHOT },
+    spec: { radius: 3.5, speed: 9, power: 0.8, windFactor: 0.5, motion: 'straight', tint: PLAYER_SHOT },
     echo: { count: 5, gap: (8 * Math.PI) / 180 },
     look: 'ring',
     // A plain reflection would be 3.6: too fast to slip a 5-wide fan (playtest). 3.0.
@@ -202,7 +202,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     wrapsBottom: 1,
     echoBack: true,
     echoBurst: { minDist: 90, maxDist: 380, count: 6, speed: 2.2, radius: 3.5 },
-    impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3, power: 1.5, life: 32 },
+    impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3.5, power: 1.5, life: 32 },
     // About where enemies hover, so a shell that missed still splashes them.
     airburstY: 200,
   },
