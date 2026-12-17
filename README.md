@@ -25,7 +25,7 @@ So the weapon you pick decides what you'll have to dodge:
 | 3 Orb | slow, big, wobbles, rides the wind | big but slow and readable; drifts in wind |
 | 4 Seeker | two big homing shots with comet tails; easy to aim, low damage | quicker than a plain echo, homes on you gently for 1 s |
 | 5 Boomerang | heavy, V-shaped; flies out and comes back to you; bent by wind | comes at you, turns round as far out as the boomerang would have (~400 px), flies back to the shield |
-| 6 Cluster | shell fired **backward**: hits what's behind you, leaves the bottom and falls from the top; rides the wind and bursts on impact into 8 short-range fragments; for groups | echoes go back the way the shell came (usually up, off the top and in from the bottom at you; Pride sends them straight on at you), and each bursts after a random 90–380 px into a ring of 10 that flies to the screen edge (a Burst ring bursts all at once) |
+| 6 Cluster | shell fired **backward**: hits what's behind you, leaves the bottom and falls from the top; rides the wind and bursts on impact into 6 short-range fragments; for groups | echoes go back the way the shell came (usually up, off the top and in from the bottom at you; Pride sends them straight on at you), and each bursts after a random 90–380 px into a ring of 6 that flies to the screen edge (a Burst ring bursts all at once) |
 | 7 Laser | continuous beam to the first shield in line | a lance that leaves as soon as the beam does damage and keeps growing while you hold it on; Burst fires rings of lances whose length scales with its threshold |
 
 ## Run

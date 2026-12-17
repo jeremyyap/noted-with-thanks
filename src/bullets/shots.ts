@@ -157,7 +157,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     returns: true,
   },
   /**
-   * A shell the wind carries. When it hits a shield it bursts into 8 short-lived
+   * A shell the wind carries. When it hits a shield it bursts into 6 short-lived
    * fragments that splash the enemies packed around the one it hit: for groups.
    */
   cluster: {
@@ -166,8 +166,8 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     echo: SINGLE,
     wrapsBottom: 1,
     echoBack: true,
-    echoBurst: { minDist: 90, maxDist: 380, count: 10, speed: 2.2, radius: 3.5 },
-    impact: { count: 8, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3.5, power: 1.5, life: 18 },
+    echoBurst: { minDist: 90, maxDist: 380, count: 6, speed: 2.2, radius: 3.5 },
+    impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3.5, power: 1.5, life: 18 },
   },
   /** A continuous beam: easiest to aim. Its echo is a lance, longer the longer you held it on. */
   laser: {
