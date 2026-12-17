@@ -26,7 +26,6 @@ import { WindView } from './render/windView';
 import {
   beamHit,
   hitShield,
-  REFLECT_JITTER,
   SHIELDS,
   tickShield,
   type HitResult,
@@ -62,7 +61,6 @@ export class Game implements Arena {
     pool: this.pool,
     rng: this.rng,
     target: this.player,
-    jitter: REFLECT_JITTER,
   };
   private state: State = 'title';
   private debug = new DebugOverlay();
