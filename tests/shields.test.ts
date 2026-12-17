@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applySpec, type Bullet } from '../src/bullets/bullet';
+import { steerToward, stepBullet } from '../src/bullets/motion';
 import { BulletPool } from '../src/bullets/pool';
 import { launchShot, SHOTS, spawnImpact } from '../src/bullets/shots';
 import { Rng } from '../src/core/rng';
@@ -14,6 +15,7 @@ import {
   BURST_THRESHOLD,
   beamHit,
   GLUTTONY,
+  HOME_FAN_SPACING,
   LUST,
   NORMAL,
   PRIDE,
@@ -626,6 +628,52 @@ describe('echoes replay the original flight, slower', () => {
     expect(b.freq).toBeCloseTo(ORB.bullet.freq! * k);
     // Sideways size of the wobble (amp / freq) is unchanged.
     expect(b.amp / b.freq).toBeCloseTo(ORB.bullet.amp! / ORB.bullet.freq!);
+  });
+});
+
+describe('homing echoes', () => {
+  const h = SHOTS.seeker.echoHoming!;
+
+  it('a plain seeker echo uses the tuned homing as is', () => {
+    const { pool, ctx } = setup();
+    const b = shot(pool, SEEKER);
+    NORMAL.onHit(makeShield('normal', 40, 22), b, CX, CY, ctx);
+    expect(b.turnRate).toBeCloseTo(h.turnRate);
+    expect(b.homeTicks).toBe(h.ticks);
+    expect(Math.hypot(b.homeDX, b.homeDY)).toBe(0);
+  });
+
+  it('slower Sloth echoes turn in proportion to their speed and home for longer', () => {
+    const { pool, ctx } = setup();
+    SLOTH.onHit(makeShield('sloth', 40, 22), shot(pool, SEEKER), CX, CY, ctx);
+    for (const e of pool.active.slice(0, pool.count)) {
+      expect(e.turnRate).toBeCloseTo(h.turnRate * SLOTH_SPEED);
+      expect(e.homeTicks).toBe(Math.round(h.ticks / SLOTH_SPEED));
+    }
+  });
+
+  it('each Sloth echo homes on its own point beside the player, spaced evenly', () => {
+    const { pool, ctx } = setup();
+    SLOTH.onHit(makeShield('sloth', 40, 22), shot(pool, SEEKER), CX, CY, ctx);
+    const offs = pool.active.slice(0, pool.count).map((e) => Math.hypot(e.homeDX, e.homeDY));
+    expect(offs.sort((x, y) => x - y)).toEqual(
+      [0, HOME_FAN_SPACING, HOME_FAN_SPACING, 2 * HOME_FAN_SPACING, 2 * HOME_FAN_SPACING].map((v) => expect.closeTo(v, 6)),
+    );
+  });
+
+  it('so the fan arrives spread out instead of in a clump', () => {
+    const { pool, ctx } = setup();
+    SLOTH.onHit(makeShield('sloth', 40, 22), shot(pool, SEEKER), CX, CY, ctx);
+    const echoes = pool.active.slice(0, pool.count);
+    // Fly them until the closest one is level with the (still) player.
+    for (let t = 0; t < 1000 && Math.max(...echoes.map((e) => e.y)) < PLAYER_POS.y; t++) {
+      for (const e of echoes) {
+        steerToward(e, PLAYER_POS.x + e.homeDX, PLAYER_POS.y + e.homeDY);
+        stepBullet(e, { x: 0, y: 0 });
+      }
+    }
+    const xs = echoes.map((e) => e.x).sort((a, b) => a - b);
+    expect(xs[xs.length - 1] - xs[0]).toBeGreaterThan(3 * HOME_FAN_SPACING);
   });
 });
 

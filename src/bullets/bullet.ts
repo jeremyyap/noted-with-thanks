@@ -61,6 +61,9 @@ export class Bullet {
    */
   turnRate = 0;
   homeTicks = 0;
+  /** Enemy bullets home on the player plus this offset (fanned echoes keep their spread). */
+  homeDX = 0;
+  homeDY = 0;
 
   /**
    * Return flight (motion 'return'): slows down, then flies back to its anchor and is
@@ -113,6 +116,7 @@ export class Bullet {
     this.tint = 0xffffff;
     this.emit = null;
     this.turnRate = this.homeTicks = 0;
+    this.homeDX = this.homeDY = 0;
     this.anchor = null;
     this.anchorX = this.anchorY = 0;
     this.returning = false;

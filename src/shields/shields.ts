@@ -93,6 +93,9 @@ export function timeScale(b: Bullet, k: number): void {
   b.maxSpeed *= k;
 }
 
+/** Gap between the aim points of a homing fan's members, beside the player (px). */
+export const HOME_FAN_SPACING = 28;
+
 /** Reflected shots aim at the player, off by up to this many radians either way. */
 export const REFLECT_SPREAD = 0.12;
 /**
@@ -209,6 +212,11 @@ export function reflectAtTarget(
     e.vx = Math.cos(a) * speed;
     e.vy = Math.sin(a) * speed;
     armEcho(e, cx, cy);
+    // A homing fan member homes on its own point beside the player, spread across
+    // the direction it was sent, so the fan arrives as a line rather than a clump.
+    const off = (i - (count - 1) / 2) * HOME_FAN_SPACING;
+    e.homeDX = -Math.sin(aim) * off;
+    e.homeDY = Math.cos(aim) * off;
   }
 }
 
@@ -220,8 +228,20 @@ export function reflectAtTarget(
  */
 function armEcho(e: Bullet, cx: number, cy: number): void {
   const def = e.shot ? SHOTS[e.shot] : null;
-  e.turnRate = def?.echoHoming?.turnRate ?? 0;
-  e.homeTicks = def?.echoHoming?.ticks ?? 0;
+  const h = def?.echoHoming;
+  e.homeDX = e.homeDY = 0;
+  if (h && def) {
+    // echoHoming is tuned for a plain echo. A slower or faster echo turns in
+    // proportion to its speed, so it curves the same way (and homes over the same
+    // distance), just slower or faster: the replay rule applied to homing.
+    const plain = reflectSpeed(def.spec.speed) * (def.echoSpeed ?? 1);
+    const k = plain > 0 ? Math.hypot(e.vx, e.vy) / plain : 1;
+    e.turnRate = h.turnRate * k;
+    e.homeTicks = k > 0 ? Math.round(h.ticks / k) : h.ticks;
+  } else {
+    e.turnRate = 0;
+    e.homeTicks = 0;
+  }
   if (e.motion === 'return') {
     e.anchor = 'point';
     e.anchorX = cx;

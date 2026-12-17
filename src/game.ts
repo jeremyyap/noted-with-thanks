@@ -359,8 +359,13 @@ export class Game implements Arena {
       const b = pool.active[i];
       if (b.homeTicks > 0) {
         // Player shots home on the nearest enemy, enemy bullets on the player.
-        const t = b.faction === 'player' ? this.nearestEnemy(b.x, b.y) : p;
-        if (t) steerToward(b, t.x, t.y);
+        // Enemy bullets home on the player, plus their own offset if they're in a fan.
+        if (b.faction === 'player') {
+          const t = this.nearestEnemy(b.x, b.y);
+          if (t) steerToward(b, t.x, t.y);
+        } else {
+          steerToward(b, p.x + b.homeDX, p.y + b.homeDY);
+        }
       }
       if (b.motion === 'return' && b.anchor) {
         const home = b.anchor === 'player';
