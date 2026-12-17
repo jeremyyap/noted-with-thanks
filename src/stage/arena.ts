@@ -14,5 +14,7 @@ export interface Arena {
   /** Sends every enemy still on screen away (wave timed out). */
   retreatAll(): void;
   caption(text: string, ticks?: number): void;
+  /** A section of the level is done: in a run, sends that section's email, then offers a choice. */
+  sectionClear(): void;
   stageClear(): void;
 }

@@ -1,7 +1,8 @@
 import { Application } from 'pixi.js';
 import { H, W } from './config';
 import { Game } from './game';
-import { draftSubject, recipientOf, SUBJECT } from './run/run';
+import { recipientOf } from './run/run';
+import { ITEM, replySubject } from './run/story';
 import { MailClient, type GameEvent } from './ui/mail';
 import { ChoiceDialog } from './ui/choice';
 import './ui/desktop.css';
@@ -51,18 +52,21 @@ async function boot(): Promise<void> {
     document.title = `${title} · Noted with Thanks`;
   };
   setWindow('Noted with Thanks', '—', '—');
+  /** The subject of the run's emails, once a run has started. */
+  let subject = '';
 
   const onEvent = (e: GameEvent) => {
     mail.onGameEvent(e);
     switch (e.type) {
       case 'run':
-        setWindow(`${SUBJECT} – Draft`, '—', SUBJECT);
+        subject = replySubject(e.item);
+        setWindow(`${ITEM[e.item].subject} – Inbox`, '—', '—');
         break;
       case 'level':
-        setWindow(`${draftSubject(e.at)} – Draft`, recipientOf(e.id), draftSubject(e.at));
+        setWindow(`${subject} – Draft`, recipientOf(e.id), subject);
         break;
       case 'sent':
-        setWindow(`${draftSubject(e.at)} – Sent`, recipientOf(e.id), draftSubject(e.at));
+        setWindow(`${subject} – Sent`, recipientOf(e.id), subject);
         break;
       case 'pick':
         choice.show(e.cards, e.first ? 'CHOOSE YOUR WEAPON' : 'CHOOSE ONE', e.next);
@@ -71,7 +75,8 @@ async function boot(): Promise<void> {
         choice.hide();
         break;
       case 'gameover':
-        setWindow('Draft discarded', toEl.textContent ?? '—', subjectEl.textContent ?? '—');
+        // The intern gives up and sends "Noted with thanks." instead.
+        if (e.id) setWindow(`${subject} – Sent`, recipientOf(e.id), subject);
         break;
       case 'clear':
         setWindow('Approved · Noted with Thanks', '—', '—');

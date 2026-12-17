@@ -1,18 +1,35 @@
 import type { Rng } from '../core/rng';
+import type { ShieldId } from '../shields/shields';
 import { PROS_CONS, WEAPONS, type WeaponId } from '../weapons/weapons';
 
 /**
- * A run: a fixed intro level, three of the six department levels in random order,
+ * A run: a fixed intro level, three of the seven department levels in random order,
  * then the final boss. You start with one weapon (chosen from three) and between
  * levels choose one of three cards: an extra life (rare), a weapon (new, or a level
  * up if you have it), or a game upgrade.
  */
 
-/** The department levels; three are drawn for each run. Placeholders, each featuring one shield. */
-export const DEPARTMENTS = ['leverage', 'blitz', 'granularity', 'resilience', 'disruption', 'synergy'] as const;
+/** The department levels; three are drawn for each run, each featuring one shield. */
+export const DEPARTMENTS = ['finance', 'it', 'legal', 'hr', 'comms', 'facilities', 'audit'] as const;
 export type Department = (typeof DEPARTMENTS)[number];
+/** The intro (tutorial) level is Procurement; the boss is the Office of the Director. */
 export type LevelId = 'intro' | Department | 'boss';
 export const DEPARTMENTS_PER_RUN = 3;
+
+/** The shield each department's level features. */
+export const FEATURED: Record<Department, ShieldId> = {
+  finance: 'leverage',
+  it: 'resilience',
+  legal: 'granularity',
+  hr: 'synergy',
+  comms: 'alignment',
+  facilities: 'blitz',
+  audit: 'disruption',
+};
+
+/** The item the run's emails request; one is drawn for each run. */
+export const ITEMS = ['redTape', 'stamp', 'stickers', 'poster', 'toner'] as const;
+export type ItemId = (typeof ITEMS)[number];
 
 export const MAX_WEAPONS = 3;
 export const MAX_LEVEL = 5;
@@ -51,6 +68,8 @@ export interface Run {
   route: LevelId[];
   /** Index into route of the level being played (or about to be). */
   at: number;
+  /** What the run's emails request. */
+  item: ItemId;
 }
 
 const ALL_WEAPONS = WEAPONS.map((w) => w.id);
@@ -66,7 +85,8 @@ function shuffled<T>(xs: readonly T[], rng: Rng): T[] {
 
 export function newRun(rng: Rng): Run {
   const depts = shuffled(DEPARTMENTS, rng).slice(0, DEPARTMENTS_PER_RUN);
-  return { weapons: [], levels: {}, upgrades: {}, route: ['intro', ...depts, 'boss'], at: 0 };
+  const item = ITEMS[rng.int(0, ITEMS.length - 1)];
+  return { weapons: [], levels: {}, upgrades: {}, route: ['intro', ...depts, 'boss'], at: 0, item };
 }
 
 /** The three weapons offered at the start of a run. */
@@ -159,25 +179,26 @@ export function hitboxScale(run: Run | null): number {
   return run ? 0.8 ** (run.upgrades.lowProfile ?? 0) : 1;
 }
 
+const DEPARTMENT_NAMES: Record<Department, string> = {
+  finance: 'Finance',
+  it: 'IT',
+  legal: 'Legal',
+  hr: 'HR',
+  comms: 'Corporate Communications',
+  facilities: 'Facilities',
+  audit: 'Internal Audit',
+};
+
 export function levelName(id: LevelId): string {
-  if (id === 'intro') return 'Induction';
+  if (id === 'intro') return 'Procurement';
   if (id === 'boss') return 'Final approval';
-  return `${id[0].toUpperCase()}${id.slice(1)} department`;
+  return DEPARTMENT_NAMES[id];
 }
 
-/** The run's email: every level is a draft of it, sent when the level is cleared. */
-export const SUBJECT = 'Request for Macguffin (TBD)';
-
-/** Who each level's draft is addressed to (who replies once it is sent). */
+/** Who each level's emails are addressed to (who replies once one is sent). */
 export function recipientOf(id: LevelId): string {
-  if (id === 'intro') return 'HR Onboarding';
   if (id === 'boss') return 'Office of the Director';
   return levelName(id);
-}
-
-/** The subject of the draft written in level `at` of the run: a reply after the first. */
-export function draftSubject(at: number): string {
-  return at === 0 ? SUBJECT : `RE: ${SUBJECT}`;
 }
 
 /** What a card shows: its icon (a weapon id, upgrade id or 'life'), title and detail. */

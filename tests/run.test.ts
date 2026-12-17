@@ -19,10 +19,12 @@ import {
   type Card,
   type Run,
   cardView,
-  draftSubject,
+  FEATURED,
+  ITEMS,
   recipientOf,
-  SUBJECT,
 } from '../src/run/run';
+import { givingUpEmail, ITEM, managerEmail, replyEmail, replySubject, yourEmail } from '../src/run/story';
+import { SHIELDS } from '../src/shields/shields';
 
 const key = (c: Card) => (c.kind === 'life' ? 'life' : c.kind === 'weapon' ? c.weapon : c.upgrade);
 
@@ -128,16 +130,33 @@ describe('upgrade effects', () => {
 });
 
 describe('the run as an email chain', () => {
-  it('the first draft has the subject, later ones reply to it', () => {
-    expect(draftSubject(0)).toBe(SUBJECT);
-    expect(SUBJECT).toBe('Request for Macguffin (TBD)');
-    expect(draftSubject(2)).toBe(`RE: ${SUBJECT}`);
+  it('each run requests one of the items, and your emails reply to its subject', () => {
+    const items = new Set(Array.from({ length: 40 }, (_, s) => newRun(new Rng(s + 1)).item));
+    expect(items).toEqual(new Set(ITEMS));
+    expect(replySubject('toner')).toBe(`RE: ${ITEM.toner.subject}`);
   });
 
-  it('each level has a recipient', () => {
-    expect(recipientOf('intro')).toBe('HR Onboarding');
+  it('each level has a recipient, and each department features a different shield', () => {
+    expect(recipientOf('intro')).toBe('Procurement');
     expect(recipientOf('boss')).toBe('Office of the Director');
-    expect(recipientOf('blitz')).toBe('Blitz department');
+    expect(recipientOf('comms')).toBe('Corporate Communications');
+    const shields = Object.values(FEATURED);
+    expect(new Set(shields).size).toBe(shields.length);
+    for (const s of shields) expect(SHIELDS[s]).toBeDefined();
+  });
+
+  it('your manager asks for the item; Procurement ends by naming the route', () => {
+    const run = { item: 'stamp' as const, route: ['intro', 'legal', 'it', 'audit', 'boss'] as const };
+    expect(managerEmail(run).body).toContain('"APPROVED" stamp');
+    expect(yourEmail('intro', 0, run).body).toContain('procure the stamp');
+    expect(replyEmail('intro', 0, run).body).toContain('PR-01');
+    expect(replyEmail('intro', 2, run).body).toContain('approval from Legal, IT and Internal Audit, in that order');
+  });
+
+  it('on game over the intern sends "Noted with thanks."', () => {
+    const mail = givingUpEmail('intro');
+    expect(mail.from).toBe('You');
+    expect(mail.body).toBe('Hi Bryan,\n\nNoted with thanks.\n\nIntern');
   });
 
   it('card views name their icon and, for a weapon you carry, the next level', () => {

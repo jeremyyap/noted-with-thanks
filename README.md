@@ -41,16 +41,18 @@ npm run build    # typecheck + production build into dist/
 ```
 
 The page is a corporate desktop: the game runs in a window on the left, and a mail
-client on the right (it hides below 900 px wide). Each level is you drafting an email,
-"Request for Macguffin (TBD)": the game window reads as the draft, with its To and
-Subject. Clearing the level sends it; it appears in the mail client, the recipient
-replies, then a third window, a Staff Self-Service request form, pops up across both
-windows with the three options side by side (click Select or press 1–3). New weapons
-list their pros and cons.
-Email text is placeholder until the story is written.
+client on the right (it hides below 900 px wide). You are the new intern, and your
+manager wants you to procure something small (red tape, an "APPROVED" stamp, "URGENT"
+stickers, a TEAMWORK poster or printer toner, one per run). Each level is you drafting
+the next email in that request's chain: the game window reads as the draft, with its
+To and Subject. Each section you clear sends an email, and the recipient replies,
+usually to push back; then a third window, a Staff Self-Service request form, pops up across both windows with the three options
+side by side (click Select or press 1–3). New weapons list their pros and cons.
+The story is in [docs/STORY.md](docs/STORY.md); so far only Procurement (the
+tutorial) has its final text.
 
 Opening the page starts a **run**: choose 1 of 3 weapons, then play the intro, three
-of the six departments (random each run) and the final boss. Between levels, choose one
+of the seven departments (random each run) and the final boss. After each section (not in the boss), choose one
 of three cards: an extra life (rare), a weapon (a new one, up to 3, or a level up,
 +20% damage, for one you carry), or a game upgrade (Out of office: 10% of hits make no
 echo; Slow reply: echoes 8% slower; Low profile: hitbox 20% smaller). The levels are

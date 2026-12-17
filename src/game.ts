@@ -106,6 +106,10 @@ export class Game implements Arena {
   private cards: Card[] = [];
   /** Ticks since the level's email was sent (state 'mail'). */
   private mailTicks = 0;
+  /** Emails sent so far in this level (one per section). */
+  private part = 0;
+  /** True while waiting on a section's email mid-level: the choice resumes the level. */
+  private midLevel = false;
 
   private playerShip = new Graphics();
   private playerHitbox = new Graphics();
@@ -192,7 +196,7 @@ export class Game implements Arena {
     // A run: choose your first weapon, then the intro level.
     this.run = newRun(this.rng);
     this.stage = null;
-    this.onEvent({ type: 'run' });
+    this.onEvent({ type: 'run', item: this.run.item, route: this.run.route });
     this.offer(startingOffer(this.rng));
   }
 
@@ -209,7 +213,7 @@ export class Game implements Arena {
     });
   }
 
-  /** Takes card i on offer, then starts the run's next level. Also called by the post-it notes. */
+  /** Takes card i on offer, then resumes the level (after a section) or starts the next one. Also called by the request form. */
   choose(i: number): void {
     const run = this.run;
     const card = this.cards[i];
@@ -219,7 +223,23 @@ export class Game implements Arena {
     this.player.lives += applyCard(run, card);
     if (first && card.kind === 'weapon') this.player.weapon = weaponIndex(card.weapon);
     this.sfx.play('switch', this.tickCount);
-    this.beginLevel();
+    if (!this.midLevel) {
+      this.beginLevel();
+      return;
+    }
+    // Back to the level's next section, with the new card in effect.
+    this.midLevel = false;
+    this.applyRunStats();
+    this.player.invuln = 60;
+    this.state = 'playing';
+    this.onEvent({ type: 'level', id: run.route[run.at], at: run.at });
+  }
+
+  /** Echo speed and hitbox, which depend on the run's upgrades. */
+  private applyRunStats(): void {
+    const run = this.run!;
+    this.shieldCtx.echoScale = echoSpeedScale(run);
+    drawHitbox(this.playerHitbox, PLAYER.hitbox * hitboxScale(run));
   }
 
   /** Starts the level at run.at with a clean screen; lives, score and loadout carry over. */
@@ -231,23 +251,29 @@ export class Game implements Arena {
     this.wind.reset();
     this.clearIn = -1;
     this.captionTicks = 0;
+    this.part = 0;
+    this.midLevel = false;
     const p = this.player;
     p.x = PLAYER.startX;
     p.y = PLAYER.startY;
     p.invuln = 60;
-    this.shieldCtx.echoScale = echoSpeedScale(run);
-    drawHitbox(this.playerHitbox, PLAYER.hitbox * hitboxScale(run));
+    this.applyRunStats();
     this.stage = new Script(levelScript(this, run.route[run.at], run.route));
     this.state = 'playing';
     this.onEvent({ type: 'level', id: run.route[run.at], at: run.at });
   }
 
-  /** After a level: the reply arrives, then the next choice (or, after the boss, the end). */
+  /** After a section or a level: the reply arrives, then the next choice (or, after the boss, the end). */
   private stepMail(): void {
     const run = this.run!;
     this.mailTicks++;
-    if (this.mailTicks === REPLY_AT) this.onEvent({ type: 'reply', id: run.route[run.at], at: run.at });
+    const final = !this.midLevel;
+    if (this.mailTicks === REPLY_AT) this.onEvent({ type: 'reply', id: run.route[run.at], at: run.at, part: this.part - 1, final });
     if (this.mailTicks < PICK_AT) return;
+    if (!final) {
+      this.offer(offerCards(run, this.rng));
+      return;
+    }
     if (++run.at < run.route.length) {
       this.offer(offerCards(run, this.rng));
       return;
@@ -310,6 +336,17 @@ export class Game implements Arena {
     this.clearIn = 30;
   }
 
+  sectionClear(): void {
+    const run = this.run;
+    if (!run) return;
+    // Like the end of a level: send this section's email, wait for the reply, then a choice.
+    this.pool.clear((b) => b.faction === 'enemy');
+    this.midLevel = true;
+    this.state = 'mail';
+    this.mailTicks = 0;
+    this.onEvent({ type: 'sent', id: run.route[run.at], at: run.at, part: this.part++, final: false });
+  }
+
   private tick(): void {
     const input = this.input;
     input.beginTick();
@@ -346,10 +383,10 @@ export class Game implements Arena {
       this.pool.clear((b) => b.faction === 'enemy');
       const run = this.run;
       if (run) {
-        // The draft is done: send it, then wait for the reply.
+        // The level's last email is done: send it, then wait for the reply.
         this.state = 'mail';
         this.mailTicks = 0;
-        this.onEvent({ type: 'sent', id: run.route[run.at], at: run.at });
+        this.onEvent({ type: 'sent', id: run.route[run.at], at: run.at, part: this.part++, final: true });
         return;
       }
       this.score += this.player.lives * 2000;

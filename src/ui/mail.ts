@@ -1,15 +1,17 @@
-import { draftSubject, recipientOf, SUBJECT, type CardView, type LevelId } from '../run/run';
+import type { CardView, ItemId, LevelId } from '../run/run';
+import { givingUpEmail, ITEM, managerEmail, replyEmail, replySubject, yourEmail, type StoryRun } from '../run/story';
 
 /**
  * What the game tells the page about the run: the mail client follows the email
- * chain, the game window's title shows the draft, and the post-it notes show choices.
- * `at` is the level's place in the run (0 = the first draft).
+ * chain, the game window's title shows the draft, and the request form shows choices.
+ * `at` is the level's place in the run (0 = the intro); `part` is the email's place
+ * in its level (each section of a level sends one); `final` marks the level's last.
  */
 export type GameEvent =
-  | { type: 'run' }
+  | { type: 'run'; item: ItemId; route: readonly LevelId[] }
   | { type: 'level'; id: LevelId; at: number }
-  | { type: 'sent'; id: LevelId; at: number }
-  | { type: 'reply'; id: LevelId; at: number }
+  | { type: 'sent'; id: LevelId; at: number; part: number; final: boolean }
+  | { type: 'reply'; id: LevelId; at: number; part: number; final: boolean }
   | { type: 'pick'; cards: CardView[]; first: boolean; next: string }
   | { type: 'picked' }
   | { type: 'clear' }
@@ -52,26 +54,13 @@ export function sgTime(d = new Date()): string {
   return d.toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Singapore' });
 }
 
-/**
- * Placeholder text until the story is written: your email when a level's draft is
- * sent, and the recipient's reply. Kept here so the story can replace it in one place.
- */
-function storyEmail(e: GameEvent): Email | null {
+/** The email a game event adds to the chain, if any (the text is in src/run/story.ts). */
+function storyEmail(e: GameEvent, run: StoryRun): Email | null {
   const time = sgTime();
-  if (e.type === 'sent') {
-    const to = recipientOf(e.id);
-    return {
-      from: 'You',
-      role: `To: ${to}`,
-      time,
-      body: e.at === 0 ? `Hi ${to},\n\nSeeking your kind approval for the Macguffin. [Content TBD]\n\nThanks!` : `Hi ${to},\n\nFollowing up on the below. [Content TBD]\n\nThanks!`,
-    };
-  }
-  if (e.type === 'reply') {
-    const from = recipientOf(e.id);
-    if (e.id === 'boss') return { from, role: 'Final approver', time, body: 'Approved.\n\nNoted with thanks.' };
-    return { from, role: e.id === 'intro' ? 'Human Resources' : 'Endorsement required', time, body: `Hi,\n\nNoted. [Reply TBD]\n\nRegards,\n${from}` };
-  }
+  if (e.type === 'run') return { ...managerEmail(run), time };
+  if (e.type === 'sent') return { ...yourEmail(e.id, e.part, run), time };
+  if (e.type === 'reply') return { ...replyEmail(e.id, e.part, run), time };
+  if (e.type === 'gameover' && e.id) return { ...givingUpEmail(e.id), time };
   return null;
 }
 
@@ -99,7 +88,8 @@ const FILLER: Thread[] = [
  * the top thread; each game event adds the next email to it.
  */
 export class MailClient {
-  private chain: Thread = { subject: SUBJECT, emails: [], unread: false };
+  private chain: Thread = { subject: '', emails: [], unread: false };
+  private run: StoryRun | null = null;
 
   constructor(
     private list: HTMLElement,
@@ -111,17 +101,21 @@ export class MailClient {
 
   onGameEvent(e: GameEvent): void {
     if (e.type === 'run') {
+      this.run = { item: e.item, route: e.route };
+      this.chain.subject = ITEM[e.item].subject;
       this.chain.emails = [];
-      this.chain.unread = false;
-      this.render();
-      return;
     }
-    const mail = storyEmail(e);
+    if (!this.run) return;
+    const mail = storyEmail(e, this.run);
     if (!mail) return;
-    this.chain.subject = SUBJECT;
     this.chain.emails.push(mail);
     this.chain.unread = mail.from !== 'You';
     this.render();
+  }
+
+  /** The chain shows RE: once you have replied to your manager. */
+  private subjectOf(t: Thread): string {
+    return t === this.chain && this.run && t.emails.length > 1 ? replySubject(this.run.item) : t.subject;
   }
 
   private threads(): Thread[] {
@@ -141,14 +135,13 @@ export class MailClient {
         if (t.unread) li.classList.add('unread');
         const from = el('div', 'from');
         from.append(el('span', '', last.from), el('time', '', last.time));
-        const re = t === this.chain ? draftSubject(t.emails.length - 1) : t.subject;
-        li.append(from, el('div', 'subject', re), el('div', 'preview', last.body.replace(/\s+/g, ' ')));
+        li.append(from, el('div', 'subject', this.subjectOf(t)), el('div', 'preview', last.body.replace(/\s+/g, ' ')));
         return li;
       }),
     );
 
     const t = threads[0];
-    const head = el('h1', '', t === this.chain ? draftSubject(t.emails.length - 1) : t.subject);
+    const head = el('h1', '', this.subjectOf(t));
     // Newest first, like a reading pane.
     const msgs = t.emails
       .slice()
