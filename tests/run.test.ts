@@ -188,3 +188,23 @@ describe('the run as an email chain', () => {
     }
   });
 });
+
+describe('starting offer', () => {
+  it('a first run offers the beginner weapons', () => {
+    const offer = startingOffer(new Rng(5), true);
+    expect(offer.map((c) => (c.kind === 'weapon' ? c.weapon : null))).toEqual(['ping', 'broadcast', 'chaser']);
+  });
+
+  it('later runs offer random weapons that vary with the seed', () => {
+    const sets = new Set<string>();
+    for (let seed = 1; seed <= 20; seed++) {
+      sets.add(
+        startingOffer(new Rng(seed))
+          .map((c) => (c.kind === 'weapon' ? c.weapon : ''))
+          .join(','),
+      );
+    }
+    expect(sets.size).toBeGreaterThan(5);
+  });
+});
+

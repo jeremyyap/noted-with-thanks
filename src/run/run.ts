@@ -89,11 +89,13 @@ export function newRun(rng: Rng): Run {
   return { weapons: [], levels: {}, upgrades: {}, route: ['intro', ...depts, 'boss'], at: 0, item };
 }
 
-/** The three weapons offered at the start of a run. */
-export function startingOffer(rng: Rng): Card[] {
-  return shuffled(ALL_WEAPONS, rng)
-    .slice(0, 3)
-    .map((weapon) => ({ kind: 'weapon', weapon }));
+/** Offered on a player's very first run: the easiest weapons to pick up. */
+export const BEGINNER_WEAPONS: readonly WeaponId[] = ['ping', 'broadcast', 'chaser'];
+
+/** The three weapons offered at the start of a run: the beginner set on a first run, else random. */
+export function startingOffer(rng: Rng, firstRun = false): Card[] {
+  const weapons = firstRun ? BEGINNER_WEAPONS : shuffled(ALL_WEAPONS, rng).slice(0, 3);
+  return weapons.map((weapon) => ({ kind: 'weapon', weapon }));
 }
 
 /** Weapon cards you could be offered: any weapon while you carry fewer than 3, else your own below max level. */

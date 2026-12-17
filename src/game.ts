@@ -62,6 +62,25 @@ const OFFSCREEN = 40;
 /** Extra room a returning bullet gets off screen before it is dropped. */
 const RETURN_OFFSCREEN = 600;
 const SEED = 1234;
+/** Set once a player has chosen their first weapon in a run, so later runs offer random weapons. */
+const PLAYED_KEY = 'noted-with-thanks.played';
+
+/** Whether this browser has played a run before. Storage may be unavailable (private mode): then always false. */
+function hasPlayed(): boolean {
+  try {
+    return localStorage.getItem(PLAYED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markPlayed(): void {
+  try {
+    localStorage.setItem(PLAYED_KEY, '1');
+  } catch {
+    // Not stored: the next run offers the beginner weapons again.
+  }
+}
 
 /** Index into WEAPONS of a weapon id. */
 function weaponIndex(id: WeaponId): number {
@@ -214,11 +233,14 @@ export class Game implements Arena {
       this.state = 'playing';
       return;
     }
-    // A run: choose your first weapon, then the intro level.
+    // A run: a fresh seed each time, so the route, item and offers vary.
+    this.rng = new Rng((Math.random() * 2 ** 32) >>> 0);
+    this.shieldCtx.rng = this.rng;
+    // Choose your first weapon, then the intro level.
     this.run = newRun(this.rng);
     this.stage = null;
     this.onEvent({ type: 'run', item: this.run.item, route: this.run.route });
-    this.offer(startingOffer(this.rng));
+    this.offer(startingOffer(this.rng, !hasPlayed()));
   }
 
   /** Shows cards to choose from (as post-it notes on the page). */
@@ -250,7 +272,10 @@ export class Game implements Arena {
     this.onEvent({ type: 'picked' });
     const first = run.weapons.length === 0;
     this.player.lives += applyCard(run, card);
-    if (first && card.kind === 'weapon') this.player.weapon = weaponIndex(card.weapon);
+    if (first && card.kind === 'weapon') {
+      this.player.weapon = weaponIndex(card.weapon);
+      markPlayed();
+    }
     this.sfx.play('switch', this.tickCount);
     if (!this.midLevel) {
       this.beginLevel();
