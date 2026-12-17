@@ -1,0 +1,101 @@
+import { W } from '../config';
+import type { ScriptGen } from '../core/script';
+import { createEnemy, enterHover, type Phase } from '../enemies/enemy';
+import { FORMATION_IDS, spawnFormation, swarmAttack } from '../enemies/formations';
+import { aimedVolley, bossAmplify, bossBurst, bossMirror, ringPulse, spiral } from '../enemies/patterns';
+import { levelName, type Department, type LevelId } from '../run/run';
+import { SHIELDS, type ShieldId } from '../shields/shields';
+import type { Arena } from './arena';
+
+/**
+ * Placeholder levels for the run skeleton: a short intro, one template for the six
+ * departments (each featuring its shield), and a boss whose phases are the shields of
+ * the departments you went through. Each ends with a.stageClear().
+ */
+
+/** Waits until every enemy is gone; after `limit` ticks the survivors fly off. */
+function* waitClear(a: Arena, limit = 60 * 30): ScriptGen {
+  let t = 0;
+  while (a.enemyCount() > 0) {
+    if (t++ === limit) a.retreatAll();
+    yield 1;
+  }
+}
+
+function grunt(a: Arena, shield: ShieldId, max: number, x: number, y: number, pattern: Phase['pattern']): void {
+  a.spawn(
+    createEnemy({
+      phases: [{ shield, max, pattern }],
+      move: enterHover(x, y, 24, 200 + a.rng.int(0, 120)),
+    }),
+  );
+}
+
+const aim = (a: Arena, every: number) => aimedVolley(a, { every, n: 1, spread: 0, speed: 2.6 });
+
+function* swarm(a: Arena, core: ShieldId): ScriptGen {
+  const id = FORMATION_IDS[a.rng.int(0, FORMATION_IDS.length - 1)];
+  spawnFormation(a, id, { shieldFor: (m) => (m.core ? core : 'plain'), pattern: swarmAttack(a, id) });
+  yield* waitClear(a);
+}
+
+function* intro(a: Arena): ScriptGen {
+  a.caption(`${levelName('intro').toUpperCase()}\nyour shots bounce back as echoes\nfire from an angle, then step aside`, 200);
+  yield 120;
+  grunt(a, 'plain', 24, 140, 140, aim(a, 100));
+  grunt(a, 'plain', 24, 340, 140, aim(a, 100));
+  yield* waitClear(a);
+  yield 60;
+  yield* swarm(a, 'plain');
+  yield 60;
+  grunt(a, 'plain', 26, 100, 160, aim(a, 90));
+  grunt(a, 'plain', 32, 240, 110, ringPulse(a, { every: 110, n: 10, speed: 1.8 }));
+  grunt(a, 'plain', 26, 380, 160, aim(a, 90));
+  yield* waitClear(a);
+}
+
+function* department(a: Arena, d: Department): ScriptGen {
+  const s = SHIELDS[d];
+  a.caption(`${levelName(d).toUpperCase()}\n${s.name} shields`, 200);
+  yield 120;
+  // 1. The shield on its own.
+  grunt(a, d, 30, 150, 130, ringPulse(a, { every: 110, n: 10, speed: 1.8 }));
+  grunt(a, d, 30, 330, 130, aim(a, 100));
+  yield* waitClear(a);
+  yield 60;
+  // 2. A swarm with it at the core.
+  yield* swarm(a, d);
+  yield 60;
+  // 3. Mixed with an Alignment enemy, which copies its neighbours' echoes.
+  grunt(a, d, 34, 110, 150, aim(a, 100));
+  grunt(a, 'alignment', 26, 240, 110, spiral(a, { arms: 2, every: 12, turn: 0.23, speed: 1.8 }));
+  grunt(a, d, 34, 370, 150, aim(a, 100));
+  yield* waitClear(a);
+}
+
+const BOSS_PATTERN: Partial<Record<ShieldId, (a: Arena) => Phase['pattern']>> = {
+  leverage: bossAmplify,
+  blitz: bossBurst,
+};
+
+function* boss(a: Arena, departments: Department[]): ScriptGen {
+  a.caption(`${levelName('boss').toUpperCase()}\nits shield changes each phase`, 200);
+  yield 120;
+  const phases: Phase[] = (['plain', ...departments] as ShieldId[]).map((shield) => ({
+    shield,
+    max: 120,
+    pattern: (BOSS_PATTERN[shield] ?? bossMirror)(a),
+  }));
+  a.spawn(createEnemy({ kind: 'boss', radius: 46, score: 10000, move: enterHover(W / 2, 130, 110, 420, 120), phases }));
+  yield* waitClear(a, Infinity);
+}
+
+/** The script for one level of a run. `route` gives the boss its phases. */
+export function* levelScript(a: Arena, id: LevelId, route: readonly LevelId[]): ScriptGen {
+  yield 60;
+  if (id === 'intro') yield* intro(a);
+  else if (id === 'boss') yield* boss(a, route.filter((l): l is Department => l !== 'intro' && l !== 'boss'));
+  else yield* department(a, id);
+  yield 60;
+  a.stageClear();
+}

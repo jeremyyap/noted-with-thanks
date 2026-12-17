@@ -38,7 +38,23 @@ import { demoFromUrl, emitterDemo, practice, practiceShieldFromUrl } from './sta
 import { Sandbox, sandboxFromUrl } from './stage/sandbox';
 import { stage1 } from './stage/stage1';
 import { Wind } from './stage/wind';
-import { WEAPONS } from './weapons/weapons';
+import { WEAPONS, type WeaponId } from './weapons/weapons';
+import {
+  applyCard,
+  cardText,
+  damageScale,
+  echoFreeChance,
+  echoSpeedScale,
+  hitboxScale,
+  levelName,
+  newRun,
+  offerCards,
+  startingOffer,
+  type Card,
+  type Run,
+} from './run/run';
+import { levelScript } from './stage/levels';
+
 
 const MAX_BULLETS = 6144;
 const OFFSCREEN = 40;
@@ -46,7 +62,12 @@ const OFFSCREEN = 40;
 const RETURN_OFFSCREEN = 600;
 const SEED = 1234;
 
-type State = 'title' | 'playing' | 'paused' | 'gameover' | 'clear';
+/** Index into WEAPONS of a weapon id. */
+function weaponIndex(id: WeaponId): number {
+  return WEAPONS.findIndex((w) => w.id === id);
+}
+
+type State = 'title' | 'pick' | 'playing' | 'paused' | 'gameover' | 'clear';
 
 export class Game implements Arena {
   private input = new Input();
@@ -74,6 +95,10 @@ export class Game implements Arena {
   private sandbox: Sandbox | null = sandboxFromUrl(window.location.search) ? new Sandbox() : null;
   /** Ticks until the clear screen shows, once the stage script reports it is done. */
   private clearIn = -1;
+  /** The run in progress (the normal game); null in the sandbox, practice and demos. */
+  private run: Run | null = null;
+  /** The cards on offer while state is 'pick'. */
+  private cards: Card[] = [];
 
   private playerShip = new Graphics();
   private playerHitbox = new Graphics();
@@ -143,15 +168,57 @@ export class Game implements Arena {
       this.state = 'playing';
       return;
     }
-    const practiceShield = practiceShieldFromUrl(window.location.search);
-    this.stage = new Script(
-      demoFromUrl(window.location.search)
-        ? emitterDemo(this)
-        : practiceShield
-          ? practice(this, practiceShield)
-          : stage1(this),
-    );
+    const search = window.location.search;
+    const practiceShield = practiceShieldFromUrl(search);
+    this.run = null;
+    if (demoFromUrl(search) || practiceShield || new URLSearchParams(search).has('stage1')) {
+      this.stage = new Script(
+        demoFromUrl(search) ? emitterDemo(this) : practiceShield ? practice(this, practiceShield) : stage1(this),
+      );
+      this.state = 'playing';
+      return;
+    }
+    // A run: choose your first weapon, then the intro level.
+    this.run = newRun(this.rng);
+    this.stage = null;
+    this.cards = startingOffer(this.rng);
+    this.state = 'pick';
+  }
+
+  /** Takes card i on offer, then starts the run's next level. */
+  private choose(i: number): void {
+    const run = this.run;
+    const card = this.cards[i];
+    if (!run || !card) return;
+    const first = run.weapons.length === 0;
+    this.player.lives += applyCard(run, card);
+    if (first && card.kind === 'weapon') this.player.weapon = weaponIndex(card.weapon);
+    this.sfx.play('switch', this.tickCount);
+    this.beginLevel();
+  }
+
+  /** Starts the level at run.at with a clean screen; lives, score and loadout carry over. */
+  private beginLevel(): void {
+    const run = this.run!;
+    this.pool.clear();
+    this.enemies = [];
+    this.fx.clear();
+    this.wind.reset();
+    this.clearIn = -1;
+    this.captionTicks = 0;
+    const p = this.player;
+    p.x = PLAYER.startX;
+    p.y = PLAYER.startY;
+    p.invuln = 60;
+    this.shieldCtx.echoScale = echoSpeedScale(run);
+    drawHitbox(this.playerHitbox, PLAYER.hitbox * hitboxScale(run));
+    this.stage = new Script(levelScript(this, run.route[run.at], run.route));
     this.state = 'playing';
+  }
+
+  /** Indices into WEAPONS of the weapons you can switch to, in key order. */
+  private loadout(): number[] {
+    return this.run ? this.run.weapons.map(weaponIndex) : WEAPONS.map((_, i) => i);
   }
 
   /** Clears the screen and respawns the sandbox targets with the current settings. */
@@ -212,6 +279,10 @@ export class Game implements Arena {
       if (input.wasPressed('KeyZ', 'Enter', 'Space')) this.start();
       return;
     }
+    if (this.state === 'pick') {
+      for (let i = 0; i < this.cards.length; i++) if (input.wasPressed(`Digit${i + 1}`)) this.choose(i);
+      return;
+    }
     if (input.wasPressed('KeyP', 'Escape')) this.state = this.state === 'paused' ? 'playing' : 'paused';
     if (this.state === 'paused') return;
 
@@ -227,8 +298,15 @@ export class Game implements Arena {
     this.fx.step();
     if (this.captionTicks > 0) this.captionTicks--;
     if (this.clearIn > 0 && --this.clearIn === 0) {
-      this.score += this.player.lives * 2000;
       this.pool.clear((b) => b.faction === 'enemy');
+      const run = this.run;
+      if (run && ++run.at < run.route.length) {
+        // Between levels: choose one of three cards.
+        this.cards = offerCards(run, this.rng);
+        this.state = 'pick';
+        return;
+      }
+      this.score += this.player.lives * 2000;
       this.state = 'clear';
     }
   }
@@ -239,16 +317,18 @@ export class Game implements Arena {
     const p = this.player;
     const input = this.input;
     const before = p.weapon;
-    for (let i = 0; i < WEAPONS.length; i++) if (input.wasPressed(`Digit${i + 1}`)) p.weapon = i;
-    if (input.wasPressed('KeyQ')) p.weapon = (p.weapon + WEAPONS.length - 1) % WEAPONS.length;
-    if (input.wasPressed('KeyE')) p.weapon = (p.weapon + 1) % WEAPONS.length;
+    const own = this.loadout();
+    for (let i = 0; i < own.length; i++) if (input.wasPressed(`Digit${i + 1}`)) p.weapon = own[i];
+    const at = Math.max(0, own.indexOf(p.weapon));
+    if (input.wasPressed('KeyQ')) p.weapon = own[(at + own.length - 1) % own.length];
+    if (input.wasPressed('KeyE')) p.weapon = own[(at + 1) % own.length];
     if (p.weapon !== before) this.sfx.play('switch', this.tickCount);
 
     if (p.fireTimer > 0) p.fireTimer--;
     p.firing = input.isDown('KeyZ', 'KeyJ', 'Space');
     if (p.firing && p.fireTimer === 0) {
       const w = WEAPONS[p.weapon];
-      w.fire({ x: p.x, y: p.y, focus: p.focus, pool: this.pool });
+      w.fire({ x: p.x, y: p.y, focus: p.focus, pool: this.pool, power: damageScale(this.run, w.id) });
       p.fireTimer = w.fireInterval;
       this.sfx.play('shoot', this.tickCount);
     }
@@ -288,7 +368,8 @@ export class Game implements Arena {
 
     const s = target.shield;
     const before = s.value;
-    const result = beamHit(s, target.immune ? 0 : beam.damagePerTick, target.x, target.y, this.shieldCtx);
+    const dmg = beam.damagePerTick * damageScale(this.run, WEAPONS[p.weapon].id);
+    const result = beamHit(s, target.immune ? 0 : dmg, target.x, target.y, this.shieldCtx);
     if (result !== 'locked') {
       if (target.beamTicks === 0) this.startLance(target);
       else this.growLances(target, beam.echoMax);
@@ -369,7 +450,7 @@ export class Game implements Arena {
 
   private updateBullets(): void {
     const { pool, wind, player: p } = this;
-    const hitR = PLAYER.hitbox;
+    const hitR = PLAYER.hitbox * hitboxScale(this.run);
     for (let i = pool.count - 1; i >= 0; i--) {
       const b = pool.active[i];
       // A Disruption echo holds its homing until it has wrapped, so it flies off the top first.
@@ -458,6 +539,8 @@ export class Game implements Arena {
       // Protected by a Synergy shield: the hit still reflects, but does no damage.
       if (e.immune) b.power = 0;
       const impact = b.shot ? SHOTS[b.shot].impact : undefined;
+      // Out of office: now and then a hit just drains the shield.
+      if (!b.drainOnly && this.run && this.rng.next() < echoFreeChance(this.run)) b.drainOnly = true;
       this.shieldCtx.echoes!.length = 0;
       const result = hitShield(s, b, e.x, e.y, this.shieldCtx);
       this.copyEchoes(e);
@@ -571,16 +654,30 @@ export class Game implements Arena {
     switch (this.state) {
       case 'title':
         if (this.sandbox) return 'SANDBOX\n\nTry any shield against any shot.\nTargets don\'t attack; you are invincible.\n\npress Z to start';
-        return 'NOTED WITH THANKS\n\nYour shots bounce off their shields.\nPick the weapon whose echo you can dodge.\n\nZ fire · Shift focus · 1-7 or Q/E weapon\nP pause · M mute · F3 debug\n\npress Z to start';
+        return 'NOTED WITH THANKS\n\nYour shots bounce off their shields.\nPick the weapon whose echo you can dodge.\n\nZ fire · Shift focus · 1-3 or Q/E weapon\nP pause · M mute · F3 debug\n\npress Z to start';
+      case 'pick':
+        return this.pickBanner();
       case 'paused':
         return 'PAUSED';
       case 'gameover':
-        return `GAME OVER\n\nscore ${this.score}\n\npress Z to retry`;
+        return `GAME OVER${this.run ? `\n${levelName(this.run.route[this.run.at])}` : ''}\n\nscore ${this.score}\n\npress Z to retry`;
       case 'clear':
-        return `STAGE CLEAR\n\nscore ${this.score}\n\npress Z to play again`;
+        return `${this.run ? 'APPROVED' : 'STAGE CLEAR'}\n\nscore ${this.score}\n\npress Z to play again`;
       default:
         return '';
     }
+  }
+
+  /** The card choice: the first weapon, or one of three cards between levels. */
+  private pickBanner(): string {
+    const run = this.run!;
+    const head = run.weapons.length === 0 ? 'CHOOSE YOUR WEAPON' : `${levelName(run.route[run.at - 1] ?? 'intro')} done\n\nCHOOSE ONE`;
+    const next = `next: ${levelName(run.route[run.at])}`;
+    const lines = this.cards.map((c, i) => {
+      const [title, detail] = cardText(run, c);
+      return `${i + 1}  ${title}\n${detail}`;
+    });
+    return `${head}\n\n${lines.join('\n\n')}\n\n${next}\npress 1-${this.cards.length}`;
   }
 
   private drawTethers(): void {
@@ -628,6 +725,8 @@ export class Game implements Arena {
       score: this.score,
       lives: p.lives,
       weapon: p.weapon,
+      loadout: this.loadout(),
+      levels: WEAPONS.map((w) => this.run?.levels[w.id] ?? 1),
       windX: Math.round(this.wind.x * 20) / 20,
       windY: Math.round(this.wind.y * 20) / 20,
       banner: this.banner(),

@@ -199,3 +199,15 @@ describe('Spam airburst', () => {
     expect(tickAirburst(b, pool, rng)).toBe(false);
   });
 });
+
+describe('weapon levels', () => {
+  it('scale every shot a weapon fires by the power multiplier', () => {
+    for (const w of [PING, BROADCAST, SPAM]) {
+      const a = new BulletPool(64);
+      const b = new BulletPool(64);
+      w.fire({ x: 240, y: 600, focus: false, pool: a });
+      w.fire({ x: 240, y: 600, focus: false, pool: b, power: 1.4 });
+      a.active.slice(0, a.count).forEach((x, i) => expect(b.active[i].power).toBeCloseTo(x.power * 1.4));
+    }
+  });
+});

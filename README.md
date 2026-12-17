@@ -38,8 +38,15 @@ npm test         # unit tests for pool, motion, wind, weapons, shields
 npm run build    # typecheck + production build into dist/
 ```
 
+Opening the page starts a **run**: choose 1 of 3 weapons, then play the intro, three
+of the six departments (random each run) and the final boss. Between levels, choose one
+of three cards: an extra life (rare), a weapon (a new one, up to 3, or a level up,
++20% damage, for one you carry), or a game upgrade (Out of office: 10% of hits make no
+echo; Slow reply: echoes 8% slower; Low profile: hitbox 20% smaller). The levels are
+placeholders for now. The old tutorial stage is at `?stage1`.
+
 Practice against a single shield type, with no enemy attacks (only your own shots come back):
-`http://localhost:5173/?practice=blitz` (or any shield id: `alignment`, `leverage`,
+`http://localhost:5173/?practice=blitz` (or any shield id: `plain`, `alignment`, `leverage`,
 `granularity`, `resilience`, `disruption`, `synergy`).
 
 To see bullets that fire bullets (sprinklers, mines, cluster shells), open
@@ -47,7 +54,7 @@ http://localhost:5173/?demo=emitters.
 
 ## Controls
 
-Arrows/WASD move · **Shift** focus (slow, shows hitbox) · **Z** fire · **1–7** or **Q/E** weapon ·
+Arrows/WASD move · **Shift** focus (slow, shows hitbox) · **Z** fire · **1–3** or **Q/E** weapon (1–7 in the sandbox) · **1–3** choose a card ·
 **P** pause · **M** mute · **F3** debug overlay
 
 Debug overlay keys: `[` `]` wind · `B` spawn 5,000 bullets · `G` god mode · `N` kill current wave
@@ -64,7 +71,8 @@ per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
 - `src/weapons/weapons.ts`: weapon data and fire functions
 - `src/shields/shields.ts`: shield types; each `onHit` turns a player bullet into what comes back
 - `src/enemies/`: enemies, movers, boss phases (`enemy.ts`); attack patterns as generator scripts (`patterns.ts`)
-- `src/stage/`: wind, and the stage 1 timeline (`stage1.ts`), also a generator script
+- `src/run/run.ts`: the run: route, cards, weapon levels and upgrades (pure logic)
+- `src/stage/`: wind, the run's placeholder levels (`levels.ts`) and the old stage 1 timeline (`stage1.ts`), all generator scripts
 - `src/render/`: Pixi views (batched particle bullets, enemies, HUD, wind streaks, effects)
 - `src/audio/sfx.ts`: sound effects synthesised at startup (no audio files)
 

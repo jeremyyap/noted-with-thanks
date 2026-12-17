@@ -57,6 +57,8 @@ export interface ShieldCtx {
   rng: Rng;
   /** Where reflected shots are aimed: the player. */
   target: { x: number; y: number };
+  /** Multiplies every echo's speed (the Slow reply upgrade); 1 if unset. */
+  echoScale?: number;
   /** If set, every echo a reflection makes is listed here (for Alignment to copy). */
   echoes?: EchoOut[];
 }
@@ -252,7 +254,7 @@ export function reflectAtTarget(
     b.accel = def.spec.accel ?? 0;
     b.maxSpeed = def.spec.maxSpeed ?? 0;
   }
-  const speed = reflectSpeed(outSpeed) * (opts.speedScale ?? 1) * (def?.echoSpeed ?? 1);
+  const speed = reflectSpeed(outSpeed) * (opts.speedScale ?? 1) * (def?.echoSpeed ?? 1) * (ctx.echoScale ?? 1);
   // Same path as the shot, played slower. Done before the fan copies are made.
   timeScale(b, outSpeed > 0 ? speed / outSpeed : 1);
   // Start just outside the shield, on the line from its centre toward the player

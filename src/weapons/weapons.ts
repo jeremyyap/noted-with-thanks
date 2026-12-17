@@ -9,6 +9,8 @@ export interface FireContext {
   y: number;
   focus: boolean;
   pool: BulletPool;
+  /** Multiplies each shot's damage (weapon level). */
+  power?: number;
 }
 
 export interface WeaponDef {
@@ -38,6 +40,7 @@ function shoot(ctx: FireContext, def: WeaponDef, x: number, angle: number, spec 
   // From the nose, or the tail for shots fired backward.
   b.y = ctx.y + (Math.sin(angle) > 0 ? 12 : -12);
   b.faction = 'player';
+  b.power *= ctx.power ?? 1;
   launchShot(b, SHOTS[def.shot]);
   return b;
 }
@@ -131,7 +134,7 @@ export const SPAM: WeaponDef = {
   shot: 'spam',
   fireInterval: 24,
   color: 0xff8fd0,
-  blurb: 'fires backward · wraps to the top · bursts on impact',
+  blurb: 'fires backward · wraps · bursts on impact',
   bullet: SHOTS.spam.spec,
   fire(ctx) {
     // Backward: it hits what's behind you, then leaves the bottom and falls from the top.

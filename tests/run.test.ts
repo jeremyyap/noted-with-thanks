@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest';
+import { Rng } from '../src/core/rng';
+import {
+  applyCard,
+  damageScale,
+  DEPARTMENTS,
+  DEPARTMENTS_PER_RUN,
+  echoFreeChance,
+  echoSpeedScale,
+  hitboxScale,
+  LEVEL_DAMAGE,
+  MAX_LEVEL,
+  MAX_WEAPONS,
+  newRun,
+  offerCards,
+  startingOffer,
+  UPGRADES,
+  type Card,
+  type Run,
+} from '../src/run/run';
+
+const key = (c: Card) => (c.kind === 'life' ? 'life' : c.kind === 'weapon' ? c.weapon : c.upgrade);
+
+describe('run route', () => {
+  it('is the intro, three different departments, then the boss', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const r = newRun(new Rng(seed));
+      expect(r.route[0]).toBe('intro');
+      expect(r.route.at(-1)).toBe('boss');
+      const depts = r.route.slice(1, -1);
+      expect(depts).toHaveLength(DEPARTMENTS_PER_RUN);
+      expect(new Set(depts).size).toBe(DEPARTMENTS_PER_RUN);
+      for (const d of depts) expect(DEPARTMENTS).toContain(d);
+    }
+  });
+
+  it('varies between runs', () => {
+    const routes = new Set(Array.from({ length: 10 }, (_, s) => newRun(new Rng(s + 1)).route.join()));
+    expect(routes.size).toBeGreaterThan(3);
+  });
+});
+
+describe('cards', () => {
+  it('a run starts with a choice of three different weapons', () => {
+    const offer = startingOffer(new Rng(4));
+    expect(offer).toHaveLength(3);
+    expect(offer.every((c) => c.kind === 'weapon')).toBe(true);
+    expect(new Set(offer.map(key)).size).toBe(3);
+  });
+
+  it('offers three different cards, with a weapon and an upgrade among them', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const run = newRun(new Rng(seed));
+      applyCard(run, { kind: 'weapon', weapon: 'ping' });
+      const cards = offerCards(run, new Rng(seed * 7));
+      expect(cards).toHaveLength(3);
+      expect(new Set(cards.map(key)).size).toBe(3);
+      expect(cards.some((c) => c.kind === 'weapon')).toBe(true);
+      expect(cards.some((c) => c.kind === 'upgrade')).toBe(true);
+    }
+  });
+
+  it('extra lives are rare', () => {
+    let lives = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const run = newRun(new Rng(seed));
+      applyCard(run, { kind: 'weapon', weapon: 'ping' });
+      if (offerCards(run, new Rng(seed)).some((c) => c.kind === 'life')) lives++;
+    }
+    expect(lives).toBeGreaterThan(10);
+    expect(lives).toBeLessThan(100);
+  });
+
+  it('a weapon card adds a new weapon, or levels up one you carry', () => {
+    const run = newRun(new Rng(1));
+    applyCard(run, { kind: 'weapon', weapon: 'ping' });
+    applyCard(run, { kind: 'weapon', weapon: 'spam' });
+    expect(run.weapons).toEqual(['ping', 'spam']);
+    applyCard(run, { kind: 'weapon', weapon: 'ping' });
+    expect(run.weapons).toEqual(['ping', 'spam']);
+    expect(run.levels.ping).toBe(2);
+    expect(damageScale(run, 'ping')).toBeCloseTo(1 + LEVEL_DAMAGE);
+    expect(damageScale(run, 'spam')).toBe(1);
+  });
+
+  it('with three weapons, only your own are offered, and never past max level', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const run = newRun(new Rng(seed));
+      for (const w of ['ping', 'bounce', 'stream'] as const) applyCard(run, { kind: 'weapon', weapon: w });
+      run.levels.stream = MAX_LEVEL;
+      expect(run.weapons).toHaveLength(MAX_WEAPONS);
+      for (const c of offerCards(run, new Rng(seed))) {
+        if (c.kind === 'weapon') expect(['ping', 'bounce']).toContain(c.weapon);
+      }
+    }
+  });
+
+  it('upgrades stack to their max and are then no longer offered', () => {
+    const run: Run = newRun(new Rng(1));
+    applyCard(run, { kind: 'weapon', weapon: 'ping' });
+    for (let i = 0; i < 10; i++) applyCard(run, { kind: 'upgrade', upgrade: 'outOfOffice' });
+    expect(run.upgrades.outOfOffice).toBe(UPGRADES.outOfOffice.max);
+    for (let seed = 1; seed <= 30; seed++) {
+      expect(offerCards(run, new Rng(seed)).some((c) => c.kind === 'upgrade' && c.upgrade === 'outOfOffice')).toBe(false);
+    }
+  });
+
+  it('an extra life card gives a life', () => {
+    expect(applyCard(newRun(new Rng(1)), { kind: 'life' })).toBe(1);
+  });
+});
+
+describe('upgrade effects', () => {
+  it('scale with stacks, and do nothing outside a run', () => {
+    const run = newRun(new Rng(1));
+    expect([echoFreeChance(run), echoSpeedScale(run), hitboxScale(run)]).toEqual([0, 1, 1]);
+    run.upgrades = { outOfOffice: 2, slowReply: 1, lowProfile: 1 };
+    expect(echoFreeChance(run)).toBeCloseTo(0.2);
+    expect(echoSpeedScale(run)).toBeCloseTo(0.92);
+    expect(hitboxScale(run)).toBeCloseTo(0.8);
+    expect([echoFreeChance(null), echoSpeedScale(null), hitboxScale(null), damageScale(null, 'ping')]).toEqual([0, 1, 1, 1]);
+  });
+});
