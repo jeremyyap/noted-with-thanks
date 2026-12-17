@@ -1,5 +1,7 @@
 # Noted with Thanks
 
+**Play it:** https://jeremyy.dev/noted-with-thanks/ (deployed by GitHub Pages on every push to `master`).
+
 A browser bullet hell where enemies have **shields instead of HP**. Every shot you land
 drains a shield, and the shield sends something back:
 
