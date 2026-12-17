@@ -70,7 +70,7 @@ export const SPREAD: WeaponDef = {
   shot: 'spread',
   bullet: SHOTS.spread.spec,
   fire(ctx) {
-    const step = (ctx.focus ? 4 : 11) * DEG;
+    const step = (ctx.focus ? 4 : 8) * DEG;
     for (let i = -2; i <= 2; i++) shoot(ctx, this, ctx.x, UP + i * step);
   },
 };
