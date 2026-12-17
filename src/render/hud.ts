@@ -1,0 +1,94 @@
+import { Container, Graphics, Text } from 'pixi.js';
+import { H, W } from '../config';
+import type { WeaponDef } from '../weapons/weapons';
+
+const FONT = 'ui-monospace, Menlo, Consolas, monospace';
+
+export interface HudState {
+  score: number;
+  lives: number;
+  weapon: number;
+  windX: number;
+  windY: number;
+  banner: string;
+}
+
+/** Score, lives, weapon slots and a wind gauge. Text is only rebuilt when it changes. */
+export class Hud {
+  readonly view = new Container();
+  private score = new Text({ text: '', style: { fontFamily: FONT, fontSize: 14, fill: 0xffffff } });
+  private lives = new Text({ text: '', style: { fontFamily: FONT, fontSize: 14, fill: 0xff8fb0 } });
+  private slots: { box: Graphics; label: Text }[] = [];
+  private blurb = new Text({ text: '', style: { fontFamily: FONT, fontSize: 11, fill: 0xb8c4e0 } });
+  private wind = new Graphics();
+  private windLabel = new Text({ text: 'WIND', style: { fontFamily: FONT, fontSize: 10, fill: 0x8fa0c8 } });
+  private banner = new Text({
+    text: '',
+    style: { fontFamily: FONT, fontSize: 16, fill: 0xffe58a, align: 'center' },
+  });
+  private last: Partial<HudState> = {};
+
+  constructor(private weapons: WeaponDef[]) {
+    this.score.position.set(8, 8);
+    this.lives.position.set(8, 26);
+    this.blurb.position.set(8, H - 18);
+    this.windLabel.position.set(W - 60, 8);
+    this.wind.position.set(W - 34, 30);
+    this.banner.anchor.set(0.5);
+    this.banner.position.set(W / 2, H * 0.4);
+    this.view.addChild(this.score, this.lives, this.blurb, this.wind, this.windLabel, this.banner);
+    weapons.forEach((w, i) => {
+      const box = new Graphics();
+      const label = new Text({
+        text: `${i + 1} ${w.name}`,
+        style: { fontFamily: FONT, fontSize: 12, fill: w.color },
+      });
+      box.position.set(8 + i * 92, H - 44);
+      label.position.set(box.x + 6, box.y + 5);
+      this.slots.push({ box, label });
+      this.view.addChild(box, label);
+    });
+  }
+
+  sync(s: HudState): void {
+    const l = this.last;
+    if (l.score !== s.score) this.score.text = `SCORE ${s.score.toString().padStart(7, '0')}`;
+    if (l.lives !== s.lives) this.lives.text = '♥ '.repeat(Math.max(0, s.lives)).trim() || '—';
+    if (l.weapon !== s.weapon) {
+      this.slots.forEach(({ box, label }, i) => {
+        const on = i === s.weapon;
+        const c = this.weapons[i].color;
+        box.clear().roundRect(0, 0, 86, 24, 4).fill({ color: c, alpha: on ? 0.22 : 0.05 }).stroke({
+          width: on ? 2 : 1,
+          color: c,
+          alpha: on ? 1 : 0.35,
+        });
+        label.alpha = on ? 1 : 0.5;
+      });
+      this.blurb.text = this.weapons[s.weapon].blurb;
+    }
+    if (l.windX !== s.windX || l.windY !== s.windY) this.drawWind(s.windX, s.windY);
+    if (l.banner !== s.banner) this.banner.text = s.banner;
+    Object.assign(this.last, s);
+  }
+
+  private drawWind(x: number, y: number): void {
+    const g = this.wind.clear();
+    g.circle(0, 0, 16).stroke({ width: 1, color: 0x8fa0c8, alpha: 0.5 });
+    const mag = Math.hypot(x, y);
+    if (mag < 0.02) {
+      g.circle(0, 0, 2).fill(0x8fa0c8);
+      return;
+    }
+    const len = Math.min(16, 5 + mag * 7);
+    const a = Math.atan2(y, x);
+    const ex = Math.cos(a) * len;
+    const ey = Math.sin(a) * len;
+    g.moveTo(-ex, -ey).lineTo(ex, ey).stroke({ width: 2, color: 0xcfe0ff });
+    const hx = Math.cos(a + 2.6) * 6;
+    const hy = Math.sin(a + 2.6) * 6;
+    const kx = Math.cos(a - 2.6) * 6;
+    const ky = Math.sin(a - 2.6) * 6;
+    g.poly([ex, ey, ex + hx, ey + hy, ex + kx, ey + ky]).fill(0xcfe0ff);
+  }
+}
