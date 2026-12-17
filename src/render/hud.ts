@@ -22,8 +22,13 @@ export interface HudState {
 
 /** Width of each weapon slot when n share the bottom of the screen. */
 function slotWidth(n: number): number {
-  return Math.floor((W - 16 - (Math.max(1, n) - 1) * 4) / Math.max(1, n));
+  const share = Math.floor((W - 16 - (Math.max(1, n) - 1) * 4) / Math.max(1, n));
+  // No wider than with a full loadout of 3: one weapon doesn't span the screen.
+  return Math.min(share, MAX_SLOT);
 }
+
+/** A slot's width when you carry 3 weapons, the most a run allows. */
+const MAX_SLOT = Math.floor((W - 16 - 2 * 4) / 3);
 
 /** Score, lives, weapon slots and a wind gauge. Text is only rebuilt when it changes. */
 export class Hud {
