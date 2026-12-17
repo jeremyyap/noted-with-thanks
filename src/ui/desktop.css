@@ -305,7 +305,11 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
 .mail-popup-body h2 { margin: 0; font-size: 15px; font-weight: 600; }
 .mail-popup-from { display: flex; flex-direction: column; font-size: 12px; }
 .mail-popup-from span { color: var(--muted); font-size: 11px; }
-.mail-popup-text { white-space: pre-line; overflow: auto; font-size: 13px; border-top: 1px solid var(--chrome-line); padding-top: 8px; min-height: 0; flex: 1; }
+.mail-popup-text { overflow: auto; font-size: 13px; min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+.mail-popup-msg { border-top: 1px solid var(--chrome-line); padding-top: 8px; }
+.mail-popup-msg p { margin: 6px 0 0; white-space: pre-line; }
+/* Your own emails: set off like a sent message. */
+.mail-popup-msg--you { border-top: 0; padding: 8px 10px; border-radius: 6px; background: var(--accent-soft); }
 .mail-popup-actions { display: flex; justify-content: flex-end; }
 .mail-popup-actions button {
   padding: 8px 22px;

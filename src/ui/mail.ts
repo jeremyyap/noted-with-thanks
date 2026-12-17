@@ -255,10 +255,14 @@ export class MailClient {
     this.render();
   }
 
-  /** The newest email in the run's chain, and its subject (for the pop-up on phones). */
-  latest(): { subject: string; mail: Email } | null {
-    const mail = this.chain.emails[this.chain.emails.length - 1];
-    return mail ? { subject: this.subjectOf(this.chain), mail } : null;
+  /** How many emails the run's chain holds. */
+  get chainLength(): number {
+    return this.chain.emails.length;
+  }
+
+  /** The chain's emails from index `from` on, and its subject (for the pop-up on phones). */
+  since(from: number): { subject: string; mails: Email[] } {
+    return { subject: this.subjectOf(this.chain), mails: this.chain.emails.slice(from) };
   }
 
   /** Shows a large Reply button under the newest email; `hint` says what comes next. */

@@ -80,7 +80,7 @@ right. Press and hold a weapon to fire it (that also switches to it); drag on th
 else, to move without firing. The ship moves as far as your finger does, so your finger never
 covers it. Tap to start, **II** to pause. There is no focus on touch screens.
 When the game is drawn small (phones, small windows), its text is drawn larger to stay readable. On narrow screens the mail
-window is hidden and each email pops up over the game instead.
+window is hidden and the emails pop up over the game instead: yours, then the reply.
 
 Debug overlay keys: `[` `]` wind · `B` spawn 5,000 bullets · `G` god mode · `N` kill current wave
 

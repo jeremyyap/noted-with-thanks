@@ -69,6 +69,17 @@ async function boot(): Promise<void> {
   const mailWindow = document.getElementById('mail-window')!;
 
   const popup = new MailPopup(document.getElementById('desktop')!);
+  /** How many of the chain's emails a pop-up has shown (narrow screens). */
+  let shown = 0;
+  /** Pops up the emails since the last pop-up, if the mail window is hidden. */
+  const popNew = (label: string, onClick: () => void): boolean => {
+    if (mailWindow.offsetParent !== null) return false;
+    const { subject: s, mails } = mail.since(shown);
+    shown = mail.chainLength;
+    if (!mails.length) return false;
+    popup.show(s, mails, label, onClick);
+    return true;
+  };
   // Touch screens get a control strip under the playfield: weapon buttons to hold
   // (fire), and room to drag (move). Built once the game exists, below.
   const touchScreen = matchMedia('(pointer: coarse)').matches;
@@ -96,6 +107,7 @@ async function boot(): Promise<void> {
     switch (e.type) {
       case 'run':
         popup.hide();
+        shown = 0;
         subject = replySubject(e.item);
         setWindow(`${ITEM[e.item].subject} – Inbox`, '—', '—');
         break;
@@ -109,10 +121,8 @@ async function boot(): Promise<void> {
         // Let the email be read first: the form opens on Reply. With the mail window
         // hidden (narrow screens), the email pops up over the game instead.
         pick = e;
-        const latest = mail.latest();
         if (mailWindow.offsetParent === null) {
-          if (latest) popup.show(latest.subject, latest.mail, 'Reply', () => game.openForm());
-          else game.openForm();
+          if (!popNew('Reply', () => game.openForm())) game.openForm();
         } else mail.showReply(`or press Z · then ${e.first ? 'choose your weapon' : 'choose 1 of 3 on the request form'}`, () => game.openForm());
         break;
       }
@@ -127,12 +137,12 @@ async function boot(): Promise<void> {
       case 'gameover':
         // The intern gives up and sends "Noted with thanks." instead.
         if (e.id) setWindow(`${subject} – Sent`, recipientOf(e.id), subject);
+        popNew('Close', () => {});
         break;
       case 'clear': {
         setWindow(DEMO ? 'End of demo · Noted with Thanks' : 'Approved · Noted with Thanks', '—', '—');
-        // The last email (your manager's, in the demo) pops up on narrow screens too.
-        const latest = mail.latest();
-        if (latest && mailWindow.offsetParent === null) popup.show(latest.subject, latest.mail, 'Close', () => {});
+        // The last emails (yours, then your manager's) pop up on narrow screens too.
+        popNew('Close', () => {});
         break;
       }
     }
