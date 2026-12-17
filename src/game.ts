@@ -54,6 +54,7 @@ import {
   type Run,
 } from './run/run';
 import { levelScript } from './stage/levels';
+import type { GameEvent } from './ui/mail';
 
 
 const MAX_BULLETS = 6144;
@@ -118,7 +119,11 @@ export class Game implements Arena {
   private fx = new Effects();
   private sfx = new Sfx();
 
-  constructor(private app: Application) {
+  constructor(
+    private app: Application,
+    /** Told about the run's progress (the mail client follows it). */
+    private onEvent: (e: GameEvent) => void = () => {},
+  ) {
     const tex = makeTextures(app.renderer);
     this.bulletView = new BulletView(this.pool, tex);
     this.lanceView = new LanceView(this.pool);
@@ -183,6 +188,7 @@ export class Game implements Arena {
     this.stage = null;
     this.cards = startingOffer(this.rng);
     this.state = 'pick';
+    this.onEvent({ type: 'run' });
   }
 
   /** Takes card i on offer, then starts the run's next level. */
@@ -214,6 +220,7 @@ export class Game implements Arena {
     drawHitbox(this.playerHitbox, PLAYER.hitbox * hitboxScale(run));
     this.stage = new Script(levelScript(this, run.route[run.at], run.route));
     this.state = 'playing';
+    this.onEvent({ type: 'level', id: run.route[run.at] });
   }
 
   /** Indices into WEAPONS of the weapons you can switch to, in key order. */
@@ -308,6 +315,7 @@ export class Game implements Arena {
       }
       this.score += this.player.lives * 2000;
       this.state = 'clear';
+      if (run) this.onEvent({ type: 'clear' });
     }
   }
 
@@ -618,6 +626,7 @@ export class Game implements Arena {
     if (p.lives < 0) {
       p.lives = 0;
       this.state = 'gameover';
+      if (this.run) this.onEvent({ type: 'gameover', id: this.run.route[this.run.at] ?? null });
     }
   }
 

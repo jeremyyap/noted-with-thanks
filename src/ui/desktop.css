@@ -1,0 +1,157 @@
+:root {
+  --wall: #2c4a6e;
+  --wall-2: #3d6491;
+  --chrome: #f3f5f8;
+  --chrome-line: #d5dbe3;
+  --title: #1d3557;
+  --title-text: #ffffff;
+  --text: #1f2933;
+  --muted: #66727f;
+  --accent: #2f6fbd;
+  --accent-soft: #e3eefa;
+  --unread: #1d4f91;
+  --taskbar: #142337;
+  --font: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body {
+  font: 13px/1.45 var(--font);
+  color: var(--text);
+  background:
+    radial-gradient(ellipse at 30% 20%, var(--wall-2), transparent 60%),
+    linear-gradient(160deg, var(--wall), #1b2f4a);
+}
+
+#desktop { display: flex; flex-direction: column; height: 100%; }
+#windows {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 14px;
+  padding: 14px;
+  justify-content: center;
+}
+
+/* ---------------------------------------------------------------- windows */
+.window {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--chrome);
+  border: 1px solid #0f1e33;
+  border-radius: 6px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 4px 0 10px;
+  background: var(--title);
+  color: var(--title-text);
+  font-size: 12px;
+  user-select: none;
+  flex: none;
+}
+.titlebar .title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.controls { display: flex; }
+.controls i {
+  font-style: normal;
+  width: 34px;
+  text-align: center;
+  opacity: 0.8;
+  line-height: 30px;
+}
+.controls i:last-child:hover { background: #c0392b; opacity: 1; }
+
+.app-icon { width: 14px; height: 14px; border-radius: 3px; flex: none; display: inline-block; }
+.app-icon--game { background: #0a0c18; box-shadow: inset 0 0 0 3px #4fc3ff; border-radius: 50%; }
+.app-icon--mail { background: #fff; box-shadow: inset 0 0 0 2px #2f6fbd; }
+
+#game-window { flex: none; }
+#game-host { flex: 1; min-height: 0; background: #0a0c18; display: flex; align-items: center; justify-content: center; }
+#game-host canvas { display: block; }
+
+#mail-window { flex: 1 1 640px; max-width: 760px; min-width: 0; }
+
+/* ---------------------------------------------------------------- mail */
+.mail { flex: 1; min-height: 0; display: grid; grid-template-columns: 132px 210px 1fr; background: #fff; }
+.mail-folders { background: var(--chrome); border-right: 1px solid var(--chrome-line); padding: 10px 0; }
+.compose {
+  margin: 0 10px 10px;
+  width: calc(100% - 20px);
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  cursor: default;
+}
+.mail-folders ul, .mail-list ul { list-style: none; margin: 0; padding: 0; }
+.mail-folders li { padding: 5px 14px; color: var(--muted); display: flex; justify-content: space-between; }
+.mail-folders li.active { background: var(--accent-soft); color: var(--unread); font-weight: 600; box-shadow: inset 3px 0 var(--accent); }
+
+.mail-list { border-right: 1px solid var(--chrome-line); display: flex; flex-direction: column; min-height: 0; }
+.mail-search { margin: 8px; padding: 5px 8px; border: 1px solid var(--chrome-line); border-radius: 4px; color: #9aa5b1; }
+#mail-threads { overflow: auto; flex: 1; }
+#mail-threads li { padding: 8px 10px 8px 12px; border-bottom: 1px solid #edf0f4; }
+#mail-threads li.selected { background: var(--accent-soft); }
+#mail-threads li.unread { box-shadow: inset 3px 0 var(--accent); }
+#mail-threads .from { font-weight: 600; display: flex; justify-content: space-between; gap: 6px; }
+#mail-threads .from time { font-weight: 400; color: var(--muted); font-size: 11px; white-space: nowrap; }
+#mail-threads .subject { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mail-threads li.unread .subject { color: var(--unread); font-weight: 600; }
+#mail-threads .preview { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.mail-read { overflow: auto; padding: 16px 20px; min-width: 0; }
+.mail-read h1 { font-size: 17px; font-weight: 600; margin: 0 0 14px; }
+.msg { border: 1px solid var(--chrome-line); border-radius: 6px; margin-bottom: 12px; background: #fff; }
+.msg.new { border-color: var(--accent); }
+.msg header { display: flex; gap: 10px; align-items: center; padding: 10px 12px 6px; }
+.avatar {
+  width: 30px; height: 30px; border-radius: 50%; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 600; font-size: 12px;
+}
+.msg .who { flex: 1; min-width: 0; }
+.msg .who b { display: block; }
+.msg .who span, .msg time { color: var(--muted); font-size: 11px; }
+.msg .body { padding: 0 12px 12px 52px; white-space: pre-line; }
+.msg .sig { color: var(--muted); font-size: 11px; margin-top: 8px; }
+.mail-empty { color: var(--muted); margin-top: 40px; text-align: center; }
+
+/* ---------------------------------------------------------------- taskbar */
+#taskbar {
+  flex: none;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  background: var(--taskbar);
+  color: #dce3ec;
+  font-size: 12px;
+  user-select: none;
+}
+.start {
+  display: flex; align-items: center; gap: 7px;
+  height: 28px; padding: 0 12px; margin-right: 8px;
+  border: 0; border-radius: 4px;
+  background: #23395a; color: #fff; font: inherit; font-weight: 600; cursor: default;
+}
+.start-mark { width: 12px; height: 12px; border-radius: 2px; background: #4fc3ff; box-shadow: 4px 4px 0 -1px #ffd447; }
+.task { display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 12px; border-radius: 4px; }
+.task--active { background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 -2px #4fc3ff; }
+.tray { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+.tray-status { color: #8fa0b5; }
+.clock { text-align: right; line-height: 1.2; }
+
+/* Narrow screens: the game alone. */
+@media (max-width: 900px) {
+  #mail-window, #mail-task { display: none; }
+}

@@ -5,13 +5,55 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Noted with Thanks</title>
     <link rel="icon" href="data:," />
-    <style>
-      html, body { margin: 0; height: 100%; background: #05060b; overflow: hidden; }
-      body { display: flex; align-items: center; justify-content: center; }
-      canvas { display: block; image-rendering: auto; }
-    </style>
   </head>
   <body>
+    <div id="desktop">
+      <main id="windows">
+        <section class="window" id="game-window" aria-label="Game">
+          <header class="titlebar">
+            <span class="app-icon app-icon--game" aria-hidden="true"></span>
+            <span class="title">Noted with Thanks</span>
+            <span class="controls" aria-hidden="true"><i>&#8211;</i><i>&#9633;</i><i>&#10005;</i></span>
+          </header>
+          <div id="game-host"></div>
+        </section>
+
+        <section class="window" id="mail-window" aria-label="Mail">
+          <header class="titlebar">
+            <span class="app-icon app-icon--mail" aria-hidden="true"></span>
+            <span class="title">Inbox · Mail</span>
+            <span class="controls" aria-hidden="true"><i>&#8211;</i><i>&#9633;</i><i>&#10005;</i></span>
+          </header>
+          <div class="mail">
+            <nav class="mail-folders">
+              <button class="compose" type="button" tabindex="-1">New email</button>
+              <ul>
+                <li class="active">Inbox <b id="unread-count"></b></li>
+                <li>Flagged</li>
+                <li>Pending approval</li>
+                <li>Sent items</li>
+                <li>Archive</li>
+              </ul>
+            </nav>
+            <div class="mail-list">
+              <div class="mail-search">Search mail</div>
+              <ul id="mail-threads"></ul>
+            </div>
+            <article class="mail-read" id="mail-read"></article>
+          </div>
+        </section>
+      </main>
+
+      <footer id="taskbar">
+        <button class="start" type="button" tabindex="-1"><span class="start-mark" aria-hidden="true"></span>Workspace</button>
+        <span class="task task--active"><span class="app-icon app-icon--game" aria-hidden="true"></span>Noted with Thanks</span>
+        <span class="task task--active" id="mail-task"><span class="app-icon app-icon--mail" aria-hidden="true"></span>Mail</span>
+        <span class="tray">
+          <span class="tray-status">Connected · VPN</span>
+          <span class="clock" id="clock"></span>
+        </span>
+      </footer>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
