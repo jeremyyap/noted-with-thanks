@@ -101,12 +101,17 @@ export function newRun(rng: Rng): Run {
   return { weapons: [], levels: {}, upgrades: {}, route: ['intro', ...depts, 'boss'], at: 0, item };
 }
 
+/** The weapons a run can offer: in the demo only the beginner three, else all of them. */
+function runWeapons(): readonly WeaponId[] {
+  return DEMO ? BEGINNER_WEAPONS : ALL_WEAPONS;
+}
+
 /** Offered on a player's very first run: the easiest weapons to pick up. */
 export const BEGINNER_WEAPONS: readonly WeaponId[] = ['ping', 'broadcast', 'chaser'];
 
 /** The three weapons offered at the start of a run: the beginner set on a first run, else random. */
 export function startingOffer(rng: Rng, firstRun = false): Card[] {
-  const weapons = firstRun ? BEGINNER_WEAPONS : shuffled(ALL_WEAPONS, rng).slice(0, 3);
+  const weapons = firstRun ? BEGINNER_WEAPONS : shuffled(runWeapons(), rng).slice(0, 3);
   return weapons.map((weapon) => ({ kind: 'weapon', weapon }));
 }
 
@@ -114,7 +119,7 @@ export function startingOffer(rng: Rng, firstRun = false): Card[] {
 function weaponChoices(run: Run): WeaponId[] {
   const own = run.weapons.filter((w) => (run.levels[w] ?? 1) < MAX_LEVEL);
   if (run.weapons.length >= MAX_WEAPONS) return own;
-  return [...own, ...ALL_WEAPONS.filter((w) => !run.weapons.includes(w))];
+  return [...own, ...runWeapons().filter((w) => !run.weapons.includes(w))];
 }
 
 function upgradeChoices(run: Run): UpgradeId[] {

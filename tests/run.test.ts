@@ -22,6 +22,8 @@ import {
   FEATURED,
   ITEMS,
   recipientOf,
+  DEMO,
+  BEGINNER_WEAPONS,
 } from '../src/run/run';
 import { givingUpEmail, ITEM, managerEmail, replyEmail, replySubject, yourEmail } from '../src/run/story';
 import { SHIELDS } from '../src/shields/shields';
@@ -212,6 +214,20 @@ describe('starting offer', () => {
       );
     }
     expect(sets.size).toBeGreaterThan(5);
+  });
+});
+
+describe('the demo', () => {
+  it('only ever offers the three beginner weapons', () => {
+    if (!DEMO) return;
+    for (let seed = 1; seed <= 30; seed++) {
+      const rng = new Rng(seed);
+      const run = newRun(rng);
+      for (const c of startingOffer(rng)) if (c.kind === 'weapon') expect(BEGINNER_WEAPONS).toContain(c.weapon);
+      applyCard(run, { kind: 'weapon', weapon: 'ping' });
+      for (let i = 0; i < 4; i++)
+        for (const c of offerCards(run, rng)) if (c.kind === 'weapon') expect(BEGINNER_WEAPONS).toContain(c.weapon);
+    }
   });
 });
 
