@@ -102,7 +102,7 @@ describe('normal shield', () => {
     const s = makeShield('normal', 40, 22);
     for (let i = 0; i < 5; i++) expect(NORMAL.onHit(s, shot(pool, NEEDLE), CX, CY, ctx)).toBe('reflect');
     expect(pool.reflectedCount).toBe(5);
-    expect(s.value).toBe(35);
+    expect(s.value).toBeCloseTo(40 - 5 * NEEDLE.bullet.power);
   });
 
   it('sends every weapon back slower than it went out, within the speed limits', () => {

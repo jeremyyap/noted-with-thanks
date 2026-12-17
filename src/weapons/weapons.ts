@@ -43,7 +43,7 @@ function shoot(ctx: FireContext, def: WeaponDef, x: number, angle: number): void
 export const NEEDLE: WeaponDef = {
   id: 'needle',
   name: 'Needle',
-  fireInterval: 4,
+  fireInterval: 5,
   color: 0x7fd8ff,
   blurb: 'fast · thin · ignores wind',
   shot: 'needle',

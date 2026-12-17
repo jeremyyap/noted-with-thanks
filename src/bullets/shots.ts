@@ -25,7 +25,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
   /** Fast, thin, barely moved by wind. Comes back as single fast bullets. */
   needle: {
     id: 'needle',
-    spec: { radius: 3, speed: 14, power: 1, windFactor: 0.1, motion: 'straight', tint: PLAYER_SHOT },
+    spec: { radius: 3, speed: 14, power: 0.9, windFactor: 0.1, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
   },
   /** Medium pellet with some drift. Comes back as a 3-way fan, from mirrors and bursts alike. */

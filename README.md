@@ -13,7 +13,7 @@ So the weapon you pick decides what you'll have to dodge:
 
 | Weapon | Shot | Echo |
 |---|---|---|
-| 1 Needle | fast, thin, ignores wind | fast thin lines |
+| 1 Needle | fast, thin, ignores wind; reliable but lowest damage | fast thin lines |
 | 2 Spread | 5-way fan, some drift | every echo is a 3-way fan, from mirrors and in burst rings |
 | 3 Orb | slow, big, wobbles, rides the wind | big but slow and readable; drifts in wind |
 
