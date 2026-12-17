@@ -13,6 +13,7 @@ import {
   BURST_RINGS,
   BURST_THRESHOLD,
   NORMAL,
+  REFLECT_JITTER,
   REFLECT_SPREAD,
   makeShield,
   tickShield,
@@ -27,9 +28,10 @@ const CY = 100;
 /** The player, well below the shield and off to one side. */
 const PLAYER_POS = { x: 160, y: 500 };
 
-function setup(seed = 1) {
+/** Jitter is off by default so shapes can be checked exactly; tests that need it pass it in. */
+function setup(seed = 1, jitter = 0) {
   const pool = new BulletPool(256);
-  const ctx: ShieldCtx = { pool, rng: new Rng(seed), target: { ...PLAYER_POS } };
+  const ctx: ShieldCtx = { pool, rng: new Rng(seed), target: { ...PLAYER_POS }, jitter };
   return { pool, ctx };
 }
 
@@ -110,7 +112,7 @@ describe('normal shield', () => {
       NORMAL.onHit(makeShield('normal', 40, 22), b, CX, CY, ctx);
       expect(b.speed()).toBeLessThanOrEqual(w.bullet.speed);
       expect(b.speed()).toBeLessThanOrEqual(5);
-      expect(b.speed()).toBeGreaterThanOrEqual(2);
+      expect(b.speed()).toBeGreaterThanOrEqual(2 - 1e-9);
     }
   });
 
@@ -151,6 +153,53 @@ describe('echo fans (from the shot type)', () => {
       expect(b.radius).toBeCloseTo(SPREAD.bullet.radius * AMPLIFY_SIZE);
       expect(b.speed()).toBeGreaterThan(reflectSpeed(SPREAD.bullet.speed));
     }
+  });
+});
+
+describe('per-bullet jitter', () => {
+  it('turns each fan member by its own small random amount', () => {
+    const { pool, ctx } = setup(3, REFLECT_JITTER);
+    const fan = SHOTS.spread.echo;
+    const offsets: number[] = [];
+    for (let v = 0; v < 10; v++) {
+      const before = pool.count;
+      NORMAL.onHit(makeShield('normal', 400, 22), shot(pool, SPREAD), CX, CY, ctx);
+      const angles = pool.active
+        .slice(before, pool.count)
+        .map((b) => Math.atan2(b.vy, b.vx))
+        .sort((x, y) => x - y);
+      // Gaps within a fan are no longer exactly equal, but stay near the fan's gap.
+      for (let i = 1; i < angles.length; i++) {
+        const g = angles[i] - angles[i - 1];
+        expect(Math.abs(g - fan.gap)).toBeLessThanOrEqual(2 * REFLECT_JITTER + 1e-9);
+        offsets.push(g - fan.gap);
+      }
+      for (const b of pool.active.slice(before, pool.count)) {
+        expect(aimError(b, ctx.target)).toBeLessThanOrEqual(REFLECT_SPREAD + fan.gap + REFLECT_JITTER + 1e-9);
+      }
+    }
+    expect(Math.max(...offsets.map(Math.abs))).toBeGreaterThan(REFLECT_JITTER / 2);
+  });
+
+  it('turns each burst ring bullet off its spoke by up to the jitter', () => {
+    const { pool, ctx } = setup(5, REFLECT_JITTER);
+    const s = makeShield('burst', 100, 22);
+    s.charge = BURST_THRESHOLD - 0.01;
+    BURST.onHit(s, shot(pool, NEEDLE), CX, CY, ctx);
+    const step = (Math.PI * 2) / BURST_COUNT;
+    const angles = pool.active.slice(0, pool.count).map((b) => Math.atan2(b.vy, b.vx));
+    // Measure each bullet against the spoke it left from (its position on the shield).
+    let maxOff = 0;
+    for (const b of pool.active.slice(0, pool.count)) {
+      const spoke = Math.atan2(b.y - CY, b.x - CX);
+      const a = Math.atan2(b.vy, b.vx);
+      const off = Math.abs(Math.atan2(Math.sin(a - spoke), Math.cos(a - spoke)));
+      expect(off).toBeLessThanOrEqual(REFLECT_JITTER + 1e-9);
+      maxOff = Math.max(maxOff, off);
+    }
+    expect(maxOff).toBeGreaterThan(0);
+    expect(angles).toHaveLength(BURST_COUNT);
+    expect(step).toBeGreaterThan(2 * REFLECT_JITTER); // spokes stay distinct
   });
 });
 

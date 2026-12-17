@@ -19,7 +19,7 @@ import { Hud } from './render/hud';
 import { drawHitbox, drawPlayerShip } from './render/shapes';
 import { makeTextures } from './render/textures';
 import { WindView } from './render/windView';
-import { SHIELDS, tickShield, type HitResult, type ShieldCtx } from './shields/shields';
+import { REFLECT_JITTER, SHIELDS, tickShield, type HitResult, type ShieldCtx } from './shields/shields';
 import type { Arena } from './stage/arena';
 import { practice, practiceShieldFromUrl } from './stage/practice';
 import { stage1 } from './stage/stage1';
@@ -41,7 +41,12 @@ export class Game implements Arena {
   player: Player = createPlayer();
   private enemies: Enemy[] = [];
   private stage: Script | null = null;
-  private shieldCtx: ShieldCtx = { pool: this.pool, rng: this.rng, target: this.player };
+  private shieldCtx: ShieldCtx = {
+    pool: this.pool,
+    rng: this.rng,
+    target: this.player,
+    jitter: REFLECT_JITTER,
+  };
   private state: State = 'title';
   private debug = new DebugOverlay();
   private god = false;

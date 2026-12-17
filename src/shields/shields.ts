@@ -45,6 +45,8 @@ export interface ShieldCtx {
   rng: Rng;
   /** Where reflected shots are aimed: the player. */
   target: { x: number; y: number };
+  /** Max random turn per reflected bullet, in radians (the game uses REFLECT_JITTER). */
+  jitter: number;
 }
 
 /** What a hit did, so the game can play the right effect. */
@@ -73,6 +75,15 @@ export const REFLECT_MAX_SPEED = 5;
 
 /** Reflected shots aim at the player, off by up to this many radians either way. */
 export const REFLECT_SPREAD = 0.12;
+/**
+ * On top of that, every reflected bullet (each fan member, each burst ring bullet)
+ * gets its own random turn of up to this many radians, so patterns never repeat exactly.
+ */
+export const REFLECT_JITTER = 0.09;
+
+function jitter(ctx: ShieldCtx): number {
+  return ctx.rng.range(-ctx.jitter, ctx.jitter);
+}
 
 /** Speed of a reflected shot (or burst ring bullet) made from a shot of this speed. */
 export function reflectSpeed(outgoing: number): number {
@@ -142,7 +153,7 @@ export function reflectAtTarget(
     // The original bullet takes the first slot; the rest are copies of it.
     const e = i === 0 ? b : copyOf(b, ctx.pool);
     if (!e) break;
-    const a = aim + (i - (count - 1) / 2) * gap;
+    const a = aim + (i - (count - 1) / 2) * gap + jitter(ctx);
     e.vx = Math.cos(a) * speed;
     e.vy = Math.sin(a) * speed;
   }
@@ -259,7 +270,7 @@ function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield,
     for (let k = 0; k < count; k++) {
       const b = ctx.pool.alloc();
       if (!b) return;
-      const a = spoke + (k - (count - 1) / 2) * gap;
+      const a = spoke + (k - (count - 1) / 2) * gap + jitter(ctx);
       b.x = x;
       b.y = y;
       b.vx = Math.cos(a) * r.speed;
