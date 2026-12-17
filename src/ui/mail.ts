@@ -1,9 +1,17 @@
-import { levelName, type LevelId } from '../run/run';
+import { draftSubject, recipientOf, SUBJECT, type CardView, type LevelId } from '../run/run';
 
-/** What the game tells the mail client about the run, so the chain can follow it. */
+/**
+ * What the game tells the page about the run: the mail client follows the email
+ * chain, the game window's title shows the draft, and the post-it notes show choices.
+ * `at` is the level's place in the run (0 = the first draft).
+ */
 export type GameEvent =
   | { type: 'run' }
-  | { type: 'level'; id: LevelId }
+  | { type: 'level'; id: LevelId; at: number }
+  | { type: 'sent'; id: LevelId; at: number }
+  | { type: 'reply'; id: LevelId; at: number }
+  | { type: 'pick'; cards: CardView[]; first: boolean; next: string }
+  | { type: 'picked' }
   | { type: 'clear' }
   | { type: 'gameover'; id: LevelId | null };
 
@@ -45,50 +53,26 @@ export function sgTime(d = new Date()): string {
 }
 
 /**
- * Placeholder chain until the story is written: who replies at each step of the run.
- * Kept here so the story can replace it in one place.
+ * Placeholder text until the story is written: your email when a level's draft is
+ * sent, and the recipient's reply. Kept here so the story can replace it in one place.
  */
 function storyEmail(e: GameEvent): Email | null {
   const time = sgTime();
-  switch (e.type) {
-    case 'run':
-      return {
-        from: 'You',
-        role: 'Executive, Operations',
-        time,
-        body: 'Hi all,\n\nSeeking your kind approval for the attached request. [Story TBC]\n\nThanks!',
-      };
-    case 'level':
-      if (e.id === 'intro')
-        return {
-          from: 'HR Onboarding',
-          role: 'Human Resources',
-          time,
-          body: 'Hi,\n\nWelcome onboard! Before any approvals, please complete your Induction first.\n\nRegards,\nHR',
-        };
-      if (e.id === 'boss')
-        return {
-          from: 'Office of the Director',
-          role: 'Final approver',
-          time,
-          body: 'Will review. Please hold.',
-        };
-      return {
-        from: levelName(e.id),
-        role: 'Endorsement required',
-        time,
-        body: `Hi,\n\nNoted. Before we can endorse, please clear it with us first.\n\nBest regards,\n${levelName(e.id)}`,
-      };
-    case 'clear':
-      return { from: 'Office of the Director', role: 'Final approver', time, body: 'Approved.\n\nNoted with thanks.' };
-    case 'gameover':
-      return {
-        from: e.id ? levelName(e.id) : 'Approvals',
-        role: 'Endorsement required',
-        time,
-        body: 'Hi,\n\nUnable to support at this juncture. Please resubmit.\n\nThanks.',
-      };
+  if (e.type === 'sent') {
+    const to = recipientOf(e.id);
+    return {
+      from: 'You',
+      role: `To: ${to}`,
+      time,
+      body: e.at === 0 ? `Hi ${to},\n\nSeeking your kind approval for the Macguffin. [Content TBD]\n\nThanks!` : `Hi ${to},\n\nFollowing up on the below. [Content TBD]\n\nThanks!`,
+    };
   }
+  if (e.type === 'reply') {
+    const from = recipientOf(e.id);
+    if (e.id === 'boss') return { from, role: 'Final approver', time, body: 'Approved.\n\nNoted with thanks.' };
+    return { from, role: e.id === 'intro' ? 'Human Resources' : 'Endorsement required', time, body: `Hi,\n\nNoted. [Reply TBD]\n\nRegards,\n${from}` };
+  }
+  return null;
 }
 
 /** Filler for the inbox, so it looks lived in. Already read. */
@@ -115,7 +99,7 @@ const FILLER: Thread[] = [
  * the top thread; each game event adds the next email to it.
  */
 export class MailClient {
-  private chain: Thread = { subject: 'Request for approval', emails: [], unread: false };
+  private chain: Thread = { subject: SUBJECT, emails: [], unread: false };
 
   constructor(
     private list: HTMLElement,
@@ -126,9 +110,15 @@ export class MailClient {
   }
 
   onGameEvent(e: GameEvent): void {
-    if (e.type === 'run') this.chain.emails = [];
+    if (e.type === 'run') {
+      this.chain.emails = [];
+      this.chain.unread = false;
+      this.render();
+      return;
+    }
     const mail = storyEmail(e);
     if (!mail) return;
+    this.chain.subject = SUBJECT;
     this.chain.emails.push(mail);
     this.chain.unread = mail.from !== 'You';
     this.render();
@@ -151,14 +141,14 @@ export class MailClient {
         if (t.unread) li.classList.add('unread');
         const from = el('div', 'from');
         from.append(el('span', '', last.from), el('time', '', last.time));
-        const re = t === this.chain && t.emails.length > 1 ? `RE: ${t.subject}` : t.subject;
+        const re = t === this.chain ? draftSubject(t.emails.length - 1) : t.subject;
         li.append(from, el('div', 'subject', re), el('div', 'preview', last.body.replace(/\s+/g, ' ')));
         return li;
       }),
     );
 
     const t = threads[0];
-    const head = el('h1', '', t === this.chain && t.emails.length > 1 ? `RE: ${t.subject}` : t.subject);
+    const head = el('h1', '', t === this.chain ? draftSubject(t.emails.length - 1) : t.subject);
     // Newest first, like a reading pane.
     const msgs = t.emails
       .slice()

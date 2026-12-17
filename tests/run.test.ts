@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
+import { WEAPONS } from '../src/weapons/weapons';
 import {
   applyCard,
   damageScale,
@@ -17,6 +18,10 @@ import {
   UPGRADES,
   type Card,
   type Run,
+  cardView,
+  draftSubject,
+  recipientOf,
+  SUBJECT,
 } from '../src/run/run';
 
 const key = (c: Card) => (c.kind === 'life' ? 'life' : c.kind === 'weapon' ? c.weapon : c.upgrade);
@@ -119,5 +124,41 @@ describe('upgrade effects', () => {
     expect(echoSpeedScale(run)).toBeCloseTo(0.92);
     expect(hitboxScale(run)).toBeCloseTo(0.8);
     expect([echoFreeChance(null), echoSpeedScale(null), hitboxScale(null), damageScale(null, 'ping')]).toEqual([0, 1, 1, 1]);
+  });
+});
+
+describe('the run as an email chain', () => {
+  it('the first draft has the subject, later ones reply to it', () => {
+    expect(draftSubject(0)).toBe(SUBJECT);
+    expect(SUBJECT).toBe('Request for Macguffin (TBD)');
+    expect(draftSubject(2)).toBe(`RE: ${SUBJECT}`);
+  });
+
+  it('each level has a recipient', () => {
+    expect(recipientOf('intro')).toBe('HR Onboarding');
+    expect(recipientOf('boss')).toBe('Office of the Director');
+    expect(recipientOf('blitz')).toBe('Blitz department');
+  });
+
+  it('card views name their icon and, for a weapon you carry, the next level', () => {
+    const run = newRun(new Rng(1));
+    applyCard(run, { kind: 'weapon', weapon: 'ping' });
+    expect(cardView(run, { kind: 'weapon', weapon: 'ping' })).toMatchObject({ icon: 'ping', level: 2 });
+    expect(cardView(run, { kind: 'weapon', weapon: 'spam' })).toMatchObject({ icon: 'spam', level: undefined });
+    expect(cardView(run, { kind: 'upgrade', upgrade: 'slowReply' }).icon).toBe('slowReply');
+    expect(cardView(run, { kind: 'life' }).icon).toBe('life');
+  });
+
+  it('new weapons show pros and cons; level-ups do not', () => {
+    const run = newRun(new Rng(1));
+    applyCard(run, { kind: 'weapon', weapon: 'ping' });
+    for (const w of WEAPONS) {
+      const v = cardView(run, { kind: 'weapon', weapon: w.id });
+      if (w.id === 'ping') expect(v.pros).toBeUndefined();
+      else {
+        expect(v.pros!.length).toBeGreaterThan(0);
+        expect(v.cons!.length).toBeGreaterThan(0);
+      }
+    }
   });
 });

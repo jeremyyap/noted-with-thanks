@@ -41,7 +41,7 @@ import { Wind } from './stage/wind';
 import { WEAPONS, type WeaponId } from './weapons/weapons';
 import {
   applyCard,
-  cardText,
+  cardView,
   damageScale,
   echoFreeChance,
   echoSpeedScale,
@@ -68,7 +68,11 @@ function weaponIndex(id: WeaponId): number {
   return WEAPONS.findIndex((w) => w.id === id);
 }
 
-type State = 'title' | 'pick' | 'playing' | 'paused' | 'gameover' | 'clear';
+type State = 'title' | 'pick' | 'mail' | 'playing' | 'paused' | 'gameover' | 'clear';
+
+/** After a level: ticks until the reply arrives, and until the choice appears. */
+const REPLY_AT = 80;
+const PICK_AT = 150;
 
 export class Game implements Arena {
   private input = new Input();
@@ -100,6 +104,8 @@ export class Game implements Arena {
   private run: Run | null = null;
   /** The cards on offer while state is 'pick'. */
   private cards: Card[] = [];
+  /** Ticks since the level's email was sent (state 'mail'). */
+  private mailTicks = 0;
 
   private playerShip = new Graphics();
   private playerHitbox = new Graphics();
@@ -186,16 +192,29 @@ export class Game implements Arena {
     // A run: choose your first weapon, then the intro level.
     this.run = newRun(this.rng);
     this.stage = null;
-    this.cards = startingOffer(this.rng);
-    this.state = 'pick';
     this.onEvent({ type: 'run' });
+    this.offer(startingOffer(this.rng));
   }
 
-  /** Takes card i on offer, then starts the run's next level. */
-  private choose(i: number): void {
+  /** Shows cards to choose from (as post-it notes on the page). */
+  private offer(cards: Card[]): void {
+    const run = this.run!;
+    this.cards = cards;
+    this.state = 'pick';
+    this.onEvent({
+      type: 'pick',
+      cards: cards.map((c) => cardView(run, c)),
+      first: run.weapons.length === 0,
+      next: levelName(run.route[run.at]),
+    });
+  }
+
+  /** Takes card i on offer, then starts the run's next level. Also called by the post-it notes. */
+  choose(i: number): void {
     const run = this.run;
     const card = this.cards[i];
-    if (!run || !card) return;
+    if (!run || !card || this.state !== 'pick') return;
+    this.onEvent({ type: 'picked' });
     const first = run.weapons.length === 0;
     this.player.lives += applyCard(run, card);
     if (first && card.kind === 'weapon') this.player.weapon = weaponIndex(card.weapon);
@@ -220,7 +239,22 @@ export class Game implements Arena {
     drawHitbox(this.playerHitbox, PLAYER.hitbox * hitboxScale(run));
     this.stage = new Script(levelScript(this, run.route[run.at], run.route));
     this.state = 'playing';
-    this.onEvent({ type: 'level', id: run.route[run.at] });
+    this.onEvent({ type: 'level', id: run.route[run.at], at: run.at });
+  }
+
+  /** After a level: the reply arrives, then the next choice (or, after the boss, the end). */
+  private stepMail(): void {
+    const run = this.run!;
+    this.mailTicks++;
+    if (this.mailTicks === REPLY_AT) this.onEvent({ type: 'reply', id: run.route[run.at], at: run.at });
+    if (this.mailTicks < PICK_AT) return;
+    if (++run.at < run.route.length) {
+      this.offer(offerCards(run, this.rng));
+      return;
+    }
+    this.score += this.player.lives * 2000;
+    this.state = 'clear';
+    this.onEvent({ type: 'clear' });
   }
 
   /** Indices into WEAPONS of the weapons you can switch to, in key order. */
@@ -290,6 +324,10 @@ export class Game implements Arena {
       for (let i = 0; i < this.cards.length; i++) if (input.wasPressed(`Digit${i + 1}`)) this.choose(i);
       return;
     }
+    if (this.state === 'mail') {
+      this.stepMail();
+      return;
+    }
     if (input.wasPressed('KeyP', 'Escape')) this.state = this.state === 'paused' ? 'playing' : 'paused';
     if (this.state === 'paused') return;
 
@@ -307,15 +345,15 @@ export class Game implements Arena {
     if (this.clearIn > 0 && --this.clearIn === 0) {
       this.pool.clear((b) => b.faction === 'enemy');
       const run = this.run;
-      if (run && ++run.at < run.route.length) {
-        // Between levels: choose one of three cards.
-        this.cards = offerCards(run, this.rng);
-        this.state = 'pick';
+      if (run) {
+        // The draft is done: send it, then wait for the reply.
+        this.state = 'mail';
+        this.mailTicks = 0;
+        this.onEvent({ type: 'sent', id: run.route[run.at], at: run.at });
         return;
       }
       this.score += this.player.lives * 2000;
       this.state = 'clear';
-      if (run) this.onEvent({ type: 'clear' });
     }
   }
 
@@ -665,7 +703,10 @@ export class Game implements Arena {
         if (this.sandbox) return 'SANDBOX\n\nTry any shield against any shot.\nTargets don\'t attack; you are invincible.\n\npress Z to start';
         return 'NOTED WITH THANKS\n\nYour shots bounce off their shields.\nPick the weapon whose echo you can dodge.\n\nZ fire · Shift focus · 1-3 or Q/E weapon\nP pause · M mute · F3 debug\n\npress Z to start';
       case 'pick':
-        return this.pickBanner();
+        // The choice is shown in a dialog window on the page (see ui/choice.ts).
+        return '';
+      case 'mail':
+        return this.mailTicks < REPLY_AT ? 'MESSAGE SENT\n\nwaiting for a reply…' : 'NEW REPLY';
       case 'paused':
         return 'PAUSED';
       case 'gameover':
@@ -675,18 +716,6 @@ export class Game implements Arena {
       default:
         return '';
     }
-  }
-
-  /** The card choice: the first weapon, or one of three cards between levels. */
-  private pickBanner(): string {
-    const run = this.run!;
-    const head = run.weapons.length === 0 ? 'CHOOSE YOUR WEAPON' : `${levelName(run.route[run.at - 1] ?? 'intro')} done\n\nCHOOSE ONE`;
-    const next = `next: ${levelName(run.route[run.at])}`;
-    const lines = this.cards.map((c, i) => {
-      const [title, detail] = cardText(run, c);
-      return `${i + 1}  ${title}\n${detail}`;
-    });
-    return `${head}\n\n${lines.join('\n\n')}\n\n${next}\npress 1-${this.cards.length}`;
   }
 
   private drawTethers(): void {

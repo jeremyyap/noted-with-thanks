@@ -1,7 +1,9 @@
 import { Application } from 'pixi.js';
 import { H, W } from './config';
 import { Game } from './game';
-import { MailClient } from './ui/mail';
+import { draftSubject, recipientOf, SUBJECT } from './run/run';
+import { MailClient, type GameEvent } from './ui/mail';
+import { ChoiceDialog } from './ui/choice';
 import './ui/desktop.css';
 
 /** Ticks the taskbar clock: Singapore time and date. */
@@ -36,14 +38,61 @@ async function boot(): Promise<void> {
     document.getElementById('mail-read')!,
     document.getElementById('unread-count')!,
   );
-  const game = new Game(app, (e) => mail.onGameEvent(e));
+  const titleEl = document.getElementById('game-title')!;
+  const taskEl = document.getElementById('game-task')!;
+  const toEl = document.getElementById('draft-to')!;
+  const subjectEl = document.getElementById('draft-subject')!;
+  /** The game window reads like an email being drafted: its title, To and Subject. */
+  const setWindow = (title: string, to: string, subject: string) => {
+    titleEl.textContent = title;
+    taskEl.textContent = title;
+    toEl.textContent = to;
+    subjectEl.textContent = subject;
+    document.title = `${title} · Noted with Thanks`;
+  };
+  setWindow('Noted with Thanks', '—', '—');
+
+  const onEvent = (e: GameEvent) => {
+    mail.onGameEvent(e);
+    switch (e.type) {
+      case 'run':
+        setWindow(`${SUBJECT} – Draft`, '—', SUBJECT);
+        break;
+      case 'level':
+        setWindow(`${draftSubject(e.at)} – Draft`, recipientOf(e.id), draftSubject(e.at));
+        break;
+      case 'sent':
+        setWindow(`${draftSubject(e.at)} – Sent`, recipientOf(e.id), draftSubject(e.at));
+        break;
+      case 'pick':
+        choice.show(e.cards, e.first ? 'CHOOSE YOUR WEAPON' : 'CHOOSE ONE', e.next);
+        break;
+      case 'picked':
+        choice.hide();
+        break;
+      case 'gameover':
+        setWindow('Draft discarded', toEl.textContent ?? '—', subjectEl.textContent ?? '—');
+        break;
+      case 'clear':
+        setWindow('Approved · Noted with Thanks', '—', '—');
+        break;
+    }
+  };
+  const game = new Game(app, onEvent);
+  const choice = new ChoiceDialog(
+    document.getElementById('desktop')!,
+    [gameWindow, document.getElementById('mail-window')!],
+    document.getElementById('taskbar')!,
+    (i) => game.choose(i),
+  );
 
   // Fit the fixed-size playfield to the game window's height, keeping its aspect
   // ratio; the window is exactly as wide as the playfield.
   const fit = () => {
-    const titlebar = gameWindow.querySelector('.titlebar')!.getBoundingClientRect().height;
+    // Everything in the window but the playfield: title bar, To and Subject.
+    const chrome = gameWindow.getBoundingClientRect().height - host.getBoundingClientRect().height;
     const room = gameWindow.parentElement!.getBoundingClientRect();
-    const availH = room.height - 28 - titlebar - 2;
+    const availH = room.height - 28 - chrome;
     const availW = window.innerWidth <= 900 ? room.width - 28 : room.width * 0.5;
     const s = Math.max(0.3, Math.min(availH / H, availW / W));
     const w = Math.floor(W * s);

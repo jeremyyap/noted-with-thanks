@@ -12,9 +12,13 @@
         <section class="window" id="game-window" aria-label="Game">
           <header class="titlebar">
             <span class="app-icon app-icon--game" aria-hidden="true"></span>
-            <span class="title">Noted with Thanks</span>
+            <span class="title" id="game-title">Noted with Thanks</span>
             <span class="controls" aria-hidden="true"><i>&#8211;</i><i>&#9633;</i><i>&#10005;</i></span>
           </header>
+          <div class="compose-head">
+            <div><label>To</label><span id="draft-to">—</span></div>
+            <div><label>Subject</label><span id="draft-subject">—</span></div>
+          </div>
           <div id="game-host"></div>
         </section>
 
@@ -46,7 +50,7 @@
 
       <footer id="taskbar">
         <button class="start" type="button" tabindex="-1"><span class="start-mark" aria-hidden="true"></span>Workspace</button>
-        <span class="task task--active"><span class="app-icon app-icon--game" aria-hidden="true"></span>Noted with Thanks</span>
+        <span class="task task--active"><span class="app-icon app-icon--game" aria-hidden="true"></span><span id="game-task">Noted with Thanks</span></span>
         <span class="task task--active" id="mail-task"><span class="app-icon app-icon--mail" aria-hidden="true"></span>Mail</span>
         <span class="tray">
           <span class="tray-status">Connected · VPN</span>

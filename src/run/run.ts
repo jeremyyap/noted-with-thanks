@@ -1,5 +1,5 @@
 import type { Rng } from '../core/rng';
-import { WEAPONS, type WeaponId } from '../weapons/weapons';
+import { PROS_CONS, WEAPONS, type WeaponId } from '../weapons/weapons';
 
 /**
  * A run: a fixed intro level, three of the six department levels in random order,
@@ -163,4 +163,47 @@ export function levelName(id: LevelId): string {
   if (id === 'intro') return 'Induction';
   if (id === 'boss') return 'Final approval';
   return `${id[0].toUpperCase()}${id.slice(1)} department`;
+}
+
+/** The run's email: every level is a draft of it, sent when the level is cleared. */
+export const SUBJECT = 'Request for Macguffin (TBD)';
+
+/** Who each level's draft is addressed to (who replies once it is sent). */
+export function recipientOf(id: LevelId): string {
+  if (id === 'intro') return 'HR Onboarding';
+  if (id === 'boss') return 'Office of the Director';
+  return levelName(id);
+}
+
+/** The subject of the draft written in level `at` of the run: a reply after the first. */
+export function draftSubject(at: number): string {
+  return at === 0 ? SUBJECT : `RE: ${SUBJECT}`;
+}
+
+/** What a card shows: its icon (a weapon id, upgrade id or 'life'), title and detail. */
+export interface CardView {
+  kind: Card['kind'];
+  icon: WeaponId | UpgradeId | 'life';
+  title: string;
+  detail: string;
+  /** For a weapon you carry: the level it would go up to. */
+  level?: number;
+  /** For a weapon you don't carry yet: what it is good and bad at. */
+  pros?: string[];
+  cons?: string[];
+}
+
+export function cardView(run: Run, card: Card): CardView {
+  const [title, detail] = cardText(run, card);
+  if (card.kind === 'life') return { kind: 'life', icon: 'life', title, detail };
+  if (card.kind === 'upgrade') return { kind: 'upgrade', icon: card.upgrade, title, detail };
+  const owned = run.weapons.includes(card.weapon);
+  return {
+    kind: 'weapon',
+    icon: card.weapon,
+    title,
+    detail,
+    level: owned ? (run.levels[card.weapon] ?? 1) + 1 : undefined,
+    ...(owned ? {} : PROS_CONS[card.weapon]),
+  };
 }

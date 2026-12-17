@@ -155,3 +155,35 @@ export const STREAM: WeaponDef = {
 };
 
 export const WEAPONS: WeaponDef[] = [PING, BROADCAST, PAYLOAD, CHASER, BOUNCE, SPAM, STREAM];
+
+/** Shown when a weapon is offered: what it is good and bad at, a few words each. */
+export const PROS_CONS: Record<WeaponId, { pros: string[]; cons: string[] }> = {
+  ping: {
+    pros: ['fast, steady fire', 'ignores wind', 'echoes come back one at a time'],
+    cons: ['low damage per shot', 'hits only what is straight ahead'],
+  },
+  broadcast: {
+    pros: ['wide fan hits whole groups', 'side pellets never echo'],
+    cons: ['centre pellet echoes as a fan', 'drifts in the wind'],
+  },
+  payload: {
+    pros: ['heavy hits drain shields fast', 'the wind carries it further'],
+    cons: ['slow to fire', 'hard to aim in strong wind'],
+  },
+  chaser: {
+    pros: ['homes in on enemies', 'easy to aim'],
+    cons: ['its echoes chase you too', 'slow to fire'],
+  },
+  bounce: {
+    pros: ['heavy hits', 'comes back and can hit again'],
+    cons: ['slow to fire', 'its echo passes you twice'],
+  },
+  spam: {
+    pros: ['hits from above', 'burst fragments never echo'],
+    cons: ['fires backward', 'slow to land a hit'],
+  },
+  stream: {
+    pros: ['continuous beam', 'easiest to aim'],
+    cons: ['echo lance grows while you hold', 'hard to dodge while firing'],
+  },
+};

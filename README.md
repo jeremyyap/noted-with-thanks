@@ -41,8 +41,13 @@ npm run build    # typecheck + production build into dist/
 ```
 
 The page is a corporate desktop: the game runs in a window on the left, and a mail
-client on the right shows the run's approval chain, one email per step (placeholder
-text until the story is written; the mail window hides below 900 px wide).
+client on the right (it hides below 900 px wide). Each level is you drafting an email,
+"Request for Macguffin (TBD)": the game window reads as the draft, with its To and
+Subject. Clearing the level sends it; it appears in the mail client, the recipient
+replies, then a third window, a Staff Self-Service request form, pops up across both
+windows with the three options side by side (click Select or press 1–3). New weapons
+list their pros and cons.
+Email text is placeholder until the story is written.
 
 Opening the page starts a **run**: choose 1 of 3 weapons, then play the intro, three
 of the six departments (random each run) and the final boss. Between levels, choose one
@@ -77,7 +82,7 @@ per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
 - `src/weapons/weapons.ts`: weapon data and fire functions
 - `src/shields/shields.ts`: shield types; each `onHit` turns a player bullet into what comes back
 - `src/enemies/`: enemies, movers, boss phases (`enemy.ts`); attack patterns as generator scripts (`patterns.ts`)
-- `src/ui/`: the desktop around the game (`desktop.css`) and the mail client (`mail.ts`), which follows the run through game events
+- `src/ui/`: the desktop around the game (`desktop.css`), the mail client (`mail.ts`), which follows the run through game events, and the choice dialog (`choice.ts`, icons in `icons.ts`)
 - `src/run/run.ts`: the run: route, cards, weapon levels and upgrades (pure logic)
 - `src/stage/`: wind, the run's placeholder levels (`levels.ts`) and the old stage 1 timeline (`stage1.ts`), all generator scripts
 - `src/render/`: Pixi views (batched particle bullets, enemies, HUD, wind streaks, effects)
