@@ -7,7 +7,7 @@ drains a shield, and the shield sends something back:
 |---|---|---|
 | Mirror | solid blue ring | your shot, aimed back at you (with a little spread) and slowed |
 | Amplify | double red ring | your shot, aimed back at you, 1.8× bigger and a bit faster |
-| Burst | dashed magenta ring | nothing, until it has stored 12 damage; then 3 rings of 12 in quick succession, built from the shot that set it off |
+| Burst | dashed magenta ring | nothing, until it has stored its threshold (12 by default, set per enemy); then one ring of 12 per 4 damage of threshold (3 at 12), in quick succession, built from the shot that set it off |
 | Sloth | thick, slowly breathing green ring | 5 slow bullets fanned at you, for every shot |
 | Gluttony | yellow ring; inner ring pulses while healing | your shot, like Mirror; heals 15%/s after 1 s without being hit |
 | Pride | cream ring with a crown | your shot carries on upward, off the top, and comes back in from the bottom |
@@ -26,7 +26,7 @@ So the weapon you pick decides what you'll have to dodge:
 | 4 Seeker | two big homing shots with comet tails; easy to aim, low damage | quicker than a plain echo, homes on you gently for 1 s |
 | 5 Boomerang | heavy, V-shaped; flies out and comes back to you; bent by wind | comes at you, turns round as far out as the boomerang would have (~400 px), flies back to the shield |
 | 6 Cluster | shell fired **backward**: hits what's behind you, leaves the bottom and falls from the top; rides the wind and bursts on impact into 8 short-range fragments; for groups | echoes go back the way the shell came (usually up, off the top and in from the bottom at you; Pride sends them straight on at you), and each bursts after a random 90–380 px into a ring of 10 that flies to the screen edge (a Burst ring bursts all at once) |
-| 7 Laser | continuous beam to the first shield in line | a lance that leaves as soon as the beam does damage and keeps growing while you hold it on |
+| 7 Laser | continuous beam to the first shield in line | a lance that leaves as soon as the beam does damage and keeps growing while you hold it on; Burst fires rings of lances whose length scales with its threshold |
 
 ## Run
 
@@ -49,6 +49,9 @@ Arrows/WASD move · **Shift** focus (slow, shows hitbox) · **Z** fire · **1–
 **P** pause · **M** mute · **F3** debug overlay
 
 Debug overlay keys: `[` `]` wind · `B` spawn 5,000 bullets · `G` god mode · `N` kill current wave
+
+Sandbox (`?sandbox`): `,` `.` shield · `F` swarm · `V` wind · `-` `=` Burst threshold (4–24; one ring
+per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
 
 ## Code map
 

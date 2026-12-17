@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import type { Enemy } from '../enemies/enemy';
-import { BURST_THRESHOLD, SHIELDS } from '../shields/shields';
+import { SHIELDS } from '../shields/shields';
 import { drawEnvelope } from './shapes';
 
 interface Sprite {
@@ -107,7 +107,7 @@ export class EnemyView {
           .arc(0, 0, r, a0, a0 + (Math.PI * 2) / dashes / 2)
           .stroke({ width: 2.5, color: c, alpha });
       }
-      const ch = s.charge / BURST_THRESHOLD;
+      const ch = s.charge / s.burstThreshold;
       if (ch > 0) {
         g.moveTo(0, -(r - 5)).arc(0, 0, r - 5, -Math.PI / 2, -Math.PI / 2 + ch * Math.PI * 2).stroke({
           width: 3,

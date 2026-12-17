@@ -1,7 +1,7 @@
 import { W } from '../config';
 import type { ScriptGen } from '../core/script';
 import { createEnemy, enterHover } from '../enemies/enemy';
-import { SHIELDS, type ShieldId } from '../shields/shields';
+import { BURST_THRESHOLD, burstRings, type ShieldId, SHIELDS } from '../shields/shields';
 import type { Arena } from './arena';
 
 export type Formation = 'single' | 'swarm';
@@ -25,6 +25,9 @@ export function sandboxFromUrl(search: string): boolean {
  * wind. The game calls the change methods from key presses and then restarts the
  * script, so a change takes effect at once.
  */
+/** Burst thresholds the sandbox steps through. */
+const THRESHOLDS = [4, 8, 12, 16, 20, 24];
+
 export class Sandbox {
   shieldIdx = 0;
   formation: Formation = 'single';
@@ -44,6 +47,14 @@ export class Sandbox {
     this.formation = FORMATIONS[(FORMATIONS.indexOf(this.formation) + 1) % FORMATIONS.length];
   }
 
+  /** Burst shields' threshold (- and = keys); it also sets their rings and lance length. */
+  burstThreshold = BURST_THRESHOLD;
+
+  stepThreshold(dir: number): void {
+    const i = THRESHOLDS.indexOf(this.burstThreshold);
+    this.burstThreshold = THRESHOLDS[Math.max(0, Math.min(THRESHOLDS.length - 1, (i < 0 ? 2 : i) + dir))];
+  }
+
   cycleWind(): void {
     this.wind = WIND_MODES[(WIND_MODES.indexOf(this.wind) + 1) % WIND_MODES.length];
   }
@@ -51,7 +62,11 @@ export class Sandbox {
   /** Top-of-screen status line. */
   label(shotName: string): string {
     const shield = SHIELDS[this.shield].name.toUpperCase();
-    return `SANDBOX  ${shield} × ${shotName.toUpperCase()}  ·  ${this.formation}  ·  wind ${this.wind}`;
+    const burst =
+      this.shield === 'burst'
+        ? `\nbursts at ${this.burstThreshold} damage: ${burstRings(this.burstThreshold)} rings`
+        : '';
+    return `SANDBOX  ${shield} × ${shotName.toUpperCase()}  ·  ${this.formation}  ·  wind ${this.wind}${burst}`;
   }
 
   /** Positions of a swarm: a tight 4 × 3 block, so wide shots hit several at once. */
@@ -81,7 +96,7 @@ export class Sandbox {
     // Lust only matters next to others, so it gets Mirror-shielded company to protect.
     const lust = this.shield === 'lust';
     if (this.formation === 'single') {
-      a.spawn(createEnemy({ phases: [{ shield: this.shield, max: 200 }], move: enterHover(W / 2, 160, 70, 360) }));
+      a.spawn(createEnemy({ phases: [{ shield: this.shield, max: 200, burstThreshold: this.burstThreshold }], move: enterHover(W / 2, 160, 70, 360) }));
       if (lust) {
         for (const dx of [-70, 70]) {
           a.spawn(createEnemy({ phases: [{ shield: 'normal', max: 60 }], move: enterHover(W / 2 + dx, 190, 70, 360) }));
@@ -94,7 +109,7 @@ export class Sandbox {
       const shield = lust && i !== 5 && i !== 6 ? 'normal' : this.shield;
       a.spawn(
         createEnemy({
-          phases: [{ shield, max: SWARM_SHIELD }],
+          phases: [{ shield, max: SWARM_SHIELD, burstThreshold: this.burstThreshold }],
           radius: SWARM_RADIUS,
           move: enterHover(s.x, s.y, 30, 300),
           score: 50,

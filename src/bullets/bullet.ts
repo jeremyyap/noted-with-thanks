@@ -80,6 +80,8 @@ export class Bullet {
   wrapsBottom = 0;
   /** Ticks until it bursts into a ring of fragments (Cluster echoes); 0 = never. */
   fuse = 0;
+  /** A lance still growing to this length (Burst lances); 0 = done. */
+  growTo = 0;
 
   /**
    * Lances (laser echoes): a line this long trailing behind (x, y) against the
@@ -127,6 +129,7 @@ export class Bullet {
     this.wraps = 0;
     this.wrapsBottom = 0;
     this.fuse = 0;
+    this.growTo = 0;
     this.length = 0;
     this.life = 0;
     this.trailN = this.trailI = 0;

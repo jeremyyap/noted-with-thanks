@@ -19,6 +19,8 @@ export interface RingSpec {
   maxSpeed: number;
   shot: Bullet['shot'];
   color: number;
+  /** Laser: each spoke is a lance this long (px), its tail at the shield's edge. */
+  length?: number;
 }
 
 /** A burst in progress: its remaining rings fire a few ticks apart. */
@@ -43,6 +45,8 @@ export interface Shield {
   locked: number;
   /** Ticks since it last took a hit (Gluttony regenerates once this passes its delay). */
   sinceHit: number;
+  /** Burst shields: damage needed to set off a burst; also sets its rings and lance length. */
+  burstThreshold: number;
 }
 
 export interface ShieldCtx {
@@ -72,8 +76,22 @@ export const AMPLIFY_MAX_RADIUS = 26;
 export const BURST_THRESHOLD = 12;
 /** Bullets in each ring. */
 export const BURST_COUNT = 12;
-/** Rings per burst, fired BURST_RING_GAP ticks apart. */
-export const BURST_RINGS = 3;
+/** Damage per ring: a burst fires one ring per this much of its threshold (12 → 3). */
+export const BURST_DAMAGE_PER_RING = 4;
+/** Rings in one burst, from the shield's threshold. */
+export function burstRings(threshold: number): number {
+  return Math.max(1, Math.round(threshold / BURST_DAMAGE_PER_RING));
+}
+/** Rings in a burst at the default threshold. */
+export const BURST_RINGS = burstRings(BURST_THRESHOLD);
+/**
+ * Length of a laser-triggered burst's lances: as long as a laser echo lance grows
+ * while the beam deals the threshold's worth of damage (12 → about 126 px).
+ */
+export function burstLanceLength(threshold: number): number {
+  const beam = SHOTS.laser.beam!;
+  return (threshold / beam.damagePerTick) * reflectSpeed(SHOTS.laser.spec.speed);
+}
 export const BURST_RING_GAP = 14;
 /** Reflected shots come back slower than they went out, so they stay dodgeable. */
 export const REFLECT_SPEED_SCALE = 0.4;
@@ -118,8 +136,13 @@ export function reflectSpeed(outgoing: number): number {
   return Math.min(REFLECT_MAX_SPEED, Math.max(REFLECT_MIN_SPEED, outgoing * REFLECT_SPEED_SCALE));
 }
 
-export function makeShield(type: ShieldId, max: number, radius: number): Shield {
-  return { type, value: max, max, radius, charge: 0, bursts: [], locked: 0, sinceHit: 0 };
+export function makeShield(
+  type: ShieldId,
+  max: number,
+  radius: number,
+  burstThreshold = BURST_THRESHOLD,
+): Shield {
+  return { type, value: max, max, radius, charge: 0, bursts: [], locked: 0, sinceHit: 0, burstThreshold };
 }
 
 /** Advances a shield one tick; burst shields fire any rings that are due. */
@@ -280,8 +303,8 @@ export function beamHit(s: Shield, amount: number, cx: number, cy: number, ctx: 
   if (s.type !== 'burst') return 'absorb';
   s.charge += amount;
   let fired = false;
-  while (s.charge >= BURST_THRESHOLD) {
-    s.charge -= BURST_THRESHOLD;
+  while (s.charge >= s.burstThreshold) {
+    s.charge -= s.burstThreshold;
     const spec = SHOTS.laser.spec;
     startBurst(
       {
@@ -296,6 +319,7 @@ export function beamHit(s: Shield, amount: number, cx: number, cy: number, ctx: 
         maxSpeed: 0,
         shot: 'laser',
         color: BURST.color,
+        length: burstLanceLength(s.burstThreshold),
       },
       cx,
       cy,
@@ -339,6 +363,7 @@ function copyOf(src: Bullet, pool: BulletPool): Bullet | null {
   b.wraps = src.wraps;
   b.wrapsBottom = src.wrapsBottom;
   b.fuse = src.fuse;
+  b.growTo = src.growTo;
   b.length = src.length;
   b.emitTimer = src.emitTimer;
   b.emitLeft = src.emitLeft;
@@ -388,8 +413,8 @@ export const BURST: ShieldDef = {
     if (!drain(s, b, ctx)) return 'locked';
     s.charge += b.power;
     let fired = false;
-    while (s.charge >= BURST_THRESHOLD) {
-      s.charge -= BURST_THRESHOLD;
+    while (s.charge >= s.burstThreshold) {
+      s.charge -= s.burstThreshold;
       startBurst(ringFrom(b, this.color), cx, cy, s, ctx);
       fired = true;
     }
@@ -423,8 +448,9 @@ function ringFrom(src: Bullet, color: number): RingSpec {
 function startBurst(ring: RingSpec, cx: number, cy: number, s: Shield, ctx: ShieldCtx): void {
   const angle = ctx.rng.range(0, Math.PI * 2);
   fireRing(ring, angle, cx, cy, s, ctx);
-  if (BURST_RINGS > 1) {
-    s.bursts.push({ ring, ringsLeft: BURST_RINGS - 1, timer: BURST_RING_GAP, angle: angle + Math.PI / BURST_COUNT });
+  const rings = burstRings(s.burstThreshold);
+  if (rings > 1) {
+    s.bursts.push({ ring, ringsLeft: rings - 1, timer: BURST_RING_GAP, angle: angle + Math.PI / BURST_COUNT });
   }
 }
 
@@ -461,6 +487,11 @@ function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield,
       ctx.pool.markReflected(b);
       armEcho(b, cx, cy);
       b.fuse = fuse;
+      if (r.length) {
+        // Starts as a stub at the shield's edge and grows out to full length.
+        b.length = 1;
+        b.growTo = r.length;
+      }
     }
   }
 }

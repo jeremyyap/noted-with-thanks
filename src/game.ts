@@ -1,7 +1,7 @@
 import { Application, Container, Graphics } from 'pixi.js';
 import { applySpec, type Bullet } from './bullets/bullet';
 import { stepEmitter } from './bullets/emitter';
-import { distSqToBullet, pushTrail, steerToward, wrapBottom, stepBullet, stepReturn, wrapTop } from './bullets/motion';
+import { distSqToBullet, growLance, pushTrail, steerToward, wrapBottom, stepBullet, stepReturn, wrapTop } from './bullets/motion';
 import { PLAYER_SHOT, SHOTS, spawnImpact, tickFuse } from './bullets/shots';
 import { BulletPool } from './bullets/pool';
 import { H, PLAYER, W } from './config';
@@ -23,7 +23,14 @@ import { Hud } from './render/hud';
 import { drawHitbox, drawPlayerShip } from './render/shapes';
 import { makeTextures } from './render/textures';
 import { WindView } from './render/windView';
-import { beamHit, REFLECT_JITTER, SHIELDS, tickShield, type HitResult, type ShieldCtx } from './shields/shields';
+import {
+  beamHit,
+  REFLECT_JITTER,
+  SHIELDS,
+  tickShield,
+  type HitResult,
+  type ShieldCtx,
+} from './shields/shields';
 import type { Arena } from './stage/arena';
 import { demoFromUrl, emitterDemo, practice, practiceShieldFromUrl } from './stage/practice';
 import { Sandbox, sandboxFromUrl } from './stage/sandbox';
@@ -163,6 +170,8 @@ export class Game implements Arena {
     if (input.wasPressed('Period')) (sb.cycleShield(1), (restart = true));
     if (input.wasPressed('KeyF')) (sb.toggleFormation(), (restart = true));
     if (input.wasPressed('KeyV')) (sb.cycleWind(), (restart = true));
+    if (input.wasPressed('Minus')) (sb.stepThreshold(-1), (restart = true));
+    if (input.wasPressed('Equal')) (sb.stepThreshold(1), (restart = true));
     if (input.wasPressed('KeyR')) restart = true;
     if (input.wasPressed('KeyG')) this.god = !this.god;
     if (restart) this.restartSandbox();
@@ -329,7 +338,11 @@ export class Game implements Arena {
       if (l.length >= max) full = true;
     }
     // A full-length lance breaks off; the next tick of contact starts a new one.
-    if (full) this.endLance(e);
+    // (Burst lances keep their own count: they started later.)
+    if (full) {
+      e.lances = [];
+      e.beamTicks = 0;
+    }
   }
 
   /** Contact has ended: the growing lances fly on at their current length. */
@@ -378,6 +391,7 @@ export class Game implements Arena {
       stepBullet(b, wind);
       wrapTop(b, H);
       wrapBottom(b, H);
+      growLance(b);
       if (b.shot && SHOTS[b.shot].look === 'comet') pushTrail(b);
       // Cluster echoes burst in mid-air into a ring that flies to the screen edge.
       if (b.fuse > 0 && b.shot) {
@@ -596,7 +610,7 @@ export class Game implements Arena {
       banner: this.banner(),
       caption: this.state === 'playing' && this.captionTicks > 0 ? this.captionText : '',
       status: this.sandbox && playing
-        ? `${this.sandbox.label(WEAPONS[p.weapon].name)}\n1-${WEAPONS.length} shot  , . shield  F swarm  V wind  R reset  G god ${this.god ? 'ON' : 'off'}`
+        ? `${this.sandbox.label(WEAPONS[p.weapon].name)}\n1-${WEAPONS.length} shot  , . shield  F swarm  V wind  - = burst  R reset  G god ${this.god ? 'ON' : 'off'}`
         : '',
     });
     this.debug.update({

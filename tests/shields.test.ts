@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applySpec, type Bullet } from '../src/bullets/bullet';
-import { steerToward, stepBullet } from '../src/bullets/motion';
+import { growLance, steerToward, stepBullet } from '../src/bullets/motion';
 import { BulletPool } from '../src/bullets/pool';
 import { launchShot, SHOTS, spawnImpact, tickFuse } from '../src/bullets/shots';
 import { Rng } from '../src/core/rng';
@@ -14,6 +14,8 @@ import {
   BURST_RINGS,
   BURST_THRESHOLD,
   beamHit,
+  burstLanceLength,
+  burstRings,
   GLUTTONY,
   HOME_FAN_SPACING,
   LUST,
@@ -477,6 +479,43 @@ describe('laser contact', () => {
     expect(pool.active[0].shot).toBe('laser');
   });
 
+  it('a laser-triggered burst fires rings of lances as long as its threshold says', () => {
+    const { pool, ctx } = setup();
+    const s = makeShield('burst', 100, 22);
+    s.charge = BURST_THRESHOLD - 0.1;
+    expect(beamHit(s, 0.5, CX, CY, ctx)).toBe('burst');
+    const ring = pool.active.slice(0, pool.count);
+    expect(ring).toHaveLength(BURST_COUNT);
+    const len = burstLanceLength(BURST_THRESHOLD);
+    expect(len).toBeGreaterThan(100);
+    expect(len).toBeLessThan(150);
+    for (const l of ring) {
+      // Starts as a stub, growing to the full length.
+      expect(l.length).toBe(1);
+      expect(l.growTo).toBeCloseTo(len);
+    }
+    // Grows by its speed each tick with its tail fixed at the shield's edge, then stops.
+    const l = ring[0];
+    const tail = () => Math.hypot(l.x - (l.vx / l.speed()) * l.length - CX, l.y - (l.vy / l.speed()) * l.length - CY);
+    const start = tail();
+    for (let t = 0; t < 100; t++) {
+      stepBullet(l, { x: 0, y: 0 });
+      growLance(l);
+      if (l.growTo > 0) expect(tail()).toBeCloseTo(start, 5);
+    }
+    expect(l.length).toBeCloseTo(len);
+    expect(l.growTo).toBe(0);
+  });
+
+  it('lance length is proportional to the threshold', () => {
+    expect(burstLanceLength(24)).toBeCloseTo(2 * burstLanceLength(12));
+    const { pool, ctx } = setup();
+    const s = makeShield('burst', 100, 22, 4);
+    s.charge = 3.9;
+    beamHit(s, 0.5, CX, CY, ctx);
+    expect(pool.active[0].growTo).toBeCloseTo(burstLanceLength(4));
+  });
+
   it('a lance reflects like any shot and keeps its length', () => {
     const { pool, ctx } = setup();
     const b = pool.alloc()!;
@@ -814,6 +853,31 @@ describe('cluster echoes burst in mid-air', () => {
     const b = shot(pool, NEEDLE);
     NORMAL.onHit(makeShield('normal', 40, 22), b, CX, CY, ctx);
     expect(b.fuse).toBe(0);
+  });
+});
+
+describe('configurable burst threshold', () => {
+  it('sets one ring per 4 damage, at least one', () => {
+    expect(burstRings(12)).toBe(3);
+    expect(burstRings(4)).toBe(1);
+    expect(burstRings(2)).toBe(1);
+    expect(burstRings(24)).toBe(6);
+  });
+
+  it('a shield bursts at its own threshold and fires that many rings', () => {
+    for (const threshold of [4, 12, 20]) {
+      const { pool, ctx } = setup();
+      const s = makeShield('burst', 200, 22, threshold);
+      const b = shot(pool, NEEDLE);
+      b.power = threshold - 0.5;
+      expect(BURST.onHit(s, b, CX, CY, ctx)).toBe('absorb');
+      const c = shot(pool, NEEDLE);
+      c.power = 0.5;
+      expect(BURST.onHit(s, c, CX, CY, ctx)).toBe('burst');
+      let ticks = 0;
+      while (s.bursts.length > 0 && ticks++ < 1000) tickShield(s, CX, CY, ctx);
+      expect(pool.count).toBe(BURST_COUNT * burstRings(threshold));
+    }
   });
 });
 

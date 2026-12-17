@@ -1,6 +1,6 @@
 import type { Bullet } from '../bullets/bullet';
 import { Script, type ScriptGen } from '../core/script';
-import { makeShield, type Shield, type ShieldId } from '../shields/shields';
+import { BURST_THRESHOLD, makeShield, type Shield, type ShieldId } from '../shields/shields';
 
 export type Mover = (e: Enemy) => void;
 
@@ -8,6 +8,8 @@ export type Mover = (e: Enemy) => void;
 export interface Phase {
   shield: ShieldId;
   max: number;
+  /** Burst shields: damage to set off a burst (default BURST_THRESHOLD). */
+  burstThreshold?: number;
   pattern?: (e: Enemy) => ScriptGen;
 }
 
@@ -59,7 +61,7 @@ export function createEnemy(o: EnemyOptions): Enemy {
     x: -100,
     y: -100,
     t: 0,
-    shield: makeShield(first.shield, first.max, o.radius ?? 22),
+    shield: makeShield(first.shield, first.max, o.radius ?? 22, first.burstThreshold),
     phases: o.phases,
     phase: 0,
     move: o.move,
@@ -112,6 +114,7 @@ export function advancePhase(e: Enemy, lockTicks = 75): boolean {
   s.max = p.max;
   s.value = p.max;
   s.charge = 0;
+  s.burstThreshold = p.burstThreshold ?? BURST_THRESHOLD;
   s.bursts.length = 0;
   s.locked = lockTicks;
   e.script = p.pattern ? new Script(p.pattern(e)) : null;

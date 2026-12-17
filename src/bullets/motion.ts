@@ -160,6 +160,16 @@ export function distSqToBullet(b: Bullet, px: number, py: number): number {
   return (px - (tx + sx * t)) ** 2 + (py - (ty + sy * t)) ** 2;
 }
 
+/**
+ * A lance still growing (Burst lances): lengthens by its own speed each tick, so its
+ * tail stays where it started, until it reaches its full length.
+ */
+export function growLance(b: Bullet): void {
+  if (b.growTo <= 0) return;
+  b.length = Math.min(b.growTo, b.length + Math.hypot(b.vx, b.vy));
+  if (b.length >= b.growTo) b.growTo = 0;
+}
+
 /** Records the bullet's current position for its comet tail. */
 export function pushTrail(b: Bullet): void {
   b.trailX[b.trailI] = b.x;
