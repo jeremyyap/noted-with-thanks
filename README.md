@@ -13,6 +13,9 @@ drains a shield, and the shield sends something back:
 | Pride | cream ring with a crown | your shot carries on upward, off the top, and comes back in from the bottom |
 | Lust | pink ring with a pulsing outer ring | nothing (it swallows shots); enemies within 110 px, tethered to it, take no damage while it lives |
 
+Every echo replays your shot's flight, just slower: the same path, curve and wobble at
+the echo's speed (a boomerang echo turns round as far out as the boomerang would have).
+
 So the weapon you pick decides what you'll have to dodge:
 
 | Weapon | Shot | Echo |
@@ -20,10 +23,10 @@ So the weapon you pick decides what you'll have to dodge:
 | 1 Needle | fast, thin, ignores wind; reliable but lowest damage | fast thin lines |
 | 2 Spread | 5-way fan, some drift | every echo is a 3-way fan, from mirrors and in burst rings |
 | 3 Orb | slow, big, wobbles, rides the wind | big but slow and readable; drifts in wind |
-| 4 Seeker | two homing shots; easy to aim, low damage | homes on you for a moment |
-| 5 Boomerang | heavy; flies out and comes back to you; bent by wind | comes at you, overshoots, flies back to the shield |
-| 6 Cluster | shell that splits forward into 6; rides the wind; for groups | an unsplit shell comes back and splits on the way |
-| 7 Laser | continuous beam to the first shield in line | a lance, longer the longer the beam stayed on |
+| 4 Seeker | two homing shots; easy to aim, low damage | quicker than a plain echo, homes on you gently for 1 s |
+| 5 Boomerang | heavy; flies out and comes back to you; bent by wind | comes at you, turns round as far out as the boomerang would have (~400 px), flies back to the shield |
+| 6 Cluster | shell that rides the wind and bursts on impact into 8 short-range fragments that splash the enemies around; for groups | the shell and each fragment come back as single echoes |
+| 7 Laser | continuous beam to the first shield in line | a lance that leaves as soon as the beam does damage and keeps growing while you hold it on |
 
 ## Run
 

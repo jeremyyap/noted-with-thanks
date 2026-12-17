@@ -1,5 +1,6 @@
 import { armEmitter, type EmitterSpec } from './emitter';
 import type { Bullet, BulletSpec, ShotType } from './bullet';
+import type { BulletPool } from './pool';
 
 /**
  * How a shot comes back when a shield returns it: `count` bullets in a fan,
@@ -17,16 +18,30 @@ export interface Homing {
   ticks: number;
 }
 
-/** The laser: a beam, not a bullet. Its echo is a lance whose length grows with contact time. */
+/**
+ * The laser: a beam, not a bullet. Its echo is a lance that leaves the shield as soon
+ * as the beam starts doing damage and keeps growing (its tail stays at the shield)
+ * for as long as the beam stays on, up to echoMax; then a new one starts.
+ */
 export interface BeamSpec {
   /** Shield damage per tick of contact. */
   damagePerTick: number;
   /** Half the beam's width, in px; also how close to a shield's edge it still hits. */
   halfWidth: number;
-  /** Echo lance length: echoMin plus echoPerTick for each tick of contact, up to echoMax. */
-  echoMin: number;
-  echoPerTick: number;
+  /** Longest an echo lance can grow, in px. */
   echoMax: number;
+}
+
+/** Cluster: when the shell hits a shield it bursts into short-lived fragments that splash around. */
+export interface ImpactSpec {
+  count: number;
+  /** Angle the fragments cover, centred on the outward direction from the shield (radians). */
+  arc: number;
+  speed: number;
+  radius: number;
+  power: number;
+  /** Ticks before a fragment fades out, so the splash stays local. */
+  life: number;
 }
 
 /** A kind of shot: its stats, how it flies, and the rules shields apply when they send it back. */
@@ -38,12 +53,16 @@ export interface ShotDef {
   homing?: Homing;
   /** Its echo homes on the player. */
   echoHoming?: Homing;
+  /** Multiplies its echo's speed (1 = a normal reflection). */
+  echoSpeed?: number;
   /** Flies out, slows (spec.accel) and comes back to the ship; its echo does the same to the shield. */
   returns?: boolean;
   /** Fires bullets of its own in flight (Cluster splits). */
   emit?: EmitterSpec;
   /** A continuous beam instead of bullets. */
   beam?: BeamSpec;
+  /** Bursts into fragments when it hits a shield. */
+  impact?: ImpactSpec;
 }
 
 /** All player shots share one muted colour: they can't hurt you, so they shouldn't draw the eye. */
@@ -79,13 +98,14 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     },
     echo: SINGLE,
   },
-  /** Homes on the nearest enemy: easy to aim, low damage. Its echo homes on you for a while. */
+  /** Homes on the nearest enemy: easy to aim, low damage. Its echo is quicker and homes on you, gently. */
   seeker: {
     id: 'seeker',
     spec: { radius: 3.5, speed: 7, power: 0.8, windFactor: 0.2, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     homing: { turnRate: 0.09, ticks: 90 },
-    echoHoming: { turnRate: 0.035, ticks: 90 },
+    echoHoming: { turnRate: 0.02, ticks: 60 },
+    echoSpeed: 1.35,
   },
   /**
    * Heavy, flies out, slows and comes back to the ship, bent by the wind both ways.
@@ -106,28 +126,22 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     echo: SINGLE,
     returns: true,
   },
-  /** A light shell the wind carries, which splits forward into 6 fragments: for groups. */
+  /**
+   * A shell the wind carries. When it hits a shield it bursts into 8 short-lived
+   * fragments that splash the enemies packed around the one it hit: for groups.
+   */
   cluster: {
     id: 'cluster',
     spec: { radius: 6, speed: 6, power: 2, windFactor: 0.9, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
-    emit: {
-      shape: 'forward',
-      count: 6,
-      spread: 1.1,
-      delay: 40,
-      every: 1,
-      times: 1,
-      popAfter: true,
-      child: { speed: 5, radius: 3.5, power: 1.5 },
-    },
+    impact: { count: 8, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3.5, power: 1.5, life: 18 },
   },
   /** A continuous beam: easiest to aim. Its echo is a lance, longer the longer you held it on. */
   laser: {
     id: 'laser',
     spec: { radius: 3, speed: 10, power: 0, windFactor: 0, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
-    beam: { damagePerTick: 0.38, halfWidth: 3, echoMin: 14, echoPerTick: 2.2, echoMax: 200 },
+    beam: { damagePerTick: 0.38, halfWidth: 3, echoMax: 200 },
   },
 };
 
@@ -150,7 +164,39 @@ export function launchShot(b: Bullet, def: ShotDef): void {
   if (def.emit) armEmitter(b, def.emit);
 }
 
-/** Lance length for a laser echo after `ticks` of contact. */
-export function lanceLength(beam: BeamSpec, ticks: number): number {
-  return Math.min(beam.echoMax, beam.echoMin + beam.echoPerTick * ticks);
+/**
+ * A Cluster shell has hit the shield centred on (cx, cy) with radius `shieldR` at
+ * (hx, hy): spawns its fragments just outside the shield, fanned around the
+ * outward direction, as player shots that fade after `life` ticks.
+ */
+export function spawnImpact(
+  pool: BulletPool,
+  impact: ImpactSpec,
+  cx: number,
+  cy: number,
+  shieldR: number,
+  hx: number,
+  hy: number,
+): void {
+  const out = Math.atan2(hy - cy, hx - cx);
+  const reach = shieldR + impact.radius + 2;
+  for (let i = 0; i < impact.count; i++) {
+    const t = impact.count === 1 ? 0 : i / (impact.count - 1) - 0.5;
+    const a = out + t * impact.arc;
+    const b = pool.alloc();
+    if (!b) return;
+    b.x = cx + Math.cos(a) * reach;
+    b.y = cy + Math.sin(a) * reach;
+    b.vx = Math.cos(a) * impact.speed;
+    b.vy = Math.sin(a) * impact.speed;
+    b.radius = impact.radius;
+    b.power = impact.power;
+    b.windFactor = 0;
+    b.motion = 'straight';
+    b.tint = PLAYER_SHOT;
+    b.faction = 'player';
+    b.life = impact.life;
+    // Fragments are plain shots: they don't burst again, and come back as single echoes.
+    b.shot = null;
+  }
 }

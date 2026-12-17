@@ -1,3 +1,4 @@
+import type { Bullet } from '../bullets/bullet';
 import { Script, type ScriptGen } from '../core/script';
 import { makeShield, type Shield, type ShieldId } from '../shields/shields';
 
@@ -30,8 +31,10 @@ export interface Enemy {
   leaves: boolean;
   /** Flying away after its wave timed out. */
   retreating: boolean;
-  /** Ticks the player's laser has been on it without a break (sets the echo lance's length). */
+  /** Ticks the player's laser has been on it without a break. */
   beamTicks: number;
+  /** Echo lances still growing from this enemy's shield while the laser stays on it. */
+  lances: Bullet[];
   /** Takes no damage (protected by a Lust shield nearby); hits are still reflected. */
   immune: boolean;
 }
@@ -66,6 +69,7 @@ export function createEnemy(o: EnemyOptions): Enemy {
     leaves: o.leaves ?? false,
     retreating: false,
     beamTicks: 0,
+    lances: [],
     immune: false,
   };
   e.move(e);

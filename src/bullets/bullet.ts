@@ -74,6 +74,9 @@ export class Bullet {
    */
   length = 0;
 
+  /** Ticks left before it fades out (Cluster fragments); 0 = lasts until it leaves the screen. */
+  life = 0;
+
   /** Makes this bullet fire bullets of its own (see emitter.ts); null for none. */
   emit: EmitterSpec | null = null;
   /** Ticks until the next volley, volleys left, and the ring's current turn. */
@@ -103,6 +106,7 @@ export class Bullet {
     this.returning = false;
     this.wraps = 0;
     this.length = 0;
+    this.life = 0;
     this.emitTimer = this.emitLeft = this.emitAngle = 0;
   }
 

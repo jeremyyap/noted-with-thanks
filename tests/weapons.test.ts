@@ -71,10 +71,10 @@ describe('weapons', () => {
     expect(b.windFactor).toBeGreaterThan(0.4);
   });
 
-  it('cluster fires a wind-carried shell set to split forward', () => {
+  it('cluster fires a wind-carried shell that bursts on impact, not in flight', () => {
     const [b] = fire(CLUSTER);
-    expect(b.emit?.shape).toBe('forward');
-    expect(b.emit?.popAfter).toBe(true);
+    expect(b.emit).toBeNull();
+    expect(SHOTS.cluster.impact).toBeDefined();
     expect(b.windFactor).toBeGreaterThan(0.8);
   });
 

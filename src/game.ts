@@ -2,7 +2,7 @@ import { Application, Container, Graphics } from 'pixi.js';
 import { applySpec, type Bullet } from './bullets/bullet';
 import { stepEmitter } from './bullets/emitter';
 import { distSqToBullet, steerToward, stepBullet, stepReturn, wrapTop } from './bullets/motion';
-import { lanceLength, PLAYER_SHOT, SHOTS } from './bullets/shots';
+import { PLAYER_SHOT, SHOTS, spawnImpact } from './bullets/shots';
 import { BulletPool } from './bullets/pool';
 import { H, PLAYER, W } from './config';
 import { Input } from './core/input';
@@ -32,6 +32,8 @@ import { WEAPONS } from './weapons/weapons';
 
 const MAX_BULLETS = 6144;
 const OFFSCREEN = 40;
+/** Extra room a returning bullet gets off screen before it is dropped. */
+const RETURN_OFFSCREEN = 600;
 const SEED = 1234;
 
 type State = 'title' | 'playing' | 'paused' | 'gameover' | 'clear';
@@ -240,9 +242,10 @@ export class Game implements Arena {
 
   /**
    * The laser: while firing it, a beam runs straight up to the first shield in its
-   * path and drains it every tick. When contact ends (the beam moves off, stops, the
-   * shield breaks, or the lance reaches full length) the shield is sent a lance
-   * whose length grows with the contact time, and treats it like any other shot.
+   * path and drains it every tick. On the first tick of contact the shield is sent a
+   * lance and treats it like any other shot; while the beam stays on, the lance keeps
+   * growing with its tail at the shield. It breaks off when contact ends or it reaches
+   * full length, and a new one starts.
    */
   private updateBeam(firing: boolean): void {
     const p = this.player;
@@ -265,13 +268,17 @@ export class Game implements Arena {
         this.beamTop = -20;
       }
     }
-    for (const e of this.enemies) if (e.beamTicks > 0 && e !== target) this.releaseLance(e);
+    for (const e of this.enemies) if (e.beamTicks > 0 && e !== target) this.endLance(e);
     if (!beam || !target) return;
 
     const s = target.shield;
     const before = s.value;
     const result = beamHit(s, target.immune ? 0 : beam.damagePerTick, target.x, target.y, this.shieldCtx);
-    if (result !== 'locked') target.beamTicks++;
+    if (result !== 'locked') {
+      if (target.beamTicks === 0) this.startLance(target);
+      else this.growLances(target, beam.echoMax);
+      target.beamTicks++;
+    }
     if (before > s.value) {
       target.flash = 2;
       this.score += Math.round((before - s.value) * 10);
@@ -281,28 +288,50 @@ export class Game implements Arena {
       this.sfx.play('burst', this.tickCount);
     }
     this.checkBreak(target);
-    if (!target.alive || lanceLength(beam, target.beamTicks) >= beam.echoMax) this.releaseLance(target);
+    if (!target.alive) this.endLance(target);
   }
 
-  /** Sends the echo for a finished stretch of laser contact. */
-  private releaseLance(e: Enemy): void {
-    const ticks = e.beamTicks;
-    e.beamTicks = 0;
-    if (ticks === 0) return;
-    const def = SHOTS.laser;
+  /**
+   * Contact has just begun: sends the shield a short lance, which it reflects like any
+   * shot (Sloth makes several, Pride sends it upward, Lust swallows it…). Whatever
+   * lances come out are remembered so they can keep growing.
+   */
+  private startLance(e: Enemy): void {
+    const first = this.pool.count;
     const b = this.pool.alloc();
     if (!b) return;
-    applySpec(b, def.spec, -Math.PI / 2);
+    applySpec(b, SHOTS.laser.spec, -Math.PI / 2);
     b.x = e.x;
     b.y = e.y;
     b.faction = 'player';
     b.shot = 'laser';
-    b.length = lanceLength(def.beam!, ticks);
+    b.length = 1;
     const result = SHIELDS[e.shield.type].onHit(e.shield, b, e.x, e.y, this.shieldCtx);
+    e.lances = this.pool.active
+      .slice(first, this.pool.count)
+      .filter((l) => l.shot === 'laser' && l.length > 0 && l.faction === 'enemy');
     if (result === 'reflect') {
       this.fx.ring(e.x, e.y, e.shield.radius, e.shield.radius + 14, 12, SHIELDS[e.shield.type].color);
       this.sfx.play('reflect', this.tickCount);
     }
+  }
+
+  /** Lengthens each growing lance by its own speed, so its tail stays at the shield. */
+  private growLances(e: Enemy, max: number): void {
+    let full = false;
+    for (const l of e.lances) {
+      if (!l.alive || l.length <= 0 || l.faction !== 'enemy') continue;
+      l.length = Math.min(max, l.length + Math.hypot(l.vx, l.vy));
+      if (l.length >= max) full = true;
+    }
+    // A full-length lance breaks off; the next tick of contact starts a new one.
+    if (full) this.endLance(e);
+  }
+
+  /** Contact has ended: the growing lances fly on at their current length. */
+  private endLance(e: Enemy): void {
+    e.lances = [];
+    e.beamTicks = 0;
   }
 
   private updateEnemies(): void {
@@ -338,7 +367,12 @@ export class Game implements Arena {
       }
       stepBullet(b, wind);
       wrapTop(b, H);
-      const m = OFFSCREEN + b.radius + b.length;
+      if (b.life > 0 && --b.life === 0) {
+        pool.release(b);
+        continue;
+      }
+      // Boomerangs always come back, so they may swing well off screen first.
+      const m = OFFSCREEN + b.radius + b.length + (b.motion === 'return' && b.anchor ? RETURN_OFFSCREEN : 0);
       if (b.x < -m || b.x > W + m || b.y < -m || b.y > H + m) {
         pool.release(b);
         continue;
@@ -388,7 +422,10 @@ export class Game implements Arena {
       const hy = b.y;
       // Protected by a Lust shield: the hit still reflects, but does no damage.
       if (e.immune) b.power = 0;
+      const impact = b.shot ? SHOTS[b.shot].impact : undefined;
       const result = SHIELDS[s.type].onHit(s, b, e.x, e.y, this.shieldCtx);
+      // A Cluster shell bursts where it hit, splashing the enemies around.
+      if (impact) spawnImpact(this.pool, impact, e.x, e.y, s.radius, hx, hy);
       this.onShieldHit(e, result, before - s.value, hx, hy);
       return;
     }

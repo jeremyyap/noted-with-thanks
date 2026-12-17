@@ -114,14 +114,14 @@ export const BOOMERANG: WeaponDef = {
   },
 };
 
-/** A shell that rides the wind and splits forward: for groups. */
+/** A shell that rides the wind and bursts on impact, splashing the enemies around: for groups. */
 export const CLUSTER: WeaponDef = {
   id: 'cluster',
   name: 'Cluster',
   shot: 'cluster',
   fireInterval: 24,
   color: 0xff8fd0,
-  blurb: 'splits into 6 · for groups · rides the wind',
+  blurb: 'bursts on impact · splashes neighbours · rides the wind',
   bullet: SHOTS.cluster.spec,
   fire(ctx) {
     shoot(ctx, this, ctx.x, UP);
@@ -135,7 +135,7 @@ export const LASER: WeaponDef = {
   shot: 'laser',
   fireInterval: 1,
   color: 0xff6b6b,
-  blurb: 'beam · easiest to aim · echoes are lances',
+  blurb: 'beam · easiest to aim · echo lance grows while you hold',
   bullet: SHOTS.laser.spec,
   fire() {},
 };

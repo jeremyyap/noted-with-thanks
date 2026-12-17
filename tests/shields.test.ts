@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applySpec, type Bullet } from '../src/bullets/bullet';
 import { BulletPool } from '../src/bullets/pool';
-import { launchShot, lanceLength, SHOTS } from '../src/bullets/shots';
+import { launchShot, SHOTS, spawnImpact } from '../src/bullets/shots';
 import { Rng } from '../src/core/rng';
 import { advancePhase, createEnemy, enterHover, LUST_RANGE, updateImmunity } from '../src/enemies/enemy';
 import {
@@ -13,7 +13,6 @@ import {
   BURST_RINGS,
   BURST_THRESHOLD,
   beamHit,
-  RETURN_OVERSHOOT,
   GLUTTONY,
   LUST,
   NORMAL,
@@ -332,6 +331,12 @@ describe('boss phases', () => {
   });
 });
 
+/** How far a returning bullet travels before it turns round: v² / 2a. */
+function stopDistance(b: Bullet): number {
+  return b.speed() ** 2 / (2 * b.accel);
+}
+const BOOMERANG_REACH = SHOTS.boomerang.spec.speed ** 2 / (2 * SHOTS.boomerang.spec.accel!);
+
 describe('new shot type echoes', () => {
   it('a seeker echo stops chasing enemies and homes on the player instead', () => {
     const { pool, ctx } = setup();
@@ -350,26 +355,72 @@ describe('new shot type echoes', () => {
     expect(b.homeTicks).toBe(0);
   });
 
-  it('a boomerang echo turns round just past the player and flies back to the shield', () => {
+  it('a boomerang echo turns where the boomerang would have, and flies back to the shield', () => {
     const { pool, ctx } = setup();
     const b = shot(pool, BOOMERANG);
     NORMAL.onHit(makeShield('normal', 40, 22), b, CX, CY, ctx);
     expect(b.motion).toBe('return');
     expect(b.anchor).toBe('point');
     expect([b.anchorX, b.anchorY]).toEqual([CX, CY]);
-    // Stopping distance v²/2a is the distance to the player plus the overshoot.
-    const v = b.speed();
-    const stop = (v * v) / (2 * b.accel);
-    const dist = Math.hypot(PLAYER_POS.x - b.x, PLAYER_POS.y - b.y);
-    expect(stop).toBeCloseTo(dist + RETURN_OVERSHOOT, 0);
+    // It starts from the launch speed, not the speed it had slowed to, and turns
+    // round exactly as far out as the boomerang itself would have.
+    expect(b.speed()).toBeCloseTo(reflectSpeed(SHOTS.boomerang.spec.speed));
+    expect(stopDistance(b)).toBeCloseTo(BOOMERANG_REACH);
   });
 
-  it('a cluster shell that hits before splitting comes back still set to split', () => {
+  it('a boomerang that hit on its way home still echoes at full speed', () => {
     const { pool, ctx } = setup();
-    const b = shot(pool, CLUSTER);
+    const b = shot(pool, BOOMERANG);
+    b.vx = 0;
+    b.vy = -0.5; // nearly stopped
     NORMAL.onHit(makeShield('normal', 40, 22), b, CX, CY, ctx);
-    expect(b.faction).toBe('enemy');
-    expect(b.emit).not.toBeNull();
+    expect(b.speed()).toBeCloseTo(reflectSpeed(SHOTS.boomerang.spec.speed));
+  });
+
+  it('a seeker echo is faster than a plain reflection of the same shot', () => {
+    const { pool, ctx } = setup();
+    const b = shot(pool, SEEKER);
+    NORMAL.onHit(makeShield('normal', 40, 22), b, CX, CY, ctx);
+    expect(b.speed()).toBeCloseTo(reflectSpeed(SHOTS.seeker.spec.speed) * SHOTS.seeker.echoSpeed!);
+  });
+
+  it('a cluster shell bursts on impact into fading fragments that splash outward', () => {
+    const { pool } = setup();
+    const impact = SHOTS.cluster.impact!;
+    // Shell hit the bottom of the shield.
+    spawnImpact(pool, impact, CX, CY, 22, CX, CY + 22);
+    expect(pool.count).toBe(impact.count);
+    for (const f of pool.active.slice(0, pool.count)) {
+      expect(f.faction).toBe('player');
+      expect(f.shot).toBeNull(); // fragments don't burst again
+      expect(f.life).toBe(impact.life);
+      expect(Math.hypot(f.x - CX, f.y - CY)).toBeGreaterThan(22); // outside the shield
+      // Moving away from the shield, never back into it.
+      expect((f.x - CX) * f.vx + (f.y - CY) * f.vy).toBeGreaterThan(0);
+    }
+    // Fanned around straight down (the outward direction), not a full ring.
+    const out = Math.PI / 2;
+    const rel = pool.active
+      .slice(0, pool.count)
+      .map((f) => Math.atan2(Math.sin(Math.atan2(f.vy, f.vx) - out), Math.cos(Math.atan2(f.vy, f.vx) - out)));
+    expect(Math.max(...rel) - Math.min(...rel)).toBeCloseTo(impact.arc);
+  });
+
+  it('a fragment echo lasts until it leaves the screen', () => {
+    const { pool, ctx } = setup();
+    spawnImpact(pool, SHOTS.cluster.impact!, CX, CY + 60, 22, CX, CY + 82);
+    const f = pool.active[0];
+    f.x = CX;
+    f.y = CY + 20;
+    NORMAL.onHit(makeShield('normal', 40, 22), f, CX, CY, ctx);
+    expect(f.faction).toBe('enemy');
+    expect(f.life).toBe(0);
+  });
+
+  it('a cluster shell itself comes back as a single echo', () => {
+    const { pool, ctx } = setup();
+    NORMAL.onHit(makeShield('normal', 40, 22), shot(pool, CLUSTER), CX, CY, ctx);
+    expect(pool.count).toBe(1);
   });
 });
 
@@ -397,13 +448,6 @@ describe('laser contact', () => {
     expect(result).toBe('burst');
     expect(pool.count).toBe(BURST_COUNT);
     expect(pool.active[0].shot).toBe('laser');
-  });
-
-  it('grows the echo lance with contact time, up to a cap', () => {
-    const beam = SHOTS.laser.beam!;
-    expect(lanceLength(beam, 0)).toBe(beam.echoMin);
-    expect(lanceLength(beam, 20)).toBeGreaterThan(lanceLength(beam, 10));
-    expect(lanceLength(beam, 10_000)).toBe(beam.echoMax);
   });
 
   it('a lance reflects like any shot and keeps its length', () => {
@@ -540,6 +584,48 @@ describe('lust shield', () => {
     lust.alive = false;
     updateImmunity([lust, near]);
     expect(near.immune).toBe(false);
+  });
+});
+
+describe('echoes replay the original flight, slower', () => {
+  it('a Sloth boomerang echo is slower but still reaches as far as the boomerang', () => {
+    const { pool, ctx } = setup();
+    SLOTH.onHit(makeShield('sloth', 40, 22), shot(pool, BOOMERANG), CX, CY, ctx);
+    for (const e of pool.active.slice(0, pool.count)) {
+      expect(e.speed()).toBeCloseTo(reflectSpeed(SHOTS.boomerang.spec.speed) * SLOTH_SPEED);
+      expect(stopDistance(e)).toBeCloseTo(BOOMERANG_REACH);
+    }
+  });
+
+  it('an Amplify boomerang echo is faster but turns at the same distance', () => {
+    const { pool, ctx } = setup();
+    const b = shot(pool, BOOMERANG);
+    AMPLIFY.onHit(makeShield('amplify', 40, 22), b, CX, CY, ctx);
+    expect(b.speed()).toBeGreaterThan(reflectSpeed(SHOTS.boomerang.spec.speed));
+    expect(stopDistance(b)).toBeCloseTo(BOOMERANG_REACH);
+  });
+
+  it('burst rings from a boomerang reach as far as the boomerang, then come back', () => {
+    const { pool, ctx } = setup();
+    const s = makeShield('burst', 100, 22);
+    // One boomerang (power 14) is enough for one burst on its own.
+    BURST.onHit(s, shot(pool, BOOMERANG), CX, CY, ctx);
+    expect(pool.count).toBe(BURST_COUNT);
+    for (const b of pool.active.slice(0, pool.count)) {
+      expect(b.motion).toBe('return');
+      expect([b.anchorX, b.anchorY]).toEqual([CX, CY]);
+      expect(stopDistance(b)).toBeCloseTo(BOOMERANG_REACH);
+    }
+  });
+
+  it('an Orb echo keeps the shape of its wobble', () => {
+    const { pool, ctx } = setup();
+    const b = shot(pool, ORB);
+    NORMAL.onHit(makeShield('normal', 40, 22), b, CX, CY, ctx);
+    const k = b.speed() / ORB.bullet.speed;
+    expect(b.freq).toBeCloseTo(ORB.bullet.freq! * k);
+    // Sideways size of the wobble (amp / freq) is unchanged.
+    expect(b.amp / b.freq).toBeCloseTo(ORB.bullet.amp! / ORB.bullet.freq!);
   });
 });
 

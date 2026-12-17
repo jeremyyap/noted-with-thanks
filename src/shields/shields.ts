@@ -15,6 +15,8 @@ export interface RingSpec {
   motion: Bullet['motion'];
   amp: number;
   freq: number;
+  accel: number;
+  maxSpeed: number;
   shot: Bullet['shot'];
   color: number;
 }
@@ -78,10 +80,18 @@ export const REFLECT_SPEED_SCALE = 0.4;
 export const REFLECT_MIN_SPEED = 2;
 export const REFLECT_MAX_SPEED = 5;
 
-/** A returning (boomerang) echo turns round this far past the player. */
-export const RETURN_OVERSHOOT = 70;
-/** How far a returning burst-ring bullet flies out before coming back. */
-export const RING_RETURN_REACH = 160;
+/**
+ * Echoes replay the original shot's flight at a slower pace: when an echo moves at
+ * k times the shot's speed, its wobble frequency and speed scale by k and its
+ * acceleration by k², so it traces the same path, just slower. A boomerang echo
+ * therefore turns round as far out as the boomerang itself would have.
+ */
+export function timeScale(b: Bullet, k: number): void {
+  b.amp *= k;
+  b.freq *= k;
+  b.accel *= k * k;
+  b.maxSpeed *= k;
+}
 
 /** Reflected shots aim at the player, off by up to this many radians either way. */
 export const REFLECT_SPREAD = 0.12;
@@ -162,11 +172,24 @@ export function reflectAtTarget(
   const { target } = ctx;
   const heading = Math.atan2(b.vy, b.vx);
   b.faction = 'enemy';
+  // A fading fragment's echo lasts until it leaves the screen, like any other.
+  b.life = 0;
   ctx.pool.markReflected(b);
   b.tint = color;
   // A boomerang shot should keep falling toward the player, not curve back up.
   if (b.motion === 'boomerang') b.accel = Math.abs(b.accel);
-  const speed = reflectSpeed(b.speed()) * (opts.speedScale ?? 1);
+  const def = b.shot ? SHOTS[b.shot] : null;
+  // A returning shot has slowed on its way out; its echo replays it from launch, so
+  // it starts from the launch speed and the shot's own acceleration.
+  const returning = b.motion === 'return' && def;
+  const outSpeed = returning ? def.spec.speed : b.speed();
+  if (returning) {
+    b.accel = def.spec.accel ?? 0;
+    b.maxSpeed = def.spec.maxSpeed ?? 0;
+  }
+  const speed = reflectSpeed(outSpeed) * (opts.speedScale ?? 1) * (def?.echoSpeed ?? 1);
+  // Same path as the shot, played slower. Done before the fan copies are made.
+  timeScale(b, outSpeed > 0 ? speed / outSpeed : 1);
   // Start just outside the shield, on the line from its centre toward the player
   // (or, going through, on the far side), so the bullet can't clip the shield.
   const toward = opts.through ? heading : Math.atan2(target.y - cy, target.x - cx);
@@ -185,18 +208,17 @@ export function reflectAtTarget(
     const a = aim + (i - (count - 1) / 2) * gap + jitter(ctx);
     e.vx = Math.cos(a) * speed;
     e.vy = Math.sin(a) * speed;
-    const reach = Math.hypot(target.x - e.x, target.y - e.y) + RETURN_OVERSHOOT;
-    armEcho(e, cx, cy, reach);
+    armEcho(e, cx, cy);
   }
 }
 
 /**
  * Gives a bullet that just became an echo its shot type's echo behaviour:
  * - player homing stops; a type with echoHoming homes on the player instead;
- * - a returning (boomerang) bullet slows to a stop about `reach` px out, then flies
- *   back to the shield at (cx, cy).
+ * - a returning (boomerang) bullet flies back to the shield at (cx, cy), not the ship.
+ *   (Its slowing and speed cap were already time-scaled from the shot's.)
  */
-function armEcho(e: Bullet, cx: number, cy: number, reach: number): void {
+function armEcho(e: Bullet, cx: number, cy: number): void {
   const def = e.shot ? SHOTS[e.shot] : null;
   e.turnRate = def?.echoHoming?.turnRate ?? 0;
   e.homeTicks = def?.echoHoming?.ticks ?? 0;
@@ -205,10 +227,6 @@ function armEcho(e: Bullet, cx: number, cy: number, reach: number): void {
     e.anchorX = cx;
     e.anchorY = cy;
     e.returning = false;
-    const v = Math.max(REFLECT_MIN_SPEED, Math.hypot(e.vx, e.vy));
-    // Distance covered while slowing from v to 0 is v² / 2a.
-    e.accel = (v * v) / (2 * Math.max(40, reach));
-    e.maxSpeed = REFLECT_MAX_SPEED;
   }
 }
 
@@ -236,6 +254,8 @@ export function beamHit(s: Shield, amount: number, cx: number, cy: number, ctx: 
         motion: 'straight',
         amp: 0,
         freq: 0,
+        accel: 0,
+        maxSpeed: 0,
         shot: 'laser',
         color: BURST.color,
       },
@@ -338,16 +358,22 @@ export const BURST: ShieldDef = {
   },
 };
 
+/** A burst ring built from the shot that set it off: its size and flight, played slower. */
 function ringFrom(src: Bullet, color: number): RingSpec {
   const spec = src.shot ? SHOTS[src.shot].spec : null;
+  const out = spec ? spec.speed : src.speed();
+  const speed = reflectSpeed(out);
+  const k = out > 0 ? speed / out : 1;
   return {
     radius: spec ? spec.radius : src.radius,
-    speed: reflectSpeed(spec ? spec.speed : src.speed()),
+    speed,
     power: src.power,
     windFactor: src.windFactor,
     motion: src.motion,
-    amp: src.amp,
-    freq: src.freq,
+    amp: (spec ? (spec.amp ?? 0) : src.amp) * k,
+    freq: (spec ? (spec.freq ?? 0) : src.freq) * k,
+    accel: (spec ? (spec.accel ?? 0) : src.accel) * k * k,
+    maxSpeed: (spec ? (spec.maxSpeed ?? 0) : src.maxSpeed) * k,
     shot: src.shot,
     color,
   };
@@ -383,11 +409,13 @@ function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield,
       b.motion = r.motion;
       b.amp = r.amp;
       b.freq = r.freq;
+      b.accel = r.accel;
+      b.maxSpeed = r.maxSpeed;
       b.shot = r.shot;
       b.faction = 'enemy';
       b.tint = r.color;
       ctx.pool.markReflected(b);
-      armEcho(b, cx, cy, RING_RETURN_REACH);
+      armEcho(b, cx, cy);
     }
   }
 }
