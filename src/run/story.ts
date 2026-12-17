@@ -13,13 +13,22 @@ export interface Email {
   /** Short role or department line under the name. */
   role: string;
   body: string;
+  /** Files the body says are attached. */
+  attachments?: Attachment[];
 }
+
+export interface Attachment {
+  name: string;
+  size: string;
+}
+
+const PR_01: Attachment = { name: 'PR-01_Purchase_Requisition (2019).docx', size: '86 KB' };
 
 interface Item {
   subject: string;
   /** How the emails refer to it. */
   short: string;
-  /** What your manager asks for, after "First task for you: ". */
+  /** What your manager asks for, after "Quick win for you: ". */
   ask: string;
 }
 
@@ -89,7 +98,7 @@ export function managerEmail(run: StoryRun): Email {
   return {
     from: MANAGER.name,
     role: MANAGER.role,
-    body: `Hi,\n\nWelcome to the team. First task for you: ${ITEM[run.item].ask}\n\nPlease check with Procurement on the process.\n\nThanks,\n${MANAGER.greet}`,
+    body: `Hi,\n\nWelcome onboard! Quick win for you: ${ITEM[run.item].ask}\n\nPls align with Procurement on the process and keep me in the loop.\n\nThanks,\n${MANAGER.greet}`,
   };
 }
 
@@ -111,29 +120,62 @@ function listed(xs: string[]): string {
 
 /** Procurement, the tutorial: your emails, one per section. */
 const PROCUREMENT_YOU = [
-  (item: string) => `I'm the new intern in Operations. My manager has asked me to procure ${item}. May I know the process?`,
-  () => 'Please find the PR-01 form attached.',
-  () => 'Attached are 3 quotations. The cheapest is $4.20.',
+  (item: string) =>
+    'I hope this email finds you well, and apologies in advance for the trouble.\n\n' +
+    `I am the new intern in Operations, and today is my first day. My manager, Alvin, has kindly asked me to procure ${item} for our team. ` +
+    'I tried to look up the process on the intranet, but the procurement page says "Under construction", so I thought it best to check with you directly.\n\n' +
+    'Would you be so kind as to advise on the process, and whether there is a form I should fill in? I would be happy to provide any further details you may need.\n\n' +
+    'Thank you very much for your time and guidance!',
+  () =>
+    'Thank you so much for getting back to me so quickly, and for pointing me to the right form.\n\n' +
+    'Please find the completed PR-01 form attached. I have filled in all the fields, including the optional ones, as advised. ' +
+    'The only field I have left blank is "Vendor", as I was unsure which vendor would be most appropriate and did not want to make an assumption.\n\n' +
+    'Please do let me know if I have missed anything, or if there is anything else I can provide to help move this along.\n\n' +
+    'Thank you once again for your patience!',
+  () =>
+    'Thank you for the clarification, and my apologies for not including the quotations earlier.\n\n' +
+    'Please find attached 3 (three) quotations from vendors on the approved list, none of which are marked with an asterisk. ' +
+    'The cheapest is $4.20, from Vendor B. I have attached all three to the PR-01 and resubmitted it, as requested.\n\n' +
+    'I really appreciate your help with this. Please let me know if anything else is required.',
 ];
 
 /** Procurement's replies; the last names the run's departments. */
 function procurementReply(part: number, run: StoryRun): string {
   const sign = (text: string) => `Hi,\n\n${text}\n\nRegards,\nBryan`;
-  if (part === 0) return sign('Please submit your request using the Purchase Requisition form (PR-01), not by email.');
-  if (part === 1) return sign('Please note that all purchases require 3 (three) quotations from approved vendors. Kindly resubmit.');
+  if (part === 0)
+    return sign(
+      'Noted. FYI, Procurement does not accept requests via email. Pls submit via PR-01 ' +
+        '(shared drive > Forms > Procurement > Current > PR-01 (2019)). All fields are mandatory, incl. the optional ones. Will action upon receipt.',
+    );
+  if (part === 1)
+    return sign(
+      'Thanks for the PR. As per SOP, all purchases require 3 (three) quotations from approved vendors, regardless of quantum. ' +
+        'Vendor list attached; vendors marked * have ceased operations. Pls resubmit with quotes so we can close the loop.',
+    );
   const depts = run.route.filter((l): l is Department => l !== 'intro' && l !== 'boss').map(levelName);
   return sign(
-    'Noted. As per the procurement policy, all purchases require approval from 3 (three) of the following 7 departments: ' +
-      'Finance, IT, Legal, HR, Corporate Communications, Facilities and Internal Audit.\n\n' +
-      `For ${ITEM[run.item].short}, kindly obtain approval from ${listed(depts)}, in that order, followed by final approval from the Office of the Director.\n\n` +
-      'Please keep Procurement in cc.',
+    'Noted with thanks. As per policy, pls obtain approval from 3 (three) of our 7 stakeholder departments ' +
+      '(Finance, IT, Legal, HR, Corporate Communications, Facilities and Internal Audit).\n\n' +
+      `For ${ITEM[run.item].short}: ${listed(depts)}, in that order, then final approval from the Office of the Director. ` +
+      'Approvals via email are acceptable. Pls keep Procurement in cc for visibility.',
   );
 }
 
 /** Your email `part` (0 = the first) in level `id`, the `at`th level of the run. */
 export function yourEmail(id: LevelId, part: number, run: StoryRun): Email {
   const item = ITEM[run.item].short;
-  if (id === 'intro') return you(id, (PROCUREMENT_YOU[part] ?? PROCUREMENT_YOU[2])(item));
+  if (id === 'intro') {
+    const mail = you(id, (PROCUREMENT_YOU[part] ?? PROCUREMENT_YOU[2])(item), 'Best regards,');
+    if (part === 1) mail.attachments = [PR_01];
+    if (part >= 2)
+      mail.attachments = [
+        { ...PR_01, name: 'PR-01_Purchase_Requisition (2019)_v2.docx' },
+        { name: 'Quotation_Vendor_A.pdf', size: '212 KB' },
+        { name: 'Quotation_Vendor_B.pdf', size: '64 KB' },
+        { name: 'Quotation_Vendor_C.pdf', size: '1.3 MB' },
+      ];
+    return mail;
+  }
   // Placeholders until the departments and the Director are written.
   if (id === 'boss') return you(id, `The request for ${item} has been approved by 3 (three) departments (see trail below). Seeking your kind approval.`, 'Yours sincerely,');
   return you(id, part === 0 ? `Seeking your kind approval for ${item} (see below). [Content TBD]` : 'I have addressed the comments below. [Content TBD]');
@@ -141,7 +183,11 @@ export function yourEmail(id: LevelId, part: number, run: StoryRun): Email {
 
 /** The reply to your email `part` in level `id`. */
 export function replyEmail(id: LevelId, part: number, run: StoryRun): Email {
-  if (id === 'intro') return from(id, procurementReply(part, run));
+  if (id === 'intro') {
+    const mail = from(id, procurementReply(part, run));
+    if (part === 1) mail.attachments = [{ name: 'Approved_Vendor_List_FINAL (2016).xlsx', size: '1.8 MB' }];
+    return mail;
+  }
   // Placeholders until the departments and the Director are written.
   if (id === 'boss') return from(id, 'Approved.\n\nNoted with thanks.');
   return from(id, `Hi,\n\n${part < 2 ? 'Please resubmit. [Pushback TBD]' : 'Approved. [Reply TBD]'}\n\n${CAST[id].greet}`);

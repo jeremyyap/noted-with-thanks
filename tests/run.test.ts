@@ -150,7 +150,14 @@ describe('the run as an email chain', () => {
     expect(managerEmail(run).body).toContain('"APPROVED" stamp');
     expect(yourEmail('intro', 0, run).body).toContain('procure the stamp');
     expect(replyEmail('intro', 0, run).body).toContain('PR-01');
-    expect(replyEmail('intro', 2, run).body).toContain('approval from Legal, IT and Internal Audit, in that order');
+    expect(replyEmail('intro', 2, run).body).toContain('For the stamp: Legal, IT and Internal Audit, in that order');
+  });
+
+  it('an email has attachments exactly when its body says something is attached', () => {
+    const run = { item: 'toner' as const, route: ['intro', 'hr', 'it', 'audit', 'boss'] as const };
+    const mails = [managerEmail(run), ...[0, 1, 2].flatMap((i) => [yourEmail('intro', i, run), replyEmail('intro', i, run)])];
+    for (const m of mails) expect(Boolean(m.attachments?.length), m.body).toBe(/attached/i.test(m.body));
+    expect(yourEmail('intro', 2, run).attachments).toHaveLength(4);
   });
 
   it('on game over the intern sends "Noted with thanks."', () => {

@@ -1,5 +1,15 @@
 import type { CardView, ItemId, LevelId } from '../run/run';
-import { givingUpEmail, ITEM, managerEmail, replyEmail, replySubject, yourEmail, type StoryRun } from '../run/story';
+import {
+  givingUpEmail,
+  ITEM,
+  managerEmail,
+  replyEmail,
+  replySubject,
+  yourEmail,
+  type Attachment,
+  type Email as StoryEmail,
+  type StoryRun,
+} from '../run/story';
 
 /**
  * What the game tells the page about the run: the mail client follows the email
@@ -22,11 +32,7 @@ export type GameEvent =
   | { type: 'clear' }
   | { type: 'gameover'; id: LevelId | null };
 
-export interface Email {
-  from: string;
-  /** Short role or department line under the name. */
-  role: string;
-  body: string;
+export interface Email extends StoryEmail {
   time: string;
 }
 
@@ -178,6 +184,8 @@ export class MailClient {
     this.draftBody = el('span', '', d.mail.body.slice(0, d.typed));
     body.append(this.draftBody, el('span', 'caret'));
     box.append(header, body);
+    // Attached before you start typing, as people do.
+    if (d.mail.attachments?.length) box.append(attachmentsView(d.mail.attachments));
     return box;
   }
 
@@ -223,6 +231,7 @@ export class MailClient {
         who.append(el('b', '', m.from), el('span', '', m.role));
         header.append(avatar, who, el('time', '', m.time));
         box.append(header, el('div', 'body', m.body));
+        if (m.attachments?.length) box.append(attachmentsView(m.attachments));
         return box;
       });
     this.draftBody = null;
@@ -231,6 +240,22 @@ export class MailClient {
     if (t === this.chain && this.reply) msgs.splice(1, 0, this.replyView());
     this.reader.replaceChildren(head, ...draft, ...msgs);
   }
+}
+
+/** File chips under an email: a type badge, the name and the size. */
+function attachmentsView(files: Attachment[]): HTMLElement {
+  const list = el('div', 'attachments');
+  for (const f of files) {
+    const ext = (f.name.split('.').pop() ?? '').toLowerCase();
+    const chip = el('div', 'attachment');
+    chip.title = f.name;
+    const badge = el('span', `file-badge file-${ext}`, ext.toUpperCase());
+    const text = el('div', 'file-text');
+    text.append(el('span', 'file-name', f.name), el('span', 'file-size', f.size));
+    chip.append(badge, text);
+    list.append(chip);
+  }
+  return list;
 }
 
 /** An element with a class and plain text (never HTML). */
