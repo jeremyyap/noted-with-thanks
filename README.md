@@ -23,8 +23,8 @@ So the weapon you pick decides what you'll have to dodge:
 | 1 Needle | fast, thin, ignores wind; reliable but lowest damage | fast thin lines |
 | 2 Spread | 5-way fan, some drift | every echo is a 3-way fan, from mirrors and in burst rings |
 | 3 Orb | slow, big, wobbles, rides the wind | big but slow and readable; drifts in wind |
-| 4 Seeker | two homing shots; easy to aim, low damage | quicker than a plain echo, homes on you gently for 1 s |
-| 5 Boomerang | heavy; flies out and comes back to you; bent by wind | comes at you, turns round as far out as the boomerang would have (~400 px), flies back to the shield |
+| 4 Seeker | two big homing shots with comet tails; easy to aim, low damage | quicker than a plain echo, homes on you gently for 1 s |
+| 5 Boomerang | heavy, V-shaped; flies out and comes back to you; bent by wind | comes at you, turns round as far out as the boomerang would have (~400 px), flies back to the shield |
 | 6 Cluster | shell that rides the wind and bursts on impact into 8 short-range fragments that splash the enemies around; for groups | the shell and each fragment come back as single echoes |
 | 7 Laser | continuous beam to the first shield in line | a lance that leaves as soon as the beam does damage and keeps growing while you hold it on |
 

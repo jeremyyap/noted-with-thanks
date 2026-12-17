@@ -62,6 +62,13 @@ describe('weapons', () => {
     }
   });
 
+  it('seeker shots are fewer and bigger than needle shots, with a comet tail', () => {
+    expect(SEEKER.fireInterval).toBeGreaterThan(NEEDLE.fireInterval * 2);
+    expect(SEEKER.bullet.radius).toBeGreaterThan(NEEDLE.bullet.radius);
+    expect(SHOTS.seeker.look).toBe('comet');
+    expect(SHOTS.boomerang.look).toBe('boomerang');
+  });
+
   it('boomerang flies out on a return path back to the ship, and rides the wind', () => {
     const [b] = fire(BOOMERANG);
     expect(b.motion).toBe('return');

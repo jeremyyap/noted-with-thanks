@@ -63,6 +63,11 @@ export interface ShotDef {
   beam?: BeamSpec;
   /** Bursts into fragments when it hits a shield. */
   impact?: ImpactSpec;
+  /**
+   * Extra drawing behind the orb: 'comet' = a short fading tail along the path it
+   * actually flew (so turns show); 'boomerang' = two arms trailing back in a V.
+   */
+  look?: 'comet' | 'boomerang';
 }
 
 /** All player shots share one muted colour: they can't hurt you, so they shouldn't draw the eye. */
@@ -101,8 +106,9 @@ export const SHOTS: Record<ShotType, ShotDef> = {
   /** Homes on the nearest enemy: easy to aim, low damage. Its echo is quicker and homes on you, gently. */
   seeker: {
     id: 'seeker',
-    spec: { radius: 3.5, speed: 7, power: 0.8, windFactor: 0.2, motion: 'straight', tint: PLAYER_SHOT },
+    spec: { radius: 5.5, speed: 7, power: 1.4, windFactor: 0.2, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
+    look: 'comet',
     homing: { turnRate: 0.09, ticks: 90 },
     echoHoming: { turnRate: 0.02, ticks: 60 },
     echoSpeed: 1.35,
@@ -124,6 +130,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
       tint: PLAYER_SHOT,
     },
     echo: SINGLE,
+    look: 'boomerang',
     returns: true,
   },
   /**

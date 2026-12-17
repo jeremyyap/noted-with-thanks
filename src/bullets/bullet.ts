@@ -1,6 +1,12 @@
 import type { EmitterSpec } from './emitter';
 
 export type Faction = 'player' | 'enemy';
+
+/**
+ * Positions kept for a comet tail (one per tick): enough for a tail of a few radii
+ * even on a big, slow echo. The view draws only as much of it as it needs.
+ */
+export const TRAIL_LEN = 16;
 export type Motion = 'straight' | 'sine' | 'accel' | 'boomerang' | 'brake' | 'return';
 /** Kinds of player shot; each carries its own stats and reflection rules (see shots.ts). */
 export type ShotType = 'needle' | 'spread' | 'orb' | 'seeker' | 'boomerang' | 'cluster' | 'laser';
@@ -77,6 +83,12 @@ export class Bullet {
   /** Ticks left before it fades out (Cluster fragments); 0 = lasts until it leaves the screen. */
   life = 0;
 
+  /** Recent positions for a comet tail: a ring buffer, newest at trailI - 1. */
+  readonly trailX = new Float32Array(TRAIL_LEN);
+  readonly trailY = new Float32Array(TRAIL_LEN);
+  trailN = 0;
+  trailI = 0;
+
   /** Makes this bullet fire bullets of its own (see emitter.ts); null for none. */
   emit: EmitterSpec | null = null;
   /** Ticks until the next volley, volleys left, and the ring's current turn. */
@@ -107,6 +119,7 @@ export class Bullet {
     this.wraps = 0;
     this.length = 0;
     this.life = 0;
+    this.trailN = this.trailI = 0;
     this.emitTimer = this.emitLeft = this.emitAngle = 0;
   }
 

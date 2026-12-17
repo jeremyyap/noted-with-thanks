@@ -89,7 +89,7 @@ export const SEEKER: WeaponDef = {
   id: 'seeker',
   name: 'Seeker',
   shot: 'seeker',
-  fireInterval: 7,
+  fireInterval: 12,
   color: 0x6fffd2,
   blurb: 'homing · easy to aim · echoes chase you',
   bullet: SHOTS.seeker.spec,

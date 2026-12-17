@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Bullet } from '../src/bullets/bullet';
-import { distSqToBullet, RETURN_CATCH, steerToward, stepBullet, stepReturn, wrapTop } from '../src/bullets/motion';
+import { Bullet, TRAIL_LEN } from '../src/bullets/bullet';
+import { distSqToBullet, pushTrail, RETURN_CATCH, steerToward, stepBullet, stepReturn, wrapTop } from '../src/bullets/motion';
 import { Rng } from '../src/core/rng';
 import { Wind } from '../src/stage/wind';
 
@@ -159,5 +159,34 @@ describe('lances', () => {
   it('treats ordinary bullets as points', () => {
     const b = bullet({ x: 0, y: 0, vx: 1 });
     expect(distSqToBullet(b, 3, 4)).toBeCloseTo(25);
+  });
+});
+
+describe('comet trails', () => {
+  it('keep the last TRAIL_LEN positions, newest last', () => {
+    const b = bullet({});
+    for (let t = 0; t < TRAIL_LEN + 3; t++) {
+      b.x = t;
+      pushTrail(b);
+    }
+    expect(b.trailN).toBe(TRAIL_LEN);
+    const newest = b.trailX[(b.trailI - 1 + TRAIL_LEN) % TRAIL_LEN];
+    const oldest = b.trailX[b.trailI];
+    expect(newest).toBe(TRAIL_LEN + 2);
+    expect(oldest).toBe(3);
+  });
+
+  it('are cleared when a bullet wraps, so no tail is drawn across the screen', () => {
+    const b = bullet({ y: -10, radius: 5, wraps: 1 });
+    pushTrail(b);
+    wrapTop(b, 640);
+    expect(b.trailN).toBe(0);
+  });
+
+  it('are cleared when a slot is reused', () => {
+    const b = bullet({});
+    pushTrail(b);
+    b.reset();
+    expect(b.trailN).toBe(0);
   });
 });

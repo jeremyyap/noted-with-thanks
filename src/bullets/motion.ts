@@ -1,4 +1,4 @@
-import type { Bullet } from './bullet';
+import { TRAIL_LEN, type Bullet } from './bullet';
 
 /** How quickly a bullet's drift catches up with the wind (fraction per tick). */
 export const WIND_RESPONSE = 0.04;
@@ -120,6 +120,8 @@ export function wrapTop(b: Bullet, height: number): boolean {
   if (b.wraps <= 0 || b.y >= -b.radius) return false;
   b.wraps--;
   b.y = height + b.radius;
+  // Don't draw a tail across the whole screen.
+  b.trailN = 0;
   return true;
 }
 
@@ -138,4 +140,12 @@ export function distSqToBullet(b: Bullet, px: number, py: number): number {
   const sy = b.y - ty;
   const t = Math.max(0, Math.min(1, ((px - tx) * sx + (py - ty) * sy) / (sx * sx + sy * sy)));
   return (px - (tx + sx * t)) ** 2 + (py - (ty + sy * t)) ** 2;
+}
+
+/** Records the bullet's current position for its comet tail. */
+export function pushTrail(b: Bullet): void {
+  b.trailX[b.trailI] = b.x;
+  b.trailY[b.trailI] = b.y;
+  b.trailI = (b.trailI + 1) % TRAIL_LEN;
+  if (b.trailN < TRAIL_LEN) b.trailN++;
 }

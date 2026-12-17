@@ -1,7 +1,7 @@
 import { Application, Container, Graphics } from 'pixi.js';
 import { applySpec, type Bullet } from './bullets/bullet';
 import { stepEmitter } from './bullets/emitter';
-import { distSqToBullet, steerToward, stepBullet, stepReturn, wrapTop } from './bullets/motion';
+import { distSqToBullet, pushTrail, steerToward, stepBullet, stepReturn, wrapTop } from './bullets/motion';
 import { PLAYER_SHOT, SHOTS, spawnImpact } from './bullets/shots';
 import { BulletPool } from './bullets/pool';
 import { H, PLAYER, W } from './config';
@@ -18,6 +18,7 @@ import { BulletView } from './render/bulletView';
 import { Effects } from './render/effects';
 import { EnemyView } from './render/enemyView';
 import { LanceView } from './render/lanceView';
+import { ShotLookView } from './render/shotLookView';
 import { Hud } from './render/hud';
 import { drawHitbox, drawPlayerShip } from './render/shapes';
 import { makeTextures } from './render/textures';
@@ -75,6 +76,7 @@ export class Game implements Arena {
   /** Where the beam ends: the shield it hits, or past the top of the screen. */
   private beamTop = 0;
   private lanceView: LanceView;
+  private shotLookView: ShotLookView;
   private bulletView: BulletView;
   private enemyView = new EnemyView();
   private windView: WindView;
@@ -86,6 +88,7 @@ export class Game implements Arena {
     const tex = makeTextures(app.renderer);
     this.bulletView = new BulletView(this.pool, tex);
     this.lanceView = new LanceView(this.pool);
+    this.shotLookView = new ShotLookView(this.pool);
     this.windView = new WindView(tex, new Rng(99));
     drawPlayerShip(this.playerShip);
     drawHitbox(this.playerHitbox, PLAYER.hitbox);
@@ -98,6 +101,7 @@ export class Game implements Arena {
       this.fx.view,
       this.beamView,
       this.playerShip,
+      this.shotLookView.view,
       this.bulletView.view,
       this.lanceView.view,
       this.playerHitbox,
@@ -367,6 +371,7 @@ export class Game implements Arena {
       }
       stepBullet(b, wind);
       wrapTop(b, H);
+      if (b.shot && SHOTS[b.shot].look === 'comet') pushTrail(b);
       if (b.life > 0 && --b.life === 0) {
         pool.release(b);
         continue;
@@ -564,6 +569,7 @@ export class Game implements Arena {
     this.playerHitbox.visible = playing && (p.focus || this.debug.enabled);
     this.bulletView.sync();
     this.lanceView.sync();
+    this.shotLookView.sync();
     this.drawBeam();
     this.drawTethers();
     this.enemyView.sync(this.enemies, this.tickCount);
