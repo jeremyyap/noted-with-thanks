@@ -110,12 +110,12 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     spec: { radius: 3, speed: 14, power: 0.9, windFactor: 0.1, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
   },
-  /** Medium pellet with some drift. Comes back as a 3-way fan, from mirrors and bursts alike. */
+  /** Medium pellet with some drift. Comes back as a 5-way fan like its own, from mirrors and bursts alike. */
   spread: {
     id: 'spread',
     spec: { radius: 4, speed: 9, power: 0.8, windFactor: 0.5, motion: 'straight', tint: PLAYER_SHOT },
     mergeVolley: true,
-    echo: { count: 3, gap: 0.2 },
+    echo: { count: 5, gap: (8 * Math.PI) / 180 },
   },
   /** Slow, big, wobbling, carried by the wind. Comes back as single big bullets. */
   orb: {

@@ -21,7 +21,7 @@ So the weapon you pick decides what you'll have to dodge:
 | Weapon | Shot | Echo |
 |---|---|---|
 | 1 Needle | fast, thin, ignores wind; reliable but lowest damage | fast thin lines |
-| 2 Spread | 5-way fan, some drift; up close all 5 land | each volley makes one 3-way fan per shield it hits (the other pellets just drain it); burst-ring spokes are 3-way fans |
+| 2 Spread | 5-way fan, some drift; up close all 5 land | each volley makes one 5-way fan like its own (8° apart) per shield it hits (the other pellets just drain it); burst-ring spokes are 5-way fans |
 | 3 Orb | slow, big, wobbles, rides the wind | big but slow and readable; drifts in wind |
 | 4 Seeker | two big homing shots with comet tails; easy to aim, low damage | quicker than a plain echo, homes on you gently for 1 s |
 | 5 Boomerang | heavy, V-shaped; flies out and comes back to you; bent by wind | comes at you, turns round as far out as the boomerang would have (~400 px), flies back to the shield |

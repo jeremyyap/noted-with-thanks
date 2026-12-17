@@ -180,14 +180,14 @@ describe('per-bullet jitter', () => {
         .slice(before, pool.count)
         .map((b) => Math.atan2(b.vy, b.vx))
         .sort((x, y) => x - y);
-      // Gaps within a fan are no longer exactly equal, but stay near the fan's gap.
-      for (let i = 1; i < angles.length; i++) {
-        const g = angles[i] - angles[i - 1];
-        expect(Math.abs(g - fan.gap)).toBeLessThanOrEqual(2 * REFLECT_JITTER + 1e-9);
-        offsets.push(g - fan.gap);
-      }
+      // The fan's width is no longer exactly its nominal width, but stays near it.
+      // (Copies only: the original bullet keeps its earlier slot.)
+      const width = angles[angles.length - 1] - angles[0];
+      const nominal = (angles.length - 1) * fan.gap;
+      expect(Math.abs(width - nominal)).toBeLessThanOrEqual(2 * REFLECT_JITTER + 1e-9);
+      offsets.push(width - nominal);
       for (const b of pool.active.slice(before, pool.count)) {
-        expect(aimError(b, ctx.target)).toBeLessThanOrEqual(REFLECT_SPREAD + fan.gap + REFLECT_JITTER + 1e-9);
+        expect(aimError(b, ctx.target)).toBeLessThanOrEqual(REFLECT_SPREAD + ((fan.count - 1) / 2) * fan.gap + REFLECT_JITTER + 1e-9);
       }
     }
     expect(Math.max(...offsets.map(Math.abs))).toBeGreaterThan(REFLECT_JITTER / 2);
@@ -284,14 +284,19 @@ describe('burst shield', () => {
     BURST.onHit(s, shot(pool, SPREAD), CX, CY, ctx);
     const fan = SHOTS.spread.echo;
     expect(pool.count).toBe(BURST_COUNT * fan.count);
-    // Bullets come in clusters: within a spoke they are `gap` apart.
-    const angles = pool.active
-      .slice(0, pool.count)
-      .map((b) => (Math.atan2(b.vy, b.vx) + Math.PI * 2) % (Math.PI * 2))
-      .sort((x, y) => x - y);
-    const gaps = angles.slice(1).map((a, i) => a - angles[i]);
-    const close = gaps.filter((g) => Math.abs(g - fan.gap) < 1e-6).length;
-    expect(close).toBeGreaterThanOrEqual(BURST_COUNT * (fan.count - 1) - 1);
+    // With no jitter, every bullet sits a whole number of fan gaps from some spoke.
+    const angles = pool.active.slice(0, pool.count).map((b) => Math.atan2(b.vy, b.vx));
+    const spoke = (Math.PI * 2) / BURST_COUNT;
+    const base = angles[0];
+    for (const a of angles) {
+      const fits = [...Array(BURST_COUNT).keys()].some((k) =>
+        [...Array(fan.count).keys()].some((i) => {
+          const want = base + k * spoke + (i - 0) * fan.gap;
+          return [-2, -1, 0, 1, 2, -3, -4].some((j) => Math.abs(Math.sin((a - (want + j * fan.gap)) / 2)) < 1e-6);
+        }),
+      );
+      expect(fits).toBe(true);
+    }
   });
 
   it('builds the ring from the shot type that triggered it', () => {
