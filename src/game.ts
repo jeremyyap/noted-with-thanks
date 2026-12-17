@@ -21,6 +21,7 @@ import { makeTextures } from './render/textures';
 import { WindView } from './render/windView';
 import { SHIELDS, tickShield, type HitResult, type ShieldCtx } from './shields/shields';
 import type { Arena } from './stage/arena';
+import { practice, practiceShieldFromUrl } from './stage/practice';
 import { stage1 } from './stage/stage1';
 import { Wind } from './stage/wind';
 import { WEAPONS } from './weapons/weapons';
@@ -98,7 +99,8 @@ export class Game implements Arena {
     this.captionTicks = 0;
     this.clearIn = -1;
     this.fx.clear();
-    this.stage = new Script(stage1(this));
+    const practiceShield = practiceShieldFromUrl(window.location.search);
+    this.stage = new Script(practiceShield ? practice(this, practiceShield) : stage1(this));
     this.state = 'playing';
   }
 

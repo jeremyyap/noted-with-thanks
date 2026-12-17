@@ -26,6 +26,9 @@ npm test         # unit tests for pool, motion, wind, weapons, shields
 npm run build    # typecheck + production build into dist/
 ```
 
+Practice against a single shield type, with no enemy attacks (only your own shots come back):
+`http://localhost:5173/?practice=burst` (or `normal`, `amplify`).
+
 ## Controls
 
 Arrows/WASD move · **Shift** focus (slow, shows hitbox) · **Z** fire · **1/2/3** or **Q/E** weapon ·
