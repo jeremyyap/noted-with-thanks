@@ -3,7 +3,8 @@ import type { BulletPool } from '../bullets/pool';
 import { echoOf, SHOTS } from '../bullets/shots';
 import type { Rng } from '../core/rng';
 
-export type ShieldId = 'normal' | 'amplify' | 'burst';
+/** The seven sins: normal = Envy (Mirror), amplify = Wrath, burst = Greed, then the rest by name. */
+export type ShieldId = 'normal' | 'amplify' | 'burst' | 'sloth' | 'gluttony' | 'pride' | 'lust';
 
 /** Everything a burst ring copies from the shot that set it off. */
 export interface RingSpec {
@@ -38,6 +39,8 @@ export interface Shield {
   bursts: PendingBurst[];
   /** Ticks during which hits are absorbed and do nothing (boss phase changes). */
   locked: number;
+  /** Ticks since it last took a hit (Gluttony regenerates once this passes its delay). */
+  sinceHit: number;
 }
 
 export interface ShieldCtx {
@@ -57,6 +60,8 @@ export interface ShieldDef {
   name: string;
   color: number;
   onHit(s: Shield, b: Bullet, cx: number, cy: number, ctx: ShieldCtx): HitResult;
+  /** Regenerates `perSecond` of its max each second once it hasn't been hit for `delay` ticks. */
+  regen?: { delay: number; perSecond: number };
 }
 
 export const AMPLIFY_SIZE = 1.8;
@@ -96,12 +101,17 @@ export function reflectSpeed(outgoing: number): number {
 }
 
 export function makeShield(type: ShieldId, max: number, radius: number): Shield {
-  return { type, value: max, max, radius, charge: 0, bursts: [], locked: 0 };
+  return { type, value: max, max, radius, charge: 0, bursts: [], locked: 0, sinceHit: 0 };
 }
 
 /** Advances a shield one tick; burst shields fire any rings that are due. */
 export function tickShield(s: Shield, cx: number, cy: number, ctx: ShieldCtx): void {
   if (s.locked > 0) s.locked--;
+  s.sinceHit++;
+  const regen = SHIELDS[s.type].regen;
+  if (regen && s.sinceHit > regen.delay && s.value > 0 && s.value < s.max) {
+    s.value = Math.min(s.max, s.value + (s.max * regen.perSecond) / 60);
+  }
   for (let i = s.bursts.length - 1; i >= 0; i--) {
     const p = s.bursts[i];
     if (--p.timer > 0) continue;
@@ -119,7 +129,17 @@ function drain(s: Shield, b: Bullet, ctx: ShieldCtx): boolean {
     return false;
   }
   s.value = Math.max(0, s.value - b.power);
+  s.sinceHit = 0;
   return true;
+}
+
+export interface ReflectOptions {
+  /** Multiplies the echo's speed (Amplify: faster, Sloth: slower). */
+  speedScale?: number;
+  /** Replaces the shot type's echo fan (Sloth: many bullets for every shot). */
+  fan?: { count: number; gap: number };
+  /** Pride: send the shot on the way it was going (through the shield) instead of at the player. */
+  through?: boolean;
 }
 
 /**
@@ -128,6 +148,7 @@ function drain(s: Shield, b: Bullet, ctx: ShieldCtx): boolean {
  * spread, slowed to reflectSpeed() (times speedScale). Standing still is never safe;
  * moving makes the returns trail behind you. The shot type's echo rule decides
  * whether it comes back as one bullet or a fan of copies centred on that aim.
+ * With `through`, it instead carries on the way it was heading, out the far side.
  */
 export function reflectAtTarget(
   b: Bullet,
@@ -136,24 +157,27 @@ export function reflectAtTarget(
   s: Shield,
   color: number,
   ctx: ShieldCtx,
-  speedScale = 1,
+  opts: ReflectOptions = {},
 ): void {
   const { target } = ctx;
+  const heading = Math.atan2(b.vy, b.vx);
   b.faction = 'enemy';
   ctx.pool.markReflected(b);
   b.tint = color;
   // A boomerang shot should keep falling toward the player, not curve back up.
   if (b.motion === 'boomerang') b.accel = Math.abs(b.accel);
-  const speed = reflectSpeed(b.speed()) * speedScale;
-  // Start just outside the shield, on the line from its centre toward the player,
-  // so the bullet can't clip the shield or the player's next shots.
-  const toward = Math.atan2(target.y - cy, target.x - cx);
+  const speed = reflectSpeed(b.speed()) * (opts.speedScale ?? 1);
+  // Start just outside the shield, on the line from its centre toward the player
+  // (or, going through, on the far side), so the bullet can't clip the shield.
+  const toward = opts.through ? heading : Math.atan2(target.y - cy, target.x - cx);
   const reach = s.radius + b.radius + 1;
   b.x = cx + Math.cos(toward) * reach;
   b.y = cy + Math.sin(toward) * reach;
-  const aim = Math.atan2(target.y - b.y, target.x - b.x) + ctx.rng.range(-REFLECT_SPREAD, REFLECT_SPREAD);
+  const aim =
+    (opts.through ? heading : Math.atan2(target.y - b.y, target.x - b.x)) +
+    ctx.rng.range(-REFLECT_SPREAD, REFLECT_SPREAD);
 
-  const { count, gap } = echoOf(b.shot);
+  const { count, gap } = opts.fan ?? echoOf(b.shot);
   for (let i = 0; i < count; i++) {
     // The original bullet takes the first slot; the rest are copies of it.
     const e = i === 0 ? b : copyOf(b, ctx.pool);
@@ -196,6 +220,7 @@ function armEcho(e: Bullet, cx: number, cy: number, reach: number): void {
 export function beamHit(s: Shield, amount: number, cx: number, cy: number, ctx: ShieldCtx): HitResult {
   if (s.locked > 0) return 'locked';
   s.value = Math.max(0, s.value - amount);
+  s.sinceHit = 0;
   if (s.type !== 'burst') return 'absorb';
   s.charge += amount;
   let fired = false;
@@ -284,7 +309,7 @@ export const AMPLIFY: ShieldDef = {
     // Grow first so the bigger bullet is placed clear of the shield.
     b.radius = Math.min(AMPLIFY_MAX_RADIUS, b.radius * AMPLIFY_SIZE);
     b.amplified = true;
-    reflectAtTarget(b, cx, cy, s, this.color, ctx, AMPLIFY_SPEED);
+    reflectAtTarget(b, cx, cy, s, this.color, ctx, { speedScale: AMPLIFY_SPEED });
     return 'reflect';
   },
 };
@@ -367,4 +392,78 @@ function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield,
   }
 }
 
-export const SHIELDS: Record<ShieldId, ShieldDef> = { normal: NORMAL, amplify: AMPLIFY, burst: BURST };
+/** Sloth sends every shot back as this many slow bullets, in a fan this wide apart. */
+export const SLOTH_COUNT = 5;
+export const SLOTH_GAP = 0.16;
+/** Speed of Sloth's echoes, relative to a plain reflection. */
+export const SLOTH_SPEED = 0.5;
+
+/**
+ * Sloth: every shot comes back as SLOTH_COUNT slow bullets fanned at the player.
+ * Each is easy to dodge; together they pile up into a slow field. This replaces
+ * the shot type's own fan (a Spread hit is 5 bullets, not 15).
+ */
+export const SLOTH: ShieldDef = {
+  id: 'sloth',
+  name: 'Sloth',
+  color: 0x7fd18b,
+  onHit(s, b, cx, cy, ctx) {
+    if (!drain(s, b, ctx)) return 'locked';
+    reflectAtTarget(b, cx, cy, s, this.color, ctx, {
+      speedScale: SLOTH_SPEED,
+      fan: { count: SLOTH_COUNT, gap: SLOTH_GAP },
+    });
+    return 'reflect';
+  },
+};
+
+/** Gluttony: a mirror that regenerates once you stop attacking it. */
+export const GLUTTONY: ShieldDef = {
+  id: 'gluttony',
+  name: 'Gluttony',
+  color: 0xffd447,
+  regen: { delay: 60, perSecond: 0.15 },
+  onHit(s, b, cx, cy, ctx) {
+    if (!drain(s, b, ctx)) return 'locked';
+    reflectAtTarget(b, cx, cy, s, this.color, ctx);
+    return 'reflect';
+  },
+};
+
+/**
+ * Pride: sends the shot on the way it was going, out the far side, slowed. It
+ * leaves the top of the screen and comes back in from the bottom, behind you.
+ */
+export const PRIDE: ShieldDef = {
+  id: 'pride',
+  name: 'Pride',
+  color: 0xf5ecd0,
+  onHit(s, b, cx, cy, ctx) {
+    if (!drain(s, b, ctx)) return 'locked';
+    b.wraps = 1;
+    reflectAtTarget(b, cx, cy, s, this.color, ctx, { through: true });
+    return 'reflect';
+  },
+};
+
+/** Lust: swallows every shot, and nearby enemies can't be damaged while it lives. */
+export const LUST: ShieldDef = {
+  id: 'lust',
+  name: 'Lust',
+  color: 0xff6fae,
+  onHit(s, b, _cx, _cy, ctx) {
+    if (!drain(s, b, ctx)) return 'locked';
+    ctx.pool.release(b);
+    return 'absorb';
+  },
+};
+
+export const SHIELDS: Record<ShieldId, ShieldDef> = {
+  normal: NORMAL,
+  amplify: AMPLIFY,
+  burst: BURST,
+  sloth: SLOTH,
+  gluttony: GLUTTONY,
+  pride: PRIDE,
+  lust: LUST,
+};

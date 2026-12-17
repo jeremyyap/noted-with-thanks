@@ -78,6 +78,27 @@ export function createEnemy(o: EnemyOptions): Enemy {
  * (refilled, locked briefly so the change is readable) and returns true;
  * returns false when the enemy is destroyed.
  */
+/** Enemies within this distance of a living Lust enemy are immune to damage. */
+export const LUST_RANGE = 110;
+
+/**
+ * Marks which enemies a Lust shield is protecting: any living non-Lust enemy within
+ * LUST_RANGE of a living Lust enemy. Lust never protects Lust, so a group of them can
+ * always be broken one by one.
+ */
+export function updateImmunity(enemies: readonly Enemy[]): void {
+  for (const e of enemies) {
+    e.immune = false;
+    if (!e.alive || e.shield.type === 'lust') continue;
+    for (const l of enemies) {
+      if (l.alive && l.shield.type === 'lust' && Math.hypot(l.x - e.x, l.y - e.y) <= LUST_RANGE) {
+        e.immune = true;
+        break;
+      }
+    }
+  }
+}
+
 export function advancePhase(e: Enemy, lockTicks = 75): boolean {
   if (e.phase + 1 >= e.phases.length) return false;
   e.phase++;

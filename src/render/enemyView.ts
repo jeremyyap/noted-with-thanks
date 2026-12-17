@@ -70,6 +70,30 @@ export class EnemyView {
     g.circle(0, 0, r).fill({ color: c, alpha: 0.06 + flash * 0.3 });
     if (s.type === 'normal') {
       g.circle(0, 0, r).stroke({ width: 2.5, color: c, alpha });
+    } else if (s.type === 'sloth') {
+      // Sloth: a heavy ring that breathes slowly.
+      g.circle(0, 0, r).stroke({ width: 4 + Math.sin(tick * 0.03), color: c, alpha });
+    } else if (s.type === 'gluttony') {
+      // Gluttony: a ring, plus a pulsing inner ring while it is regenerating.
+      g.circle(0, 0, r).stroke({ width: 2.5, color: c, alpha });
+      const regen = SHIELDS.gluttony.regen!;
+      if (s.sinceHit > regen.delay && s.value < s.max) {
+        const k = (tick % 30) / 30;
+        g.circle(0, 0, r * (0.4 + 0.55 * k)).stroke({ width: 2, color: c, alpha: 0.7 * (1 - k) });
+      }
+    } else if (s.type === 'pride') {
+      // Pride: a ring with a little crown of three points on top.
+      g.circle(0, 0, r).stroke({ width: 2.5, color: c, alpha });
+      for (const dx of [-0.45, 0, 0.45]) {
+        const x = dx * r;
+        const y = -Math.sqrt(r * r - x * x);
+        g.poly([x - 3, y + 1, x, y - (dx === 0 ? 8 : 6), x + 3, y + 1]).fill({ color: c, alpha });
+      }
+    } else if (s.type === 'lust') {
+      // Lust: two rings, the outer one slowly pulsing outward.
+      g.circle(0, 0, r).stroke({ width: 2.5, color: c, alpha });
+      const k = (tick % 60) / 60;
+      g.circle(0, 0, r + 2 + 8 * k).stroke({ width: 1.5, color: c, alpha: alpha * (1 - k) });
     } else if (s.type === 'amplify') {
       g.circle(0, 0, r).stroke({ width: 2, color: c, alpha });
       g.circle(0, 0, r - 5).stroke({ width: 1, color: c, alpha: alpha * 0.7 });

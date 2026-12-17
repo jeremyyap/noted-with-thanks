@@ -2,12 +2,12 @@ import { W } from '../config';
 import type { ScriptGen } from '../core/script';
 import { createEnemy, enterHover } from '../enemies/enemy';
 import { clusters, mines, sprinklers } from '../enemies/patterns';
-import type { ShieldId } from '../shields/shields';
+import { SHIELDS, type ShieldId } from '../shields/shields';
 import type { Arena } from './arena';
 
-const SHIELD_TYPES: ShieldId[] = ['normal', 'amplify', 'burst'];
+const SHIELD_TYPES = Object.keys(SHIELDS) as ShieldId[];
 
-/** Reads `?practice=burst` (or normal / amplify) from the page URL. */
+/** Reads `?practice=burst` (or any other shield id) from the page URL. */
 export function practiceShieldFromUrl(search: string): ShieldId | null {
   const v = new URLSearchParams(search).get('practice');
   return SHIELD_TYPES.includes(v as ShieldId) ? (v as ShieldId) : null;

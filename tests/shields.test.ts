@@ -3,7 +3,7 @@ import { applySpec, type Bullet } from '../src/bullets/bullet';
 import { BulletPool } from '../src/bullets/pool';
 import { launchShot, lanceLength, SHOTS } from '../src/bullets/shots';
 import { Rng } from '../src/core/rng';
-import { advancePhase, createEnemy, enterHover } from '../src/enemies/enemy';
+import { advancePhase, createEnemy, enterHover, LUST_RANGE, updateImmunity } from '../src/enemies/enemy';
 import {
   AMPLIFY,
   AMPLIFY_SIZE,
@@ -14,7 +14,13 @@ import {
   BURST_THRESHOLD,
   beamHit,
   RETURN_OVERSHOOT,
+  GLUTTONY,
+  LUST,
   NORMAL,
+  PRIDE,
+  SLOTH,
+  SLOTH_COUNT,
+  SLOTH_SPEED,
   REFLECT_JITTER,
   REFLECT_SPREAD,
   makeShield,
@@ -413,6 +419,127 @@ describe('laser contact', () => {
     expect(b.faction).toBe('enemy');
     expect(b.length).toBe(120);
     expect(aimError(b, ctx.target)).toBeLessThan(REFLECT_SPREAD + 1e-9);
+  });
+});
+
+describe('sloth shield', () => {
+  it('sends each shot back as many slow bullets fanned at the player', () => {
+    const { pool, ctx } = setup();
+    const s = makeShield('sloth', 40, 22);
+    SLOTH.onHit(s, shot(pool, NEEDLE), CX, CY, ctx);
+    expect(pool.count).toBe(SLOTH_COUNT);
+    for (const b of pool.active.slice(0, pool.count)) {
+      expect(b.faction).toBe('enemy');
+      expect(b.speed()).toBeCloseTo(reflectSpeed(NEEDLE.bullet.speed) * SLOTH_SPEED);
+      expect(b.vy).toBeGreaterThan(0); // toward the player, below
+    }
+  });
+
+  it('replaces the shot type fan instead of multiplying it', () => {
+    const { pool, ctx } = setup();
+    SLOTH.onHit(makeShield('sloth', 40, 22), shot(pool, SPREAD), CX, CY, ctx);
+    expect(pool.count).toBe(SLOTH_COUNT);
+  });
+});
+
+describe('gluttony shield', () => {
+  const regen = GLUTTONY.regen!;
+
+  it('reflects like a mirror', () => {
+    const { pool, ctx } = setup();
+    expect(GLUTTONY.onHit(makeShield('gluttony', 40, 22), shot(pool, NEEDLE), CX, CY, ctx)).toBe('reflect');
+    expect(pool.active[0].faction).toBe('enemy');
+  });
+
+  it('regenerates only after going unhit for its delay, and never past full', () => {
+    const { pool, ctx } = setup();
+    const s = makeShield('gluttony', 40, 22);
+    GLUTTONY.onHit(s, shot(pool, ORB), CX, CY, ctx);
+    const hurt = s.value;
+    for (let t = 0; t < regen.delay; t++) tickShield(s, CX, CY, ctx);
+    expect(s.value).toBe(hurt);
+    for (let t = 0; t < 60; t++) tickShield(s, CX, CY, ctx);
+    expect(s.value).toBeCloseTo(Math.min(40, hurt + 40 * regen.perSecond), 5);
+    for (let t = 0; t < 6000; t++) tickShield(s, CX, CY, ctx);
+    expect(s.value).toBe(40);
+  });
+
+  it('a hit restarts the wait', () => {
+    const { pool, ctx } = setup();
+    const s = makeShield('gluttony', 40, 22);
+    for (let t = 0; t < regen.delay + 5; t++) tickShield(s, CX, CY, ctx);
+    GLUTTONY.onHit(s, shot(pool, NEEDLE), CX, CY, ctx);
+    const v = s.value;
+    tickShield(s, CX, CY, ctx);
+    expect(s.value).toBe(v);
+  });
+
+  it('other shields do not regenerate', () => {
+    const { pool, ctx } = setup();
+    const s = makeShield('normal', 40, 22);
+    NORMAL.onHit(s, shot(pool, ORB), CX, CY, ctx);
+    const v = s.value;
+    for (let t = 0; t < 600; t++) tickShield(s, CX, CY, ctx);
+    expect(s.value).toBe(v);
+  });
+});
+
+describe('pride shield', () => {
+  it('sends the shot on upward through the shield, set to wrap once', () => {
+    const { pool, ctx } = setup();
+    const b = shot(pool, NEEDLE);
+    PRIDE.onHit(makeShield('pride', 40, 22), b, CX, CY, ctx);
+    expect(b.faction).toBe('enemy');
+    expect(b.vy).toBeLessThan(0);
+    expect(b.y).toBeLessThan(CY - 22); // placed above the shield
+    expect(b.wraps).toBe(1);
+    expect(b.speed()).toBeCloseTo(reflectSpeed(NEEDLE.bullet.speed));
+  });
+
+  it('keeps an angled shot angled', () => {
+    const { pool, ctx } = setup();
+    const b = shot(pool, NEEDLE, -Math.PI / 2 + 0.5);
+    PRIDE.onHit(makeShield('pride', 40, 22), b, CX, CY, ctx);
+    expect(b.vx).toBeGreaterThan(0);
+  });
+});
+
+describe('lust shield', () => {
+  it('swallows shots with no echo', () => {
+    const { pool, ctx } = setup();
+    const s = makeShield('lust', 40, 22);
+    expect(LUST.onHit(s, shot(pool, ORB), CX, CY, ctx)).toBe('absorb');
+    expect(pool.count).toBe(0);
+    expect(s.value).toBe(40 - ORB.bullet.power);
+  });
+
+  function enemyAt(shield: 'lust' | 'normal', x: number, y = 100) {
+    const e = createEnemy({ phases: [{ shield, max: 10 }], move: enterHover(x, y) });
+    e.x = x;
+    e.y = y;
+    return e;
+  }
+
+  it('protects other enemies in range, not out of range, and not other Lust enemies', () => {
+    const lust = enemyAt('lust', 100);
+    const near = enemyAt('normal', 100 + LUST_RANGE - 5);
+    const far = enemyAt('normal', 100 + LUST_RANGE + 5);
+    const otherLust = enemyAt('lust', 100, 160); // near the first Lust, but out of range of `far`
+    updateImmunity([lust, near, far, otherLust]);
+    expect(near.immune).toBe(true);
+    expect(far.immune).toBe(false);
+    expect(lust.immune).toBe(false);
+    expect(otherLust.immune).toBe(false);
+  });
+
+  it('stops protecting once it is gone', () => {
+    const lust = enemyAt('lust', 100);
+    const near = enemyAt('normal', 150);
+    updateImmunity([lust, near]);
+    expect(near.immune).toBe(true);
+    lust.alive = false;
+    updateImmunity([lust, near]);
+    expect(near.immune).toBe(false);
   });
 });
 

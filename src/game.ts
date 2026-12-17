@@ -10,7 +10,7 @@ import { FixedLoop } from './core/loop';
 import { Rng } from './core/rng';
 import { Script } from './core/script';
 import { DebugOverlay } from './debug';
-import { advancePhase, retreat, type Enemy } from './enemies/enemy';
+import { advancePhase, LUST_RANGE, retreat, updateImmunity, type Enemy } from './enemies/enemy';
 import { ENEMY_COLOR } from './enemies/patterns';
 import { createPlayer, movePlayer, type Player } from './player';
 import { Sfx } from './audio/sfx';
@@ -67,6 +67,8 @@ export class Game implements Arena {
   private playerHitbox = new Graphics();
   /** The player's laser beam, while firing it. */
   private beamView = new Graphics();
+  /** Lines from each Lust enemy to the enemies it protects. */
+  private tetherView = new Graphics();
   private beamOn = false;
   /** Where the beam ends: the shield it hits, or past the top of the screen. */
   private beamTop = 0;
@@ -89,6 +91,7 @@ export class Game implements Arena {
     const world = new Container();
     world.addChild(
       this.windView.view,
+      this.tetherView,
       this.enemyView.view,
       this.fx.view,
       this.beamView,
@@ -313,6 +316,7 @@ export class Game implements Arena {
       if (e.leaves && e.t > 60 && (e.y > H + 60 || e.x < -60 || e.x > W + 60 || (e.retreating && e.y < -60))) e.alive = false;
     }
     this.enemies = this.enemies.filter((e) => e.alive);
+    updateImmunity(this.enemies);
   }
 
   private updateBullets(): void {
@@ -382,6 +386,8 @@ export class Game implements Arena {
       const before = s.value;
       const hx = b.x;
       const hy = b.y;
+      // Protected by a Lust shield: the hit still reflects, but does no damage.
+      if (e.immune) b.power = 0;
       const result = SHIELDS[s.type].onHit(s, b, e.x, e.y, this.shieldCtx);
       this.onShieldHit(e, result, before - s.value, hx, hy);
       return;
@@ -486,6 +492,19 @@ export class Game implements Arena {
     }
   }
 
+  private drawTethers(): void {
+    const g = this.tetherView.clear();
+    const color = SHIELDS.lust.color;
+    for (const l of this.enemies) {
+      if (!l.alive || l.shield.type !== 'lust') continue;
+      g.circle(l.x, l.y, LUST_RANGE).stroke({ width: 1, color, alpha: 0.12 });
+      for (const e of this.enemies) {
+        if (!e.immune || Math.hypot(e.x - l.x, e.y - l.y) > LUST_RANGE) continue;
+        g.moveTo(l.x, l.y).lineTo(e.x, e.y).stroke({ width: 1.5, color, alpha: 0.4 + 0.15 * Math.sin(this.tickCount * 0.15) });
+      }
+    }
+  }
+
   private drawBeam(): void {
     const g = this.beamView.clear();
     if (!this.beamOn || this.state !== 'playing') return;
@@ -509,6 +528,7 @@ export class Game implements Arena {
     this.bulletView.sync();
     this.lanceView.sync();
     this.drawBeam();
+    this.drawTethers();
     this.enemyView.sync(this.enemies, this.tickCount);
     this.windView.sync(this.wind);
     this.fx.draw();

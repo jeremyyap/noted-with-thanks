@@ -78,19 +78,28 @@ export class Sandbox {
   }
 
   private spawn(a: Arena): void {
+    // Lust only matters next to others, so it gets Mirror-shielded company to protect.
+    const lust = this.shield === 'lust';
     if (this.formation === 'single') {
       a.spawn(createEnemy({ phases: [{ shield: this.shield, max: 200 }], move: enterHover(W / 2, 160, 70, 360) }));
+      if (lust) {
+        for (const dx of [-70, 70]) {
+          a.spawn(createEnemy({ phases: [{ shield: 'normal', max: 60 }], move: enterHover(W / 2 + dx, 190, 70, 360) }));
+        }
+      }
       return;
     }
-    for (const s of Sandbox.swarmSlots()) {
+    Sandbox.swarmSlots().forEach((s, i) => {
+      // In a Lust swarm, only the middle two are Lust; the rest are what they protect.
+      const shield = lust && i !== 5 && i !== 6 ? 'normal' : this.shield;
       a.spawn(
         createEnemy({
-          phases: [{ shield: this.shield, max: SWARM_SHIELD }],
+          phases: [{ shield, max: SWARM_SHIELD }],
           radius: SWARM_RADIUS,
           move: enterHover(s.x, s.y, 30, 300),
           score: 50,
         }),
       );
-    }
+    });
   }
 }

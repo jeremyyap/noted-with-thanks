@@ -36,4 +36,12 @@ describe('sandbox', () => {
       expect(nearest).toBeLessThan(50);
     }
   });
+
+  it('cycles through all seven shields by default', () => {
+    const sb = new Sandbox();
+    const seen = new Set<string>();
+    for (let i = 0; i < 7; i++) (seen.add(sb.shield), sb.cycleShield(1));
+    expect(seen.size).toBe(7);
+    expect(sb.shield).toBe('normal');
+  });
 });

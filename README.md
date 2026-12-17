@@ -8,6 +8,10 @@ drains a shield, and the shield sends something back:
 | Mirror | solid blue ring | your shot, aimed back at you (with a little spread) and slowed |
 | Amplify | double red ring | your shot, aimed back at you, 1.8× bigger and a bit faster |
 | Burst | dashed magenta ring | nothing, until it has stored 12 damage; then 3 rings of 12 in quick succession, built from the shot that set it off |
+| Sloth | thick, slowly breathing green ring | 5 slow bullets fanned at you, for every shot |
+| Gluttony | yellow ring; inner ring pulses while healing | your shot, like Mirror; heals 15%/s after 1 s without being hit |
+| Pride | cream ring with a crown | your shot carries on upward, off the top, and comes back in from the bottom |
+| Lust | pink ring with a pulsing outer ring | nothing (it swallows shots); enemies within 110 px, tethered to it, take no damage while it lives |
 
 So the weapon you pick decides what you'll have to dodge:
 
