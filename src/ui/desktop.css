@@ -186,7 +186,45 @@ body {
 
 /* Narrow screens: the game alone. */
 @media (max-width: 900px) {
-  #mail-window, #mail-task { display: none; }
+  #mail-window, #mail-task, #desktop-icons { display: none; }
+}
+
+/* ---------------------------------------------------------------- desktop icons */
+/* One column down the left of the wallpaper. On short screens the icons that don't fit
+   wrap into a second column, which is hidden, so none shows half cut off. */
+#desktop-icons {
+  flex: none;
+  order: -2;
+  width: 80px;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  overflow: hidden;
+  margin: -6px 0 0 -6px;
+  user-select: none;
+}
+.desk-icon { flex: none; height: 84px; }
+.desk-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 2px;
+  border-radius: 3px;
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+.desk-icon svg { width: 40px; height: 40px; flex: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35)); }
+.desk-icon span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
 }
 
 /* ---------------------------------------------------------------- compose header */
@@ -200,6 +238,8 @@ body {
 .compose-head div:last-child { border-bottom: 0; }
 .compose-head label { color: var(--muted); width: 52px; flex: none; }
 .compose-head span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The game window is as wide as the game: its title and To/Subject never widen it. */
+#game-window .titlebar, #game-window .compose-head { width: 0; min-width: 100%; }
 
 /* ---------------------------------------------------------------- choice dialog */
 #desktop { position: relative; }

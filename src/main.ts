@@ -5,6 +5,7 @@ import { DEMO, recipientOf } from './run/run';
 import { ITEM, replySubject } from './run/story';
 import { MailClient, type GameEvent } from './ui/mail';
 import { ChoiceDialog } from './ui/choice';
+import { drawDesktopIcons } from './ui/desktopIcons';
 import './ui/desktop.css';
 
 /** Ticks the taskbar clock: Singapore time and date. */
@@ -121,6 +122,7 @@ async function boot(): Promise<void> {
   window.addEventListener('resize', fit);
   fit();
 
+  drawDesktopIcons(document.getElementById('desktop-icons')!);
   startClock(document.getElementById('clock')!);
   app.ticker.add((t) => game.frame(t.deltaMS));
   // Expose for debugging in the console.
