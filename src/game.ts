@@ -112,8 +112,11 @@ export class Game implements Arena {
   private part = 0;
   /** True while waiting on a section's email mid-level: the choice resumes the level. */
   private midLevel = false;
-  /** Total shield (all phases) of the enemies spawned in this section. */
+  /** Total shield (all phases) of the enemies spawned in this wave. */
   private sectionShield = 0;
+  /** The wave being played in this section, and how many it has (1 when a level doesn't say). */
+  private waveAt = 0;
+  private waveCount = 1;
   /** How much of the section's shield is gone, 0–1; it never goes back (your email types out with it). */
   private progress = 0;
 
@@ -248,6 +251,8 @@ export class Game implements Arena {
     this.state = 'playing';
     this.sectionShield = 0;
     this.progress = 0;
+    this.waveAt = 0;
+    this.waveCount = 1;
     this.onEvent({ type: 'level', id: run.route[run.at], at: run.at, part: this.part });
   }
 
@@ -259,7 +264,7 @@ export class Game implements Arena {
       left += Math.max(0, e.shield.value);
       for (let i = e.phase + 1; i < e.phases.length; i++) left += e.phases[i].max;
     }
-    const p = Math.min(1, 1 - left / this.sectionShield);
+    const p = Math.min(1, (this.waveAt + 1 - left / this.sectionShield) / this.waveCount);
     if (p <= this.progress) return;
     this.progress = p;
     this.onEvent({ type: 'typing', progress: p });
@@ -292,6 +297,8 @@ export class Game implements Arena {
     this.state = 'playing';
     this.sectionShield = 0;
     this.progress = 0;
+    this.waveAt = 0;
+    this.waveCount = 1;
     this.onEvent({ type: 'level', id: run.route[run.at], at: run.at, part: this.part });
   }
 
@@ -367,6 +374,12 @@ export class Game implements Arena {
 
   stageClear(): void {
     this.clearIn = 30;
+  }
+
+  wave(i: number, n: number): void {
+    this.waveAt = i;
+    this.waveCount = Math.max(1, n);
+    this.sectionShield = 0;
   }
 
   sectionClear(): void {

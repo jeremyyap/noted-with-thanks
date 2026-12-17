@@ -35,27 +35,76 @@ function grunt(a: Arena, shield: ShieldId, max: number, x: number, y: number, pa
 
 const aim = (a: Arena, every: number) => aimedVolley(a, { every, n: 1, spread: 0, speed: 2.6 });
 
-function* swarm(a: Arena, core: ShieldId): ScriptGen {
+/** One wave: spawns its enemies and waits until they are gone. */
+type Wave = () => void;
+
+/**
+ * A section of a level: its waves one after another (each waits until the last is
+ * gone). The game is told which wave is on, so your email types out across the
+ * whole section.
+ */
+function* section(a: Arena, waves: Wave[]): ScriptGen {
+  for (let i = 0; i < waves.length; i++) {
+    if (i > 0) yield 40;
+    a.wave(i, waves.length);
+    waves[i]();
+    yield* waitClear(a);
+  }
+}
+
+/** A swarm: a random formation with `core` shields at its core. */
+function swarmWave(a: Arena, core: ShieldId): void {
   const id = FORMATION_IDS[a.rng.int(0, FORMATION_IDS.length - 1)];
   spawnFormation(a, id, { shieldFor: (m) => (m.core ? core : 'plain'), pattern: swarmAttack(a, id) });
-  yield* waitClear(a);
 }
+
+const ring = (a: Arena) => ringPulse(a, { every: 110, n: 10, speed: 1.8 });
+const spin = (a: Arena) => spiral(a, { arms: 2, every: 12, turn: 0.23, speed: 1.8 });
 
 function* intro(a: Arena): ScriptGen {
   a.caption(`${levelName('intro').toUpperCase()}\nyour shots bounce back as echoes\nfire from an angle, then step aside`, 200);
   yield 120;
-  grunt(a, 'plain', 24, 140, 140, aim(a, 100));
-  grunt(a, 'plain', 24, 340, 140, aim(a, 100));
-  yield* waitClear(a);
+  // 1. A few Plain shields.
+  yield* section(a, [
+    () => {
+      grunt(a, 'plain', 24, 140, 140, aim(a, 100));
+      grunt(a, 'plain', 24, 340, 140, aim(a, 100));
+    },
+    () => {
+      grunt(a, 'plain', 24, 100, 150, aim(a, 100));
+      grunt(a, 'plain', 24, 240, 110, aim(a, 100));
+      grunt(a, 'plain', 24, 380, 150, aim(a, 100));
+    },
+    () => {
+      grunt(a, 'plain', 26, 130, 150, aim(a, 90));
+      grunt(a, 'plain', 30, 350, 120, ring(a));
+    },
+  ]);
   a.sectionClear();
   yield 60;
-  yield* swarm(a, 'plain');
+  // 2. Swarms.
+  yield* section(a, [() => swarmWave(a, 'plain'), () => swarmWave(a, 'plain'), () => swarmWave(a, 'plain')]);
   a.sectionClear();
   yield 60;
-  grunt(a, 'plain', 26, 100, 160, aim(a, 90));
-  grunt(a, 'plain', 32, 240, 110, ringPulse(a, { every: 110, n: 10, speed: 1.8 }));
-  grunt(a, 'plain', 26, 380, 160, aim(a, 90));
-  yield* waitClear(a);
+  // 3. A mix.
+  yield* section(a, [
+    () => {
+      grunt(a, 'plain', 26, 100, 160, aim(a, 90));
+      grunt(a, 'plain', 32, 240, 110, ring(a));
+      grunt(a, 'plain', 26, 380, 160, aim(a, 90));
+    },
+    () => {
+      grunt(a, 'plain', 28, 120, 120, ring(a));
+      grunt(a, 'plain', 28, 360, 120, ring(a));
+      grunt(a, 'plain', 24, 240, 180, aim(a, 90));
+    },
+    () => {
+      grunt(a, 'plain', 26, 90, 170, aim(a, 90));
+      grunt(a, 'plain', 32, 190, 110, ring(a));
+      grunt(a, 'plain', 32, 290, 110, ring(a));
+      grunt(a, 'plain', 26, 390, 170, aim(a, 90));
+    },
+  ]);
 }
 
 function* department(a: Arena, dept: Department): ScriptGen {
@@ -64,20 +113,46 @@ function* department(a: Arena, dept: Department): ScriptGen {
   a.caption(`${levelName(dept).toUpperCase()}\n${s.name} shields`, 200);
   yield 120;
   // 1. The shield on its own.
-  grunt(a, d, 30, 150, 130, ringPulse(a, { every: 110, n: 10, speed: 1.8 }));
-  grunt(a, d, 30, 330, 130, aim(a, 100));
-  yield* waitClear(a);
+  yield* section(a, [
+    () => {
+      grunt(a, d, 30, 150, 130, ring(a));
+      grunt(a, d, 30, 330, 130, aim(a, 100));
+    },
+    () => {
+      grunt(a, d, 28, 100, 150, aim(a, 100));
+      grunt(a, d, 30, 240, 110, ring(a));
+      grunt(a, d, 28, 380, 150, aim(a, 100));
+    },
+    () => {
+      grunt(a, d, 32, 140, 120, ring(a));
+      grunt(a, d, 32, 340, 120, ring(a));
+    },
+  ]);
   a.sectionClear();
   yield 60;
-  // 2. A swarm with it at the core.
-  yield* swarm(a, d);
+  // 2. Swarms with it at the core.
+  yield* section(a, [() => swarmWave(a, d), () => swarmWave(a, d), () => swarmWave(a, d)]);
   a.sectionClear();
   yield 60;
   // 3. Mixed with an Alignment enemy, which copies its neighbours' echoes.
-  grunt(a, d, 34, 110, 150, aim(a, 100));
-  grunt(a, 'alignment', 26, 240, 110, spiral(a, { arms: 2, every: 12, turn: 0.23, speed: 1.8 }));
-  grunt(a, d, 34, 370, 150, aim(a, 100));
-  yield* waitClear(a);
+  yield* section(a, [
+    () => {
+      grunt(a, d, 34, 110, 150, aim(a, 100));
+      grunt(a, 'alignment', 26, 240, 110, spin(a));
+      grunt(a, d, 34, 370, 150, aim(a, 100));
+    },
+    () => {
+      grunt(a, d, 32, 150, 160, ring(a));
+      grunt(a, 'alignment', 26, 240, 100, aim(a, 90));
+      grunt(a, d, 32, 330, 160, ring(a));
+    },
+    () => {
+      grunt(a, d, 34, 90, 160, aim(a, 100));
+      grunt(a, d, 34, 390, 160, aim(a, 100));
+      grunt(a, 'alignment', 26, 190, 110, spin(a));
+      grunt(a, 'alignment', 26, 290, 110, spin(a));
+    },
+  ]);
 }
 
 const BOSS_PATTERN: Partial<Record<ShieldId, (a: Arena) => Phase['pattern']>> = {
