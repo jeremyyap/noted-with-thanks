@@ -1,0 +1,38 @@
+const BLOCKED = new Set([
+  'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'F3', 'ShiftLeft', 'ShiftRight',
+]);
+
+/**
+ * Keyboard state, read once per simulation tick.
+ * "pressed" holds keys that went down since the last tick, so a press is never lost
+ * when a render frame runs zero ticks.
+ */
+export class Input {
+  private held = new Set<string>();
+  private queued = new Set<string>();
+  private pressedNow = new Set<string>();
+
+  constructor(target: Window = window) {
+    target.addEventListener('keydown', (e) => {
+      if (BLOCKED.has(e.code)) e.preventDefault();
+      if (!e.repeat) this.queued.add(e.code);
+      this.held.add(e.code);
+    });
+    target.addEventListener('keyup', (e) => this.held.delete(e.code));
+    target.addEventListener('blur', () => this.held.clear());
+  }
+
+  /** Call at the start of each tick. */
+  beginTick(): void {
+    this.pressedNow = this.queued;
+    this.queued = new Set();
+  }
+
+  isDown(...codes: string[]): boolean {
+    return codes.some((c) => this.held.has(c));
+  }
+
+  wasPressed(...codes: string[]): boolean {
+    return codes.some((c) => this.pressedNow.has(c));
+  }
+}
