@@ -76,10 +76,11 @@ body {
 #game-host { flex: 1; min-height: 0; background: #0a0c18; display: flex; align-items: center; justify-content: center; }
 #game-host canvas { display: block; }
 
-#mail-window { flex: 1 1 640px; max-width: 760px; min-width: 0; }
+/* Takes all the width the game window leaves. */
+#mail-window { flex: 1 1 640px; min-width: 0; }
 
 /* ---------------------------------------------------------------- mail */
-.mail { flex: 1; min-height: 0; display: grid; grid-template-columns: 132px 210px 1fr; background: #fff; }
+.mail { flex: 1; min-height: 0; display: grid; grid-template-columns: 132px minmax(210px, 22%) 1fr; background: #fff; }
 .mail-folders { background: var(--chrome); border-right: 1px solid var(--chrome-line); padding: 10px 0; }
 .compose {
   margin: 0 10px 10px;
