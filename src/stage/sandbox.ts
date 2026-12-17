@@ -89,7 +89,7 @@ export class Sandbox {
       a.spawn(createEnemy({ phases: [{ shield: this.shield, max: 200, burstThreshold: this.burstThreshold }], move: enterHover(W / 2, 160, 70, 360) }));
       if (synergy) {
         for (const dx of [-70, 70]) {
-          a.spawn(createEnemy({ phases: [{ shield: 'alignment', max: 60 }], move: enterHover(W / 2 + dx, 190, 70, 360) }));
+          a.spawn(createEnemy({ phases: [{ shield: 'plain', max: 60 }], move: enterHover(W / 2 + dx, 190, 70, 360) }));
         }
       }
       return;
@@ -97,7 +97,7 @@ export class Sandbox {
     // In a Synergy swarm, only the members in the middle are Synergy; the rest are
     // what they protect.
     spawnFormation(a, this.formation, {
-      shieldFor: (m) => (synergy && !m.core ? 'alignment' : this.shield),
+      shieldFor: (m) => (synergy && !m.core ? 'plain' : this.shield),
       burstThreshold: this.burstThreshold,
       // Swarms fire back, so it pays to clear them quickly.
       pattern: swarmAttack(a, this.formation),

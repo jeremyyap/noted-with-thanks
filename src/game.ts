@@ -24,7 +24,9 @@ import { drawHitbox, drawPlayerShip } from './render/shapes';
 import { makeTextures } from './render/textures';
 import { WindView } from './render/windView';
 import {
+  ALIGNMENT_RANGE,
   beamHit,
+  copyEcho,
   hitShield,
   SHIELDS,
   tickShield,
@@ -61,6 +63,7 @@ export class Game implements Arena {
     pool: this.pool,
     rng: this.rng,
     target: this.player,
+    echoes: [],
   };
   private state: State = 'title';
   private debug = new DebugOverlay();
@@ -320,7 +323,10 @@ export class Game implements Arena {
     b.faction = 'player';
     b.shot = 'stream';
     b.length = 1;
+    this.shieldCtx.echoes!.length = 0;
     const result = SHIELDS[e.shield.type].onHit(e.shield, b, e.x, e.y, this.shieldCtx);
+    // Alignment copies come out as lances too, and grow along with the beam's own.
+    this.copyEchoes(e);
     e.lances = this.pool.active
       .slice(first, this.pool.count)
       .filter((l) => l.shot === 'stream' && l.length > 0 && l.faction === 'enemy');
@@ -452,11 +458,30 @@ export class Game implements Arena {
       // Protected by a Synergy shield: the hit still reflects, but does no damage.
       if (e.immune) b.power = 0;
       const impact = b.shot ? SHOTS[b.shot].impact : undefined;
+      this.shieldCtx.echoes!.length = 0;
       const result = hitShield(s, b, e.x, e.y, this.shieldCtx);
+      this.copyEchoes(e);
       // A Spam shell bursts where it hit, splashing the enemies around.
       if (impact) spawnImpact(this.pool, impact, e.x, e.y, s.radius, hx, hy);
       this.onShieldHit(e, result, before - s.value, hx, hy);
       return;
+    }
+  }
+
+  /**
+   * Every Alignment enemy within ALIGNMENT_RANGE of `src` (other than src itself)
+   * fires a copy of each echo src's shield just sent. Copies are never copied again.
+   */
+  private copyEchoes(src: Enemy): void {
+    const out = this.shieldCtx.echoes!;
+    if (out.length === 0) return;
+    const sent = out.slice();
+    out.length = 0;
+    for (const a of this.enemies) {
+      if (a === src || !a.alive || a.shield.type !== 'alignment' || a.shield.locked > 0) continue;
+      if (Math.hypot(a.x - src.x, a.y - src.y) > ALIGNMENT_RANGE) continue;
+      for (const o of sent) copyEcho(o, src, a, a.shield.radius, this.shieldCtx);
+      this.fx.ring(a.x, a.y, a.shield.radius, a.shield.radius + 10, 10, SHIELDS.alignment.color);
     }
   }
 

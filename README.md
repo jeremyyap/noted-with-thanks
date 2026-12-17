@@ -5,11 +5,12 @@ drains a shield, and the shield sends something back:
 
 | Shield | Look | What comes back |
 |---|---|---|
-| Alignment | solid blue ring | your shot, aimed back at you (with a little spread) and slowed |
+| Plain | solid blue ring | your shot, aimed back at you (with a little spread) and slowed |
+| Alignment | indigo double ring | your shot, like Plain; it also copies every echo an enemy within 110 px sends, firing it at you from its own position |
 | Leverage | double red ring | your shot, aimed back at you, 1.8× bigger and a bit faster |
 | Blitz | dashed magenta ring | nothing, until it has stored its threshold (12 by default, set per enemy); then one ring of 12 per 4 damage of threshold (3 at 12), in quick succession, built from the shot that set it off |
 | Granularity | thick, slowly breathing green ring | 5 slow bullets fanned at you, for every shot |
-| Resilience | yellow ring; inner ring pulses while healing | your shot, like Alignment; heals 15%/s after 1 s without being hit |
+| Resilience | yellow ring; inner ring pulses while healing | your shot, like Plain; heals 15%/s after 1 s without being hit |
 | Disruption | cream ring with a crown | your shot carries on upward, off the top, and comes back in from the bottom |
 | Synergy | pink ring with a pulsing outer ring | nothing (it swallows shots); enemies within 110 px, tethered to it, take no damage while it lives |
 

@@ -46,7 +46,7 @@ export function* emitterDemo(a: Arena): ScriptGen {
     a.caption(`DEMO: ${d.name}\nbullets that fire bullets`, 120);
     a.spawn(
       createEnemy({
-        phases: [{ shield: 'alignment', max: 400, pattern: d.pattern(a) }],
+        phases: [{ shield: 'plain', max: 400, pattern: d.pattern(a) }],
         move: enterHover(W / 2, 140, 60, 420),
       }),
     );

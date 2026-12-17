@@ -8,7 +8,7 @@ describe('sandbox', () => {
   });
 
   it('cycles shields both ways and wraps', () => {
-    const sb = new Sandbox(['alignment', 'leverage', 'blitz']);
+    const sb = new Sandbox(['plain', 'leverage', 'blitz']);
     sb.cycleShield(-1);
     expect(sb.shield).toBe('blitz');
     sb.cycleShield(1);
@@ -26,11 +26,11 @@ describe('sandbox', () => {
     expect(seen).toEqual(['off', 'left', 'right', 'gusting', 'off']);
   });
 
-  it('cycles through all seven shields by default', () => {
+  it('cycles through all eight shields by default', () => {
     const sb = new Sandbox();
     const seen = new Set<string>();
-    for (let i = 0; i < 7; i++) (seen.add(sb.shield), sb.cycleShield(1));
-    expect(seen.size).toBe(7);
-    expect(sb.shield).toBe('alignment');
+    for (let i = 0; i < 8; i++) (seen.add(sb.shield), sb.cycleShield(1));
+    expect(seen.size).toBe(8);
+    expect(sb.shield).toBe('plain');
   });
 });

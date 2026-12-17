@@ -68,8 +68,12 @@ export class EnemyView {
 
     const g = sp.ring.clear();
     g.circle(0, 0, r).fill({ color: c, alpha: 0.06 + flash * 0.3 });
-    if (s.type === 'alignment') {
+    if (s.type === 'plain') {
       g.circle(0, 0, r).stroke({ width: 2.5, color: c, alpha });
+    } else if (s.type === 'alignment') {
+      // Alignment: a double ring, an echo of an echo.
+      g.circle(0, 0, r).stroke({ width: 2, color: c, alpha });
+      g.circle(0, 0, r * 0.78).stroke({ width: 1.5, color: c, alpha: alpha * 0.7 });
     } else if (s.type === 'granularity') {
       // Granularity: a heavy ring that breathes slowly.
       g.circle(0, 0, r).stroke({ width: 4 + Math.sin(tick * 0.03), color: c, alpha });

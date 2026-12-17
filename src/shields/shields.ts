@@ -3,8 +3,11 @@ import type { BulletPool } from '../bullets/pool';
 import { echoOf, SHOTS } from '../bullets/shots';
 import type { Rng } from '../core/rng';
 
-/** The seven shields, named for the ways a department deals with your email. */
-export type ShieldId = 'alignment' | 'leverage' | 'blitz' | 'granularity' | 'resilience' | 'disruption' | 'synergy';
+/**
+ * The shields: Plain, the everyday mirror, and seven named for the ways a department
+ * deals with your email.
+ */
+export type ShieldId = 'plain' | 'alignment' | 'leverage' | 'blitz' | 'granularity' | 'resilience' | 'disruption' | 'synergy';
 
 /** Everything a burst ring copies from the shot that set it off. */
 export interface RingSpec {
@@ -56,6 +59,15 @@ export interface ShieldCtx {
   rng: Rng;
   /** Where reflected shots are aimed: the player. */
   target: { x: number; y: number };
+  /** If set, every echo a reflection makes is listed here (for Alignment to copy). */
+  echoes?: EchoOut[];
+}
+
+/** An echo just sent by a shield, and whether it was aimed at the player. */
+export interface EchoOut {
+  b: Bullet;
+  /** False for one sent through (Disruption) or back the way it came (Spam). */
+  aimed: boolean;
 }
 
 /** What a hit did, so the game can play the right effect. */
@@ -278,7 +290,50 @@ export function reflectAtTarget(
     // Spam: each echo bursts after its own random distance.
     const burst = def?.echoBurst;
     e.fuse = burst && speed > 0 ? Math.max(1, Math.round(ctx.rng.range(burst.minDist, burst.maxDist) / speed)) : 0;
+    ctx.echoes?.push({ b: e, aimed: !opts.through && !back });
   }
+}
+
+/** Alignment shields copy the echoes of enemies (any shield, Alignment too) this close. */
+export const ALIGNMENT_RANGE = 110;
+
+/**
+ * Alignment: an echo sent from `from` is copied from `to`'s shield (radius `toRadius`).
+ * An aimed echo is turned to aim at the player from there (a fan keeps its shape);
+ * one sent through or back is copied parallel. The copy keeps the echo's look, and
+ * is never copied again. Returns null if the pool is full.
+ */
+export function copyEcho(
+  o: EchoOut,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  toRadius: number,
+  ctx: ShieldCtx,
+): Bullet | null {
+  const c = copyOf(o.b, ctx.pool);
+  if (!c) return null;
+  const { target } = ctx;
+  const turn = o.aimed
+    ? Math.atan2(target.y - to.y, target.x - to.x) - Math.atan2(target.y - from.y, target.x - from.x)
+    : 0;
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  const rot = (x: number, y: number): [number, number] => [x * cos - y * sin, x * sin + y * cos];
+  // Same side of the shield as the original left from, just outside this one.
+  const [ox, oy] = rot(o.b.x - from.x, o.b.y - from.y);
+  const len = Math.hypot(ox, oy) || 1;
+  const reach = toRadius + c.radius + 1;
+  c.x = to.x + (ox / len) * reach;
+  c.y = to.y + (oy / len) * reach;
+  [c.vx, c.vy] = rot(o.b.vx, o.b.vy);
+  [c.dx, c.dy] = rot(o.b.dx, o.b.dy);
+  [c.homeDX, c.homeDY] = rot(o.b.homeDX, o.b.homeDY);
+  // A returning echo flies back to the shield it left: this one.
+  if (c.anchor === 'point') {
+    c.anchorX = to.x;
+    c.anchorY = to.y;
+  }
+  return c;
 }
 
 /**
@@ -392,11 +447,27 @@ function copyOf(src: Bullet, pool: BulletPool): Bullet | null {
   return b;
 }
 
-/** Alignment, the plain mirror: the shot comes back at you, slowed, with the same size and movement. */
+/** Plain, the everyday mirror: the shot comes back at you, slowed, with the same size and movement. */
+export const PLAIN: ShieldDef = {
+  id: 'plain',
+  name: 'Plain',
+  color: 0x4fc3ff,
+  onHit(s, b, cx, cy, ctx) {
+    if (!drain(s, b, ctx)) return 'locked';
+    reflectAtTarget(b, cx, cy, s, this.color, ctx);
+    return 'reflect';
+  },
+};
+
+/**
+ * Alignment: a plain mirror that also copies every echo sent by an enemy within
+ * ALIGNMENT_RANGE, firing it at you from its own position (the game does the
+ * copying; see copyEcho). Harmless alone, dangerous in company.
+ */
 export const ALIGNMENT: ShieldDef = {
   id: 'alignment',
   name: 'Alignment',
-  color: 0x4fc3ff,
+  color: 0x7d8bff,
   onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
     reflectAtTarget(b, cx, cy, s, this.color, ctx);
@@ -583,6 +654,7 @@ export const SYNERGY: ShieldDef = {
 };
 
 export const SHIELDS: Record<ShieldId, ShieldDef> = {
+  plain: PLAIN,
   alignment: ALIGNMENT,
   leverage: LEVERAGE,
   blitz: BLITZ,

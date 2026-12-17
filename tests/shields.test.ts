@@ -21,7 +21,9 @@ import {
   RESILIENCE,
   HOME_FAN_SPACING,
   SYNERGY,
+  PLAIN,
   ALIGNMENT,
+  copyEcho,
   DISRUPTION,
   GRANULARITY,
   GRANULARITY_COUNT,
@@ -68,9 +70,9 @@ function shot(pool: BulletPool, w: WeaponDef, angle = -Math.PI / 2): Bullet {
 describe('alignment shield', () => {
   it('drains by power and sends the shot back at the player as an enemy bullet', () => {
     const { pool, ctx } = setup();
-    const s = makeShield('alignment', 40, 22);
+    const s = makeShield('plain', 40, 22);
     const b = shot(pool, PING, -Math.PI / 2 + 0.2);
-    expect(ALIGNMENT.onHit(s, b, CX, CY, ctx)).toBe('reflect');
+    expect(PLAIN.onHit(s, b, CX, CY, ctx)).toBe('reflect');
     expect(s.value).toBe(40 - PING.bullet.power);
     expect(b.alive).toBe(true);
     expect(b.faction).toBe('enemy');
@@ -91,18 +93,18 @@ describe('alignment shield', () => {
       const { pool, ctx } = setup();
       ctx.target = target;
       const b = shot(pool, PING);
-      ALIGNMENT.onHit(makeShield('alignment', 40, 22), b, CX, CY, ctx);
+      PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
       expect(aimError(b, target)).toBeLessThanOrEqual(REFLECT_SPREAD + 1e-9);
     }
   });
 
   it('spreads reflections around the player rather than in one exact line', () => {
     const { pool, ctx } = setup(7);
-    const s = makeShield('alignment', 400, 22);
+    const s = makeShield('plain', 400, 22);
     const errors: number[] = [];
     for (let i = 0; i < 40; i++) {
       const b = shot(pool, PING);
-      ALIGNMENT.onHit(s, b, CX, CY, ctx);
+      PLAIN.onHit(s, b, CX, CY, ctx);
       errors.push(aimError(b, ctx.target));
     }
     expect(Math.max(...errors)).toBeGreaterThan(REFLECT_SPREAD / 2);
@@ -111,8 +113,8 @@ describe('alignment shield', () => {
 
   it('reflects every hit, with no cooldown between them', () => {
     const { pool, ctx } = setup();
-    const s = makeShield('alignment', 40, 22);
-    for (let i = 0; i < 5; i++) expect(ALIGNMENT.onHit(s, shot(pool, PING), CX, CY, ctx)).toBe('reflect');
+    const s = makeShield('plain', 40, 22);
+    for (let i = 0; i < 5; i++) expect(PLAIN.onHit(s, shot(pool, PING), CX, CY, ctx)).toBe('reflect');
     expect(pool.reflectedCount).toBe(5);
     expect(s.value).toBeCloseTo(40 - 5 * PING.bullet.power);
   });
@@ -121,7 +123,7 @@ describe('alignment shield', () => {
     for (const w of [PING, PAYLOAD]) {
       const { pool, ctx } = setup();
       const b = shot(pool, w);
-      ALIGNMENT.onHit(makeShield('alignment', 40, 22), b, CX, CY, ctx);
+      PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
       expect(b.speed()).toBeLessThanOrEqual(w.bullet.speed);
       expect(b.speed()).toBeLessThanOrEqual(5);
       expect(b.speed()).toBeGreaterThanOrEqual(2 - 1e-9);
@@ -134,7 +136,7 @@ describe('echo fans (from the shot type)', () => {
   it('sends a reflected Broadcast shot back as a fan centred on the player', () => {
     const { pool, ctx } = setup();
     const fan = SHOTS.broadcast.echo;
-    ALIGNMENT.onHit(makeShield('alignment', 40, 22), shot(pool, BROADCAST), CX, CY, ctx);
+    PLAIN.onHit(makeShield('plain', 40, 22), shot(pool, BROADCAST), CX, CY, ctx);
     const echoes = pool.active.slice(0, pool.count);
     expect(echoes).toHaveLength(fan.count);
     expect(pool.reflectedCount).toBe(fan.count);
@@ -151,7 +153,7 @@ describe('echo fans (from the shot type)', () => {
 
   it('sends single-bullet shot types back as one bullet', () => {
     const { pool, ctx } = setup();
-    ALIGNMENT.onHit(makeShield('alignment', 40, 22), shot(pool, PING), CX, CY, ctx);
+    PLAIN.onHit(makeShield('plain', 40, 22), shot(pool, PING), CX, CY, ctx);
     expect(pool.count).toBe(1);
   });
 
@@ -173,7 +175,7 @@ describe('waves keep their shape', () => {
     for (let seed = 1; seed <= 10; seed++) {
       const { pool, ctx } = setup(seed);
       const b = shot(pool, BROADCAST);
-      ALIGNMENT.onHit(makeShield('alignment', 400, 22), b, CX, CY, ctx);
+      PLAIN.onHit(makeShield('plain', 400, 22), b, CX, CY, ctx);
       const angles = pool.active
         .slice(0, pool.count)
         .filter((e) => e.faction === 'enemy')
@@ -330,7 +332,7 @@ describe('boss phases', () => {
     const e = createEnemy({
       kind: 'boss',
       phases: [
-        { shield: 'alignment', max: 10 },
+        { shield: 'plain', max: 10 },
         { shield: 'blitz', max: 20 },
       ],
       move: enterHover(0, 0),
@@ -361,7 +363,7 @@ describe('new shot type echoes', () => {
     const { pool, ctx } = setup();
     const b = shot(pool, CHASER);
     expect(b.turnRate).toBe(SHOTS.chaser.homing!.turnRate);
-    ALIGNMENT.onHit(makeShield('alignment', 40, 22), b, CX, CY, ctx);
+    PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
     expect(b.faction).toBe('enemy');
     expect(b.turnRate).toBe(SHOTS.chaser.echoHoming!.turnRate);
     expect(b.homeTicks).toBe(SHOTS.chaser.echoHoming!.ticks);
@@ -370,14 +372,14 @@ describe('new shot type echoes', () => {
   it('other echoes do not home', () => {
     const { pool, ctx } = setup();
     const b = shot(pool, PING);
-    ALIGNMENT.onHit(makeShield('alignment', 40, 22), b, CX, CY, ctx);
+    PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
     expect(b.homeTicks).toBe(0);
   });
 
   it('a boomerang echo turns where the boomerang would have, and flies back to the shield', () => {
     const { pool, ctx } = setup();
     const b = shot(pool, BOUNCE);
-    ALIGNMENT.onHit(makeShield('alignment', 40, 22), b, CX, CY, ctx);
+    PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
     expect(b.motion).toBe('return');
     expect(b.anchor).toBe('point');
     expect([b.anchorX, b.anchorY]).toEqual([CX, CY]);
@@ -392,14 +394,14 @@ describe('new shot type echoes', () => {
     const b = shot(pool, BOUNCE);
     b.vx = 0;
     b.vy = -0.5; // nearly stopped
-    ALIGNMENT.onHit(makeShield('alignment', 40, 22), b, CX, CY, ctx);
+    PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
     expect(b.speed()).toBeCloseTo(reflectSpeed(SHOTS.bounce.spec.speed));
   });
 
   it('a seeker echo is faster than a plain reflection of the same shot', () => {
     const { pool, ctx } = setup();
     const b = shot(pool, CHASER);
-    ALIGNMENT.onHit(makeShield('alignment', 40, 22), b, CX, CY, ctx);
+    PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
     expect(b.speed()).toBeCloseTo(reflectSpeed(SHOTS.chaser.spec.speed) * SHOTS.chaser.echoSpeed!);
   });
 
@@ -431,7 +433,7 @@ describe('new shot type echoes', () => {
     const before = pool.count;
     const f = pool.active[0];
     expect(f.splash).toBe(true);
-    const s = makeShield('alignment', 40, 22);
+    const s = makeShield('plain', 40, 22);
     expect(hitShield(s, f, CX, CY, ctx)).toBe('absorb');
     expect(s.value).toBeCloseTo(40 - SHOTS.spam.impact!.power);
     expect(pool.count).toBe(before - 1);
@@ -445,7 +447,7 @@ describe('new shot type echoes', () => {
 
   it('a cluster shell itself comes back as a single echo', () => {
     const { pool, ctx } = setup();
-    ALIGNMENT.onHit(makeShield('alignment', 40, 22), shot(pool, SPAM), CX, CY, ctx);
+    PLAIN.onHit(makeShield('plain', 40, 22), shot(pool, SPAM), CX, CY, ctx);
     expect(pool.count).toBe(1);
   });
 
@@ -455,7 +457,7 @@ describe('new shot type echoes', () => {
     const b = shot(pool, SPAM, Math.PI / 2);
     b.y = CY - 20;
     b.wrapsBottom = 0;
-    ALIGNMENT.onHit(makeShield('alignment', 40, 22), b, CX, CY, ctx);
+    PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
     expect(b.vy).toBeLessThan(0);
     expect(Math.abs(Math.atan2(b.vy, b.vx) + Math.PI / 2)).toBeLessThan(REFLECT_SPREAD + 1e-9);
     expect(b.y).toBeLessThan(CY);
@@ -478,14 +480,14 @@ describe('new shot type echoes', () => {
 describe('laser contact', () => {
   it('drains the shield each tick', () => {
     const { ctx } = setup();
-    const s = makeShield('alignment', 10, 22);
+    const s = makeShield('plain', 10, 22);
     for (let i = 0; i < 10; i++) beamHit(s, 0.5, CX, CY, ctx);
     expect(s.value).toBeCloseTo(5);
   });
 
   it('does nothing to a locked shield', () => {
     const { ctx } = setup();
-    const s = makeShield('alignment', 10, 22);
+    const s = makeShield('plain', 10, 22);
     s.locked = 5;
     expect(beamHit(s, 0.5, CX, CY, ctx)).toBe('locked');
     expect(s.value).toBe(10);
@@ -563,7 +565,7 @@ describe('laser contact', () => {
       b.shot = 'stream';
       b.x = CX;
       b.y = CY;
-      ALIGNMENT.onHit(makeShield('alignment', 40, 22), b, CX, CY, ctx);
+      PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
       expect(aimError(b, ctx.target)).toBeLessThan(1e-9);
     }
   });
@@ -635,8 +637,8 @@ describe('resilience shield', () => {
 
   it('other shields do not regenerate', () => {
     const { pool, ctx } = setup();
-    const s = makeShield('alignment', 40, 22);
-    ALIGNMENT.onHit(s, shot(pool, PAYLOAD), CX, CY, ctx);
+    const s = makeShield('plain', 40, 22);
+    PLAIN.onHit(s, shot(pool, PAYLOAD), CX, CY, ctx);
     const v = s.value;
     for (let t = 0; t < 600; t++) tickShield(s, CX, CY, ctx);
     expect(s.value).toBe(v);
@@ -672,7 +674,7 @@ describe('synergy shield', () => {
     expect(s.value).toBe(40 - PAYLOAD.bullet.power);
   });
 
-  function enemyAt(shield: 'synergy' | 'alignment', x: number, y = 100) {
+  function enemyAt(shield: 'synergy' | 'plain', x: number, y = 100) {
     const e = createEnemy({ phases: [{ shield, max: 10 }], move: enterHover(x, y) });
     e.x = x;
     e.y = y;
@@ -681,8 +683,8 @@ describe('synergy shield', () => {
 
   it('protects other enemies in range, not out of range, and not other Synergy enemies', () => {
     const syn = enemyAt('synergy', 100);
-    const near = enemyAt('alignment', 100 + SYNERGY_RANGE - 5);
-    const far = enemyAt('alignment', 100 + SYNERGY_RANGE + 5);
+    const near = enemyAt('plain', 100 + SYNERGY_RANGE - 5);
+    const far = enemyAt('plain', 100 + SYNERGY_RANGE + 5);
     const otherSynergy = enemyAt('synergy', 100, 160); // near the first Synergy, but out of range of `far`
     updateImmunity([syn, near, far, otherSynergy]);
     expect(near.immune).toBe(true);
@@ -693,7 +695,7 @@ describe('synergy shield', () => {
 
   it('stops protecting once it is gone', () => {
     const syn = enemyAt('synergy', 100);
-    const near = enemyAt('alignment', 150);
+    const near = enemyAt('plain', 150);
     updateImmunity([syn, near]);
     expect(near.immune).toBe(true);
     syn.alive = false;
@@ -736,7 +738,7 @@ describe('echoes replay the original flight, slower', () => {
   it('an Payload echo keeps the shape of its wobble', () => {
     const { pool, ctx } = setup();
     const b = shot(pool, PAYLOAD);
-    ALIGNMENT.onHit(makeShield('alignment', 40, 22), b, CX, CY, ctx);
+    PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
     const k = b.speed() / PAYLOAD.bullet.speed;
     expect(b.freq).toBeCloseTo(PAYLOAD.bullet.freq! * k);
     // Sideways size of the wobble (amp / freq) is unchanged.
@@ -750,7 +752,7 @@ describe('homing echoes', () => {
   it('a plain seeker echo uses the tuned homing as is', () => {
     const { pool, ctx } = setup();
     const b = shot(pool, CHASER);
-    ALIGNMENT.onHit(makeShield('alignment', 40, 22), b, CX, CY, ctx);
+    PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
     expect(b.turnRate).toBeCloseTo(h.turnRate);
     expect(b.homeTicks).toBe(h.ticks);
     expect(Math.hypot(b.homeDX, b.homeDY)).toBe(0);
@@ -797,7 +799,7 @@ describe('cluster echoes burst in mid-air', () => {
     const { pool, ctx } = setup(seed);
     const b = shot(pool, SPAM, Math.PI / 2);
     b.y = CY - 20;
-    ALIGNMENT.onHit(makeShield('alignment', 40, 22), b, CX, CY, ctx);
+    PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
     return { pool, b };
   }
 
@@ -834,7 +836,7 @@ describe('cluster echoes burst in mid-air', () => {
     expect(frags).toHaveLength(spec.count);
     for (const f of frags) {
       expect(f.faction).toBe('enemy');
-      expect(f.tint).toBe(ALIGNMENT.color);
+      expect(f.tint).toBe(PLAIN.color);
       expect(f.life).toBe(0);
       expect(f.shot).toBeNull();
       expect(f.speed()).toBeCloseTo(spec.speed);
@@ -874,7 +876,7 @@ describe('cluster echoes burst in mid-air', () => {
   it('non-cluster echoes have no fuse', () => {
     const { pool, ctx } = setup();
     const b = shot(pool, PING);
-    ALIGNMENT.onHit(makeShield('alignment', 40, 22), b, CX, CY, ctx);
+    PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
     expect(b.fuse).toBe(0);
   });
 });
@@ -915,7 +917,7 @@ describe('spread volleys share one echo per shield', () => {
 
   it('the first pellet is reflected as a fan; the rest of its volley just drain', () => {
     const { pool, ctx } = setup();
-    const s = makeShield('alignment', 40, 22);
+    const s = makeShield('plain', 40, 22);
     const pellets = volley(pool, 7);
     const results = pellets.map((b) => hitShield(s, b, CX, CY, ctx));
     expect(results).toEqual(['reflect', 'absorb', 'absorb', 'absorb', 'absorb']);
@@ -927,8 +929,8 @@ describe('spread volleys share one echo per shield', () => {
 
   it('the next volley gets its own fan, and other shields get theirs', () => {
     const { pool, ctx } = setup();
-    const a = makeShield('alignment', 40, 22);
-    const b = makeShield('alignment', 40, 22);
+    const a = makeShield('plain', 40, 22);
+    const b = makeShield('plain', 40, 22);
     const [p1, p2] = volley(pool, 1, 2);
     const [q1] = volley(pool, 2, 1);
     expect(hitShield(a, p1, CX, CY, ctx)).toBe('reflect');
@@ -938,7 +940,7 @@ describe('spread volleys share one echo per shield', () => {
 
   it('only Broadcast merges; other weapons and Blitz charging are unaffected', () => {
     const { pool, ctx } = setup();
-    const s = makeShield('alignment', 40, 22);
+    const s = makeShield('plain', 40, 22);
     const n1 = shot(pool, PING);
     const n2 = shot(pool, PING);
     n1.volley = n2.volley = 3;
@@ -950,3 +952,72 @@ describe('spread volleys share one echo per shield', () => {
   });
 });
 
+
+describe('alignment shield', () => {
+  const OTHER = { x: CX + 80, y: CY };
+
+  it('reflects like a plain shield', () => {
+    const { pool, ctx } = setup();
+    const b = shot(pool, PING);
+    expect(ALIGNMENT.onHit(makeShield('alignment', 40, 22), b, CX, CY, ctx)).toBe('reflect');
+    expect(b.faction).toBe('enemy');
+    expect(aimError(b, ctx.target)).toBeLessThan(REFLECT_SPREAD + 1e-6);
+  });
+
+  it('lists the echoes a reflection sends, aimed or not', () => {
+    const { pool, ctx } = setup();
+    ctx.echoes = [];
+    PLAIN.onHit(makeShield('plain', 40, 22), shot(pool, BROADCAST), CX, CY, ctx);
+    expect(ctx.echoes.length).toBe(5);
+    expect(ctx.echoes.every((o) => o.aimed)).toBe(true);
+    ctx.echoes = [];
+    DISRUPTION.onHit(makeShield('disruption', 40, 22), shot(pool, PING), CX, CY, ctx);
+    expect(ctx.echoes.map((o) => o.aimed)).toEqual([false]);
+  });
+
+  it('copies an aimed echo from its own position, aimed at the player, keeping a fan its shape', () => {
+    const { pool, ctx } = setup();
+    ctx.echoes = [];
+    PLAIN.onHit(makeShield('plain', 40, 22), shot(pool, BROADCAST), CX, CY, ctx);
+    const sent = ctx.echoes.slice();
+    const copies = sent.map((o) => copyEcho(o, { x: CX, y: CY }, OTHER, 14, ctx)!);
+    for (const c of copies) {
+      expect(Math.hypot(c.x - OTHER.x, c.y - OTHER.y)).toBeCloseTo(14 + c.radius + 1);
+      expect(c.faction).toBe('enemy');
+      expect(c.tint).toBe(sent[0].b.tint);
+    }
+    // The middle of the fan points at the player from the copy's own shield.
+    const mid = copies[2];
+    const toPlayer = Math.atan2(ctx.target.y - OTHER.y, ctx.target.x - OTHER.x);
+    const midAim = Math.atan2(mid.vy, mid.vx);
+    const origAim = Math.atan2(sent[2].b.vy, sent[2].b.vx);
+    const origToPlayer = Math.atan2(ctx.target.y - CY, ctx.target.x - CX);
+    expect(midAim - toPlayer).toBeCloseTo(origAim - origToPlayer);
+    // Same gaps between fan members, same speeds.
+    for (let i = 1; i < 5; i++) {
+      const g = Math.atan2(copies[i].vy, copies[i].vx) - Math.atan2(copies[i - 1].vy, copies[i - 1].vx);
+      const og = Math.atan2(sent[i].b.vy, sent[i].b.vx) - Math.atan2(sent[i - 1].b.vy, sent[i - 1].b.vx);
+      expect(g).toBeCloseTo(og);
+      expect(Math.hypot(copies[i].vx, copies[i].vy)).toBeCloseTo(Math.hypot(sent[i].b.vx, sent[i].b.vy));
+    }
+  });
+
+  it('copies an echo sent through (Disruption) parallel, not at the player', () => {
+    const { pool, ctx } = setup();
+    ctx.echoes = [];
+    DISRUPTION.onHit(makeShield('disruption', 40, 22), shot(pool, PING), CX, CY, ctx);
+    const o = ctx.echoes[0];
+    const c = copyEcho(o, { x: CX, y: CY }, OTHER, 22, ctx)!;
+    expect(c.vx).toBeCloseTo(o.b.vx);
+    expect(c.vy).toBeCloseTo(o.b.vy);
+    expect(c.wraps).toBe(o.b.wraps);
+  });
+
+  it('a copied Bounce echo returns to the Alignment shield, not the original', () => {
+    const { pool, ctx } = setup();
+    ctx.echoes = [];
+    PLAIN.onHit(makeShield('plain', 40, 22), shot(pool, BOUNCE), CX, CY, ctx);
+    const c = copyEcho(ctx.echoes[0], { x: CX, y: CY }, OTHER, 22, ctx)!;
+    expect([c.anchorX, c.anchorY]).toEqual([OTHER.x, OTHER.y]);
+  });
+});
