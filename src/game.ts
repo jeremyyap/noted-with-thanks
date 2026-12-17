@@ -608,7 +608,7 @@ export class Game implements Arena {
       banner: this.banner(),
       caption: this.state === 'playing' && this.captionTicks > 0 ? this.captionText : '',
       status: this.sandbox && playing
-        ? `${this.sandbox.label(WEAPONS[p.weapon].name)}\n1-${WEAPONS.length} shot  , . shield  F swarm  V wind  - = burst  R reset  G god ${this.god ? 'ON' : 'off'}`
+        ? `${this.sandbox.label(WEAPONS[p.weapon].name)}\n1-${WEAPONS.length} shot  , . shield  F formation  V wind  - = burst  R reset  G god ${this.god ? 'ON' : 'off'}`
         : '',
     });
     this.debug.update({

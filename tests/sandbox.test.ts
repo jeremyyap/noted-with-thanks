@@ -18,23 +18,12 @@ describe('sandbox', () => {
 
   it('cycles formation and wind', () => {
     const sb = new Sandbox();
-    sb.toggleFormation();
-    expect(sb.formation).toBe('swarm');
-    sb.toggleFormation();
-    expect(sb.formation).toBe('single');
+    const shapes = [sb.formation];
+    for (let i = 0; i < 6; i++) (sb.toggleFormation(), shapes.push(sb.formation));
+    expect(shapes).toEqual(['single', 'v', 'conga', 'block', 'cloud', 'pincer', 'single']);
     const seen = [sb.wind];
     for (let i = 0; i < 4; i++) (sb.cycleWind(), seen.push(sb.wind));
     expect(seen).toEqual(['off', 'left', 'right', 'gusting', 'off']);
-  });
-
-  it('packs the swarm tightly without shields overlapping', () => {
-    const slots = Sandbox.swarmSlots();
-    expect(slots).toHaveLength(12);
-    for (const a of slots) {
-      const nearest = Math.min(...slots.filter((b) => b !== a).map((b) => Math.hypot(a.x - b.x, a.y - b.y)));
-      expect(nearest).toBeGreaterThanOrEqual(2 * 14); // swarm shield radius
-      expect(nearest).toBeLessThan(50);
-    }
   });
 
   it('cycles through all seven shields by default', () => {

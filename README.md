@@ -51,7 +51,7 @@ Arrows/WASD move · **Shift** focus (slow, shows hitbox) · **Z** fire · **1–
 
 Debug overlay keys: `[` `]` wind · `B` spawn 5,000 bullets · `G` god mode · `N` kill current wave
 
-Sandbox (`?sandbox`): `,` `.` shield · `F` swarm · `V` wind · `-` `=` Blitz threshold (4–24; one ring
+Sandbox (`?sandbox`): `,` `.` shield · `F` formation (single, V, conga, block, cloud, pincer) · `V` wind · `-` `=` Blitz threshold (2–24; one ring
 per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
 
 ## Code map

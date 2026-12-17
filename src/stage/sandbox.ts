@@ -1,19 +1,17 @@
 import { W } from '../config';
 import type { ScriptGen } from '../core/script';
 import { createEnemy, enterHover } from '../enemies/enemy';
+import { FORMATION_IDS, FORMATION_NAMES, spawnFormation, type FormationId } from '../enemies/formations';
 import { BLITZ_THRESHOLD, burstRings, type ShieldId, SHIELDS } from '../shields/shields';
 import type { Arena } from './arena';
 
-export type Formation = 'single' | 'swarm';
+export type Formation = 'single' | FormationId;
 export type WindMode = 'off' | 'left' | 'right' | 'gusting';
 
-const FORMATIONS: Formation[] = ['single', 'swarm'];
+const FORMATIONS: Formation[] = ['single', ...FORMATION_IDS];
 const WIND_MODES: WindMode[] = ['off', 'left', 'right', 'gusting'];
 /** Steady wind strength for the left/right modes. */
 const SANDBOX_WIND = 1.5;
-/** Shield of one swarm enemy: a few Spread pellets or 3 Needle shots. */
-export const SWARM_SHIELD = 3;
-const SWARM_RADIUS = 14;
 
 /** Reads `?sandbox` from the page URL. */
 export function sandboxFromUrl(search: string): boolean {
@@ -26,7 +24,7 @@ export function sandboxFromUrl(search: string): boolean {
  * script, so a change takes effect at once.
  */
 /** Blitz thresholds the sandbox steps through. */
-const THRESHOLDS = [4, 8, 12, 16, 20, 24];
+const THRESHOLDS = [2, 4, 8, 12, 16, 20, 24];
 
 export class Sandbox {
   shieldIdx = 0;
@@ -66,16 +64,8 @@ export class Sandbox {
       this.shield === 'blitz'
         ? `\nbursts at ${this.burstThreshold} damage: ${burstRings(this.burstThreshold)} rings`
         : '';
-    return `SANDBOX  ${shield} × ${shotName.toUpperCase()}  ·  ${this.formation}  ·  wind ${this.wind}${burst}`;
-  }
-
-  /** Positions of a swarm: a tight 4 × 3 block, so wide shots hit several at once. */
-  static swarmSlots(): { x: number; y: number }[] {
-    const slots: { x: number; y: number }[] = [];
-    for (let row = 0; row < 3; row++) {
-      for (let col = 0; col < 4; col++) slots.push({ x: W / 2 + (col - 1.5) * 40, y: 110 + row * 38 });
-    }
-    return slots;
+    const shape = this.formation === 'single' ? 'single' : FORMATION_NAMES[this.formation];
+    return `SANDBOX  ${shield} × ${shotName.toUpperCase()}  ·  ${shape}  ·  wind ${this.wind}${burst}`;
   }
 
   /** The sandbox script: sets the wind, spawns attack-free targets, respawns them when cleared. */
@@ -104,17 +94,11 @@ export class Sandbox {
       }
       return;
     }
-    Sandbox.swarmSlots().forEach((s, i) => {
-      // In a Synergy swarm, only the middle two are Synergy; the rest are what they protect.
-      const shield = synergy && i !== 5 && i !== 6 ? 'alignment' : this.shield;
-      a.spawn(
-        createEnemy({
-          phases: [{ shield, max: SWARM_SHIELD, burstThreshold: this.burstThreshold }],
-          radius: SWARM_RADIUS,
-          move: enterHover(s.x, s.y, 30, 300),
-          score: 50,
-        }),
-      );
+    // In a Synergy swarm, only the members in the middle are Synergy; the rest are
+    // what they protect.
+    spawnFormation(a, this.formation, {
+      shieldFor: (m) => (synergy && !m.core ? 'alignment' : this.shield),
+      burstThreshold: this.burstThreshold,
     });
   }
 }
