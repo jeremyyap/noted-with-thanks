@@ -3,8 +3,8 @@ import type { BulletPool } from '../bullets/pool';
 import { echoOf, SHOTS } from '../bullets/shots';
 import type { Rng } from '../core/rng';
 
-/** The seven sins: normal = Envy (Mirror), amplify = Wrath, burst = Greed, then the rest by name. */
-export type ShieldId = 'normal' | 'amplify' | 'burst' | 'sloth' | 'gluttony' | 'pride' | 'lust';
+/** The seven shields, named for the ways a department deals with your email. */
+export type ShieldId = 'alignment' | 'leverage' | 'blitz' | 'granularity' | 'resilience' | 'disruption' | 'synergy';
 
 /** Everything a burst ring copies from the shot that set it off. */
 export interface RingSpec {
@@ -37,15 +37,15 @@ export interface Shield {
   value: number;
   max: number;
   radius: number;
-  /** Burst shields: damage stored toward the next burst. */
+  /** Blitz shields: damage stored toward the next burst. */
   charge: number;
-  /** Burst shields: bursts still firing their follow-up rings. */
+  /** Blitz shields: bursts still firing their follow-up rings. */
   bursts: PendingBurst[];
   /** Ticks during which hits are absorbed and do nothing (boss phase changes). */
   locked: number;
-  /** Ticks since it last took a hit (Gluttony regenerates once this passes its delay). */
+  /** Ticks since it last took a hit (Resilience regenerates once this passes its delay). */
   sinceHit: number;
-  /** Burst shields: damage needed to set off a burst; also sets its rings and lance length. */
+  /** Blitz shields: damage needed to set off a burst; also sets its rings and lance length. */
   burstThreshold: number;
   /** Volley of the last pellet it reflected (Spread pellets of that volley just drain it). */
   lastVolley: number;
@@ -70,20 +70,20 @@ export interface ShieldDef {
   regen?: { delay: number; perSecond: number };
 }
 
-export const AMPLIFY_SIZE = 1.8;
-export const AMPLIFY_SPEED = 1.15;
-export const AMPLIFY_MAX_RADIUS = 26;
-export const BURST_THRESHOLD = 12;
+export const LEVERAGE_SIZE = 1.8;
+export const LEVERAGE_SPEED = 1.15;
+export const LEVERAGE_MAX_RADIUS = 26;
+export const BLITZ_THRESHOLD = 12;
 /** Bullets in each ring. */
-export const BURST_COUNT = 12;
+export const BLITZ_COUNT = 12;
 /** Damage per ring: a burst fires one ring per this much of its threshold (12 → 3). */
-export const BURST_DAMAGE_PER_RING = 4;
+export const BLITZ_DAMAGE_PER_RING = 4;
 /** Rings in one burst, from the shield's threshold. */
 export function burstRings(threshold: number): number {
-  return Math.max(1, Math.round(threshold / BURST_DAMAGE_PER_RING));
+  return Math.max(1, Math.round(threshold / BLITZ_DAMAGE_PER_RING));
 }
 /** Rings in a burst at the default threshold. */
-export const BURST_RINGS = burstRings(BURST_THRESHOLD);
+export const BLITZ_RINGS = burstRings(BLITZ_THRESHOLD);
 /**
  * Length of a laser-triggered burst's lances: as long as a laser echo lance grows
  * while the beam deals the threshold's worth of damage (12 → 160 px).
@@ -92,7 +92,7 @@ export function burstLanceLength(threshold: number): number {
   const beam = SHOTS.laser.beam!;
   return (threshold / beam.damagePerTick) * reflectSpeed(SHOTS.laser.spec.speed);
 }
-export const BURST_RING_GAP = 14;
+export const BLITZ_RING_GAP = 14;
 /** Reflected shots come back slower than they went out, so they stay dodgeable. */
 export const REFLECT_SPEED_SCALE = 0.4;
 export const REFLECT_MIN_SPEED = 2;
@@ -116,7 +116,7 @@ export const HOME_FAN_SPACING = 28;
 
 /**
  * Reflected shots aim at the player, off by up to this many radians either way. The
- * whole wave turns together (a fan keeps its shape); Burst rings get a random
+ * whole wave turns together (a fan keeps its shape); Blitz rings get a random
  * rotation instead. No bullet is turned on its own.
  */
 export const REFLECT_SPREAD = 0.12;
@@ -135,7 +135,7 @@ export function makeShield(
   type: ShieldId,
   max: number,
   radius: number,
-  burstThreshold = BURST_THRESHOLD,
+  burstThreshold = BLITZ_THRESHOLD,
 ): Shield {
   return { type, value: max, max, radius, charge: 0, bursts: [], locked: 0, sinceHit: 0, burstThreshold, lastVolley: 0 };
 }
@@ -152,8 +152,8 @@ export function tickShield(s: Shield, cx: number, cy: number, ctx: ShieldCtx): v
     const p = s.bursts[i];
     if (--p.timer > 0) continue;
     fireRing(p.ring, p.angle, cx, cy, s, ctx);
-    p.angle += Math.PI / BURST_COUNT;
-    p.timer = BURST_RING_GAP;
+    p.angle += Math.PI / BLITZ_COUNT;
+    p.timer = BLITZ_RING_GAP;
     if (--p.ringsLeft === 0) s.bursts.splice(i, 1);
   }
 }
@@ -170,11 +170,11 @@ function drain(s: Shield, b: Bullet, ctx: ShieldCtx): boolean {
 }
 
 export interface ReflectOptions {
-  /** Multiplies the echo's speed (Amplify: faster, Sloth: slower). */
+  /** Multiplies the echo's speed (Leverage: faster, Granularity: slower). */
   speedScale?: number;
-  /** Replaces the shot type's echo fan (Sloth: many bullets for every shot). */
+  /** Replaces the shot type's echo fan (Granularity: many bullets for every shot). */
   fan?: { count: number; gap: number };
-  /** Pride: send the shot on the way it was going (through the shield) instead of at the player. */
+  /** Disruption: send the shot on the way it was going (through the shield) instead of at the player. */
   through?: boolean;
 }
 
@@ -307,7 +307,7 @@ function armEcho(e: Bullet, cx: number, cy: number): void {
 }
 
 /**
- * One tick of laser contact: drains `amount` (unless the shield is locked). Burst
+ * One tick of laser contact: drains `amount` (unless the shield is locked). Blitz
  * shields also store it, and burst into rings of laser dots like any other shot.
  * The echo lance is sent separately when contact ends (see the game's beam code).
  */
@@ -315,7 +315,7 @@ export function beamHit(s: Shield, amount: number, cx: number, cy: number, ctx: 
   if (s.locked > 0) return 'locked';
   s.value = Math.max(0, s.value - amount);
   s.sinceHit = 0;
-  if (s.type !== 'burst') return 'absorb';
+  if (s.type !== 'blitz') return 'absorb';
   s.charge += amount;
   let fired = false;
   while (s.charge >= s.burstThreshold) {
@@ -333,7 +333,7 @@ export function beamHit(s: Shield, amount: number, cx: number, cy: number, ctx: 
         accel: 0,
         maxSpeed: 0,
         shot: 'laser',
-        color: BURST.color,
+        color: BLITZ.color,
         length: burstLanceLength(s.burstThreshold),
       },
       cx,
@@ -387,10 +387,10 @@ function copyOf(src: Bullet, pool: BulletPool): Bullet | null {
   return b;
 }
 
-/** Plain mirror: the shot comes back at you, slowed, with the same size and movement. */
-export const NORMAL: ShieldDef = {
-  id: 'normal',
-  name: 'Mirror',
+/** Alignment, the plain mirror: the shot comes back at you, slowed, with the same size and movement. */
+export const ALIGNMENT: ShieldDef = {
+  id: 'alignment',
+  name: 'Alignment',
   color: 0x4fc3ff,
   onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
@@ -400,29 +400,29 @@ export const NORMAL: ShieldDef = {
 };
 
 /** Mirrors the shot and makes it bigger and a bit faster than a plain reflection. */
-export const AMPLIFY: ShieldDef = {
-  id: 'amplify',
-  name: 'Amplify',
+export const LEVERAGE: ShieldDef = {
+  id: 'leverage',
+  name: 'Leverage',
   color: 0xff4f5e,
   onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
     // Grow first so the bigger bullet is placed clear of the shield.
-    b.radius = Math.min(AMPLIFY_MAX_RADIUS, b.radius * AMPLIFY_SIZE);
+    b.radius = Math.min(LEVERAGE_MAX_RADIUS, b.radius * LEVERAGE_SIZE);
     b.amplified = true;
-    reflectAtTarget(b, cx, cy, s, this.color, ctx, { speedScale: AMPLIFY_SPEED });
+    reflectAtTarget(b, cx, cy, s, this.color, ctx, { speedScale: LEVERAGE_SPEED });
     return 'reflect';
   },
 };
 
 /**
  * Swallows every shot and stores its power. Each time the store passes the threshold
- * it bursts: BURST_RINGS rings in quick succession, built from the shot that tipped it
+ * it bursts: BLITZ_RINGS rings in quick succession, built from the shot that tipped it
  * over. Orb makes slow rings of big wobbling bullets, Needle fast rings of thin ones,
  * and Spread rings whose every bullet is a small fan (its shot type's echo rule).
  */
-export const BURST: ShieldDef = {
-  id: 'burst',
-  name: 'Burst',
+export const BLITZ: ShieldDef = {
+  id: 'blitz',
+  name: 'Blitz',
   color: 0xe46bff,
   onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
@@ -465,19 +465,19 @@ function startBurst(ring: RingSpec, cx: number, cy: number, s: Shield, ctx: Shie
   fireRing(ring, angle, cx, cy, s, ctx);
   const rings = burstRings(s.burstThreshold);
   if (rings > 1) {
-    s.bursts.push({ ring, ringsLeft: rings - 1, timer: BURST_RING_GAP, angle: angle + Math.PI / BURST_COUNT });
+    s.bursts.push({ ring, ringsLeft: rings - 1, timer: BLITZ_RING_GAP, angle: angle + Math.PI / BLITZ_COUNT });
   }
 }
 
-/** One ring: BURST_COUNT spokes, each a single bullet or a fan per the shot type's echo rule. */
+/** One ring: BLITZ_COUNT spokes, each a single bullet or a fan per the shot type's echo rule. */
 function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield, ctx: ShieldCtx): void {
   const { count, gap } = echoOf(r.shot);
   // Cluster: the whole ring bursts at once, after one random distance.
   const burst = r.shot ? SHOTS[r.shot].echoBurst : undefined;
   const fuse =
     burst && r.speed > 0 ? Math.max(1, Math.round(ctx.rng.range(burst.minDist, burst.maxDist) / r.speed)) : 0;
-  for (let i = 0; i < BURST_COUNT; i++) {
-    const spoke = angle + (i / BURST_COUNT) * Math.PI * 2;
+  for (let i = 0; i < BLITZ_COUNT; i++) {
+    const spoke = angle + (i / BLITZ_COUNT) * Math.PI * 2;
     const x = cx + Math.cos(spoke) * (s.radius + 2);
     const y = cy + Math.sin(spoke) * (s.radius + 2);
     for (let k = 0; k < count; k++) {
@@ -511,35 +511,35 @@ function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield,
   }
 }
 
-/** Sloth sends every shot back as this many slow bullets, in a fan this wide apart. */
-export const SLOTH_COUNT = 5;
-export const SLOTH_GAP = 0.16;
-/** Speed of Sloth's echoes, relative to a plain reflection. */
-export const SLOTH_SPEED = 0.5;
+/** Granularity sends every shot back as this many slow bullets, in a fan this wide apart. */
+export const GRANULARITY_COUNT = 5;
+export const GRANULARITY_GAP = 0.16;
+/** Speed of Granularity's echoes, relative to a plain reflection. */
+export const GRANULARITY_SPEED = 0.5;
 
 /**
- * Sloth: every shot comes back as SLOTH_COUNT slow bullets fanned at the player.
+ * Granularity: every shot comes back as GRANULARITY_COUNT slow bullets fanned at the player.
  * Each is easy to dodge; together they pile up into a slow field. This replaces
  * the shot type's own fan (a Spread hit is 5 bullets, not 15).
  */
-export const SLOTH: ShieldDef = {
-  id: 'sloth',
-  name: 'Sloth',
+export const GRANULARITY: ShieldDef = {
+  id: 'granularity',
+  name: 'Granularity',
   color: 0x7fd18b,
   onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
     reflectAtTarget(b, cx, cy, s, this.color, ctx, {
-      speedScale: SLOTH_SPEED,
-      fan: { count: SLOTH_COUNT, gap: SLOTH_GAP },
+      speedScale: GRANULARITY_SPEED,
+      fan: { count: GRANULARITY_COUNT, gap: GRANULARITY_GAP },
     });
     return 'reflect';
   },
 };
 
-/** Gluttony: a mirror that regenerates once you stop attacking it. */
-export const GLUTTONY: ShieldDef = {
-  id: 'gluttony',
-  name: 'Gluttony',
+/** Resilience: a mirror that regenerates once you stop attacking it. */
+export const RESILIENCE: ShieldDef = {
+  id: 'resilience',
+  name: 'Resilience',
   color: 0xffd447,
   regen: { delay: 60, perSecond: 0.15 },
   onHit(s, b, cx, cy, ctx) {
@@ -550,12 +550,12 @@ export const GLUTTONY: ShieldDef = {
 };
 
 /**
- * Pride: sends the shot on the way it was going, out the far side, slowed. It
+ * Disruption: sends the shot on the way it was going, out the far side, slowed. It
  * leaves the top of the screen and comes back in from the bottom, behind you.
  */
-export const PRIDE: ShieldDef = {
-  id: 'pride',
-  name: 'Pride',
+export const DISRUPTION: ShieldDef = {
+  id: 'disruption',
+  name: 'Disruption',
   color: 0xf5ecd0,
   onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
@@ -565,10 +565,10 @@ export const PRIDE: ShieldDef = {
   },
 };
 
-/** Lust: swallows every shot, and nearby enemies can't be damaged while it lives. */
-export const LUST: ShieldDef = {
-  id: 'lust',
-  name: 'Lust',
+/** Synergy: swallows every shot, and nearby enemies can't be damaged while it lives. */
+export const SYNERGY: ShieldDef = {
+  id: 'synergy',
+  name: 'Synergy',
   color: 0xff6fae,
   onHit(s, b, _cx, _cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
@@ -578,11 +578,11 @@ export const LUST: ShieldDef = {
 };
 
 export const SHIELDS: Record<ShieldId, ShieldDef> = {
-  normal: NORMAL,
-  amplify: AMPLIFY,
-  burst: BURST,
-  sloth: SLOTH,
-  gluttony: GLUTTONY,
-  pride: PRIDE,
-  lust: LUST,
+  alignment: ALIGNMENT,
+  leverage: LEVERAGE,
+  blitz: BLITZ,
+  granularity: GRANULARITY,
+  resilience: RESILIENCE,
+  disruption: DISRUPTION,
+  synergy: SYNERGY,
 };

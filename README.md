@@ -5,13 +5,13 @@ drains a shield, and the shield sends something back:
 
 | Shield | Look | What comes back |
 |---|---|---|
-| Mirror | solid blue ring | your shot, aimed back at you (with a little spread) and slowed |
-| Amplify | double red ring | your shot, aimed back at you, 1.8× bigger and a bit faster |
-| Burst | dashed magenta ring | nothing, until it has stored its threshold (12 by default, set per enemy); then one ring of 12 per 4 damage of threshold (3 at 12), in quick succession, built from the shot that set it off |
-| Sloth | thick, slowly breathing green ring | 5 slow bullets fanned at you, for every shot |
-| Gluttony | yellow ring; inner ring pulses while healing | your shot, like Mirror; heals 15%/s after 1 s without being hit |
-| Pride | cream ring with a crown | your shot carries on upward, off the top, and comes back in from the bottom |
-| Lust | pink ring with a pulsing outer ring | nothing (it swallows shots); enemies within 110 px, tethered to it, take no damage while it lives |
+| Alignment | solid blue ring | your shot, aimed back at you (with a little spread) and slowed |
+| Leverage | double red ring | your shot, aimed back at you, 1.8× bigger and a bit faster |
+| Blitz | dashed magenta ring | nothing, until it has stored its threshold (12 by default, set per enemy); then one ring of 12 per 4 damage of threshold (3 at 12), in quick succession, built from the shot that set it off |
+| Granularity | thick, slowly breathing green ring | 5 slow bullets fanned at you, for every shot |
+| Resilience | yellow ring; inner ring pulses while healing | your shot, like Alignment; heals 15%/s after 1 s without being hit |
+| Disruption | cream ring with a crown | your shot carries on upward, off the top, and comes back in from the bottom |
+| Synergy | pink ring with a pulsing outer ring | nothing (it swallows shots); enemies within 110 px, tethered to it, take no damage while it lives |
 
 Every echo replays your shot's flight, just slower: the same path, curve and wobble at
 the echo's speed (a boomerang echo turns round as far out as the boomerang would have).
@@ -25,8 +25,8 @@ So the weapon you pick decides what you'll have to dodge:
 | 3 Orb | slow, big, wobbles, rides the wind | big but slow and readable; drifts in wind |
 | 4 Seeker | two big homing shots with comet tails; easy to aim, low damage | quicker than a plain echo, homes on you gently for 1 s |
 | 5 Boomerang | heavy, V-shaped; flies out and comes back to you; bent by wind | comes at you, turns round as far out as the boomerang would have (~400 px), flies back to the shield |
-| 6 Cluster | shell fired **backward**: hits what's behind you, leaves the bottom and falls from the top; rides the wind and bursts on impact into 6 fragments (~110 px) that drain nearby shields without ever being reflected; for groups | echoes go back the way the shell came (usually up, off the top and in from the bottom at you; Pride sends them straight on at you), and each bursts after a random 90–380 px into a ring of 6 that flies to the screen edge (a Burst ring bursts all at once) |
-| 7 Laser | continuous beam to the first shield in line | a lance that leaves as soon as the beam does damage and keeps growing while you hold it on; Burst fires rings of lances whose length scales with its threshold |
+| 6 Cluster | shell fired **backward**: hits what's behind you, leaves the bottom and falls from the top; rides the wind and bursts on impact into 6 fragments (~110 px) that drain nearby shields without ever being reflected; for groups | echoes go back the way the shell came (usually up, off the top and in from the bottom at you; Disruption sends them straight on at you), and each bursts after a random 90–380 px into a ring of 6 that flies to the screen edge (a Blitz ring bursts all at once) |
+| 7 Laser | continuous beam to the first shield in line | a lance that leaves as soon as the beam does damage and keeps growing while you hold it on; Blitz fires rings of lances whose length scales with its threshold |
 
 ## Run
 
@@ -38,7 +38,8 @@ npm run build    # typecheck + production build into dist/
 ```
 
 Practice against a single shield type, with no enemy attacks (only your own shots come back):
-`http://localhost:5173/?practice=burst` (or `normal`, `amplify`).
+`http://localhost:5173/?practice=blitz` (or any shield id: `alignment`, `leverage`,
+`granularity`, `resilience`, `disruption`, `synergy`).
 
 To see bullets that fire bullets (sprinklers, mines, cluster shells), open
 http://localhost:5173/?demo=emitters.
@@ -50,7 +51,7 @@ Arrows/WASD move · **Shift** focus (slow, shows hitbox) · **Z** fire · **1–
 
 Debug overlay keys: `[` `]` wind · `B` spawn 5,000 bullets · `G` god mode · `N` kill current wave
 
-Sandbox (`?sandbox`): `,` `.` shield · `F` swarm · `V` wind · `-` `=` Burst threshold (4–24; one ring
+Sandbox (`?sandbox`): `,` `.` shield · `F` swarm · `V` wind · `-` `=` Blitz threshold (4–24; one ring
 per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
 
 ## Code map

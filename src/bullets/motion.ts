@@ -135,7 +135,7 @@ export function wrapTop(b: Bullet, height: number): boolean {
   b.wraps--;
   const shift = height + b.radius - b.y;
   b.y += shift;
-  // A returning bullet's anchor moves with the wrap, so a Pride boomerang echo
+  // A returning bullet's anchor moves with the wrap, so a Disruption boomerang echo
   // turns round and heads back down the way it came, off the bottom.
   if (b.anchor === 'point') b.anchorY += shift;
   // Don't draw a tail across the whole screen.
@@ -161,7 +161,7 @@ export function distSqToBullet(b: Bullet, px: number, py: number): number {
 }
 
 /**
- * A lance still growing (Burst lances): lengthens by its own speed each tick, so its
+ * A lance still growing (Blitz lances): lengthens by its own speed each tick, so its
  * tail stays where it started, until it reaches its full length.
  */
 export function growLance(b: Bullet): void {

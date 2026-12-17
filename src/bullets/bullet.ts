@@ -80,7 +80,7 @@ export class Bullet {
   wrapsBottom = 0;
   /** Ticks until it bursts into a ring of fragments (Cluster echoes); 0 = never. */
   fuse = 0;
-  /** A lance still growing to this length (Burst lances); 0 = done. */
+  /** A lance still growing to this length (Blitz lances); 0 = done. */
   growTo = 0;
   /** Which trigger pull fired it (player shots); 0 = none. Spread pellets of one volley share one echo. */
   volley = 0;

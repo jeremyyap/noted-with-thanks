@@ -81,7 +81,7 @@ export interface ShotDef {
   wrapsBottom?: number;
   /**
    * Its echo goes back the way the shot came instead of at the player, and may wrap
-   * once off the top to come in from the bottom (Cluster). Pride still sends it on.
+   * once off the top to come in from the bottom (Cluster). Disruption still sends it on.
    */
   echoBack?: boolean;
   /**

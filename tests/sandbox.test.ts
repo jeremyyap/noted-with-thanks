@@ -8,12 +8,12 @@ describe('sandbox', () => {
   });
 
   it('cycles shields both ways and wraps', () => {
-    const sb = new Sandbox(['normal', 'amplify', 'burst']);
+    const sb = new Sandbox(['alignment', 'leverage', 'blitz']);
     sb.cycleShield(-1);
-    expect(sb.shield).toBe('burst');
+    expect(sb.shield).toBe('blitz');
     sb.cycleShield(1);
     sb.cycleShield(1);
-    expect(sb.shield).toBe('amplify');
+    expect(sb.shield).toBe('leverage');
   });
 
   it('cycles formation and wind', () => {
@@ -42,6 +42,6 @@ describe('sandbox', () => {
     const seen = new Set<string>();
     for (let i = 0; i < 7; i++) (seen.add(sb.shield), sb.cycleShield(1));
     expect(seen.size).toBe(7);
-    expect(sb.shield).toBe('normal');
+    expect(sb.shield).toBe('alignment');
   });
 });

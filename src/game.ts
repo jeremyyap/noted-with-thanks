@@ -10,7 +10,7 @@ import { FixedLoop } from './core/loop';
 import { Rng } from './core/rng';
 import { Script } from './core/script';
 import { DebugOverlay } from './debug';
-import { advancePhase, LUST_RANGE, retreat, updateImmunity, type Enemy } from './enemies/enemy';
+import { advancePhase, SYNERGY_RANGE, retreat, updateImmunity, type Enemy } from './enemies/enemy';
 import { ENEMY_COLOR } from './enemies/patterns';
 import { createPlayer, movePlayer, type Player } from './player';
 import { Sfx } from './audio/sfx';
@@ -78,7 +78,7 @@ export class Game implements Arena {
   private playerHitbox = new Graphics();
   /** The player's laser beam, while firing it. */
   private beamView = new Graphics();
-  /** Lines from each Lust enemy to the enemies it protects. */
+  /** Lines from each Synergy enemy to the enemies it protects. */
   private tetherView = new Graphics();
   private beamOn = false;
   /** Where the beam ends: the shield it hits, or past the top of the screen. */
@@ -307,7 +307,7 @@ export class Game implements Arena {
 
   /**
    * Contact has just begun: sends the shield a short lance, which it reflects like any
-   * shot (Sloth makes several, Pride sends it upward, Lust swallows it…). Whatever
+   * shot (Granularity makes several, Disruption sends it upward, Synergy swallows it…). Whatever
    * lances come out are remembered so they can keep growing.
    */
   private startLance(e: Enemy): void {
@@ -339,7 +339,7 @@ export class Game implements Arena {
       if (l.length >= max) full = true;
     }
     // A full-length lance breaks off; the next tick of contact starts a new one.
-    // (Burst lances keep their own count: they started later.)
+    // (Blitz lances keep their own count: they started later.)
     if (full) {
       e.lances = [];
       e.beamTicks = 0;
@@ -371,7 +371,7 @@ export class Game implements Arena {
     const hitR = PLAYER.hitbox;
     for (let i = pool.count - 1; i >= 0; i--) {
       const b = pool.active[i];
-      // A Pride echo holds its homing until it has wrapped, so it flies off the top first.
+      // A Disruption echo holds its homing until it has wrapped, so it flies off the top first.
       if (b.homeTicks > 0 && b.wraps === 0) {
         // Player shots home on the nearest enemy; enemy bullets on the player, plus
         // their own offset if they're in a fan.
@@ -452,7 +452,7 @@ export class Game implements Arena {
       const before = s.value;
       const hx = b.x;
       const hy = b.y;
-      // Protected by a Lust shield: the hit still reflects, but does no damage.
+      // Protected by a Synergy shield: the hit still reflects, but does no damage.
       if (e.immune) b.power = 0;
       const impact = b.shot ? SHOTS[b.shot].impact : undefined;
       const result = hitShield(s, b, e.x, e.y, this.shieldCtx);
@@ -563,12 +563,12 @@ export class Game implements Arena {
 
   private drawTethers(): void {
     const g = this.tetherView.clear();
-    const color = SHIELDS.lust.color;
+    const color = SHIELDS.synergy.color;
     for (const l of this.enemies) {
-      if (!l.alive || l.shield.type !== 'lust') continue;
-      g.circle(l.x, l.y, LUST_RANGE).stroke({ width: 1, color, alpha: 0.12 });
+      if (!l.alive || l.shield.type !== 'synergy') continue;
+      g.circle(l.x, l.y, SYNERGY_RANGE).stroke({ width: 1, color, alpha: 0.12 });
       for (const e of this.enemies) {
-        if (!e.immune || Math.hypot(e.x - l.x, e.y - l.y) > LUST_RANGE) continue;
+        if (!e.immune || Math.hypot(e.x - l.x, e.y - l.y) > SYNERGY_RANGE) continue;
         g.moveTo(l.x, l.y).lineTo(e.x, e.y).stroke({ width: 1.5, color, alpha: 0.4 + 0.15 * Math.sin(this.tickCount * 0.15) });
       }
     }

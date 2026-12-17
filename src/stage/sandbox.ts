@@ -1,7 +1,7 @@
 import { W } from '../config';
 import type { ScriptGen } from '../core/script';
 import { createEnemy, enterHover } from '../enemies/enemy';
-import { BURST_THRESHOLD, burstRings, type ShieldId, SHIELDS } from '../shields/shields';
+import { BLITZ_THRESHOLD, burstRings, type ShieldId, SHIELDS } from '../shields/shields';
 import type { Arena } from './arena';
 
 export type Formation = 'single' | 'swarm';
@@ -25,7 +25,7 @@ export function sandboxFromUrl(search: string): boolean {
  * wind. The game calls the change methods from key presses and then restarts the
  * script, so a change takes effect at once.
  */
-/** Burst thresholds the sandbox steps through. */
+/** Blitz thresholds the sandbox steps through. */
 const THRESHOLDS = [4, 8, 12, 16, 20, 24];
 
 export class Sandbox {
@@ -47,8 +47,8 @@ export class Sandbox {
     this.formation = FORMATIONS[(FORMATIONS.indexOf(this.formation) + 1) % FORMATIONS.length];
   }
 
-  /** Burst shields' threshold (- and = keys); it also sets their rings and lance length. */
-  burstThreshold = BURST_THRESHOLD;
+  /** Blitz shields' threshold (- and = keys); it also sets their rings and lance length. */
+  burstThreshold = BLITZ_THRESHOLD;
 
   stepThreshold(dir: number): void {
     const i = THRESHOLDS.indexOf(this.burstThreshold);
@@ -63,7 +63,7 @@ export class Sandbox {
   label(shotName: string): string {
     const shield = SHIELDS[this.shield].name.toUpperCase();
     const burst =
-      this.shield === 'burst'
+      this.shield === 'blitz'
         ? `\nbursts at ${this.burstThreshold} damage: ${burstRings(this.burstThreshold)} rings`
         : '';
     return `SANDBOX  ${shield} × ${shotName.toUpperCase()}  ·  ${this.formation}  ·  wind ${this.wind}${burst}`;
@@ -93,20 +93,20 @@ export class Sandbox {
   }
 
   private spawn(a: Arena): void {
-    // Lust only matters next to others, so it gets Mirror-shielded company to protect.
-    const lust = this.shield === 'lust';
+    // Synergy only matters next to others, so it gets Alignment-shielded company to protect.
+    const synergy = this.shield === 'synergy';
     if (this.formation === 'single') {
       a.spawn(createEnemy({ phases: [{ shield: this.shield, max: 200, burstThreshold: this.burstThreshold }], move: enterHover(W / 2, 160, 70, 360) }));
-      if (lust) {
+      if (synergy) {
         for (const dx of [-70, 70]) {
-          a.spawn(createEnemy({ phases: [{ shield: 'normal', max: 60 }], move: enterHover(W / 2 + dx, 190, 70, 360) }));
+          a.spawn(createEnemy({ phases: [{ shield: 'alignment', max: 60 }], move: enterHover(W / 2 + dx, 190, 70, 360) }));
         }
       }
       return;
     }
     Sandbox.swarmSlots().forEach((s, i) => {
-      // In a Lust swarm, only the middle two are Lust; the rest are what they protect.
-      const shield = lust && i !== 5 && i !== 6 ? 'normal' : this.shield;
+      // In a Synergy swarm, only the middle two are Synergy; the rest are what they protect.
+      const shield = synergy && i !== 5 && i !== 6 ? 'alignment' : this.shield;
       a.spawn(
         createEnemy({
           phases: [{ shield, max: SWARM_SHIELD, burstThreshold: this.burstThreshold }],

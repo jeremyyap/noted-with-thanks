@@ -1,6 +1,6 @@
 import type { Bullet } from '../bullets/bullet';
 import { Script, type ScriptGen } from '../core/script';
-import { BURST_THRESHOLD, makeShield, type Shield, type ShieldId } from '../shields/shields';
+import { BLITZ_THRESHOLD, makeShield, type Shield, type ShieldId } from '../shields/shields';
 
 export type Mover = (e: Enemy) => void;
 
@@ -8,7 +8,7 @@ export type Mover = (e: Enemy) => void;
 export interface Phase {
   shield: ShieldId;
   max: number;
-  /** Burst shields: damage to set off a burst (default BURST_THRESHOLD). */
+  /** Blitz shields: damage to set off a burst (default BLITZ_THRESHOLD). */
   burstThreshold?: number;
   pattern?: (e: Enemy) => ScriptGen;
 }
@@ -37,7 +37,7 @@ export interface Enemy {
   beamTicks: number;
   /** Echo lances still growing from this enemy's shield while the laser stays on it. */
   lances: Bullet[];
-  /** Takes no damage (protected by a Lust shield nearby); hits are still reflected. */
+  /** Takes no damage (protected by a Synergy shield nearby); hits are still reflected. */
   immune: boolean;
 }
 
@@ -84,20 +84,20 @@ export function createEnemy(o: EnemyOptions): Enemy {
  * (refilled, locked briefly so the change is readable) and returns true;
  * returns false when the enemy is destroyed.
  */
-/** Enemies within this distance of a living Lust enemy are immune to damage. */
-export const LUST_RANGE = 110;
+/** Enemies within this distance of a living Synergy enemy are immune to damage. */
+export const SYNERGY_RANGE = 110;
 
 /**
- * Marks which enemies a Lust shield is protecting: any living non-Lust enemy within
- * LUST_RANGE of a living Lust enemy. Lust never protects Lust, so a group of them can
+ * Marks which enemies a Synergy shield is protecting: any living non-Synergy enemy within
+ * SYNERGY_RANGE of a living Synergy enemy. Synergy never protects Synergy, so a group of them can
  * always be broken one by one.
  */
 export function updateImmunity(enemies: readonly Enemy[]): void {
   for (const e of enemies) {
     e.immune = false;
-    if (!e.alive || e.shield.type === 'lust') continue;
+    if (!e.alive || e.shield.type === 'synergy') continue;
     for (const l of enemies) {
-      if (l.alive && l.shield.type === 'lust' && Math.hypot(l.x - e.x, l.y - e.y) <= LUST_RANGE) {
+      if (l.alive && l.shield.type === 'synergy' && Math.hypot(l.x - e.x, l.y - e.y) <= SYNERGY_RANGE) {
         e.immune = true;
         break;
       }
@@ -114,7 +114,7 @@ export function advancePhase(e: Enemy, lockTicks = 75): boolean {
   s.max = p.max;
   s.value = p.max;
   s.charge = 0;
-  s.burstThreshold = p.burstThreshold ?? BURST_THRESHOLD;
+  s.burstThreshold = p.burstThreshold ?? BLITZ_THRESHOLD;
   s.bursts.length = 0;
   s.locked = lockTicks;
   e.script = p.pattern ? new Script(p.pattern(e)) : null;

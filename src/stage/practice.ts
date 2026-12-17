@@ -7,7 +7,7 @@ import type { Arena } from './arena';
 
 const SHIELD_TYPES = Object.keys(SHIELDS) as ShieldId[];
 
-/** Reads `?practice=burst` (or any other shield id) from the page URL. */
+/** Reads `?practice=blitz` (or any other shield id) from the page URL. */
 export function practiceShieldFromUrl(search: string): ShieldId | null {
   const v = new URLSearchParams(search).get('practice');
   return SHIELD_TYPES.includes(v as ShieldId) ? (v as ShieldId) : null;
@@ -32,7 +32,7 @@ export function demoFromUrl(search: string): 'emitters' | null {
 }
 
 /**
- * Demo of bullets that fire bullets: one mirror-shield enemy cycles through
+ * Demo of bullets that fire bullets: one Alignment-shield enemy cycles through
  * sprinklers, mines and cluster shells, about 8 seconds each.
  */
 export function* emitterDemo(a: Arena): ScriptGen {
@@ -46,7 +46,7 @@ export function* emitterDemo(a: Arena): ScriptGen {
     a.caption(`DEMO: ${d.name}\nbullets that fire bullets`, 120);
     a.spawn(
       createEnemy({
-        phases: [{ shield: 'normal', max: 400, pattern: d.pattern(a) }],
+        phases: [{ shield: 'alignment', max: 400, pattern: d.pattern(a) }],
         move: enterHover(W / 2, 140, 60, 420),
       }),
     );

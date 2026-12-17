@@ -39,45 +39,45 @@ function passer(a: Arena, shield: ShieldId, x0: number, vx: number, delay: numbe
 
 /**
  * Stage 1. Each section introduces one idea, then mixes it with the earlier ones:
- * mirror → amplify → burst → wind → the Warden (a boss that changes shield each phase).
+ * alignment → leverage → blitz → wind → the Warden (a boss that changes shield each phase).
  */
 export function* stage1(a: Arena): ScriptGen {
   yield 60;
 
-  // 1. Mirror shields --------------------------------------------------------
-  a.caption('MIRROR SHIELD\nyour shots fall straight back down\nfire from an angle, then step aside');
+  // 1. Alignment shields --------------------------------------------------------
+  a.caption('ALIGNMENT SHIELD\nyour shots fall straight back down\nfire from an angle, then step aside');
   yield 90;
   const aim = (every: number) => aimedVolley(a, { every, n: 1, spread: 0, speed: 2.6 });
-  grunt(a, 'normal', 24, 120, 140, aim(100));
-  grunt(a, 'normal', 24, 360, 140, aim(100));
+  grunt(a, 'alignment', 24, 120, 140, aim(100));
+  grunt(a, 'alignment', 24, 360, 140, aim(100));
   yield* waitClear(a, 60 * 25);
   for (let i = 0; i < 6; i++) {
-    passer(a, 'normal', i % 2 ? W + 20 : -20, i % 2 ? -1.6 : 1.6, i * 30);
+    passer(a, 'alignment', i % 2 ? W + 20 : -20, i % 2 ? -1.6 : 1.6, i * 30);
   }
-  grunt(a, 'normal', 30, 240, 120, aimedVolley(a, { every: 80, n: 3, spread: 0.4, speed: 2.4 }));
+  grunt(a, 'alignment', 30, 240, 120, aimedVolley(a, { every: 80, n: 3, spread: 0.4, speed: 2.4 }));
   yield* waitClear(a, 60 * 30);
   yield 60;
 
-  // 2. Amplify shields -------------------------------------------------------
-  a.caption('AMPLIFY SHIELD\nechoes come back bigger and faster\nthin shots make small echoes');
+  // 2. Leverage shields -------------------------------------------------------
+  a.caption('LEVERAGE SHIELD\nechoes come back bigger and faster\nthin shots make small echoes');
   yield 90;
-  grunt(a, 'amplify', 30, 150, 130, ringPulse(a, { every: 110, n: 10, speed: 1.8 }));
-  grunt(a, 'amplify', 30, 330, 130, ringPulse(a, { every: 110, n: 10, speed: 1.8 }));
+  grunt(a, 'leverage', 30, 150, 130, ringPulse(a, { every: 110, n: 10, speed: 1.8 }));
+  grunt(a, 'leverage', 30, 330, 130, ringPulse(a, { every: 110, n: 10, speed: 1.8 }));
   yield* waitClear(a, 60 * 25);
-  grunt(a, 'normal', 26, 90, 170, aim(90));
-  grunt(a, 'amplify', 34, 240, 110, ringPulse(a, { every: 100, n: 12, speed: 1.9 }));
-  grunt(a, 'normal', 26, 390, 170, aim(90));
+  grunt(a, 'alignment', 26, 90, 170, aim(90));
+  grunt(a, 'leverage', 34, 240, 110, ringPulse(a, { every: 100, n: 12, speed: 1.9 }));
+  grunt(a, 'alignment', 26, 390, 170, aim(90));
   yield* waitClear(a, 60 * 30);
   yield 60;
 
-  // 3. Burst shields ---------------------------------------------------------
-  a.caption('BURST SHIELD\nswallows your hits, then bursts\nthe ring copies the shot that set it off');
+  // 3. Blitz shields ---------------------------------------------------------
+  a.caption('BLITZ SHIELD\nswallows your hits, then bursts\nthe ring copies the shot that set it off');
   yield 90;
-  grunt(a, 'burst', 48, 240, 140, spiral(a, { arms: 2, every: 9, turn: 0.23, speed: 1.9 }), 60);
+  grunt(a, 'blitz', 48, 240, 140, spiral(a, { arms: 2, every: 9, turn: 0.23, speed: 1.9 }), 60);
   yield* waitClear(a, 60 * 25);
-  grunt(a, 'burst', 40, 110, 150, aim(110));
-  grunt(a, 'amplify', 30, 240, 100, ringPulse(a, { every: 120, n: 10, speed: 1.8 }));
-  grunt(a, 'burst', 40, 370, 150, aim(110));
+  grunt(a, 'blitz', 40, 110, 150, aim(110));
+  grunt(a, 'leverage', 30, 240, 100, ringPulse(a, { every: 120, n: 10, speed: 1.8 }));
+  grunt(a, 'blitz', 40, 370, 150, aim(110));
   yield* waitClear(a, 60 * 30);
   yield 60;
 
@@ -85,9 +85,9 @@ export function* stage1(a: Arena): ScriptGen {
   a.caption('CROSSWIND\nheavy shots and their echoes drift\nwatch the gauge, top right');
   a.wind.set(1.3, 0, 120);
   yield 120;
-  grunt(a, 'normal', 26, 100, 150, aim(90));
-  grunt(a, 'burst', 40, 240, 110, ringPulse(a, { every: 120, n: 10, speed: 1.7 }));
-  grunt(a, 'amplify', 30, 380, 150, aim(90));
+  grunt(a, 'alignment', 26, 100, 150, aim(90));
+  grunt(a, 'blitz', 40, 240, 110, ringPulse(a, { every: 120, n: 10, speed: 1.7 }));
+  grunt(a, 'leverage', 30, 380, 150, aim(90));
   for (let t = 0; a.enemyCount() > 0; t++) {
     if (t === 60 * 35) a.retreatAll();
     if (t === 300) a.wind.set(-1.3, 0, 150);
@@ -108,9 +108,9 @@ export function* stage1(a: Arena): ScriptGen {
       score: 10000,
       move: enterHover(W / 2, 130, 110, 420, 120),
       phases: [
-        { shield: 'normal', max: 110, pattern: bossMirror(a) },
-        { shield: 'amplify', max: 110, pattern: bossAmplify(a) },
-        { shield: 'burst', max: 150, pattern: bossBurst(a) },
+        { shield: 'alignment', max: 110, pattern: bossMirror(a) },
+        { shield: 'leverage', max: 110, pattern: bossAmplify(a) },
+        { shield: 'blitz', max: 150, pattern: bossBurst(a) },
       ],
     }),
   );

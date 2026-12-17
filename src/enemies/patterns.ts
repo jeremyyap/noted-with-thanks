@@ -110,7 +110,7 @@ export const dropper =
 
 // ------------------------------------------------------------------ boss patterns
 
-/** Phase 1 (mirror shield): rings alternated with aimed triples. */
+/** Phase 1 (Alignment shield): rings alternated with aimed triples. */
 export const bossMirror = (a: Arena) =>
   function* (e: Enemy): ScriptGen {
     yield 40;
@@ -124,7 +124,7 @@ export const bossMirror = (a: Arena) =>
     }
   };
 
-/** Phase 2 (amplify shield): three-armed spiral, then an aimed 7-way fan. */
+/** Phase 2 (Leverage shield): three-armed spiral, then an aimed 7-way fan. */
 export const bossAmplify = (a: Arena) =>
   function* (e: Enemy): ScriptGen {
     yield 40;
