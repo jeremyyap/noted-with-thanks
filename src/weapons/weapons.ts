@@ -27,6 +27,7 @@ export interface WeaponDef {
 }
 
 const UP = -Math.PI / 2;
+const DOWN = Math.PI / 2;
 const DEG = Math.PI / 180;
 
 function shoot(ctx: FireContext, def: WeaponDef, x: number, angle: number): void {
@@ -34,7 +35,8 @@ function shoot(ctx: FireContext, def: WeaponDef, x: number, angle: number): void
   if (!b) return;
   applySpec(b, def.bullet, angle);
   b.x = x;
-  b.y = ctx.y - 12;
+  // From the nose, or the tail for shots fired backward.
+  b.y = ctx.y + (Math.sin(angle) > 0 ? 12 : -12);
   b.faction = 'player';
   launchShot(b, SHOTS[def.shot]);
 }
@@ -121,10 +123,11 @@ export const CLUSTER: WeaponDef = {
   shot: 'cluster',
   fireInterval: 24,
   color: 0xff8fd0,
-  blurb: 'bursts on impact · splashes neighbours · rides the wind',
+  blurb: 'fires backward · wraps to the top · bursts on impact',
   bullet: SHOTS.cluster.spec,
   fire(ctx) {
-    shoot(ctx, this, ctx.x, UP);
+    // Backward: it hits what's behind you, then leaves the bottom and falls from the top.
+    shoot(ctx, this, ctx.x, DOWN);
   },
 };
 

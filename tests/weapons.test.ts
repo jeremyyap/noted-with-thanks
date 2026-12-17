@@ -10,14 +10,15 @@ function fire(w: typeof NEEDLE, focus = false) {
 }
 
 describe('weapons', () => {
-  it('fire upward as player bullets tagged with their shot type', () => {
+  it('fire upward as player bullets tagged with their shot type (Cluster: backward)', () => {
     for (const w of WEAPONS.filter((x) => x !== LASER)) {
       const shots = fire(w);
       expect(shots.length).toBeGreaterThan(0);
       for (const b of shots) {
         expect(b.faction).toBe('player');
         expect(b.shot).toBe(w.shot);
-        expect(b.vy).toBeLessThan(0);
+        if (w === CLUSTER) expect(b.vy).toBeGreaterThan(0);
+        else expect(b.vy).toBeLessThan(0);
         expect(b.speed()).toBeCloseTo(w.bullet.speed);
       }
     }
@@ -89,5 +90,11 @@ describe('weapons', () => {
     expect(fire(LASER)).toHaveLength(0);
     expect(SHOTS.laser.beam).toBeDefined();
   });
-});
 
+  it('cluster fires backward from the tail, and may wrap once off the bottom', () => {
+    const [b] = fire(CLUSTER);
+    expect(b.y).toBeGreaterThan(500);
+    expect(b.wrapsBottom).toBe(1);
+    expect(b.wraps).toBe(0);
+  });
+});

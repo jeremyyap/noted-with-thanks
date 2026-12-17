@@ -160,6 +160,11 @@ export interface ReflectOptions {
   through?: boolean;
 }
 
+/** True if this echo goes back the way its shot came (Cluster), rather than at the player. */
+function goesBack(b: Bullet, opts: ReflectOptions): boolean {
+  return !opts.through && !!b.shot && !!SHOTS[b.shot].echoBack;
+}
+
 /**
  * Turns a player bullet into an enemy bullet sent back at the player: it leaves the
  * shield's edge on the side facing the player, aimed at them with a small random
@@ -179,7 +184,12 @@ export function reflectAtTarget(
 ): void {
   const { target } = ctx;
   const heading = Math.atan2(b.vy, b.vx);
+  const back = goesBack(b, opts);
   b.faction = 'enemy';
+  // An echo never inherits the shell's bottom wrap. One sent back the way it came
+  // may leave the top once and come in from the bottom, like the shell did the other way.
+  b.wrapsBottom = 0;
+  if (back) b.wraps = 1;
   // A fading fragment's echo lasts until it leaves the screen, like any other.
   b.life = 0;
   ctx.pool.markReflected(b);
@@ -200,12 +210,12 @@ export function reflectAtTarget(
   timeScale(b, outSpeed > 0 ? speed / outSpeed : 1);
   // Start just outside the shield, on the line from its centre toward the player
   // (or, going through, on the far side), so the bullet can't clip the shield.
-  const toward = opts.through ? heading : Math.atan2(target.y - cy, target.x - cx);
+  const toward = opts.through ? heading : back ? heading + Math.PI : Math.atan2(target.y - cy, target.x - cx);
   const reach = s.radius + b.radius + 1;
   b.x = cx + Math.cos(toward) * reach;
   b.y = cy + Math.sin(toward) * reach;
   const aim =
-    (opts.through ? heading : Math.atan2(target.y - b.y, target.x - b.x)) +
+    (opts.through ? heading : back ? heading + Math.PI : Math.atan2(target.y - b.y, target.x - b.x)) +
     (exact(b.shot) ? 0 : ctx.rng.range(-REFLECT_SPREAD, REFLECT_SPREAD));
 
   const { count, gap } = opts.fan ?? echoOf(b.shot);
@@ -324,6 +334,7 @@ function copyOf(src: Bullet, pool: BulletPool): Bullet | null {
   b.anchorY = src.anchorY;
   b.returning = src.returning;
   b.wraps = src.wraps;
+  b.wrapsBottom = src.wrapsBottom;
   b.length = src.length;
   b.emitTimer = src.emitTimer;
   b.emitLeft = src.emitLeft;

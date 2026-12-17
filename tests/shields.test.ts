@@ -424,6 +424,31 @@ describe('new shot type echoes', () => {
     NORMAL.onHit(makeShield('normal', 40, 22), shot(pool, CLUSTER), CX, CY, ctx);
     expect(pool.count).toBe(1);
   });
+
+  it('a cluster echo goes back the way the shell came, and may wrap off the top once', () => {
+    const { pool, ctx } = setup();
+    // A shell falling from the top (after its wrap) hits the shield from above.
+    const b = shot(pool, CLUSTER, Math.PI / 2);
+    b.y = CY - 20;
+    b.wrapsBottom = 0;
+    NORMAL.onHit(makeShield('normal', 40, 22), b, CX, CY, ctx);
+    expect(b.vy).toBeLessThan(0);
+    expect(Math.abs(Math.atan2(b.vy, b.vx) + Math.PI / 2)).toBeLessThan(REFLECT_SPREAD + 1e-9);
+    expect(b.y).toBeLessThan(CY);
+    expect(b.wraps).toBe(1);
+    expect(b.wrapsBottom).toBe(0);
+  });
+
+  it('a Pride cluster echo goes straight on through, at you, with no wrap', () => {
+    const { pool, ctx } = setup();
+    const b = shot(pool, CLUSTER, Math.PI / 2);
+    b.y = CY - 20;
+    PRIDE.onHit(makeShield('pride', 40, 22), b, CX, CY, ctx);
+    expect(b.vy).toBeGreaterThan(0);
+    expect(b.y).toBeGreaterThan(CY);
+    // Pride's top wrap never fires on a falling bullet, and the bottom wrap is gone.
+    expect(b.wrapsBottom).toBe(0);
+  });
 });
 
 describe('laser contact', () => {

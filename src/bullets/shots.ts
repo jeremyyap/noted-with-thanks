@@ -63,6 +63,13 @@ export interface ShotDef {
   beam?: BeamSpec;
   /** Bursts into fragments when it hits a shield. */
   impact?: ImpactSpec;
+  /** Times the shot may leave the bottom and come back in at the top (Cluster). */
+  wrapsBottom?: number;
+  /**
+   * Its echo goes back the way the shot came instead of at the player, and may wrap
+   * once off the top to come in from the bottom (Cluster). Pride still sends it on.
+   */
+  echoBack?: boolean;
   /**
    * Extra drawing behind the orb: 'comet' = a short fading tail along the path it
    * actually flew (so turns show); 'boomerang' = two arms trailing back in a V.
@@ -141,6 +148,8 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     id: 'cluster',
     spec: { radius: 6, speed: 6, power: 2, windFactor: 0.9, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
+    wrapsBottom: 1,
+    echoBack: true,
     impact: { count: 8, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3.5, power: 1.5, life: 18 },
   },
   /** A continuous beam: easiest to aim. Its echo is a lance, longer the longer you held it on. */
@@ -159,6 +168,7 @@ export function echoOf(shot: ShotType | null): EchoFan {
 
 /** Gives a freshly fired player shot its type's flight behaviour (homing, return, splitting). */
 export function launchShot(b: Bullet, def: ShotDef): void {
+  b.wrapsBottom = def.wrapsBottom ?? 0;
   b.shot = def.id;
   if (def.homing) {
     b.turnRate = def.homing.turnRate;

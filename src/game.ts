@@ -1,7 +1,7 @@
 import { Application, Container, Graphics } from 'pixi.js';
 import { applySpec, type Bullet } from './bullets/bullet';
 import { stepEmitter } from './bullets/emitter';
-import { distSqToBullet, pushTrail, steerToward, stepBullet, stepReturn, wrapTop } from './bullets/motion';
+import { distSqToBullet, pushTrail, steerToward, wrapBottom, stepBullet, stepReturn, wrapTop } from './bullets/motion';
 import { PLAYER_SHOT, SHOTS, spawnImpact } from './bullets/shots';
 import { BulletPool } from './bullets/pool';
 import { H, PLAYER, W } from './config';
@@ -377,6 +377,7 @@ export class Game implements Arena {
       }
       stepBullet(b, wind);
       wrapTop(b, H);
+      wrapBottom(b, H);
       if (b.shot && SHOTS[b.shot].look === 'comet') pushTrail(b);
       if (b.life > 0 && --b.life === 0) {
         pool.release(b);

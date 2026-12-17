@@ -76,6 +76,8 @@ export class Bullet {
 
   /** Times it can still leave the top of the screen and come back in from the bottom. */
   wraps = 0;
+  /** Times it may still leave the bottom and come back in at the top (Cluster). */
+  wrapsBottom = 0;
 
   /**
    * Lances (laser echoes): a line this long trailing behind (x, y) against the
@@ -121,6 +123,7 @@ export class Bullet {
     this.anchorX = this.anchorY = 0;
     this.returning = false;
     this.wraps = 0;
+    this.wrapsBottom = 0;
     this.length = 0;
     this.life = 0;
     this.trailN = this.trailI = 0;
