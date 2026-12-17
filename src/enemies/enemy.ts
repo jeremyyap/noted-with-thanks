@@ -1,0 +1,110 @@
+import { Script, type ScriptGen } from '../core/script';
+import { makeShield, type Shield, type ShieldId } from '../shields/shields';
+
+export type Mover = (e: Enemy) => void;
+
+/** One stage of an enemy. Grunts have one; the boss switches shield type per phase. */
+export interface Phase {
+  shield: ShieldId;
+  max: number;
+  pattern?: (e: Enemy) => ScriptGen;
+}
+
+export interface Enemy {
+  id: number;
+  kind: 'grunt' | 'boss';
+  alive: boolean;
+  x: number;
+  y: number;
+  /** Ticks since spawn. */
+  t: number;
+  shield: Shield;
+  phases: Phase[];
+  phase: number;
+  move: Mover;
+  script: Script | null;
+  score: number;
+  /** Ticks of hit flash left, for the view. */
+  flash: number;
+  /** Removed without score when it flies off screen. */
+  leaves: boolean;
+}
+
+export interface EnemyOptions {
+  kind?: 'grunt' | 'boss';
+  phases: Phase[];
+  radius?: number;
+  move: Mover;
+  score?: number;
+  leaves?: boolean;
+}
+
+let nextId = 1;
+
+export function createEnemy(o: EnemyOptions): Enemy {
+  const first = o.phases[0];
+  const e: Enemy = {
+    id: nextId++,
+    kind: o.kind ?? 'grunt',
+    alive: true,
+    x: -100,
+    y: -100,
+    t: 0,
+    shield: makeShield(first.shield, first.max, o.radius ?? 22),
+    phases: o.phases,
+    phase: 0,
+    move: o.move,
+    script: null,
+    score: o.score ?? 500,
+    flash: 0,
+    leaves: o.leaves ?? false,
+  };
+  e.move(e);
+  if (first.pattern) e.script = new Script(first.pattern(e));
+  return e;
+}
+
+/**
+ * Called when the shield reaches 0. Moves to the next phase if there is one
+ * (refilled, locked briefly so the change is readable) and returns true;
+ * returns false when the enemy is destroyed.
+ */
+export function advancePhase(e: Enemy, lockTicks = 75): boolean {
+  if (e.phase + 1 >= e.phases.length) return false;
+  e.phase++;
+  const p = e.phases[e.phase];
+  const s = e.shield;
+  s.type = p.shield;
+  s.max = p.max;
+  s.value = p.max;
+  s.charge = 0;
+  s.bursts.length = 0;
+  s.locked = lockTicks;
+  e.script = p.pattern ? new Script(p.pattern(e)) : null;
+  return true;
+}
+
+const ease = (t: number) => 1 - (1 - t) * (1 - t);
+
+/** Glide in from above to (x, y), then sway side to side. */
+export function enterHover(x: number, y: number, swayAmp = 0, swayPeriod = 240, enterTicks = 60): Mover {
+  return (e) => {
+    if (e.t < enterTicks) {
+      const k = ease(e.t / enterTicks);
+      e.x = x;
+      e.y = -40 + (y + 40) * k;
+      return;
+    }
+    const t = e.t - enterTicks;
+    e.x = x + swayAmp * Math.sin((t / swayPeriod) * Math.PI * 2);
+    e.y = y;
+  };
+}
+
+/** Fly a straight line at constant velocity (used for passing waves). */
+export function crossing(x0: number, y0: number, vx: number, vy: number): Mover {
+  return (e) => {
+    e.x = x0 + vx * e.t;
+    e.y = y0 + vy * e.t;
+  };
+}

@@ -1,36 +1,51 @@
 import { Application, Container, Graphics } from 'pixi.js';
+import type { Bullet } from './bullets/bullet';
 import { stepBullet } from './bullets/motion';
 import { BulletPool } from './bullets/pool';
 import { H, PLAYER, W } from './config';
 import { Input } from './core/input';
 import { FixedLoop } from './core/loop';
 import { Rng } from './core/rng';
+import { Script } from './core/script';
 import { DebugOverlay } from './debug';
+import { advancePhase, createEnemy, enterHover, type Enemy } from './enemies/enemy';
 import { createPlayer, movePlayer, type Player } from './player';
 import { BulletView } from './render/bulletView';
+import { EnemyView } from './render/enemyView';
 import { Hud } from './render/hud';
 import { drawHitbox, drawPlayerShip } from './render/shapes';
 import { makeTextures } from './render/textures';
 import { WindView } from './render/windView';
+import { SHIELDS, tickShield, type HitResult, type ShieldCtx } from './shields/shields';
 import { Wind } from './stage/wind';
 import { WEAPONS } from './weapons/weapons';
 
 const MAX_BULLETS = 6144;
 const OFFSCREEN = 40;
+const SEED = 1234;
+
+type State = 'title' | 'playing' | 'paused' | 'gameover' | 'clear';
 
 export class Game {
   private input = new Input();
   private loop = new FixedLoop(() => this.tick());
+  private rng = new Rng(SEED);
   private pool = new BulletPool(MAX_BULLETS);
   private wind = new Wind();
   private player: Player = createPlayer();
+  private enemies: Enemy[] = [];
+  private stage: Script | null = null;
+  private shieldCtx: ShieldCtx = { pool: this.pool, rng: this.rng, target: this.player };
+  private state: State = 'title';
   private debug = new DebugOverlay();
+  private god = false;
   private tickCount = 0;
   private score = 0;
 
   private playerShip = new Graphics();
   private playerHitbox = new Graphics();
   private bulletView: BulletView;
+  private enemyView = new EnemyView();
   private windView: WindView;
   private hud = new Hud(WEAPONS);
 
@@ -42,7 +57,13 @@ export class Game {
     drawHitbox(this.playerHitbox, PLAYER.hitbox);
 
     const world = new Container();
-    world.addChild(this.windView.view, this.playerShip, this.bulletView.view, this.playerHitbox);
+    world.addChild(
+      this.windView.view,
+      this.enemyView.view,
+      this.playerShip,
+      this.bulletView.view,
+      this.playerHitbox,
+    );
     app.stage.addChild(world, this.hud.view, this.debug.view);
   }
 
@@ -51,18 +72,60 @@ export class Game {
     this.render();
   }
 
+  // ---------------------------------------------------------------- flow
+
+  private start(): void {
+    this.rng = new Rng(SEED);
+    this.shieldCtx.rng = this.rng;
+    this.pool.clear();
+    this.enemies = [];
+    this.wind.reset();
+    this.player = createPlayer();
+    this.shieldCtx.target = this.player;
+    this.score = 0;
+    this.stage = new Script(this.testWaves());
+    this.state = 'playing';
+  }
+
+  /** Placeholder timeline: one enemy per shield type, respawned when cleared. */
+  private *testWaves() {
+    for (;;) {
+      this.spawn(createEnemy({ phases: [{ shield: 'normal', max: 40 }], move: enterHover(120, 150, 30) }));
+      this.spawn(createEnemy({ phases: [{ shield: 'amplify', max: 40 }], move: enterHover(240, 110, 30) }));
+      this.spawn(createEnemy({ phases: [{ shield: 'burst', max: 60 }], move: enterHover(360, 150, 30) }));
+      while (this.enemies.length > 0) yield 1;
+      yield 60;
+    }
+  }
+
+  private spawn(e: Enemy): Enemy {
+    this.enemies.push(e);
+    return e;
+  }
+
   private tick(): void {
     const input = this.input;
     input.beginTick();
-    this.tickCount++;
     if (input.wasPressed('F3', 'Backquote')) this.debug.toggle();
-    if (this.debug.enabled) this.debugKeys();
 
+    if (this.state === 'title' || this.state === 'gameover' || this.state === 'clear') {
+      if (input.wasPressed('KeyZ', 'Enter', 'Space')) this.start();
+      return;
+    }
+    if (input.wasPressed('KeyP', 'Escape')) this.state = this.state === 'paused' ? 'playing' : 'paused';
+    if (this.state === 'paused') return;
+
+    this.tickCount++;
+    if (this.debug.enabled) this.debugKeys();
+    this.stage?.step();
     this.wind.step();
     movePlayer(this.player, input);
     this.updateWeapon();
+    this.updateEnemies();
     this.updateBullets();
   }
+
+  // ---------------------------------------------------------------- update
 
   private updateWeapon(): void {
     const p = this.player;
@@ -80,13 +143,80 @@ export class Game {
     }
   }
 
+  private updateEnemies(): void {
+    for (const e of this.enemies) {
+      e.t++;
+      e.move(e);
+      e.script?.step();
+      tickShield(e.shield, e.x, e.y, this.shieldCtx);
+      if (e.flash > 0) e.flash--;
+      if (e.leaves && e.t > 60 && (e.y > H + 60 || e.x < -60 || e.x > W + 60 || e.y < -80)) e.alive = false;
+    }
+    this.enemies = this.enemies.filter((e) => e.alive);
+  }
+
   private updateBullets(): void {
-    const { pool, wind } = this;
+    const { pool, wind, player: p } = this;
+    const hitR = PLAYER.hitbox;
     for (let i = pool.count - 1; i >= 0; i--) {
       const b = pool.active[i];
       stepBullet(b, wind);
       const m = OFFSCREEN + b.radius;
-      if (b.x < -m || b.x > W + m || b.y < -m || b.y > H + m) pool.release(b);
+      if (b.x < -m || b.x > W + m || b.y < -m || b.y > H + m) {
+        pool.release(b);
+        continue;
+      }
+      if (b.faction === 'player') {
+        this.hitShields(b);
+      } else if (p.invuln === 0 && !this.god) {
+        const dx = b.x - p.x;
+        const dy = b.y - p.y;
+        const r = b.radius + hitR;
+        if (dx * dx + dy * dy < r * r) {
+          this.playerHit();
+          return; // the pool was cleared; stop iterating it
+        }
+      }
+    }
+  }
+
+  private hitShields(b: Bullet): void {
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      const s = e.shield;
+      const dx = b.x - e.x;
+      const dy = b.y - e.y;
+      const r = s.radius + b.radius;
+      if (dx * dx + dy * dy >= r * r) continue;
+      const before = s.value;
+      const result = SHIELDS[s.type].onHit(s, b, e.x, e.y, this.shieldCtx);
+      this.onShieldHit(e, result, before - s.value);
+      return;
+    }
+  }
+
+  private onShieldHit(e: Enemy, _result: HitResult, damage: number): void {
+    if (damage > 0) {
+      e.flash = 4;
+      this.score += Math.round(damage * 10);
+    }
+    if (e.shield.value <= 0 && e.shield.locked === 0) {
+      if (!advancePhase(e)) {
+        e.alive = false;
+        this.score += e.score;
+      }
+    }
+  }
+
+  private playerHit(): void {
+    const p = this.player;
+    p.lives--;
+    p.invuln = PLAYER.invulnTicks;
+    // Clear every enemy and reflected bullet so the respawn is fair.
+    this.pool.clear((b) => b.faction === 'enemy');
+    if (p.lives < 0) {
+      p.lives = 0;
+      this.state = 'gameover';
     }
   }
 
@@ -95,6 +225,7 @@ export class Game {
     if (input.wasPressed('BracketLeft')) this.wind.set(this.wind.x - 0.75);
     if (input.wasPressed('BracketRight')) this.wind.set(this.wind.x + 0.75);
     if (input.wasPressed('KeyB')) this.stress();
+    if (input.wasPressed('KeyG')) this.god = !this.god;
   }
 
   /** Spawns ~5000 slow enemy bullets in rings to test rendering throughput. */
@@ -109,7 +240,6 @@ export class Game {
         b.y = H / 3;
         b.vx = Math.cos(a) * s;
         b.vy = Math.sin(a) * s;
-        b.radius = 4;
         b.tint = 0xffe0d0;
         b.outline = 0xff4a2a;
         b.windFactor = 0.3;
@@ -117,12 +247,33 @@ export class Game {
     }
   }
 
+  // ---------------------------------------------------------------- render
+
+  private banner(): string {
+    switch (this.state) {
+      case 'title':
+        return 'SHIELDFALL\n\nYour shots bounce off their shields.\nPick the weapon whose echo you can dodge.\n\nZ fire · Shift focus · 1/2/3 or Q/E weapon\nP pause · F3 debug\n\npress Z to start';
+      case 'paused':
+        return 'PAUSED';
+      case 'gameover':
+        return `GAME OVER\n\nscore ${this.score}\n\npress Z to retry`;
+      case 'clear':
+        return `STAGE CLEAR\n\nscore ${this.score}\n\npress Z to play again`;
+      default:
+        return '';
+    }
+  }
+
   private render(): void {
     const p = this.player;
+    const playing = this.state !== 'title';
+    this.playerShip.visible = playing;
     this.playerShip.position.set(p.x, p.y);
+    this.playerShip.alpha = p.invuln > 0 && Math.floor(p.invuln / 4) % 2 === 0 ? 0.3 : 1;
     this.playerHitbox.position.set(p.x, p.y);
-    this.playerHitbox.visible = p.focus || this.debug.enabled;
+    this.playerHitbox.visible = playing && (p.focus || this.debug.enabled);
     this.bulletView.sync(this.tickCount);
+    this.enemyView.sync(this.enemies, this.tickCount);
     this.windView.sync(this.wind);
     this.hud.sync({
       score: this.score,
@@ -130,15 +281,16 @@ export class Game {
       weapon: p.weapon,
       windX: Math.round(this.wind.x * 20) / 20,
       windY: Math.round(this.wind.y * 20) / 20,
-      banner: '',
+      banner: this.banner(),
     });
     this.debug.update({
       fps: this.app.ticker.FPS,
       tickMs: this.loop.lastTickMs,
       lines: [
         `bullets ${this.pool.count}  reflected ${this.pool.reflectedCount}`,
-        `wind ${this.wind.x.toFixed(2)}`,
-        `[ ] wind  B stress`,
+        `enemies ${this.enemies.length}  wind ${this.wind.x.toFixed(2)}`,
+        `god ${this.god ? 'ON' : 'off'}`,
+        `[ ] wind  B stress  G god`,
       ],
     });
   }

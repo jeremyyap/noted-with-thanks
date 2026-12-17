@@ -1,0 +1,259 @@
+import { describe, expect, it } from 'vitest';
+import { applySpec, type Bullet } from '../src/bullets/bullet';
+import { BulletPool } from '../src/bullets/pool';
+import { Rng } from '../src/core/rng';
+import { advancePhase, createEnemy, enterHover } from '../src/enemies/enemy';
+import {
+  AMPLIFY,
+  AMPLIFY_SIZE,
+  BURST,
+  BURST_COUNT,
+  BURST_RING_GAP,
+  BURST_RINGS,
+  BURST_THRESHOLD,
+  ECHO_FANS,
+  NORMAL,
+  REFLECT_SPREAD,
+  makeShield,
+  tickShield,
+  reflectSpeed,
+  type ShieldCtx,
+} from '../src/shields/shields';
+import { NEEDLE, ORB, SPREAD, type WeaponDef } from '../src/weapons/weapons';
+
+const CX = 100;
+const CY = 100;
+
+/** The player, well below the shield and off to one side. */
+const PLAYER_POS = { x: 160, y: 500 };
+
+function setup(seed = 1) {
+  const pool = new BulletPool(256);
+  const ctx: ShieldCtx = { pool, rng: new Rng(seed), target: { ...PLAYER_POS } };
+  return { pool, ctx };
+}
+
+/** Angle between the bullet's heading and the line from the bullet to the player. */
+function aimError(b: Bullet, target: { x: number; y: number }): number {
+  const heading = Math.atan2(b.vy, b.vx);
+  const toTarget = Math.atan2(target.y - b.y, target.x - b.x);
+  return Math.abs(Math.atan2(Math.sin(heading - toTarget), Math.cos(heading - toTarget)));
+}
+
+/** A player shot from `w`, already touching the shield from below. */
+function shot(pool: BulletPool, w: WeaponDef, angle = -Math.PI / 2): Bullet {
+  const b = pool.alloc()!;
+  applySpec(b, w.bullet, angle);
+  b.faction = 'player';
+  b.weapon = w.id;
+  b.x = CX + 5;
+  b.y = CY + 20;
+  return b;
+}
+
+describe('normal shield', () => {
+  it('drains by power and sends the shot back at the player as an enemy bullet', () => {
+    const { pool, ctx } = setup();
+    const s = makeShield('normal', 40, 22);
+    const b = shot(pool, NEEDLE, -Math.PI / 2 + 0.2);
+    expect(NORMAL.onHit(s, b, CX, CY, ctx)).toBe('reflect');
+    expect(s.value).toBe(40 - NEEDLE.bullet.power);
+    expect(b.alive).toBe(true);
+    expect(b.faction).toBe('enemy');
+    expect(b.reflected).toBe(true);
+    expect(aimError(b, ctx.target)).toBeLessThanOrEqual(REFLECT_SPREAD + 1e-9);
+    expect(b.speed()).toBeCloseTo(reflectSpeed(NEEDLE.bullet.speed));
+    expect(b.radius).toBe(NEEDLE.bullet.radius);
+    // Placed just outside the shield, on the side facing the player.
+    expect(Math.hypot(b.x - CX, b.y - CY)).toBeGreaterThan(s.radius + b.radius);
+    expect(b.y).toBeGreaterThan(CY);
+    expect(pool.reflectedCount).toBe(1);
+  });
+
+  it('aims at the player wherever they are, so standing still is never safe', () => {
+    // The original bug: twin Needle streams 9 px either side of a still player came
+    // straight back down their own columns and always missed.
+    for (const target of [{ x: 100, y: 500 }, { x: 20, y: 300 }, { x: 260, y: 140 }]) {
+      const { pool, ctx } = setup();
+      ctx.target = target;
+      const b = shot(pool, NEEDLE);
+      NORMAL.onHit(makeShield('normal', 40, 22), b, CX, CY, ctx);
+      expect(aimError(b, target)).toBeLessThanOrEqual(REFLECT_SPREAD + 1e-9);
+    }
+  });
+
+  it('spreads reflections around the player rather than in one exact line', () => {
+    const { pool, ctx } = setup(7);
+    const s = makeShield('normal', 400, 22);
+    const errors: number[] = [];
+    for (let i = 0; i < 40; i++) {
+      const b = shot(pool, NEEDLE);
+      NORMAL.onHit(s, b, CX, CY, ctx);
+      errors.push(aimError(b, ctx.target));
+    }
+    expect(Math.max(...errors)).toBeGreaterThan(REFLECT_SPREAD / 2);
+    expect(Math.max(...errors)).toBeLessThanOrEqual(REFLECT_SPREAD + 1e-9);
+  });
+
+  it('reflects every hit, with no cooldown between them', () => {
+    const { pool, ctx } = setup();
+    const s = makeShield('normal', 40, 22);
+    for (let i = 0; i < 5; i++) expect(NORMAL.onHit(s, shot(pool, NEEDLE), CX, CY, ctx)).toBe('reflect');
+    expect(pool.reflectedCount).toBe(5);
+    expect(s.value).toBe(35);
+  });
+
+  it('sends every weapon back slower than it went out, within the speed limits', () => {
+    for (const w of [NEEDLE, ORB]) {
+      const { pool, ctx } = setup();
+      const b = shot(pool, w);
+      NORMAL.onHit(makeShield('normal', 40, 22), b, CX, CY, ctx);
+      expect(b.speed()).toBeLessThanOrEqual(w.bullet.speed);
+      expect(b.speed()).toBeLessThanOrEqual(5);
+      expect(b.speed()).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+});
+
+describe('echo fans', () => {
+  it('sends a reflected Spread shot back as a fan centred on the player', () => {
+    const { pool, ctx } = setup();
+    const fan = ECHO_FANS.spread!;
+    NORMAL.onHit(makeShield('normal', 40, 22), shot(pool, SPREAD), CX, CY, ctx);
+    const echoes = pool.active.slice(0, pool.count);
+    expect(echoes).toHaveLength(fan.count);
+    expect(pool.reflectedCount).toBe(fan.count);
+    const angles = echoes.map((b) => Math.atan2(b.vy, b.vx)).sort((x, y) => x - y);
+    for (let i = 1; i < angles.length; i++) expect(angles[i] - angles[i - 1]).toBeCloseTo(fan.gap);
+    // The middle bullet is aimed at the player, within the usual wobble.
+    const middle = echoes.find((b) => Math.abs(Math.atan2(b.vy, b.vx) - angles[(fan.count - 1) / 2]) < 1e-9)!;
+    expect(aimError(middle, ctx.target)).toBeLessThanOrEqual(REFLECT_SPREAD + 1e-9);
+    for (const b of echoes) {
+      expect(b.faction).toBe('enemy');
+      expect(b.speed()).toBeCloseTo(reflectSpeed(SPREAD.bullet.speed));
+    }
+  });
+
+  it('only fans weapons listed in ECHO_FANS', () => {
+    const { pool, ctx } = setup();
+    NORMAL.onHit(makeShield('normal', 40, 22), shot(pool, NEEDLE), CX, CY, ctx);
+    expect(pool.count).toBe(1);
+  });
+
+  it('amplifies every bullet in the fan', () => {
+    const { pool, ctx } = setup();
+    AMPLIFY.onHit(makeShield('amplify', 40, 22), shot(pool, SPREAD), CX, CY, ctx);
+    const echoes = pool.active.slice(0, pool.count);
+    expect(echoes).toHaveLength(ECHO_FANS.spread!.count);
+    for (const b of echoes) {
+      expect(b.amplified).toBe(true);
+      expect(b.radius).toBeCloseTo(SPREAD.bullet.radius * AMPLIFY_SIZE);
+      expect(b.speed()).toBeGreaterThan(reflectSpeed(SPREAD.bullet.speed));
+    }
+  });
+});
+
+describe('amplify shield', () => {
+  it('reflects the shot bigger and faster', () => {
+    const { pool, ctx } = setup();
+    const s = makeShield('amplify', 40, 22);
+    const b = shot(pool, NEEDLE);
+    expect(AMPLIFY.onHit(s, b, CX, CY, ctx)).toBe('reflect');
+    expect(b.radius).toBeCloseTo(NEEDLE.bullet.radius * AMPLIFY_SIZE);
+    expect(b.speed()).toBeGreaterThan(reflectSpeed(NEEDLE.bullet.speed));
+    expect(b.speed()).toBeLessThan(NEEDLE.bullet.speed);
+    expect(b.amplified).toBe(true);
+    expect(aimError(b, ctx.target)).toBeLessThanOrEqual(REFLECT_SPREAD + 1e-9);
+  });
+
+  it('caps the amplified size', () => {
+    const { pool, ctx } = setup();
+    const s = makeShield('amplify', 40, 22);
+    const b = shot(pool, ORB);
+    b.radius = 40;
+    AMPLIFY.onHit(s, b, CX, CY, ctx);
+    expect(b.radius).toBeLessThanOrEqual(26);
+  });
+});
+
+describe('burst shield', () => {
+  it('absorbs shots until the threshold, then fires a ring', () => {
+    const { pool, ctx } = setup();
+    const s = makeShield('burst', 100, 22);
+    const hitsToBurst = Math.ceil(BURST_THRESHOLD / NEEDLE.bullet.power);
+    for (let i = 0; i < hitsToBurst - 1; i++) {
+      expect(BURST.onHit(s, shot(pool, NEEDLE), CX, CY, ctx)).toBe('absorb');
+    }
+    expect(pool.count).toBe(0);
+    expect(BURST.onHit(s, shot(pool, NEEDLE), CX, CY, ctx)).toBe('burst');
+    expect(pool.count).toBe(BURST_COUNT);
+    expect(pool.reflectedCount).toBe(BURST_COUNT);
+    expect(pool.active.slice(0, pool.count).every((b) => b.faction === 'enemy')).toBe(true);
+  });
+
+  it('follows the first ring with more rings in quick succession, each turned to cover the gaps', () => {
+    const { pool, ctx } = setup();
+    const s = makeShield('burst', 100, 22);
+    s.charge = BURST_THRESHOLD - 0.01;
+    BURST.onHit(s, shot(pool, NEEDLE), CX, CY, ctx);
+    const live = () => new Set(pool.active.slice(0, pool.count));
+    const firstRing = live();
+    for (let t = 0; t < BURST_RING_GAP - 1; t++) tickShield(s, CX, CY, ctx);
+    expect(pool.count).toBe(BURST_COUNT); // not yet
+    tickShield(s, CX, CY, ctx);
+    expect(pool.count).toBe(BURST_COUNT * 2);
+    // Every bullet of the second ring sits half a gap round from the first ring's.
+    const step = (Math.PI * 2) / BURST_COUNT;
+    const base = Math.atan2([...firstRing][0].vy, [...firstRing][0].vx);
+    for (const b of live()) {
+      if (firstRing.has(b)) continue;
+      const off = (((Math.atan2(b.vy, b.vx) - base) % step) + step) % step;
+      expect(off).toBeCloseTo(step / 2);
+    }
+    for (let t = 0; t < BURST_RING_GAP * BURST_RINGS; t++) tickShield(s, CX, CY, ctx);
+    expect(pool.count).toBe(BURST_COUNT * BURST_RINGS);
+    expect(s.bursts).toHaveLength(0);
+  });
+
+  it('builds the ring from the weapon that triggered it', () => {
+    const ring = (w: WeaponDef) => {
+      const { pool, ctx } = setup();
+      const s = makeShield('burst', 100, 22);
+      s.charge = BURST_THRESHOLD - 0.01;
+      BURST.onHit(s, shot(pool, w), CX, CY, ctx);
+      return pool.active.slice(0, pool.count);
+    };
+    const orbRing = ring(ORB);
+    const needleRing = ring(NEEDLE);
+    expect(orbRing[0].radius).toBeGreaterThan(needleRing[0].radius);
+    expect(orbRing[0].speed()).toBeLessThan(needleRing[0].speed());
+    expect(orbRing[0].windFactor).toBe(1);
+    expect(orbRing[0].motion).toBe('sine');
+  });
+});
+
+describe('boss phases', () => {
+  it('switches shield type, refills and locks, then reports death at the end', () => {
+    const e = createEnemy({
+      kind: 'boss',
+      phases: [
+        { shield: 'normal', max: 10 },
+        { shield: 'burst', max: 20 },
+      ],
+      move: enterHover(0, 0),
+    });
+    e.shield.value = 0;
+    expect(advancePhase(e)).toBe(true);
+    expect(e.shield.type).toBe('burst');
+    expect(e.shield.value).toBe(20);
+    expect(e.shield.locked).toBeGreaterThan(0);
+    expect(e.shield.bursts).toHaveLength(0);
+
+    const { pool, ctx } = setup();
+    const b = shot(pool, NEEDLE);
+    expect(BURST.onHit(e.shield, b, CX, CY, ctx)).toBe('locked');
+    expect(e.shield.value).toBe(20);
+    expect(advancePhase(e)).toBe(false);
+  });
+});
