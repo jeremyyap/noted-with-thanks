@@ -777,8 +777,7 @@ export class Game implements Arena {
       if (advancePhase(e)) {
         this.sfx.play('phase', this.tickCount);
         if (e.kind === 'boss') {
-          const name = SHIELDS[e.shield.type].name.toUpperCase();
-          this.caption(`PHASE ${e.phase + 1}: ${name} SHIELD`, 120);
+          // No caption: the pips above the boss's shield bar show the bars left.
           // Clear the screen between phases so the new shield is readable.
           this.pool.clear((b) => b.faction === 'enemy');
         }

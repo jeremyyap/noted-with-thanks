@@ -121,6 +121,20 @@ export class EnemyView {
       }
     }
     const w = r * 2;
-    sp.bar.clear().rect(0, 0, w, 3).fill({ color: 0x000000, alpha: 0.5 }).rect(0, 0, w * frac, 3).fill(c);
+    const bar = sp.bar.clear().rect(0, 0, w, 3).fill({ color: 0x000000, alpha: 0.5 }).rect(0, 0, w * frac, 3).fill(c);
+    // More than one shield bar (a boss): a pip per bar above it, centred. Cleared bars
+    // are hollow; the current one and those to come are filled in their shield's colour.
+    const n = e.phases.length;
+    if (n > 1) {
+      const pw = 16;
+      const gap = 5;
+      const x0 = (w - (n * pw + (n - 1) * gap)) / 2;
+      for (let i = 0; i < n; i++) {
+        const pc = SHIELDS[e.phases[i].shield].color;
+        const x = x0 + i * (pw + gap);
+        if (i < e.phase) bar.rect(x, -11, pw, 6).stroke({ width: 1.5, color: pc, alpha: 0.5 });
+        else bar.rect(x, -11, pw, 6).fill({ color: pc, alpha: i === e.phase ? 1 : 0.75 });
+      }
+    }
   }
 }
