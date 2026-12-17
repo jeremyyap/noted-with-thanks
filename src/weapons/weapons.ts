@@ -48,7 +48,7 @@ export const PING: WeaponDef = {
   name: 'Ping',
   fireInterval: 5,
   color: 0x7fd8ff,
-  blurb: 'fast · thin · ignores wind',
+  blurb: 'fast · reliable · ignores wind',
   shot: 'ping',
   bullet: SHOTS.ping.spec,
   fire(ctx) {

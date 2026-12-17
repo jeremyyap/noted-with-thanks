@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BulletPool } from '../src/bullets/pool';
-import { SHOTS } from '../src/bullets/shots';
+import { lookOf, MINE_MIN_RADIUS, SHOTS, spawnImpact } from '../src/bullets/shots';
 import { BOUNCE, SPAM, STREAM, PING, PAYLOAD, CHASER, BROADCAST, WEAPONS } from '../src/weapons/weapons';
 
 function fire(w: typeof PING, focus = false) {
@@ -39,10 +39,10 @@ describe('weapons', () => {
     expect(width(narrow)).toBeLessThan(width(wide));
   });
 
-  it('orb is slow, big, heavy, and fully wind-driven', () => {
+  it('payload is slow, the biggest shot, heavy, and fully wind-driven', () => {
     const [b] = fire(PAYLOAD);
     expect(b.speed()).toBeLessThan(PING.bullet.speed);
-    expect(b.radius).toBeGreaterThan(PING.bullet.radius * 2);
+    for (const w of WEAPONS) if (w !== PAYLOAD) expect(b.radius).toBeGreaterThan(w.bullet.radius);
     expect(b.windFactor).toBe(1);
     expect(b.motion).toBe('sine');
   });
@@ -67,7 +67,7 @@ describe('weapons', () => {
     expect(CHASER.fireInterval).toBeGreaterThan(PING.fireInterval * 2);
     expect(CHASER.bullet.radius).toBeGreaterThan(PING.bullet.radius);
     expect(SHOTS.chaser.look).toBe('comet');
-    expect(SHOTS.bounce.look).toBe('wings');
+    expect(SHOTS.bounce.look).toBe('spin');
   });
 
   it('boomerang flies out on a return path back to the ship, and rides the wind', () => {
@@ -96,5 +96,49 @@ describe('weapons', () => {
     expect(b.y).toBeGreaterThan(500);
     expect(b.wrapsBottom).toBe(1);
     expect(b.wraps).toBe(0);
+  });
+});
+
+describe('shot looks', () => {
+  function fire(w: typeof BROADCAST) {
+    const pool = new BulletPool(64);
+    w.fire({ x: 240, y: 600, focus: false, pool });
+    return pool.active.slice(0, pool.count);
+  }
+
+  it("only Broadcast's centre pellet is a ring; the side pellets are plain", () => {
+    const looks = fire(BROADCAST).map(lookOf);
+    expect(looks.filter((l) => l === 'ring')).toHaveLength(1);
+    expect(looks.filter((l) => l === undefined)).toHaveLength(4);
+  });
+
+  it('Payload has a dark rim, Spam is a mine', () => {
+    expect(fire(PAYLOAD).map(lookOf)).toEqual(fire(PAYLOAD).map(() => 'rim'));
+    expect(fire(SPAM).map(lookOf).every((l) => l === 'mine')).toBe(true);
+  });
+
+  it("Spam's impact fragments and small fuse fragments stay plain", () => {
+    const pool = new BulletPool(64);
+    spawnImpact(pool, SHOTS.spam.impact!, 100, 100, 20, 100, 120);
+    const frags = pool.active.slice(0, pool.count);
+    expect(frags.length).toBeGreaterThan(0);
+    expect(frags.every((b) => lookOf(b) === undefined)).toBe(true);
+    const tiny = fire(SPAM)[0];
+    tiny.radius = MINE_MIN_RADIUS - 1;
+    expect(lookOf(tiny)).toBeUndefined();
+  });
+});
+
+describe('size tells you what echoes', () => {
+  it('every shot that echoes is bigger than every drain-only bullet', () => {
+    const drainOnly = Math.max(BROADCAST.bullet.radius, SHOTS.spam.impact!.radius);
+    for (const w of WEAPONS) {
+      if (w.shot === 'stream') continue; // a beam, drawn as a line
+      const pool = new BulletPool(64);
+      w.fire({ x: 240, y: 600, focus: false, pool });
+      for (const b of pool.active.slice(0, pool.count)) {
+        if (!b.drainOnly) expect(b.radius, w.name).toBeGreaterThan(drainOnly);
+      }
+    }
   });
 });

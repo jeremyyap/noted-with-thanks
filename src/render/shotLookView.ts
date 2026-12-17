@@ -1,21 +1,43 @@
 import { Graphics } from 'pixi.js';
 import { TRAIL_LEN, type Bullet } from '../bullets/bullet';
 import type { BulletPool } from '../bullets/pool';
-import { SHOTS } from '../bullets/shots';
+import { lookOf } from '../bullets/shots';
 
 /** Length of a comet tail, in multiples of the bullet's radius. */
 const COMET_LENGTH = 2.5;
-/** How far the tip of each boomerang wing reaches from the centre, in radii. */
-const ARM_LENGTH = 1.9;
-/** Angle of each wing either side of straight back (radians). */
-const ARM_SPREAD = 0.8;
-/** Half the angle each wing's base covers on the orb's edge (radians). */
-const ARM_BASE = 0.45;
+/** Width of Broadcast's hollow ring, and of Payload's dark rim, in radii. */
+const RING_WIDTH = 0.42;
+const RIM_WIDTH = 0.33;
+/** How dark Payload's rim is: its tint times this. */
+const RIM_SHADE = 0.4;
+/** A mine's studs: how many, how big (radii) and how far out (radii). */
+const MINE_STUDS = 8;
+const STUD_R = 0.2;
+const STUD_AT = 0.86;
+const MINE_LIGHT = 0xff3b3b;
+/** Ticks per blink of a mine's light; an echo's speeds up as its fuse runs down. */
+const BLINK_SLOW = 16;
+const BLINK_FAST = 3;
+/** Bounce: body shade, the spot's size and distance from the centre (radii), its alpha, and spin (radians a tick). */
+const SPIN_BODY = 0.45;
+const SPOT_R = 0.52;
+const SPOT_AT = 0.4;
+const SPOT_ALPHA = 0.8;
+const SPIN_RATE = 0.3;
+
+/** The colour `c` darkened: each channel times k. */
+function shade(c: number, k: number): number {
+  const r = Math.round(((c >> 16) & 255) * k);
+  const g = Math.round(((c >> 8) & 255) * k);
+  const b = Math.round((c & 255) * k);
+  return (r << 16) | (g << 8) | b;
+}
 
 /**
- * Extra drawing behind the orbs for shot types with a look: Chaser's comet tail
- * (along the path it really flew, so you can see it turn) and Bounce's two
- * trailing arms. Drawn under the orb layer; only a handful are ever on screen.
+ * Drawing for shot types with a look. Behind the orb: Chaser's comet tail (along
+ * the path it really flew, so you can see it turn). In place of the orb, each a
+ * circle the size of the hitbox: Broadcast's centre pellet a hollow ring, Payload a
+ * thick dark rim, Spam a studded mine with a red light, Bounce a spinning spot.
  */
 export class ShotLookView {
   readonly view = new Graphics();
@@ -27,28 +49,47 @@ export class ShotLookView {
     const { active, count } = this.pool;
     for (let i = 0; i < count; i++) {
       const b = active[i];
-      const look = b.shot ? SHOTS[b.shot].look : undefined;
-      if (!look) continue;
+      const look = lookOf(b);
+      if (!look || b.length > 0) continue;
       const alpha = b.faction === 'player' ? 0.55 : 0.85;
+      // Drawn in place of the orb, so as bright as an orb would be.
+      const solid = b.faction === 'player' ? 0.7 : 1;
+      const r = b.radius;
       if (look === 'comet') {
         this.comet(g, b, alpha);
-      } else {
-        // Two small triangles trailing back either side, like a boomerang's wings.
-        const back = Math.atan2(b.vy + b.dy, b.vx + b.dx) + Math.PI;
-        const r = b.radius;
-        for (const side of [-1, 1]) {
-          const a = back + side * ARM_SPREAD;
-          g.poly([
-            b.x + Math.cos(a - ARM_BASE) * r * 0.85,
-            b.y + Math.sin(a - ARM_BASE) * r * 0.85,
-            b.x + Math.cos(a) * r * ARM_LENGTH,
-            b.y + Math.sin(a) * r * ARM_LENGTH,
-            b.x + Math.cos(a + ARM_BASE) * r * 0.85,
-            b.y + Math.sin(a + ARM_BASE) * r * 0.85,
-          ]).fill({ color: b.tint, alpha });
-        }
+      } else if (look === 'ring') {
+        const w = Math.max(1.5, r * RING_WIDTH);
+        g.circle(b.x, b.y, r - w / 2).stroke({ width: w, color: b.tint, alpha: solid });
+      } else if (look === 'rim') {
+        const w = r * RIM_WIDTH;
+        g.circle(b.x, b.y, r).fill({ color: b.tint, alpha: solid });
+        g.circle(b.x, b.y, r - w / 2).stroke({ width: w, color: shade(b.tint, RIM_SHADE), alpha: solid });
+      } else if (look === 'mine') {
+        this.mine(g, b, solid);
+      } else if (look === 'spin') {
+        // A dark body with a lighter spot going round it: Bounce spins as it flies.
+        g.circle(b.x, b.y, r).fill({ color: shade(b.tint, SPIN_BODY), alpha: solid });
+        const a = b.age * SPIN_RATE;
+        g.circle(b.x + Math.cos(a) * r * SPOT_AT, b.y + Math.sin(a) * r * SPOT_AT, r * SPOT_R).fill({
+          color: b.tint,
+          alpha: solid * SPOT_ALPHA,
+        });
       }
     }
+  }
+
+  /** A studded mine: a body, studs round the rim (all inside the hitbox) and a red light. */
+  private mine(g: Graphics, b: Bullet, alpha: number): void {
+    const r = b.radius;
+    g.circle(b.x, b.y, r * (STUD_AT - STUD_R * 0.3)).fill({ color: b.tint, alpha });
+    for (let k = 0; k < MINE_STUDS; k++) {
+      const a = (k / MINE_STUDS) * Math.PI * 2;
+      g.circle(b.x + Math.cos(a) * r * STUD_AT, b.y + Math.sin(a) * r * STUD_AT, r * STUD_R).fill({ color: b.tint, alpha });
+    }
+    // A fused echo blinks faster and faster until it bursts.
+    const every = b.fuse > 0 ? Math.max(BLINK_FAST, Math.min(BLINK_SLOW, Math.round(b.fuse / 4))) : BLINK_SLOW;
+    const on = Math.floor(b.age / every) % 2 === 0;
+    g.circle(b.x, b.y, r * 0.32).fill({ color: on ? MINE_LIGHT : shade(MINE_LIGHT, 0.35), alpha });
   }
 
   /**

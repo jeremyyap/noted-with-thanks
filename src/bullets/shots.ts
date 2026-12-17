@@ -87,10 +87,32 @@ export interface ShotDef {
   /** Its echoes burst in mid-air after a random distance into a ring (Spam). */
   echoBurst?: EchoBurstSpec;
   /**
-   * Extra drawing behind the orb: 'comet' = a short fading tail along the path it
-   * actually flew (so turns show); 'wings' = two arms trailing back in a V.
+   * How it is drawn, if not as a plain orb. Extras behind the orb: 'comet' = a short
+   * fading tail along the path it actually flew (so turns show). In place of the
+   * orb, always a circle the size of the hitbox: 'ring' = hollow; 'rim' = a thick dark
+   * rim; 'mine' = a studded rim with a red light that blinks faster as an echo's fuse
+   * runs down; 'spin' = a dark body with a lighter spot orbiting its centre.
    */
-  look?: 'comet' | 'wings';
+  look?: ShotLook;
+}
+
+export type ShotLook = 'comet' | 'ring' | 'rim' | 'mine' | 'spin';
+
+/** Looks drawn instead of the orb (the rest are drawn behind it). */
+export const ORB_LOOKS: ReadonlySet<ShotLook> = new Set<ShotLook>(['ring', 'rim', 'mine', 'spin']);
+
+/** Mines smaller than this are drawn as plain orbs (studs would be invisible). */
+export const MINE_MIN_RADIUS = 5;
+
+/**
+ * How this bullet is drawn. Drain-only bullets (Broadcast's side pellets, Spam's
+ * impact fragments) are always plain, so only Broadcast's centre pellet is a ring.
+ */
+export function lookOf(b: Bullet): ShotLook | undefined {
+  const look = b.shot ? SHOTS[b.shot].look : undefined;
+  if (!look || b.drainOnly) return undefined;
+  if (look === 'mine' && b.radius < MINE_MIN_RADIUS) return undefined;
+  return look;
 }
 
 /** All player shots share one muted colour: they can't hurt you, so they shouldn't draw the eye. */
@@ -99,10 +121,10 @@ export const PLAYER_SHOT = 0xbfd4ff;
 const SINGLE: EchoFan = { count: 1, gap: 0 };
 
 export const SHOTS: Record<ShotType, ShotDef> = {
-  /** Fast, thin, barely moved by wind. Comes back as single bullets, the quickest echoes but dodgeable. */
+  /** Fast, barely moved by wind. Bigger than any drain-only bullet, since it echoes: single bullets, the quickest echoes but dodgeable. */
   ping: {
     id: 'ping',
-    spec: { radius: 3, speed: 14, power: 0.9, windFactor: 0.1, motion: 'straight', tint: PLAYER_SHOT },
+    spec: { radius: 5, speed: 14, power: 0.9, windFactor: 0.1, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     // A plain reflection would be 5 (the cap): too fast to dodge (playtest). 3.5.
     echoSpeed: 0.7,
@@ -110,8 +132,9 @@ export const SHOTS: Record<ShotType, ShotDef> = {
   /** Medium pellet with some drift. Comes back as a 5-way fan like its own, from mirrors and bursts alike. */
   broadcast: {
     id: 'broadcast',
-    spec: { radius: 4, speed: 9, power: 0.8, windFactor: 0.5, motion: 'straight', tint: PLAYER_SHOT },
+    spec: { radius: 3, speed: 9, power: 0.8, windFactor: 0.5, motion: 'straight', tint: PLAYER_SHOT },
     echo: { count: 5, gap: (8 * Math.PI) / 180 },
+    look: 'ring',
     // A plain reflection would be 3.6: too fast to slip a 5-wide fan (playtest). 3.0.
     echoSpeed: 5 / 6,
   },
@@ -129,6 +152,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
       tint: PLAYER_SHOT,
     },
     echo: SINGLE,
+    look: 'rim',
   },
   /** Homes on the nearest enemy: easy to aim, low damage. Its echo is quicker and homes on you, gently. */
   chaser: {
@@ -157,7 +181,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
       tint: PLAYER_SHOT,
     },
     echo: SINGLE,
-    look: 'wings',
+    look: 'spin',
     returns: true,
   },
   /**
@@ -168,10 +192,11 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     id: 'spam',
     spec: { radius: 6, speed: 6, power: 4, windFactor: 0.9, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
+    look: 'mine',
     wrapsBottom: 1,
     echoBack: true,
     echoBurst: { minDist: 90, maxDist: 380, count: 6, speed: 2.2, radius: 3.5 },
-    impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3.5, power: 1.5, life: 32 },
+    impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3, power: 1.5, life: 32 },
   },
   /** A continuous beam: easiest to aim. Its echo is a lance, longer the longer you held it on. */
   stream: {

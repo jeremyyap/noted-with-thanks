@@ -21,12 +21,12 @@ So the weapon you pick decides what you'll have to dodge:
 
 | Weapon | Shot | Echo |
 |---|---|---|
-| 1 Ping | fast, thin, ignores wind; reliable but lowest damage | fast thin lines |
-| 2 Broadcast | 5-way fan, some drift, with a bigger, stronger centre pellet; up close all 5 land | only the centre pellet echoes, as a 5-way fan like its own (8° apart); the side pellets just drain shields (and charge no Blitz burst); burst-ring spokes are 5-way fans |
-| 3 Payload | slow, big, wobbles, rides the wind | big but slow and readable; drifts in wind |
+| 1 Ping | fast, ignores wind; reliable but lowest damage | single fast bullets, the quickest echoes (3.5) |
+| 2 Broadcast | 5-way fan, some drift, with a bigger, stronger centre pellet drawn as a hollow ring; up close all 5 land | only the centre pellet echoes, as a 5-way fan like its own (8° apart); the side pellets just drain shields (and charge no Blitz burst); burst-ring spokes are 5-way fans |
+| 3 Payload | slow, big (thick dark rim), wobbles, rides the wind | big but slow and readable; drifts in wind |
 | 4 Chaser | two big homing shots with comet tails; easy to aim, low damage | quicker than a plain echo, homes on you gently for 1 s |
-| 5 Bounce | heavy, V-shaped; flies out and comes back to you; bent by wind | comes at you, turns round as far out as the boomerang would have (~400 px), flies back to the shield |
-| 6 Spam | shell fired **backward**: hits what's behind you, leaves the bottom and falls from the top; rides the wind and bursts on impact into 6 fragments (~110 px) that drain nearby shields without ever being reflected; for groups | echoes go back the way the shell came (usually up, off the top and in from the bottom at you; Disruption sends them straight on at you), and each bursts after a random 90–380 px into a ring of 6 that flies to the screen edge (a Blitz ring bursts all at once) |
+| 5 Bounce | heavy, spinning (a dark body with a lighter spot going round); flies out and comes back to you; bent by wind | comes at you, turns round as far out as the boomerang would have (~400 px), flies back to the shield |
+| 6 Spam | a studded mine with a red light (blinking faster as an echo's fuse runs down), fired **backward**: hits what's behind you, leaves the bottom and falls from the top; rides the wind and bursts on impact into 6 fragments (~110 px) that drain nearby shields without ever being reflected; for groups | echoes go back the way the shell came (usually up, off the top and in from the bottom at you; Disruption sends them straight on at you), and each bursts after a random 90–380 px into a ring of 6 that flies to the screen edge (a Blitz ring bursts all at once) |
 | 7 Stream | continuous beam to the first shield in line | a lance that leaves as soon as the beam does damage and keeps growing while you hold it on; Blitz fires rings of lances whose length scales with its threshold, up to 200 px |
 
 ## Run

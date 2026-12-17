@@ -1,5 +1,6 @@
 import { Container, Particle, ParticleContainer, Rectangle } from 'pixi.js';
 import type { BulletPool } from '../bullets/pool';
+import { lookOf, ORB_LOOKS } from '../bullets/shots';
 import { H, W } from '../config';
 import { TEX_R, type Textures } from './textures';
 
@@ -42,8 +43,9 @@ export class BulletView {
         continue;
       }
       this.wasAlive[i] = 1;
-      // Lances are drawn as lines by LanceView.
-      if (b.length > 0) {
+      // Lances are drawn as lines by LanceView; ring, rim and mine shots by ShotLookView.
+      const look = lookOf(b);
+      if (b.length > 0 || (look && ORB_LOOKS.has(look))) {
         o.alpha = 0;
         continue;
       }
