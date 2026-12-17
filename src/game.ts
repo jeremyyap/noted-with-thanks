@@ -362,6 +362,8 @@ export class Game implements Arena {
 
   /** Indices into WEAPONS of the weapons you can switch to, in key order. */
   private loadout(): number[] {
+    // The start screen shows no weapons; outside a run (sandbox, practice) all of them.
+    if (this.state === 'title') return [];
     return this.run ? this.run.weapons.map(weaponIndex) : WEAPONS.map((_, i) => i);
   }
 
