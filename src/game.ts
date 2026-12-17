@@ -68,6 +68,17 @@ function weaponIndex(id: WeaponId): number {
   return WEAPONS.findIndex((w) => w.id === id);
 }
 
+/** The title screen's key list, one per line; padded to one width so the centred lines line up. (F3, debug, is left out.) */
+const CONTROLS = [
+  ['Z', 'fire'],
+  ['Shift', 'focus'],
+  ['1-3, Q/E', 'switch weapon'],
+  ['P', 'pause'],
+  ['M', 'mute'],
+]
+  .map(([k, what]) => `${k.padEnd(10)}${what}`.padEnd(23))
+  .join('\n');
+
 type State = 'title' | 'pick' | 'mail' | 'playing' | 'paused' | 'gameover' | 'clear';
 
 /** After a level: ticks until the reply arrives, and until the choice appears. */
@@ -789,7 +800,7 @@ export class Game implements Arena {
     switch (this.state) {
       case 'title':
         if (this.sandbox) return 'SANDBOX\n\nTry any shield against any shot.\nTargets don\'t attack; you are invincible.\n\npress Z to start';
-        return 'NOTED WITH THANKS\n\nYour shots bounce off their shields.\nPick the weapon whose echo you can dodge.\n\nZ fire · Shift focus · 1-3 or Q/E weapon\nP pause · M mute · F3 debug\n\npress Z to start';
+        return `NOTED WITH THANKS\n\nYour shots bounce off their shields.\nPick the weapon whose echo you can dodge.\n\n${CONTROLS}\n\npress Z to start`;
       case 'pick':
         // The choice is shown in a dialog window on the page (see ui/choice.ts), once you reply.
         return this.formOpen ? '' : 'NEW EMAIL\n\nread it, then press Reply\n(or Z)';
