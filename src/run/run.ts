@@ -83,6 +83,18 @@ function shuffled<T>(xs: readonly T[], rng: Rng): T[] {
   return a;
 }
 
+/**
+ * The public demo: a run is Procurement only, ending with its boss. The departments are
+ * still drawn (Procurement's last reply names them), but not played. Set to false for
+ * the full run.
+ */
+export const DEMO = true;
+
+/** How many levels of the route a run plays: just the intro in the demo. */
+export function levelsToPlay(run: Run): number {
+  return DEMO ? 1 : run.route.length;
+}
+
 export function newRun(rng: Rng): Run {
   const depts = shuffled(DEPARTMENTS, rng).slice(0, DEPARTMENTS_PER_RUN);
   const item = ITEMS[rng.int(0, ITEMS.length - 1)];

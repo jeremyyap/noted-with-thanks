@@ -106,6 +106,27 @@ function* intro(a: Arena): ScriptGen {
       grunt(a, 'plain', 26, 390, 170, aim(a, 90));
     },
   ]);
+  a.sectionClear();
+  yield 60;
+  // 4. Procurement's sign-off: a boss with three Plain phases.
+  a.caption('PROCUREMENT SIGN-OFF\nthree phases, all Plain\nwatch where your echoes go', 200);
+  yield 120;
+  yield* section(a, [
+    () =>
+      a.spawn(
+        createEnemy({
+          kind: 'boss',
+          radius: 46,
+          score: 5000,
+          move: enterHover(W / 2, 130, 110, 420, 120),
+          phases: [
+            { shield: 'plain', max: 80, pattern: bossMirror(a) },
+            { shield: 'plain', max: 100, pattern: bossBurst(a) },
+            { shield: 'plain', max: 120, pattern: bossAmplify(a) },
+          ],
+        }),
+      ),
+  ]);
 }
 
 function* department(a: Arena, dept: Department): ScriptGen {

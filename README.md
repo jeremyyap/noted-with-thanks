@@ -51,6 +51,9 @@ side by side (click Select or press 1–3). New weapons list their pros and cons
 The story is in [docs/STORY.md](docs/STORY.md); so far only Procurement (the
 tutorial) has its final text.
 
+**Demo build:** `DEMO` in `src/run/run.ts` is on, so a run is Procurement only (three
+sections, then a boss), ending on an END OF DEMO screen. Set it to `false` for the full run.
+
 Opening the page starts a **run**: choose 1 of 3 weapons (Ping, Broadcast and Chaser on your first run, random after), then play the intro, three
 of the seven departments (random each run) and the final boss. After each section (not in the boss), choose one
 of three cards: an extra life (rare), a weapon (a new one, up to 3, or a level up,

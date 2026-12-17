@@ -137,6 +137,9 @@ const PROCUREMENT_YOU = [
     'Please find attached 3 (three) quotations from vendors on the approved list, none of which are marked with an asterisk. ' +
     'The cheapest is $4.20, from Vendor B. I have attached all three to the PR-01 and resubmitted it, as requested.\n\n' +
     'I really appreciate your help with this. Please let me know if anything else is required.',
+  () =>
+    'Thank you for the list of departments. Before I approach them, may I check whether the PR-01 needs to be signed off by Procurement first?\n\n' +
+    'I would not want to trouble the departments with an incomplete request.',
 ];
 
 /** Procurement's replies; the last names the run's departments. */
@@ -152,6 +155,11 @@ function procurementReply(part: number, run: StoryRun): string {
       'Thanks for the PR. As per SOP, all purchases require 3 (three) quotations from approved vendors, regardless of quantum. ' +
         'Vendor list attached; vendors marked * have ceased operations. Pls resubmit with quotes so we can close the loop.',
     );
+  if (part === 3)
+    return sign(
+      'Noted. PR-01 signed off by Procurement (attached). Pls proceed with the stakeholder approvals as listed below.\n\n' +
+        'Kindly note that a signed PR-01 is valid for 14 (fourteen) calendar days.',
+    );
   const depts = run.route.filter((l): l is Department => l !== 'intro' && l !== 'boss').map(levelName);
   return sign(
     `Noted with thanks. As per policy, ${ITEM[run.item].short} requires approval from the following stakeholder departments, in this order: ${listed(depts)}. ` +
@@ -166,7 +174,7 @@ export function yourEmail(id: LevelId, part: number, run: StoryRun): Email {
   if (id === 'intro') {
     const mail = you(id, (PROCUREMENT_YOU[part] ?? PROCUREMENT_YOU[2])(item), 'Best regards,');
     if (part === 1) mail.attachments = [PR_01];
-    if (part >= 2)
+    if (part === 2)
       mail.attachments = [
         { ...PR_01, name: 'PR-01_Purchase_Requisition (2019)_v2.docx' },
         { name: 'Quotation_Vendor_A.pdf', size: '212 KB' },
@@ -185,11 +193,21 @@ export function replyEmail(id: LevelId, part: number, run: StoryRun): Email {
   if (id === 'intro') {
     const mail = from(id, procurementReply(part, run));
     if (part === 1) mail.attachments = [{ name: 'Approved_Vendor_List_FINAL (2016).xlsx', size: '1.8 MB' }];
+    if (part === 3) mail.attachments = [{ name: 'PR-01_Purchase_Requisition (2019)_v2_SIGNED.pdf', size: '412 KB' }];
     return mail;
   }
   // Placeholders until the departments and the Director are written.
   if (id === 'boss') return from(id, 'Approved.\n\nNoted with thanks.');
   return from(id, `Hi,\n\n${part < 2 ? 'Please resubmit. [Pushback TBD]' : 'Approved. [Reply TBD]'}\n\n${CAST[id].greet}`);
+}
+
+/** The demo's last email: your manager, once Procurement has signed off. */
+export function demoEndEmail(): Email {
+  return {
+    from: MANAGER.name,
+    role: MANAGER.role,
+    body: `Hi,\n\nNoted with thanks. Good progress for day 1!\n\nThe departments can wait till tomorrow.\n\nThanks,\n${MANAGER.greet}`,
+  };
 }
 
 /** On game over the intern gives up: this is sent instead of the email being written. */

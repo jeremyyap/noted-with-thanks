@@ -1,5 +1,6 @@
-import type { CardView, ItemId, LevelId } from '../run/run';
+import { DEMO, type CardView, type ItemId, type LevelId } from '../run/run';
 import {
+  demoEndEmail,
   givingUpEmail,
   ITEM,
   managerEmail,
@@ -72,6 +73,7 @@ function storyEmail(e: GameEvent, run: StoryRun): Email | null {
   if (e.type === 'sent') return { ...yourEmail(e.id, e.part, run), time };
   if (e.type === 'reply') return { ...replyEmail(e.id, e.part, run), time };
   if (e.type === 'gameover' && e.id) return { ...givingUpEmail(e.id), time };
+  if (e.type === 'clear' && DEMO) return { ...demoEndEmail(), time };
   return null;
 }
 

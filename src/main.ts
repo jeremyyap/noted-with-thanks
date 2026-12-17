@@ -1,7 +1,7 @@
 import { Application } from 'pixi.js';
 import { H, W } from './config';
 import { Game } from './game';
-import { recipientOf } from './run/run';
+import { DEMO, recipientOf } from './run/run';
 import { ITEM, replySubject } from './run/story';
 import { MailClient, type GameEvent } from './ui/mail';
 import { ChoiceDialog } from './ui/choice';
@@ -90,7 +90,7 @@ async function boot(): Promise<void> {
         if (e.id) setWindow(`${subject} – Sent`, recipientOf(e.id), subject);
         break;
       case 'clear':
-        setWindow('Approved · Noted with Thanks', '—', '—');
+        setWindow(DEMO ? 'End of demo · Noted with Thanks' : 'Approved · Noted with Thanks', '—', '—');
         break;
     }
   };

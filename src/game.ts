@@ -50,6 +50,8 @@ import {
   newRun,
   offerCards,
   startingOffer,
+  DEMO,
+  levelsToPlay,
   type Card,
   type Run,
 } from './run/run';
@@ -349,7 +351,7 @@ export class Game implements Arena {
       this.offer(offerCards(run, this.rng));
       return;
     }
-    if (++run.at < run.route.length) {
+    if (++run.at < levelsToPlay(run)) {
       this.offer(offerCards(run, this.rng));
       return;
     }
@@ -837,7 +839,7 @@ export class Game implements Arena {
     switch (this.state) {
       case 'title':
         if (this.sandbox) return 'SANDBOX\n\nTry any shield against any shot.\nTargets don\'t attack; you are invincible.\n\npress Z to start';
-        return `NOTED WITH THANKS\n\nYour shots bounce off their shields.\nPick the weapon whose echo you can dodge.\n\n${CONTROLS}\n\npress Z to start`;
+        return `NOTED WITH THANKS${DEMO ? '\n· demo ·' : ''}\n\nYour shots bounce off their shields.\nPick the weapon whose echo you can dodge.\n\n${CONTROLS}\n\npress Z to start`;
       case 'pick':
         // The choice is shown in a dialog window on the page (see ui/choice.ts), once you reply.
         return this.formOpen ? '' : 'NEW EMAIL\n\nread it, then press Reply\n(or Z)';
@@ -848,6 +850,8 @@ export class Game implements Arena {
       case 'gameover':
         return `GAME OVER${this.run ? `\n${levelName(this.run.route[this.run.at])}` : ''}\n\nscore ${this.score}\n\npress Z to retry`;
       case 'clear':
+        if (this.run && DEMO)
+          return `END OF DEMO\n\nPR-01 signed off.\nThe departments and the Director\nawait in the full game.\n\nscore ${this.score}\n\npress Z to play again`;
         return `${this.run ? 'APPROVED' : 'STAGE CLEAR'}\n\nscore ${this.score}\n\npress Z to play again`;
       default:
         return '';
