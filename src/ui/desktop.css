@@ -100,7 +100,8 @@ body {
 .mail-list { border-right: 1px solid var(--chrome-line); display: flex; flex-direction: column; min-height: 0; }
 .mail-search { margin: 8px; padding: 5px 8px; border: 1px solid var(--chrome-line); border-radius: 4px; color: #9aa5b1; }
 #mail-threads { overflow: auto; flex: 1; }
-#mail-threads li { padding: 8px 10px 8px 12px; border-bottom: 1px solid #edf0f4; }
+#mail-threads li { padding: 8px 10px 8px 12px; border-bottom: 1px solid #edf0f4; cursor: pointer; }
+#mail-threads li:hover:not(.selected) { background: #f5f7fa; }
 #mail-threads li.selected { background: var(--accent-soft); }
 #mail-threads li.unread { box-shadow: inset 3px 0 var(--accent); }
 #mail-threads .from { font-weight: 600; display: flex; justify-content: space-between; gap: 6px; }
