@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { H, W } from '../src/config';
 import type { Enemy } from '../src/enemies/enemy';
-import { FORMATION_IDS, formation, SWARM_RADIUS, type FormationId } from '../src/enemies/formations';
+import { BulletPool } from '../src/bullets/pool';
+import { Rng } from '../src/core/rng';
+import { FORMATION_IDS, formation, SWARM_RADIUS, SWARM_SHIELD, swarmAttack, type FormationId } from '../src/enemies/formations';
+import { SWARM_FIRE } from '../src/enemies/patterns';
+import type { Arena } from '../src/stage/arena';
 
 /** Where each member of a formation is at age t. */
 function at(id: FormationId, t: number) {
@@ -77,5 +81,52 @@ describe('swarm formations', () => {
     expect(held.every((p) => p.y > H / 2)).toBe(true);
     expect(held.filter((p) => p.x < W / 3)).toHaveLength(5);
     expect(held.filter((p) => p.x > (2 * W) / 3)).toHaveLength(5);
+  });
+});
+
+describe('swarm attacks', () => {
+  it('fire at a steady rate: about every SWARM_FIRE.every ticks, never ramping up', () => {
+    const pool = new BulletPool(512);
+    const arena = { pool, rng: new Rng(2), player: { x: 240, y: 600 } } as unknown as Arena;
+    const e = { t: 0, x: 240, y: 200, alive: true } as Enemy;
+    const gen = swarmAttack(arena, 'v')(e);
+    const times: number[] = [];
+    let t = 0;
+    for (let n = 0; n < 40; n++) {
+      const r = gen.next();
+      if (pool.count > times.length) times.push(t);
+      t += r.value as number;
+    }
+    const gaps = times.slice(1).map((x, i) => x - times[i]);
+    for (const g of gaps) {
+      expect(g).toBeGreaterThanOrEqual(SWARM_FIRE.every * 0.8 - 1);
+      expect(g).toBeLessThanOrEqual(SWARM_FIRE.every * 1.2 + 1);
+    }
+    const early = gaps.slice(0, 10).reduce((x, y) => x + y) / 10;
+    const late = gaps.slice(-10).reduce((x, y) => x + y) / 10;
+    expect(Math.abs(late - early)).toBeLessThan(SWARM_FIRE.every * 0.2);
+  });
+
+  it('a member fires small enemy shots, aimed or dropped by formation', () => {
+    for (const [id, aimed] of [
+      ['v', true],
+      ['block', false],
+    ] as const) {
+      const pool = new BulletPool(64);
+      const arena = { pool, rng: new Rng(1), player: { x: 100, y: 600 } } as unknown as Arena;
+      const e = { t: 0, x: 240, y: 200, alive: true } as Enemy;
+      const gen = swarmAttack(arena, id)(e);
+      for (let ticks = 0; pool.count === 0 && ticks < 50; ticks++) gen.next();
+      expect(pool.count).toBe(1);
+      const b = pool.active[0];
+      expect(b.faction).toBe('enemy');
+      const a = Math.atan2(b.vy, b.vx);
+      if (aimed) expect(a).toBeCloseTo(Math.atan2(600 - 200, 100 - 240));
+      else expect(a).toBeCloseTo(Math.PI / 2);
+    }
+  });
+
+  it('swarm enemies are tougher than a Spread volley', () => {
+    expect(SWARM_SHIELD).toBeGreaterThan(5 * 0.8);
   });
 });

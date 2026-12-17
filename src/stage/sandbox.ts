@@ -1,7 +1,7 @@
 import { W } from '../config';
 import type { ScriptGen } from '../core/script';
 import { createEnemy, enterHover } from '../enemies/enemy';
-import { FORMATION_IDS, FORMATION_NAMES, spawnFormation, type FormationId } from '../enemies/formations';
+import { FORMATION_IDS, FORMATION_NAMES, spawnFormation, swarmAttack, type FormationId } from '../enemies/formations';
 import { BLITZ_THRESHOLD, burstRings, type ShieldId, SHIELDS } from '../shields/shields';
 import type { Arena } from './arena';
 
@@ -68,7 +68,7 @@ export class Sandbox {
     return `SANDBOX  ${shield} × ${shotName.toUpperCase()}  ·  ${shape}  ·  wind ${this.wind}${burst}`;
   }
 
-  /** The sandbox script: sets the wind, spawns attack-free targets, respawns them when cleared. */
+  /** The sandbox script: sets the wind, spawns targets (single ones attack-free, swarms firing back), respawns them when cleared. */
   *script(a: Arena): ScriptGen {
     a.wind.set(this.wind === 'left' ? -SANDBOX_WIND : this.wind === 'right' ? SANDBOX_WIND : 0, 0, 30);
     let gustIn = 60;
@@ -99,6 +99,8 @@ export class Sandbox {
     spawnFormation(a, this.formation, {
       shieldFor: (m) => (synergy && !m.core ? 'alignment' : this.shield),
       burstThreshold: this.burstThreshold,
+      // Swarms fire back, so it pays to clear them quickly.
+      pattern: swarmAttack(a, this.formation),
     });
   }
 }

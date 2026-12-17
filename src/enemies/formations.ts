@@ -3,6 +3,7 @@ import type { ScriptGen } from '../core/script';
 import type { ShieldId } from '../shields/shields';
 import type { Arena } from '../stage/arena';
 import { createEnemy, type Enemy, type Mover } from './enemy';
+import { SWARM_FIRE, swarmFire } from './patterns';
 
 /**
  * Swarm formations: many small, low-shield enemies, packed so wide shots hit
@@ -19,8 +20,25 @@ export const FORMATION_NAMES: Record<FormationId, string> = {
   pincer: 'pincer',
 };
 
-/** Shield of one swarm enemy: a few Spread pellets or 3 Needle shots. */
-export const SWARM_SHIELD = 3;
+/** Shield of one swarm enemy: two close-range Spread volleys, or 9 Needle shots. */
+export const SWARM_SHIELD = 8;
+
+/**
+ * How each formation shoots: V, cloud and pincer aim at you; the block and conga
+ * drop shots straight down as they pass over.
+ */
+export const FORMATION_AIMED: Record<FormationId, boolean> = {
+  v: true,
+  conga: false,
+  block: false,
+  cloud: true,
+  pincer: true,
+};
+
+/** A formation's own attack (see swarmFire): a steady trickle of small shots. */
+export function swarmAttack(a: Arena, id: FormationId): (e: Enemy) => ScriptGen {
+  return swarmFire(a, { aimed: FORMATION_AIMED[id], ...SWARM_FIRE });
+}
 /** Shield radius of a swarm enemy (the small envelope). */
 export const SWARM_RADIUS = 14;
 

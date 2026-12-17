@@ -108,6 +108,33 @@ export const dropper =
     }
   };
 
+// ------------------------------------------------------------------ swarm patterns
+
+export interface SwarmFireOptions {
+  /** Aimed at the player, or dropped straight down. */
+  aimed: boolean;
+  speed: number;
+  /** Average ticks between shots. */
+  every: number;
+}
+
+/** Swarm defaults: a shot every ~2 s from each member. */
+export const SWARM_FIRE = { speed: 2.2, every: 120 };
+
+/**
+ * A swarm member's attack: one small shot every so often, at a steady rate, so the
+ * longer a swarm lives the more it fires. Each gap is varied ±20% so a formation
+ * doesn't fire in lockstep.
+ */
+export const swarmFire = (a: Arena, o: SwarmFireOptions) =>
+  function* (e: Enemy): ScriptGen {
+    yield 60 + a.rng.int(0, o.every);
+    for (;;) {
+      if (onScreen(e)) fire(a, e.x, e.y, o.aimed ? angleTo(a, e) : Math.PI / 2, o.speed, { radius: 4 });
+      yield Math.round(o.every * a.rng.range(0.8, 1.2));
+    }
+  };
+
 // ------------------------------------------------------------------ boss patterns
 
 /** Phase 1 (Alignment shield): rings alternated with aimed triples. */
