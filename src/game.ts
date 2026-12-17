@@ -10,7 +10,7 @@ import { FixedLoop } from './core/loop';
 import { Rng } from './core/rng';
 import { Script } from './core/script';
 import { DebugOverlay } from './debug';
-import { advancePhase, SYNERGY_RANGE, retreat, updateImmunity, type Enemy } from './enemies/enemy';
+import { advancePhase, SYNERGY_RANGE, retreat, totalShield, updateImmunity, type Enemy } from './enemies/enemy';
 import { ENEMY_COLOR } from './enemies/patterns';
 import { createPlayer, movePlayer, type Player } from './player';
 import { Sfx } from './audio/sfx';
@@ -123,11 +123,12 @@ export class Game implements Arena {
   private part = 0;
   /** True while waiting on a section's email mid-level: the choice resumes the level. */
   private midLevel = false;
-  /** Total shield (all phases) of the enemies spawned in this wave. */
+  /** The section's whole shield, as the level declared it (0: not declared, use what has spawned). */
   private sectionShield = 0;
-  /** The wave being played in this section, and how many it has (1 when a level doesn't say). */
-  private waveAt = 0;
-  private waveCount = 1;
+  /** Total shield (all phases) of the enemies spawned in this section so far. */
+  private spawnedShield = 0;
+  /** While building a wave ahead of time: where spawn() puts enemies instead of the screen. */
+  private building: Enemy[] | null = null;
   /** How much of the section's shield is gone, 0–1; it never goes back (your email types out with it). */
   private progress = 0;
 
@@ -261,21 +262,21 @@ export class Game implements Arena {
     this.player.invuln = 60;
     this.state = 'playing';
     this.sectionShield = 0;
+    this.spawnedShield = 0;
     this.progress = 0;
-    this.waveAt = 0;
-    this.waveCount = 1;
     this.onEvent({ type: 'level', id: run.route[run.at], at: run.at, part: this.part });
   }
 
   /** In a run: how much of the section's shield is drained, which types out your email. */
   private trackProgress(): void {
-    if (!this.run || this.sectionShield <= 0) return;
+    const whole = this.sectionShield || this.spawnedShield;
+    if (!this.run || whole <= 0) return;
     let left = 0;
     for (const e of this.enemies) {
       left += Math.max(0, e.shield.value);
       for (let i = e.phase + 1; i < e.phases.length; i++) left += e.phases[i].max;
     }
-    const p = Math.min(1, (this.waveAt + 1 - left / this.sectionShield) / this.waveCount);
+    const p = Math.min(1, (this.spawnedShield - left) / whole);
     if (p <= this.progress) return;
     this.progress = p;
     this.onEvent({ type: 'typing', progress: p });
@@ -307,9 +308,8 @@ export class Game implements Arena {
     this.stage = new Script(levelScript(this, run.route[run.at], run.route));
     this.state = 'playing';
     this.sectionShield = 0;
+    this.spawnedShield = 0;
     this.progress = 0;
-    this.waveAt = 0;
-    this.waveCount = 1;
     this.onEvent({ type: 'level', id: run.route[run.at], at: run.at, part: this.part });
   }
 
@@ -369,8 +369,12 @@ export class Game implements Arena {
   }
 
   spawn(e: Enemy): Enemy {
+    if (this.building) {
+      this.building.push(e);
+      return e;
+    }
     this.enemies.push(e);
-    this.sectionShield += e.phases.reduce((t, p) => t + p.max, 0);
+    this.spawnedShield += totalShield(e);
     return e;
   }
 
@@ -387,10 +391,18 @@ export class Game implements Arena {
     this.clearIn = 30;
   }
 
-  wave(i: number, n: number): void {
-    this.waveAt = i;
-    this.waveCount = Math.max(1, n);
-    this.sectionShield = 0;
+  build(spawnWave: () => void): Enemy[] {
+    this.building = [];
+    try {
+      spawnWave();
+      return this.building;
+    } finally {
+      this.building = null;
+    }
+  }
+
+  beginSection(shield: number): void {
+    this.sectionShield = shield;
   }
 
   sectionClear(): void {

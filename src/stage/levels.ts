@@ -1,6 +1,6 @@
 import { W } from '../config';
 import type { ScriptGen } from '../core/script';
-import { createEnemy, enterHover, type Phase } from '../enemies/enemy';
+import { createEnemy, enterHover, totalShield, type Phase } from '../enemies/enemy';
 import { FORMATION_IDS, spawnFormation, swarmAttack } from '../enemies/formations';
 import { aimedVolley, bossAmplify, bossBurst, bossMirror, ringPulse, spiral } from '../enemies/patterns';
 import { FEATURED, levelName, type Department, type LevelId } from '../run/run';
@@ -40,14 +40,15 @@ type Wave = () => void;
 
 /**
  * A section of a level: its waves one after another (each waits until the last is
- * gone). The game is told which wave is on, so your email types out across the
- * whole section.
+ * gone). Every wave is built up front so the game knows the section's whole shield,
+ * and your email types out as that much is drained, however many waves it takes.
  */
 function* section(a: Arena, waves: Wave[]): ScriptGen {
-  for (let i = 0; i < waves.length; i++) {
+  const built = waves.map((w) => a.build(w));
+  a.beginSection(built.flat().reduce((t, e) => t + totalShield(e), 0));
+  for (let i = 0; i < built.length; i++) {
     if (i > 0) yield 40;
-    a.wave(i, waves.length);
-    waves[i]();
+    for (const e of built[i]) a.spawn(e);
     yield* waitClear(a);
   }
 }

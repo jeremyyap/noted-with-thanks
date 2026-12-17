@@ -52,6 +52,11 @@ export interface EnemyOptions {
 
 let nextId = 1;
 
+/** An enemy's whole shield: every phase's maximum. */
+export function totalShield(e: Enemy): number {
+  return e.phases.reduce((t, p) => t + p.max, 0);
+}
+
 export function createEnemy(o: EnemyOptions): Enemy {
   const first = o.phases[0];
   const e: Enemy = {
