@@ -8,6 +8,7 @@ const TAU = Math.PI * 2;
 export interface ChildStyle {
   speed: number;
   radius?: number;
+  power?: number;
   tint?: number;
   windFactor?: number;
   motion?: Motion;
@@ -24,9 +25,10 @@ export interface ChildStyle {
  * - ring:  `count` bullets evenly around it, the whole ring turned by `turn` each time
  *          (count 1–3 with a turn makes a spinning sprinkler).
  * - aimed: a fan of `count` bullets, `spread` radians wide, aimed at the player.
+ * - forward: a fan of `count` bullets, `spread` radians wide, along the bullet's heading.
  */
 export interface EmitterSpec {
-  shape: 'ring' | 'aimed';
+  shape: 'ring' | 'aimed' | 'forward';
   count: number;
   /** Frames before the first volley (defaults to `every`). */
   delay?: number;
@@ -74,8 +76,9 @@ export function stepEmitter(b: Bullet, pool: BulletPool, target: { x: number; y:
 
 function volley(b: Bullet, spec: EmitterSpec, pool: BulletPool, target: { x: number; y: number }): void {
   const n = Math.max(1, spec.count);
-  if (spec.shape === 'aimed') {
-    const aim = Math.atan2(target.y - b.y, target.x - b.x);
+  if (spec.shape === 'aimed' || spec.shape === 'forward') {
+    const aim =
+      spec.shape === 'aimed' ? Math.atan2(target.y - b.y, target.x - b.x) : Math.atan2(b.vy + b.dy, b.vx + b.dx);
     const spread = spec.spread ?? 0;
     for (let i = 0; i < n; i++) {
       const t = n === 1 ? 0 : i / (n - 1) - 0.5;
@@ -102,7 +105,7 @@ function spawnChild(parent: Bullet, c: ChildStyle, angle: number, pool: BulletPo
   b.maxSpeed = c.maxSpeed ?? 0;
   b.amp = c.amp ?? 0;
   b.freq = c.freq ?? 0;
-  b.power = parent.power;
+  b.power = c.power ?? parent.power;
   b.faction = parent.faction;
   if (parent.reflected) pool.markReflected(b);
   if (c.emit) armEmitter(b, c.emit);

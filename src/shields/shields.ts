@@ -73,6 +73,11 @@ export const REFLECT_SPEED_SCALE = 0.4;
 export const REFLECT_MIN_SPEED = 2;
 export const REFLECT_MAX_SPEED = 5;
 
+/** A returning (boomerang) echo turns round this far past the player. */
+export const RETURN_OVERSHOOT = 70;
+/** How far a returning burst-ring bullet flies out before coming back. */
+export const RING_RETURN_REACH = 160;
+
 /** Reflected shots aim at the player, off by up to this many radians either way. */
 export const REFLECT_SPREAD = 0.12;
 /**
@@ -156,7 +161,67 @@ export function reflectAtTarget(
     const a = aim + (i - (count - 1) / 2) * gap + jitter(ctx);
     e.vx = Math.cos(a) * speed;
     e.vy = Math.sin(a) * speed;
+    const reach = Math.hypot(target.x - e.x, target.y - e.y) + RETURN_OVERSHOOT;
+    armEcho(e, cx, cy, reach);
   }
+}
+
+/**
+ * Gives a bullet that just became an echo its shot type's echo behaviour:
+ * - player homing stops; a type with echoHoming homes on the player instead;
+ * - a returning (boomerang) bullet slows to a stop about `reach` px out, then flies
+ *   back to the shield at (cx, cy).
+ */
+function armEcho(e: Bullet, cx: number, cy: number, reach: number): void {
+  const def = e.shot ? SHOTS[e.shot] : null;
+  e.turnRate = def?.echoHoming?.turnRate ?? 0;
+  e.homeTicks = def?.echoHoming?.ticks ?? 0;
+  if (e.motion === 'return') {
+    e.anchor = 'point';
+    e.anchorX = cx;
+    e.anchorY = cy;
+    e.returning = false;
+    const v = Math.max(REFLECT_MIN_SPEED, Math.hypot(e.vx, e.vy));
+    // Distance covered while slowing from v to 0 is v² / 2a.
+    e.accel = (v * v) / (2 * Math.max(40, reach));
+    e.maxSpeed = REFLECT_MAX_SPEED;
+  }
+}
+
+/**
+ * One tick of laser contact: drains `amount` (unless the shield is locked). Burst
+ * shields also store it, and burst into rings of laser dots like any other shot.
+ * The echo lance is sent separately when contact ends (see the game's beam code).
+ */
+export function beamHit(s: Shield, amount: number, cx: number, cy: number, ctx: ShieldCtx): HitResult {
+  if (s.locked > 0) return 'locked';
+  s.value = Math.max(0, s.value - amount);
+  if (s.type !== 'burst') return 'absorb';
+  s.charge += amount;
+  let fired = false;
+  while (s.charge >= BURST_THRESHOLD) {
+    s.charge -= BURST_THRESHOLD;
+    const spec = SHOTS.laser.spec;
+    startBurst(
+      {
+        radius: spec.radius,
+        speed: reflectSpeed(spec.speed),
+        power: 0,
+        windFactor: 0,
+        motion: 'straight',
+        amp: 0,
+        freq: 0,
+        shot: 'laser',
+        color: BURST.color,
+      },
+      cx,
+      cy,
+      s,
+      ctx,
+    );
+    fired = true;
+  }
+  return fired ? 'burst' : 'absorb';
 }
 
 /** A new live bullet with the same state as `src` (null if the pool is full). */
@@ -189,6 +254,7 @@ function copyOf(src: Bullet, pool: BulletPool): Bullet | null {
   b.anchorY = src.anchorY;
   b.returning = src.returning;
   b.wraps = src.wraps;
+  b.length = src.length;
   b.emitTimer = src.emitTimer;
   b.emitLeft = src.emitLeft;
   b.emitAngle = src.emitAngle;
@@ -296,6 +362,7 @@ function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield,
       b.faction = 'enemy';
       b.tint = r.color;
       ctx.pool.markReflected(b);
+      armEcho(b, cx, cy, RING_RETURN_REACH);
     }
   }
 }

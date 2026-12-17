@@ -3,7 +3,7 @@ import type { EmitterSpec } from './emitter';
 export type Faction = 'player' | 'enemy';
 export type Motion = 'straight' | 'sine' | 'accel' | 'boomerang' | 'brake' | 'return';
 /** Kinds of player shot; each carries its own stats and reflection rules (see shots.ts). */
-export type ShotType = 'needle' | 'spread' | 'orb';
+export type ShotType = 'needle' | 'spread' | 'orb' | 'seeker' | 'boomerang' | 'cluster' | 'laser';
 
 /**
  * One bullet slot. Player shots, enemy shots and reflected shots all share this shape,
@@ -68,6 +68,12 @@ export class Bullet {
   /** Times it can still leave the top of the screen and come back in from the bottom. */
   wraps = 0;
 
+  /**
+   * Lances (laser echoes): a line this long trailing behind (x, y) against the
+   * direction of travel, `radius` thick. 0 for ordinary round bullets.
+   */
+  length = 0;
+
   /** Makes this bullet fire bullets of its own (see emitter.ts); null for none. */
   emit: EmitterSpec | null = null;
   /** Ticks until the next volley, volleys left, and the ring's current turn. */
@@ -96,6 +102,7 @@ export class Bullet {
     this.anchorX = this.anchorY = 0;
     this.returning = false;
     this.wraps = 0;
+    this.length = 0;
     this.emitTimer = this.emitLeft = this.emitAngle = 0;
   }
 

@@ -1,7 +1,8 @@
 import { Application, Container, Graphics } from 'pixi.js';
-import type { Bullet } from './bullets/bullet';
+import { applySpec, type Bullet } from './bullets/bullet';
 import { stepEmitter } from './bullets/emitter';
-import { steerToward, stepBullet, stepReturn, wrapTop } from './bullets/motion';
+import { distSqToBullet, steerToward, stepBullet, stepReturn, wrapTop } from './bullets/motion';
+import { lanceLength, PLAYER_SHOT, SHOTS } from './bullets/shots';
 import { BulletPool } from './bullets/pool';
 import { H, PLAYER, W } from './config';
 import { Input } from './core/input';
@@ -16,11 +17,12 @@ import { Sfx } from './audio/sfx';
 import { BulletView } from './render/bulletView';
 import { Effects } from './render/effects';
 import { EnemyView } from './render/enemyView';
+import { LanceView } from './render/lanceView';
 import { Hud } from './render/hud';
 import { drawHitbox, drawPlayerShip } from './render/shapes';
 import { makeTextures } from './render/textures';
 import { WindView } from './render/windView';
-import { REFLECT_JITTER, SHIELDS, tickShield, type HitResult, type ShieldCtx } from './shields/shields';
+import { beamHit, REFLECT_JITTER, SHIELDS, tickShield, type HitResult, type ShieldCtx } from './shields/shields';
 import type { Arena } from './stage/arena';
 import { demoFromUrl, emitterDemo, practice, practiceShieldFromUrl } from './stage/practice';
 import { Sandbox, sandboxFromUrl } from './stage/sandbox';
@@ -63,6 +65,12 @@ export class Game implements Arena {
 
   private playerShip = new Graphics();
   private playerHitbox = new Graphics();
+  /** The player's laser beam, while firing it. */
+  private beamView = new Graphics();
+  private beamOn = false;
+  /** Where the beam ends: the shield it hits, or past the top of the screen. */
+  private beamTop = 0;
+  private lanceView: LanceView;
   private bulletView: BulletView;
   private enemyView = new EnemyView();
   private windView: WindView;
@@ -73,6 +81,7 @@ export class Game implements Arena {
   constructor(private app: Application) {
     const tex = makeTextures(app.renderer);
     this.bulletView = new BulletView(this.pool, tex);
+    this.lanceView = new LanceView(this.pool);
     this.windView = new WindView(tex, new Rng(99));
     drawPlayerShip(this.playerShip);
     drawHitbox(this.playerHitbox, PLAYER.hitbox);
@@ -82,8 +91,10 @@ export class Game implements Arena {
       this.windView.view,
       this.enemyView.view,
       this.fx.view,
+      this.beamView,
       this.playerShip,
       this.bulletView.view,
+      this.lanceView.view,
       this.playerHitbox,
     );
     app.stage.addChild(world, this.hud.view, this.debug.view);
@@ -221,6 +232,74 @@ export class Game implements Arena {
       p.fireTimer = w.fireInterval;
       this.sfx.play('shoot', this.tickCount);
     }
+    this.updateBeam(p.firing);
+  }
+
+  /**
+   * The laser: while firing it, a beam runs straight up to the first shield in its
+   * path and drains it every tick. When contact ends (the beam moves off, stops, the
+   * shield breaks, or the lance reaches full length) the shield is sent a lance
+   * whose length grows with the contact time, and treats it like any other shot.
+   */
+  private updateBeam(firing: boolean): void {
+    const p = this.player;
+    const beam = SHOTS[WEAPONS[p.weapon].shot].beam;
+    let target: Enemy | null = null;
+    this.beamOn = !!beam && firing;
+    if (beam && firing) {
+      let bestY = -Infinity;
+      for (const e of this.enemies) {
+        if (!e.alive || e.y >= p.y || e.y <= bestY) continue;
+        if (Math.abs(e.x - p.x) <= e.shield.radius + beam.halfWidth) {
+          target = e;
+          bestY = e.y;
+        }
+      }
+      if (target) {
+        const dx = Math.min(target.shield.radius, Math.abs(target.x - p.x));
+        this.beamTop = target.y + Math.sqrt(target.shield.radius ** 2 - dx * dx);
+      } else {
+        this.beamTop = -20;
+      }
+    }
+    for (const e of this.enemies) if (e.beamTicks > 0 && e !== target) this.releaseLance(e);
+    if (!beam || !target) return;
+
+    const s = target.shield;
+    const before = s.value;
+    const result = beamHit(s, target.immune ? 0 : beam.damagePerTick, target.x, target.y, this.shieldCtx);
+    if (result !== 'locked') target.beamTicks++;
+    if (before > s.value) {
+      target.flash = 2;
+      this.score += Math.round((before - s.value) * 10);
+    }
+    if (result === 'burst') {
+      this.fx.ring(target.x, target.y, s.radius, s.radius + 30, 18, SHIELDS[s.type].color, 3);
+      this.sfx.play('burst', this.tickCount);
+    }
+    this.checkBreak(target);
+    if (!target.alive || lanceLength(beam, target.beamTicks) >= beam.echoMax) this.releaseLance(target);
+  }
+
+  /** Sends the echo for a finished stretch of laser contact. */
+  private releaseLance(e: Enemy): void {
+    const ticks = e.beamTicks;
+    e.beamTicks = 0;
+    if (ticks === 0) return;
+    const def = SHOTS.laser;
+    const b = this.pool.alloc();
+    if (!b) return;
+    applySpec(b, def.spec, -Math.PI / 2);
+    b.x = e.x;
+    b.y = e.y;
+    b.faction = 'player';
+    b.shot = 'laser';
+    b.length = lanceLength(def.beam!, ticks);
+    const result = SHIELDS[e.shield.type].onHit(e.shield, b, e.x, e.y, this.shieldCtx);
+    if (result === 'reflect') {
+      this.fx.ring(e.x, e.y, e.shield.radius, e.shield.radius + 14, 12, SHIELDS[e.shield.type].color);
+      this.sfx.play('reflect', this.tickCount);
+    }
   }
 
   private updateEnemies(): void {
@@ -255,7 +334,7 @@ export class Game implements Arena {
       }
       stepBullet(b, wind);
       wrapTop(b, H);
-      const m = OFFSCREEN + b.radius;
+      const m = OFFSCREEN + b.radius + b.length;
       if (b.x < -m || b.x > W + m || b.y < -m || b.y > H + m) {
         pool.release(b);
         continue;
@@ -268,10 +347,8 @@ export class Game implements Arena {
       if (b.faction === 'player') {
         this.hitShields(b);
       } else if (p.invuln === 0 && !this.god) {
-        const dx = b.x - p.x;
-        const dy = b.y - p.y;
         const r = b.radius + hitR;
-        if (dx * dx + dy * dy < r * r) {
+        if (distSqToBullet(b, p.x, p.y) < r * r) {
           this.playerHit();
           return; // the pool was cleared; stop iterating it
         }
@@ -324,7 +401,13 @@ export class Game implements Arena {
       this.fx.ring(e.x, e.y, e.shield.radius, e.shield.radius + 30, 18, color, 3);
       this.sfx.play('burst', this.tickCount);
     }
-    if (e.shield.value <= 0 && e.shield.locked === 0) {
+    this.checkBreak(e);
+  }
+
+  /** Handles a shield at 0: the next boss phase, or the enemy is destroyed. */
+  private checkBreak(e: Enemy): void {
+    const color = SHIELDS[e.shield.type].color;
+    if (e.alive && e.shield.value <= 0 && e.shield.locked === 0) {
       this.fx.ring(e.x, e.y, e.shield.radius * 0.5, e.shield.radius * 2.6, 30, color, 4);
       this.fx.ring(e.x, e.y, 4, e.shield.radius * 1.6, 22, 0xffffff, 2);
       if (advancePhase(e)) {
@@ -391,7 +474,7 @@ export class Game implements Arena {
     switch (this.state) {
       case 'title':
         if (this.sandbox) return 'SANDBOX\n\nTry any shield against any shot.\nTargets don\'t attack; you are invincible.\n\npress Z to start';
-        return 'NOTED WITH THANKS\n\nYour shots bounce off their shields.\nPick the weapon whose echo you can dodge.\n\nZ fire · Shift focus · 1/2/3 or Q/E weapon\nP pause · M mute · F3 debug\n\npress Z to start';
+        return 'NOTED WITH THANKS\n\nYour shots bounce off their shields.\nPick the weapon whose echo you can dodge.\n\nZ fire · Shift focus · 1-7 or Q/E weapon\nP pause · M mute · F3 debug\n\npress Z to start';
       case 'paused':
         return 'PAUSED';
       case 'gameover':
@@ -403,6 +486,18 @@ export class Game implements Arena {
     }
   }
 
+  private drawBeam(): void {
+    const g = this.beamView.clear();
+    if (!this.beamOn || this.state !== 'playing') return;
+    const p = this.player;
+    const top = this.beamTop;
+    const bottom = p.y - 12;
+    if (bottom <= top) return;
+    g.rect(p.x - 3, top, 6, bottom - top).fill({ color: PLAYER_SHOT, alpha: 0.45 });
+    g.rect(p.x - 1, top, 2, bottom - top).fill({ color: 0xffffff, alpha: 0.8 });
+    if (top > 0) g.circle(p.x, top, 5 + (this.tickCount % 4)).fill({ color: 0xffffff, alpha: 0.5 });
+  }
+
   private render(): void {
     const p = this.player;
     const playing = this.state !== 'title';
@@ -412,6 +507,8 @@ export class Game implements Arena {
     this.playerHitbox.position.set(p.x, p.y);
     this.playerHitbox.visible = playing && (p.focus || this.debug.enabled);
     this.bulletView.sync();
+    this.lanceView.sync();
+    this.drawBeam();
     this.enemyView.sync(this.enemies, this.tickCount);
     this.windView.sync(this.wind);
     this.fx.draw();

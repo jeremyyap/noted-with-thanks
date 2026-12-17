@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applySpec, type Bullet } from '../src/bullets/bullet';
 import { BulletPool } from '../src/bullets/pool';
-import { SHOTS } from '../src/bullets/shots';
+import { launchShot, lanceLength, SHOTS } from '../src/bullets/shots';
 import { Rng } from '../src/core/rng';
 import { advancePhase, createEnemy, enterHover } from '../src/enemies/enemy';
 import {
@@ -12,6 +12,8 @@ import {
   BURST_RING_GAP,
   BURST_RINGS,
   BURST_THRESHOLD,
+  beamHit,
+  RETURN_OVERSHOOT,
   NORMAL,
   REFLECT_JITTER,
   REFLECT_SPREAD,
@@ -20,7 +22,7 @@ import {
   reflectSpeed,
   type ShieldCtx,
 } from '../src/shields/shields';
-import { NEEDLE, ORB, SPREAD, type WeaponDef } from '../src/weapons/weapons';
+import { BOOMERANG, CLUSTER, NEEDLE, ORB, SEEKER, SPREAD, type WeaponDef } from '../src/weapons/weapons';
 
 const CX = 100;
 const CY = 100;
@@ -47,7 +49,7 @@ function shot(pool: BulletPool, w: WeaponDef, angle = -Math.PI / 2): Bullet {
   const b = pool.alloc()!;
   applySpec(b, w.bullet, angle);
   b.faction = 'player';
-  b.shot = w.shot;
+  launchShot(b, SHOTS[w.shot]);
   b.x = CX + 5;
   b.y = CY + 20;
   return b;
@@ -323,3 +325,94 @@ describe('boss phases', () => {
     expect(advancePhase(e)).toBe(false);
   });
 });
+
+describe('new shot type echoes', () => {
+  it('a seeker echo stops chasing enemies and homes on the player instead', () => {
+    const { pool, ctx } = setup();
+    const b = shot(pool, SEEKER);
+    expect(b.turnRate).toBe(SHOTS.seeker.homing!.turnRate);
+    NORMAL.onHit(makeShield('normal', 40, 22), b, CX, CY, ctx);
+    expect(b.faction).toBe('enemy');
+    expect(b.turnRate).toBe(SHOTS.seeker.echoHoming!.turnRate);
+    expect(b.homeTicks).toBe(SHOTS.seeker.echoHoming!.ticks);
+  });
+
+  it('other echoes do not home', () => {
+    const { pool, ctx } = setup();
+    const b = shot(pool, NEEDLE);
+    NORMAL.onHit(makeShield('normal', 40, 22), b, CX, CY, ctx);
+    expect(b.homeTicks).toBe(0);
+  });
+
+  it('a boomerang echo turns round just past the player and flies back to the shield', () => {
+    const { pool, ctx } = setup();
+    const b = shot(pool, BOOMERANG);
+    NORMAL.onHit(makeShield('normal', 40, 22), b, CX, CY, ctx);
+    expect(b.motion).toBe('return');
+    expect(b.anchor).toBe('point');
+    expect([b.anchorX, b.anchorY]).toEqual([CX, CY]);
+    // Stopping distance v²/2a is the distance to the player plus the overshoot.
+    const v = b.speed();
+    const stop = (v * v) / (2 * b.accel);
+    const dist = Math.hypot(PLAYER_POS.x - b.x, PLAYER_POS.y - b.y);
+    expect(stop).toBeCloseTo(dist + RETURN_OVERSHOOT, 0);
+  });
+
+  it('a cluster shell that hits before splitting comes back still set to split', () => {
+    const { pool, ctx } = setup();
+    const b = shot(pool, CLUSTER);
+    NORMAL.onHit(makeShield('normal', 40, 22), b, CX, CY, ctx);
+    expect(b.faction).toBe('enemy');
+    expect(b.emit).not.toBeNull();
+  });
+});
+
+describe('laser contact', () => {
+  it('drains the shield each tick', () => {
+    const { ctx } = setup();
+    const s = makeShield('normal', 10, 22);
+    for (let i = 0; i < 10; i++) beamHit(s, 0.5, CX, CY, ctx);
+    expect(s.value).toBeCloseTo(5);
+  });
+
+  it('does nothing to a locked shield', () => {
+    const { ctx } = setup();
+    const s = makeShield('normal', 10, 22);
+    s.locked = 5;
+    expect(beamHit(s, 0.5, CX, CY, ctx)).toBe('locked');
+    expect(s.value).toBe(10);
+  });
+
+  it('charges a burst shield, which bursts into rings of laser dots', () => {
+    const { pool, ctx } = setup();
+    const s = makeShield('burst', 100, 22);
+    let result = '';
+    for (let i = 0; i < 100 && result !== 'burst'; i++) result = beamHit(s, 0.5, CX, CY, ctx);
+    expect(result).toBe('burst');
+    expect(pool.count).toBe(BURST_COUNT);
+    expect(pool.active[0].shot).toBe('laser');
+  });
+
+  it('grows the echo lance with contact time, up to a cap', () => {
+    const beam = SHOTS.laser.beam!;
+    expect(lanceLength(beam, 0)).toBe(beam.echoMin);
+    expect(lanceLength(beam, 20)).toBeGreaterThan(lanceLength(beam, 10));
+    expect(lanceLength(beam, 10_000)).toBe(beam.echoMax);
+  });
+
+  it('a lance reflects like any shot and keeps its length', () => {
+    const { pool, ctx } = setup();
+    const b = pool.alloc()!;
+    applySpec(b, SHOTS.laser.spec, -Math.PI / 2);
+    b.faction = 'player';
+    b.shot = 'laser';
+    b.length = 120;
+    b.x = CX;
+    b.y = CY;
+    AMPLIFY.onHit(makeShield('amplify', 40, 22), b, CX, CY, ctx);
+    expect(b.faction).toBe('enemy');
+    expect(b.length).toBe(120);
+    expect(aimError(b, ctx.target)).toBeLessThan(REFLECT_SPREAD + 1e-9);
+  });
+});
+

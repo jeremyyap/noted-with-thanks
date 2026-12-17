@@ -38,6 +38,7 @@ export class Hud {
     style: { fontFamily: FONT, fontSize: 10, fill: 0xb8c4e0, align: 'center', lineHeight: 14 },
   });
   private last: Partial<HudState> = {};
+  private slotW: number;
 
   constructor(private weapons: WeaponDef[]) {
     this.score.position.set(8, 8);
@@ -53,14 +54,18 @@ export class Hud {
     this.status.anchor.set(0.5, 0);
     this.status.position.set(W / 2, 48);
     this.view.addChild(this.score, this.lives, this.blurb, this.wind, this.windLabel, this.banner, this.caption, this.status);
+    // Slots share the width of the screen, however many weapons there are.
+    this.slotW = Math.floor((W - 16 - (weapons.length - 1) * 4) / weapons.length);
+    const fontSize = this.slotW < 80 ? 9 : 12;
     weapons.forEach((w, i) => {
       const box = new Graphics();
       const label = new Text({
         text: `${i + 1} ${w.name}`,
-        style: { fontFamily: FONT, fontSize: 12, fill: w.color },
+        style: { fontFamily: FONT, fontSize, fill: w.color },
       });
-      box.position.set(8 + i * 92, H - 44);
-      label.position.set(box.x + 6, box.y + 5);
+      box.position.set(8 + i * (this.slotW + 4), H - 44);
+      label.anchor.set(0.5);
+      label.position.set(box.x + this.slotW / 2, box.y + 12);
       this.slots.push({ box, label });
       this.view.addChild(box, label);
     });
@@ -74,7 +79,7 @@ export class Hud {
       this.slots.forEach(({ box, label }, i) => {
         const on = i === s.weapon;
         const c = this.weapons[i].color;
-        box.clear().roundRect(0, 0, 86, 24, 4).fill({ color: c, alpha: on ? 0.22 : 0.05 }).stroke({
+        box.clear().roundRect(0, 0, this.slotW, 24, 4).fill({ color: c, alpha: on ? 0.22 : 0.05 }).stroke({
           width: on ? 2 : 1,
           color: c,
           alpha: on ? 1 : 0.35,

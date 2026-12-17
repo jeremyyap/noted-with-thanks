@@ -16,6 +16,10 @@ So the weapon you pick decides what you'll have to dodge:
 | 1 Needle | fast, thin, ignores wind; reliable but lowest damage | fast thin lines |
 | 2 Spread | 5-way fan, some drift | every echo is a 3-way fan, from mirrors and in burst rings |
 | 3 Orb | slow, big, wobbles, rides the wind | big but slow and readable; drifts in wind |
+| 4 Seeker | two homing shots; easy to aim, low damage | homes on you for a moment |
+| 5 Boomerang | heavy; flies out and comes back to you; bent by wind | comes at you, overshoots, flies back to the shield |
+| 6 Cluster | shell that splits forward into 6; rides the wind; for groups | an unsplit shell comes back and splits on the way |
+| 7 Laser | continuous beam to the first shield in line | a lance, longer the longer the beam stayed on |
 
 ## Run
 
@@ -34,7 +38,7 @@ http://localhost:5173/?demo=emitters.
 
 ## Controls
 
-Arrows/WASD move · **Shift** focus (slow, shows hitbox) · **Z** fire · **1/2/3** or **Q/E** weapon ·
+Arrows/WASD move · **Shift** focus (slow, shows hitbox) · **Z** fire · **1–7** or **Q/E** weapon ·
 **P** pause · **M** mute · **F3** debug overlay
 
 Debug overlay keys: `[` `]` wind · `B` spawn 5,000 bullets · `G` god mode · `N` kill current wave

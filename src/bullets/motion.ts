@@ -122,3 +122,20 @@ export function wrapTop(b: Bullet, height: number): boolean {
   b.y = height + b.radius;
   return true;
 }
+
+/**
+ * Squared distance from a point to a bullet's body: its centre for a round bullet,
+ * or the nearest point of its line for a lance (which trails `length` px behind
+ * its head, against the direction of travel).
+ */
+export function distSqToBullet(b: Bullet, px: number, py: number): number {
+  if (b.length <= 0) return (px - b.x) ** 2 + (py - b.y) ** 2;
+  const s = Math.hypot(b.vx, b.vy) || 1;
+  // Tail end of the lance.
+  const tx = b.x - (b.vx / s) * b.length;
+  const ty = b.y - (b.vy / s) * b.length;
+  const sx = b.x - tx;
+  const sy = b.y - ty;
+  const t = Math.max(0, Math.min(1, ((px - tx) * sx + (py - ty) * sy) / (sx * sx + sy * sy)));
+  return (px - (tx + sx * t)) ** 2 + (py - (ty + sy * t)) ** 2;
+}

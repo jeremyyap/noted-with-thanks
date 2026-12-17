@@ -42,6 +42,11 @@ export class BulletView {
         continue;
       }
       this.wasAlive[i] = 1;
+      // Lances are drawn as lines by LanceView.
+      if (b.length > 0) {
+        o.alpha = 0;
+        continue;
+      }
       o.x = b.x;
       o.y = b.y;
       o.scaleX = o.scaleY = b.radius / TEX_R;

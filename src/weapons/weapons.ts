@@ -1,8 +1,8 @@
 import { applySpec, type BulletSpec, type ShotType } from '../bullets/bullet';
 import type { BulletPool } from '../bullets/pool';
-import { SHOTS } from '../bullets/shots';
+import { launchShot, SHOTS } from '../bullets/shots';
 
-export type WeaponId = 'needle' | 'spread' | 'orb';
+export type WeaponId = ShotType;
 
 export interface FireContext {
   x: number;
@@ -36,7 +36,7 @@ function shoot(ctx: FireContext, def: WeaponDef, x: number, angle: number): void
   b.x = x;
   b.y = ctx.y - 12;
   b.faction = 'player';
-  b.shot = def.shot;
+  launchShot(b, SHOTS[def.shot]);
 }
 
 /** Twin streams of needle shots. */
@@ -84,4 +84,60 @@ export const ORB: WeaponDef = {
   },
 };
 
-export const WEAPONS: WeaponDef[] = [NEEDLE, SPREAD, ORB];
+/** Two homing shots angled outward: they find their own way to the nearest enemy. */
+export const SEEKER: WeaponDef = {
+  id: 'seeker',
+  name: 'Seeker',
+  shot: 'seeker',
+  fireInterval: 7,
+  color: 0x6fffd2,
+  blurb: 'homing · easy to aim · echoes chase you',
+  bullet: SHOTS.seeker.spec,
+  fire(ctx) {
+    const out = (ctx.focus ? 12 : 26) * DEG;
+    shoot(ctx, this, ctx.x - 6, UP - out);
+    shoot(ctx, this, ctx.x + 6, UP + out);
+  },
+};
+
+/** One heavy boomerang at a time-ish: it comes back to you, and so does its echo. */
+export const BOOMERANG: WeaponDef = {
+  id: 'boomerang',
+  name: 'Boomerang',
+  shot: 'boomerang',
+  fireInterval: 28,
+  color: 0xffc46b,
+  blurb: 'heavy · comes back · echo passes you twice',
+  bullet: SHOTS.boomerang.spec,
+  fire(ctx) {
+    shoot(ctx, this, ctx.x, UP);
+  },
+};
+
+/** A shell that rides the wind and splits forward: for groups. */
+export const CLUSTER: WeaponDef = {
+  id: 'cluster',
+  name: 'Cluster',
+  shot: 'cluster',
+  fireInterval: 24,
+  color: 0xff8fd0,
+  blurb: 'splits into 6 · for groups · rides the wind',
+  bullet: SHOTS.cluster.spec,
+  fire(ctx) {
+    shoot(ctx, this, ctx.x, UP);
+  },
+};
+
+/** A continuous beam straight up. The game handles it (see Game.updateBeam); fire() spawns nothing. */
+export const LASER: WeaponDef = {
+  id: 'laser',
+  name: 'Laser',
+  shot: 'laser',
+  fireInterval: 1,
+  color: 0xff6b6b,
+  blurb: 'beam · easiest to aim · echoes are lances',
+  bullet: SHOTS.laser.spec,
+  fire() {},
+};
+
+export const WEAPONS: WeaponDef[] = [NEEDLE, SPREAD, ORB, SEEKER, BOOMERANG, CLUSTER, LASER];

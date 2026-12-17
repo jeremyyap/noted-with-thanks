@@ -67,6 +67,19 @@ describe('emitters', () => {
     expect(angles[2]).toBeCloseTo(aim + 0.2);
   });
 
+  it('fires a forward fan along the parent heading', () => {
+    const pool = new BulletPool(64);
+    const b = parent(pool, { shape: 'forward', count: 3, spread: 0.4, every: 1, times: 1, child: { speed: 2, power: 1.5 } });
+    b.vx = 0;
+    b.vy = -5; // heading straight up
+    run(b, pool, 1);
+    const kids = pool.active.slice(1, 4);
+    const angles = kids.map((c) => Math.atan2(c.vy, c.vx)).sort((x, y) => x - y);
+    expect(angles[1]).toBeCloseTo(-Math.PI / 2);
+    expect(angles[2] - angles[0]).toBeCloseTo(0.4);
+    expect(kids.every((c) => c.power === 1.5)).toBe(true);
+  });
+
   it('pops the parent after its last volley when popAfter is set', () => {
     const pool = new BulletPool(64);
     const b = parent(pool, { shape: 'ring', count: 6, every: 20, times: 1, popAfter: true, child: { speed: 1 } });

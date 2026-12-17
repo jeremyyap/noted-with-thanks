@@ -30,6 +30,10 @@ export interface Enemy {
   leaves: boolean;
   /** Flying away after its wave timed out. */
   retreating: boolean;
+  /** Ticks the player's laser has been on it without a break (sets the echo lance's length). */
+  beamTicks: number;
+  /** Takes no damage (protected by a Lust shield nearby); hits are still reflected. */
+  immune: boolean;
 }
 
 export interface EnemyOptions {
@@ -61,6 +65,8 @@ export function createEnemy(o: EnemyOptions): Enemy {
     flash: 0,
     leaves: o.leaves ?? false,
     retreating: false,
+    beamTicks: 0,
+    immune: false,
   };
   e.move(e);
   if (first.pattern) e.script = new Script(first.pattern(e));

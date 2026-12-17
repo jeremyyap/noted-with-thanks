@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BulletPool } from '../src/bullets/pool';
-import { NEEDLE, ORB, SPREAD } from '../src/weapons/weapons';
+import { SHOTS } from '../src/bullets/shots';
+import { BOOMERANG, CLUSTER, LASER, NEEDLE, ORB, SEEKER, SPREAD, WEAPONS } from '../src/weapons/weapons';
 
 function fire(w: typeof NEEDLE, focus = false) {
   const pool = new BulletPool(32);
@@ -10,7 +11,7 @@ function fire(w: typeof NEEDLE, focus = false) {
 
 describe('weapons', () => {
   it('fire upward as player bullets tagged with their shot type', () => {
-    for (const w of [NEEDLE, SPREAD, ORB]) {
+    for (const w of WEAPONS.filter((x) => x !== LASER)) {
       const shots = fire(w);
       expect(shots.length).toBeGreaterThan(0);
       for (const b of shots) {
@@ -44,4 +45,42 @@ describe('weapons', () => {
     expect(b.windFactor).toBe(1);
     expect(b.motion).toBe('sine');
   });
+
+  it('has one weapon per shot type, seven in all', () => {
+    expect(WEAPONS).toHaveLength(7);
+    expect(new Set(WEAPONS.map((w) => w.shot)).size).toBe(7);
+  });
+
+  it('seeker fires two homing shots angled outward', () => {
+    const shots = fire(SEEKER);
+    expect(shots).toHaveLength(2);
+    expect(shots[0].vx).toBeLessThan(0);
+    expect(shots[1].vx).toBeGreaterThan(0);
+    for (const b of shots) {
+      expect(b.turnRate).toBe(SHOTS.seeker.homing!.turnRate);
+      expect(b.homeTicks).toBe(SHOTS.seeker.homing!.ticks);
+    }
+  });
+
+  it('boomerang flies out on a return path back to the ship, and rides the wind', () => {
+    const [b] = fire(BOOMERANG);
+    expect(b.motion).toBe('return');
+    expect(b.anchor).toBe('player');
+    expect(b.returning).toBe(false);
+    expect(b.power).toBeGreaterThan(ORB.bullet.power);
+    expect(b.windFactor).toBeGreaterThan(0.4);
+  });
+
+  it('cluster fires a wind-carried shell set to split forward', () => {
+    const [b] = fire(CLUSTER);
+    expect(b.emit?.shape).toBe('forward');
+    expect(b.emit?.popAfter).toBe(true);
+    expect(b.windFactor).toBeGreaterThan(0.8);
+  });
+
+  it('laser fires no bullets: it is a beam', () => {
+    expect(fire(LASER)).toHaveLength(0);
+    expect(SHOTS.laser.beam).toBeDefined();
+  });
 });
+

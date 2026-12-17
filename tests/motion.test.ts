@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Bullet } from '../src/bullets/bullet';
-import { RETURN_CATCH, steerToward, stepBullet, stepReturn, wrapTop } from '../src/bullets/motion';
+import { distSqToBullet, RETURN_CATCH, steerToward, stepBullet, stepReturn, wrapTop } from '../src/bullets/motion';
 import { Rng } from '../src/core/rng';
 import { Wind } from '../src/stage/wind';
 
@@ -143,5 +143,21 @@ describe('screen wrap', () => {
   it('waits until the bullet is fully off screen', () => {
     const b = bullet({ y: -3, radius: 5, wraps: 1 });
     expect(wrapTop(b, 640)).toBe(false);
+  });
+});
+
+describe('lances', () => {
+  it('measure distance to the whole line trailing behind the head', () => {
+    // Head at (100, 200) moving down, 50 px long: the line runs from y=150 to y=200.
+    const b = bullet({ x: 100, y: 200, vx: 0, vy: 3, length: 50 });
+    expect(distSqToBullet(b, 100, 170)).toBeCloseTo(0);
+    expect(distSqToBullet(b, 104, 160)).toBeCloseTo(16);
+    expect(distSqToBullet(b, 100, 140)).toBeCloseTo(100); // 10 px beyond the tail
+    expect(distSqToBullet(b, 100, 210)).toBeCloseTo(100); // 10 px ahead of the head
+  });
+
+  it('treats ordinary bullets as points', () => {
+    const b = bullet({ x: 0, y: 0, vx: 1 });
+    expect(distSqToBullet(b, 3, 4)).toBeCloseTo(25);
   });
 });
