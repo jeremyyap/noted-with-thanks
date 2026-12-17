@@ -9,6 +9,8 @@ export interface FireContext {
   y: number;
   focus: boolean;
   pool: BulletPool;
+  /** Id of this trigger pull, given to every bullet it fires (0 = none). */
+  volley?: number;
 }
 
 export interface WeaponDef {
@@ -38,6 +40,7 @@ function shoot(ctx: FireContext, def: WeaponDef, x: number, angle: number): void
   // From the nose, or the tail for shots fired backward.
   b.y = ctx.y + (Math.sin(angle) > 0 ? 12 : -12);
   b.faction = 'player';
+  b.volley = ctx.volley ?? 0;
   launchShot(b, SHOTS[def.shot]);
 }
 

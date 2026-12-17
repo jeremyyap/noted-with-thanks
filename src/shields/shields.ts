@@ -47,6 +47,8 @@ export interface Shield {
   sinceHit: number;
   /** Burst shields: damage needed to set off a burst; also sets its rings and lance length. */
   burstThreshold: number;
+  /** Volley of the last pellet it reflected (Spread pellets of that volley just drain it). */
+  lastVolley: number;
 }
 
 export interface ShieldCtx {
@@ -142,7 +144,7 @@ export function makeShield(
   radius: number,
   burstThreshold = BURST_THRESHOLD,
 ): Shield {
-  return { type, value: max, max, radius, charge: 0, bursts: [], locked: 0, sinceHit: 0, burstThreshold };
+  return { type, value: max, max, radius, charge: 0, bursts: [], locked: 0, sinceHit: 0, burstThreshold, lastVolley: 0 };
 }
 
 /** Advances a shield one tick; burst shields fire any rings that are due. */
@@ -189,6 +191,25 @@ function goesBack(b: Bullet, opts: ReflectOptions): boolean {
 }
 
 /**
+ * A player bullet touching a shield. Usually the shield's own onHit, but:
+ * - Cluster splash fragments only drain it; they are never reflected;
+ * - a Spread pellet from a volley this shield has already reflected only drains it,
+ *   so one volley makes one echo fan per shield.
+ */
+export function hitShield(s: Shield, b: Bullet, cx: number, cy: number, ctx: ShieldCtx): HitResult {
+  const merges = b.volley > 0 && !!b.shot && !!SHOTS[b.shot].mergeVolley;
+  if (b.splash || (merges && s.lastVolley === b.volley)) {
+    if (!drain(s, b, ctx)) return 'locked';
+    ctx.pool.release(b);
+    return 'absorb';
+  }
+  const volley = b.volley;
+  const result = SHIELDS[s.type].onHit(s, b, cx, cy, ctx);
+  if (merges && result === 'reflect') s.lastVolley = volley;
+  return result;
+}
+
+/**
  * Turns a player bullet into an enemy bullet sent back at the player: it leaves the
  * shield's edge on the side facing the player, aimed at them with a small random
  * spread, slowed to reflectSpeed() (times speedScale). Standing still is never safe;
@@ -209,6 +230,7 @@ export function reflectAtTarget(
   const heading = Math.atan2(b.vy, b.vx);
   const back = goesBack(b, opts);
   b.faction = 'enemy';
+  b.volley = 0;
   // An echo never inherits the shell's bottom wrap. One sent back the way it came
   // may leave the top once and come in from the bottom, like the shell did the other way.
   b.wrapsBottom = 0;

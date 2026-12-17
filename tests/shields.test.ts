@@ -14,6 +14,7 @@ import {
   BURST_RINGS,
   BURST_THRESHOLD,
   beamHit,
+  hitShield,
   burstLanceLength,
   burstRings,
   GLUTTONY,
@@ -410,15 +411,22 @@ describe('new shot type echoes', () => {
     expect(Math.max(...rel) - Math.min(...rel)).toBeCloseTo(impact.arc);
   });
 
-  it('a fragment echo lasts until it leaves the screen', () => {
+  it('fragments drain shields but are soaked up, never reflected', () => {
     const { pool, ctx } = setup();
     spawnImpact(pool, SHOTS.cluster.impact!, CX, CY + 60, 22, CX, CY + 82);
+    const before = pool.count;
     const f = pool.active[0];
-    f.x = CX;
-    f.y = CY + 20;
-    NORMAL.onHit(makeShield('normal', 40, 22), f, CX, CY, ctx);
-    expect(f.faction).toBe('enemy');
-    expect(f.life).toBe(0);
+    expect(f.splash).toBe(true);
+    const s = makeShield('normal', 40, 22);
+    expect(hitShield(s, f, CX, CY, ctx)).toBe('absorb');
+    expect(s.value).toBeCloseTo(40 - SHOTS.cluster.impact!.power);
+    expect(pool.count).toBe(before - 1);
+    expect(pool.active.slice(0, pool.count).some((b) => b.faction === 'enemy')).toBe(false);
+  });
+
+  it('fragments reach about 110 px before fading', () => {
+    const { speed, life } = SHOTS.cluster.impact!;
+    expect(speed * life).toBeGreaterThan(100);
   });
 
   it('a cluster shell itself comes back as a single echo', () => {
@@ -878,6 +886,52 @@ describe('configurable burst threshold', () => {
       while (s.bursts.length > 0 && ticks++ < 1000) tickShield(s, CX, CY, ctx);
       expect(pool.count).toBe(BURST_COUNT * burstRings(threshold));
     }
+  });
+});
+
+describe('spread volleys share one echo per shield', () => {
+  function volley(pool: BulletPool, id: number, n = 5) {
+    return Array.from({ length: n }, () => {
+      const b = shot(pool, SPREAD);
+      b.volley = id;
+      return b;
+    });
+  }
+
+  it('the first pellet is reflected as a fan; the rest of its volley just drain', () => {
+    const { pool, ctx } = setup();
+    const s = makeShield('normal', 40, 22);
+    const pellets = volley(pool, 7);
+    const results = pellets.map((b) => hitShield(s, b, CX, CY, ctx));
+    expect(results).toEqual(['reflect', 'absorb', 'absorb', 'absorb', 'absorb']);
+    expect(s.value).toBeCloseTo(40 - 5 * SPREAD.bullet.power);
+    const echoes = pool.active.slice(0, pool.count).filter((b) => b.faction === 'enemy');
+    expect(echoes).toHaveLength(SHOTS.spread.echo.count);
+    expect(echoes.every((e) => e.volley === 0)).toBe(true);
+  });
+
+  it('the next volley gets its own fan, and other shields get theirs', () => {
+    const { pool, ctx } = setup();
+    const a = makeShield('normal', 40, 22);
+    const b = makeShield('normal', 40, 22);
+    const [p1, p2] = volley(pool, 1, 2);
+    const [q1] = volley(pool, 2, 1);
+    expect(hitShield(a, p1, CX, CY, ctx)).toBe('reflect');
+    expect(hitShield(b, p2, CX, CY, ctx)).toBe('reflect');
+    expect(hitShield(a, q1, CX, CY, ctx)).toBe('reflect');
+  });
+
+  it('only Spread merges; other weapons and Burst charging are unaffected', () => {
+    const { pool, ctx } = setup();
+    const s = makeShield('normal', 40, 22);
+    const n1 = shot(pool, NEEDLE);
+    const n2 = shot(pool, NEEDLE);
+    n1.volley = n2.volley = 3;
+    expect(hitShield(s, n1, CX, CY, ctx)).toBe('reflect');
+    expect(hitShield(s, n2, CX, CY, ctx)).toBe('reflect');
+    const burst = makeShield('burst', 100, 22);
+    for (const p of volley(pool, 4)) hitShield(burst, p, CX, CY, ctx);
+    expect(burst.charge).toBeCloseTo(5 * SPREAD.bullet.power);
   });
 });
 

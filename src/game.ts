@@ -25,6 +25,7 @@ import { makeTextures } from './render/textures';
 import { WindView } from './render/windView';
 import {
   beamHit,
+  hitShield,
   REFLECT_JITTER,
   SHIELDS,
   tickShield,
@@ -52,6 +53,8 @@ export class Game implements Arena {
   rng = new Rng(SEED);
   readonly pool = new BulletPool(MAX_BULLETS);
   readonly wind = new Wind();
+  /** Trigger pulls so far: each volley's id. */
+  private volleys = 0;
   player: Player = createPlayer();
   private enemies: Enemy[] = [];
   private stage: Script | null = null;
@@ -246,7 +249,7 @@ export class Game implements Arena {
     p.firing = input.isDown('KeyZ', 'KeyJ', 'Space');
     if (p.firing && p.fireTimer === 0) {
       const w = WEAPONS[p.weapon];
-      w.fire({ x: p.x, y: p.y, focus: p.focus, pool: this.pool });
+      w.fire({ x: p.x, y: p.y, focus: p.focus, pool: this.pool, volley: ++this.volleys });
       p.fireTimer = w.fireInterval;
       this.sfx.play('shoot', this.tickCount);
     }
@@ -454,7 +457,7 @@ export class Game implements Arena {
       // Protected by a Lust shield: the hit still reflects, but does no damage.
       if (e.immune) b.power = 0;
       const impact = b.shot ? SHOTS[b.shot].impact : undefined;
-      const result = SHIELDS[s.type].onHit(s, b, e.x, e.y, this.shieldCtx);
+      const result = hitShield(s, b, e.x, e.y, this.shieldCtx);
       // A Cluster shell bursts where it hit, splashing the enemies around.
       if (impact) spawnImpact(this.pool, impact, e.x, e.y, s.radius, hx, hy);
       this.onShieldHit(e, result, before - s.value, hx, hy);

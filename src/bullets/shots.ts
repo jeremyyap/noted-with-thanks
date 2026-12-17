@@ -84,6 +84,11 @@ export interface ShotDef {
    * once off the top to come in from the bottom (Cluster). Pride still sends it on.
    */
   echoBack?: boolean;
+  /**
+   * Pellets of one volley that hit the same shield share one echo: the first is
+   * reflected (with its fan), the rest just drain it (Spread).
+   */
+  mergeVolley?: boolean;
   /** Its echoes burst in mid-air after a random distance into a ring (Cluster). */
   echoBurst?: EchoBurstSpec;
   /**
@@ -109,6 +114,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
   spread: {
     id: 'spread',
     spec: { radius: 4, speed: 9, power: 0.8, windFactor: 0.5, motion: 'straight', tint: PLAYER_SHOT },
+    mergeVolley: true,
     echo: { count: 3, gap: 0.2 },
   },
   /** Slow, big, wobbling, carried by the wind. Comes back as single big bullets. */
@@ -162,12 +168,12 @@ export const SHOTS: Record<ShotType, ShotDef> = {
    */
   cluster: {
     id: 'cluster',
-    spec: { radius: 6, speed: 6, power: 2, windFactor: 0.9, motion: 'straight', tint: PLAYER_SHOT },
+    spec: { radius: 6, speed: 6, power: 4, windFactor: 0.9, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     wrapsBottom: 1,
     echoBack: true,
     echoBurst: { minDist: 90, maxDist: 380, count: 6, speed: 2.2, radius: 3.5 },
-    impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3.5, power: 1.5, life: 18 },
+    impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3.5, power: 1.5, life: 32 },
   },
   /** A continuous beam: easiest to aim. Its echo is a lance, longer the longer you held it on. */
   laser: {
@@ -230,8 +236,9 @@ export function spawnImpact(
     b.tint = PLAYER_SHOT;
     b.faction = 'player';
     b.life = impact.life;
-    // Fragments are plain shots: they don't burst again, and come back as single echoes.
+    // Fragments are plain splash: they don't burst again, and shields soak them up.
     b.shot = null;
+    b.splash = true;
   }
 }
 

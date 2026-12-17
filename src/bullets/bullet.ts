@@ -82,6 +82,10 @@ export class Bullet {
   fuse = 0;
   /** A lance still growing to this length (Burst lances); 0 = done. */
   growTo = 0;
+  /** Which trigger pull fired it (player shots); 0 = none. Spread pellets of one volley share one echo. */
+  volley = 0;
+  /** A Cluster splash fragment: drains shields but is never reflected. */
+  splash = false;
 
   /**
    * Lances (laser echoes): a line this long trailing behind (x, y) against the
@@ -130,6 +134,8 @@ export class Bullet {
     this.wrapsBottom = 0;
     this.fuse = 0;
     this.growTo = 0;
+    this.volley = 0;
+    this.splash = false;
     this.length = 0;
     this.life = 0;
     this.trailN = this.trailI = 0;
