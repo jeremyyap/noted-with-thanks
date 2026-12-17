@@ -2,6 +2,7 @@ import { Graphics } from 'pixi.js';
 import { TRAIL_LEN, type Bullet } from '../bullets/bullet';
 import type { BulletPool } from '../bullets/pool';
 import { lookOf } from '../bullets/shots';
+import { PLAYER_SHOT_ALPHA } from './bulletView';
 
 /** Length of a comet tail, in multiples of the bullet's radius. */
 const COMET_LENGTH = 2.5;
@@ -23,7 +24,7 @@ const SPIN_BODY = 0.45;
 const SPOT_R = 0.52;
 const SPOT_AT = 0.4;
 const SPOT_ALPHA = 0.8;
-const SPIN_RATE = 0.3;
+const SPIN_RATE = 0.12;
 
 /** The colour `c` darkened: each channel times k. */
 function shade(c: number, k: number): number {
@@ -51,9 +52,10 @@ export class ShotLookView {
       const b = active[i];
       const look = lookOf(b);
       if (!look || b.length > 0) continue;
-      const alpha = b.faction === 'player' ? 0.55 : 0.85;
+      const own = b.faction === 'player';
+      const alpha = own ? PLAYER_SHOT_ALPHA * 0.8 : 0.85;
       // Drawn in place of the orb, so as bright as an orb would be.
-      const solid = b.faction === 'player' ? 0.7 : 1;
+      const solid = own ? PLAYER_SHOT_ALPHA : 1;
       const r = b.radius;
       if (look === 'comet') {
         this.comet(g, b, alpha);

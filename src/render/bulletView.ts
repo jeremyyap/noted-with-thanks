@@ -7,6 +7,12 @@ import { TEX_R, type Textures } from './textures';
 const BOUNDS = new Rectangle(-50, -50, W + 100, H + 100);
 
 /**
+ * Your own shots are faint (playtest): they can't hurt you, so the eye should go to
+ * the enemy shots and echoes, which are drawn at full strength.
+ */
+export const PLAYER_SHOT_ALPHA = 0.35;
+
+/**
  * Draws the bullet pool as plain orbs in one batched particle layer. Colour alone
  * says what a bullet is. Each pool slot owns one particle, so the GPU-side data never
  * needs adding or removing; dead slots are just hidden.
@@ -53,8 +59,7 @@ export class BulletView {
       o.y = b.y;
       o.scaleX = o.scaleY = b.radius / TEX_R;
       o.tint = b.tint;
-      // Your own shots are dimmer: they can't hurt you.
-      o.alpha = b.faction === 'player' ? 0.7 : 1;
+      o.alpha = b.faction === 'player' ? PLAYER_SHOT_ALPHA : 1;
     }
   }
 }
