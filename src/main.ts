@@ -54,6 +54,9 @@ async function boot(): Promise<void> {
   setWindow('Noted with Thanks', '—', '—');
   /** The subject of the run's emails, once a run has started. */
   let subject = '';
+  /** The cards on offer, until the request form opens. */
+  let pick: Extract<GameEvent, { type: 'pick' }> | null = null;
+  const mailWindow = document.getElementById('mail-window')!;
 
   const onEvent = (e: GameEvent) => {
     mail.onGameEvent(e);
@@ -69,7 +72,15 @@ async function boot(): Promise<void> {
         setWindow(`${subject} – Sent`, recipientOf(e.id), subject);
         break;
       case 'pick':
-        choice.show(e.cards, e.first ? 'CHOOSE YOUR WEAPON' : 'CHOOSE ONE', e.next);
+        // Let the email be read first: the form opens on Reply. With the mail window
+        // hidden (narrow screens) there is nothing to read, so it opens at once.
+        pick = e;
+        if (mailWindow.offsetParent === null) game.openForm();
+        else mail.showReply(`or press Z · then ${e.first ? 'choose your weapon' : 'choose 1 of 3 on the request form'}`, () => game.openForm());
+        break;
+      case 'form':
+        mail.hideReply();
+        if (pick) choice.show(pick.cards, pick.first ? 'CHOOSE YOUR WEAPON' : 'CHOOSE ONE', pick.next);
         break;
       case 'picked':
         choice.hide();

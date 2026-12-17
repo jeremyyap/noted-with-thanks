@@ -102,6 +102,8 @@ export class Game implements Arena {
   private clearIn = -1;
   /** The run in progress (the normal game); null in the sandbox, practice and demos. */
   private run: Run | null = null;
+  /** While state is 'pick': whether the request form is open (it waits until you press Reply). */
+  private formOpen = false;
   /** The cards on offer while state is 'pick'. */
   private cards: Card[] = [];
   /** Ticks since the level's email was sent (state 'mail'). */
@@ -209,6 +211,7 @@ export class Game implements Arena {
     const run = this.run!;
     this.cards = cards;
     this.state = 'pick';
+    this.formOpen = false;
     this.onEvent({
       type: 'pick',
       cards: cards.map((c) => cardView(run, c)),
@@ -217,11 +220,18 @@ export class Game implements Arena {
     });
   }
 
+  /** Reply (the mail client's button, or Z/Enter/Space): opens the request form with the cards on offer. */
+  openForm(): void {
+    if (this.state !== 'pick' || this.formOpen) return;
+    this.formOpen = true;
+    this.onEvent({ type: 'form' });
+  }
+
   /** Takes card i on offer, then resumes the level (after a section) or starts the next one. Also called by the request form. */
   choose(i: number): void {
     const run = this.run;
     const card = this.cards[i];
-    if (!run || !card || this.state !== 'pick') return;
+    if (!run || !card || this.state !== 'pick' || !this.formOpen) return;
     this.onEvent({ type: 'picked' });
     const first = run.weapons.length === 0;
     this.player.lives += applyCard(run, card);
@@ -381,6 +391,10 @@ export class Game implements Arena {
       return;
     }
     if (this.state === 'pick') {
+      if (!this.formOpen) {
+        if (input.wasPressed('KeyZ', 'Enter', 'Space')) this.openForm();
+        return;
+      }
       for (let i = 0; i < this.cards.length; i++) if (input.wasPressed(`Digit${i + 1}`)) this.choose(i);
       return;
     }
@@ -764,8 +778,8 @@ export class Game implements Arena {
         if (this.sandbox) return 'SANDBOX\n\nTry any shield against any shot.\nTargets don\'t attack; you are invincible.\n\npress Z to start';
         return 'NOTED WITH THANKS\n\nYour shots bounce off their shields.\nPick the weapon whose echo you can dodge.\n\nZ fire · Shift focus · 1-3 or Q/E weapon\nP pause · M mute · F3 debug\n\npress Z to start';
       case 'pick':
-        // The choice is shown in a dialog window on the page (see ui/choice.ts).
-        return '';
+        // The choice is shown in a dialog window on the page (see ui/choice.ts), once you reply.
+        return this.formOpen ? '' : 'NEW EMAIL\n\nread it, then press Reply\n(or Z)';
       case 'mail':
         return this.mailTicks < REPLY_AT ? 'MESSAGE SENT\n\nwaiting for a reply…' : 'NEW REPLY';
       case 'paused':

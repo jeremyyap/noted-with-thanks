@@ -15,7 +15,9 @@ export type GameEvent =
   | { type: 'typing'; progress: number }
   | { type: 'sent'; id: LevelId; at: number; part: number; final: boolean }
   | { type: 'reply'; id: LevelId; at: number; part: number; final: boolean }
+  /** Cards are on offer; the request form opens when you press Reply ('form'). */
   | { type: 'pick'; cards: CardView[]; first: boolean; next: string }
+  | { type: 'form' }
   | { type: 'picked' }
   | { type: 'clear' }
   | { type: 'gameover'; id: LevelId | null };
@@ -96,6 +98,8 @@ export class MailClient {
   /** The email you are writing, and how many characters of it are typed so far. */
   private draft: { mail: Omit<Email, 'time'>; typed: number } | null = null;
   private draftBody: HTMLElement | null = null;
+  /** The Reply button under the newest email, while a choice waits for you. */
+  private reply: { hint: string; onClick: () => void } | null = null;
 
   constructor(
     private list: HTMLElement,
@@ -127,6 +131,28 @@ export class MailClient {
     this.chain.emails.push(mail);
     this.chain.unread = mail.from !== 'You';
     this.render();
+  }
+
+  /** Shows a large Reply button under the newest email; `hint` says what comes next. */
+  showReply(hint: string, onClick: () => void): void {
+    this.reply = { hint, onClick };
+    this.render();
+  }
+
+  hideReply(): void {
+    if (!this.reply) return;
+    this.reply = null;
+    this.render();
+  }
+
+  private replyView(): HTMLElement {
+    const r = this.reply!;
+    const box = el('div', 'reply-bar');
+    const btn = el('button', 'reply-button', 'Reply');
+    btn.type = 'button';
+    btn.addEventListener('click', r.onClick);
+    box.append(btn, el('span', 'reply-hint', r.hint));
+    return box;
   }
 
   /** Types the draft up to `progress` (0–1) of its length; only the draft's text changes. */
@@ -201,6 +227,8 @@ export class MailClient {
       });
     this.draftBody = null;
     const draft = t === this.chain && this.draft ? [this.draftView()] : [];
+    // The Reply button sits under the newest email.
+    if (t === this.chain && this.reply) msgs.splice(1, 0, this.replyView());
     this.reader.replaceChildren(head, ...draft, ...msgs);
   }
 }
