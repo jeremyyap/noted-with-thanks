@@ -431,6 +431,10 @@ function startBurst(ring: RingSpec, cx: number, cy: number, s: Shield, ctx: Shie
 /** One ring: BURST_COUNT spokes, each a single bullet or a fan per the shot type's echo rule. */
 function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield, ctx: ShieldCtx): void {
   const { count, gap } = echoOf(r.shot);
+  // Cluster: the whole ring bursts at once, after one random distance.
+  const burst = r.shot ? SHOTS[r.shot].echoBurst : undefined;
+  const fuse =
+    burst && r.speed > 0 ? Math.max(1, Math.round(ctx.rng.range(burst.minDist, burst.maxDist) / r.speed)) : 0;
   for (let i = 0; i < BURST_COUNT; i++) {
     const spoke = angle + (i / BURST_COUNT) * Math.PI * 2;
     const x = cx + Math.cos(spoke) * (s.radius + 2);
@@ -456,6 +460,7 @@ function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield,
       b.tint = r.color;
       ctx.pool.markReflected(b);
       armEcho(b, cx, cy);
+      b.fuse = fuse;
     }
   }
 }

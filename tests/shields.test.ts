@@ -793,6 +793,22 @@ describe('cluster echoes burst in mid-air', () => {
     expect(tickFuse(b, pool, spec, 480, 640, rng)).toBe(true);
   });
 
+  it('a Burst ring from a shell bursts all at once, at one random distance per ring', () => {
+    const { pool, ctx } = setup(4);
+    const s = makeShield('burst', 100, 22);
+    const b = shot(pool, CLUSTER, Math.PI / 2);
+    b.power = BURST_THRESHOLD;
+    BURST.onHit(s, b, CX, CY, ctx);
+    const ring = pool.active.slice(0, pool.count).filter((e) => e.faction === 'enemy');
+    expect(ring).toHaveLength(BURST_COUNT);
+    const fuses = new Set(ring.map((e) => e.fuse));
+    expect(fuses.size).toBe(1);
+    const [fuse] = fuses;
+    const dist = fuse * ring[0].speed();
+    expect(dist).toBeGreaterThanOrEqual(spec.minDist - ring[0].speed());
+    expect(dist).toBeLessThanOrEqual(spec.maxDist + ring[0].speed());
+  });
+
   it('non-cluster echoes have no fuse', () => {
     const { pool, ctx } = setup();
     const b = shot(pool, NEEDLE);
