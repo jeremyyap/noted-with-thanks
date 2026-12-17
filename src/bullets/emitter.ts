@@ -1,0 +1,109 @@
+import { H, W } from '../config';
+import type { Bullet, Motion } from './bullet';
+import type { BulletPool } from './pool';
+
+const TAU = Math.PI * 2;
+
+/** How a child bullet looks and moves. Anything left out is copied from its parent. */
+export interface ChildStyle {
+  speed: number;
+  radius?: number;
+  tint?: number;
+  windFactor?: number;
+  motion?: Motion;
+  accel?: number;
+  maxSpeed?: number;
+  amp?: number;
+  freq?: number;
+  /** Children can fire bullets of their own (keep nesting shallow: counts multiply). */
+  emit?: EmitterSpec;
+}
+
+/**
+ * Makes a bullet fire bullets of its own while it flies.
+ * - ring:  `count` bullets evenly around it, the whole ring turned by `turn` each time
+ *          (count 1–3 with a turn makes a spinning sprinkler).
+ * - aimed: a fan of `count` bullets, `spread` radians wide, aimed at the player.
+ */
+export interface EmitterSpec {
+  shape: 'ring' | 'aimed';
+  count: number;
+  /** Frames before the first volley (defaults to `every`). */
+  delay?: number;
+  /** Frames between volleys. */
+  every: number;
+  /** Number of volleys; 0 = keep firing until the bullet leaves the screen. */
+  times: number;
+  turn?: number;
+  spread?: number;
+  child: ChildStyle;
+  /** Remove the parent after its last volley, like a mine popping. */
+  popAfter?: boolean;
+}
+
+/** Starts a bullet's emitter. Safe to call on a freshly allocated bullet. */
+export function armEmitter(b: Bullet, spec: EmitterSpec): void {
+  b.emit = spec;
+  b.emitTimer = spec.delay ?? spec.every;
+  b.emitLeft = spec.times > 0 ? spec.times : Infinity;
+  b.emitAngle = 0;
+}
+
+/** True while the bullet's centre is inside the visible playfield. */
+function onScreen(b: Bullet): boolean {
+  return b.x >= 0 && b.x <= W && b.y >= 0 && b.y <= H;
+}
+
+/**
+ * Advances a bullet's emitter by one tick, firing a volley when one is due.
+ * A volley that falls due while the bullet is off screen is skipped but still
+ * counts, so off-screen bullets never fire, yet mines still pop on schedule.
+ * Returns true when the parent should be removed (it popped). New bullets are
+ * appended to the pool, so they start moving next tick.
+ */
+export function stepEmitter(b: Bullet, pool: BulletPool, target: { x: number; y: number }): boolean {
+  const spec = b.emit;
+  if (!spec) return false;
+  if (--b.emitTimer > 0) return false;
+  if (onScreen(b)) volley(b, spec, pool, target);
+  b.emitTimer = spec.every;
+  if (--b.emitLeft > 0) return false;
+  b.emit = null;
+  return spec.popAfter === true;
+}
+
+function volley(b: Bullet, spec: EmitterSpec, pool: BulletPool, target: { x: number; y: number }): void {
+  const n = Math.max(1, spec.count);
+  if (spec.shape === 'aimed') {
+    const aim = Math.atan2(target.y - b.y, target.x - b.x);
+    const spread = spec.spread ?? 0;
+    for (let i = 0; i < n; i++) {
+      const t = n === 1 ? 0 : i / (n - 1) - 0.5;
+      spawnChild(b, spec.child, aim + t * spread, pool);
+    }
+  } else {
+    for (let i = 0; i < n; i++) spawnChild(b, spec.child, b.emitAngle + (i / n) * TAU, pool);
+    b.emitAngle += spec.turn ?? 0;
+  }
+}
+
+function spawnChild(parent: Bullet, c: ChildStyle, angle: number, pool: BulletPool): void {
+  const b = pool.alloc();
+  if (!b) return;
+  b.x = parent.x;
+  b.y = parent.y;
+  b.vx = Math.cos(angle) * c.speed;
+  b.vy = Math.sin(angle) * c.speed;
+  b.radius = c.radius ?? parent.radius;
+  b.tint = c.tint ?? parent.tint;
+  b.windFactor = c.windFactor ?? parent.windFactor;
+  b.motion = c.motion ?? 'straight';
+  b.accel = c.accel ?? 0;
+  b.maxSpeed = c.maxSpeed ?? 0;
+  b.amp = c.amp ?? 0;
+  b.freq = c.freq ?? 0;
+  b.power = parent.power;
+  b.faction = parent.faction;
+  if (parent.reflected) pool.markReflected(b);
+  if (c.emit) armEmitter(b, c.emit);
+}

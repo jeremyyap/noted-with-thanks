@@ -29,6 +29,9 @@ npm run build    # typecheck + production build into dist/
 Practice against a single shield type, with no enemy attacks (only your own shots come back):
 `http://localhost:5173/?practice=burst` (or `normal`, `amplify`).
 
+To see bullets that fire bullets (sprinklers, mines, cluster shells), open
+http://localhost:5173/?demo=emitters.
+
 ## Controls
 
 Arrows/WASD move · **Shift** focus (slow, shows hitbox) · **Z** fire · **1/2/3** or **Q/E** weapon ·
@@ -40,6 +43,7 @@ Debug overlay keys: `[` `]` wind · `B` spawn 5,000 bullets · `G` god mode · `
 
 - `src/game.ts`: game states, the tick, collisions, effects hooks
 - `src/bullets/`: one pooled `Bullet` type for player, enemy and reflected shots; motion and wind;
+  emitters (`emitter.ts`), which let any bullet fire bullets of its own (rings, aimed fans, nested splits);
   shot types (`shots.ts`), which hold each player shot's stats and how it comes back (single or fan)
 - `src/weapons/weapons.ts`: weapon data and fire functions
 - `src/shields/shields.ts`: shield types; each `onHit` turns a player bullet into what comes back

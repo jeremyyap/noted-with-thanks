@@ -1,4 +1,5 @@
 import type { Motion } from '../bullets/bullet';
+import { armEmitter, type EmitterSpec } from '../bullets/emitter';
 import type { ScriptGen } from '../core/script';
 import type { Arena } from '../stage/arena';
 import type { Enemy } from './enemy';
@@ -14,6 +15,8 @@ export interface ShotStyle {
   amp?: number;
   freq?: number;
   tint?: number;
+  /** Makes the shot fire bullets of its own. */
+  emit?: EmitterSpec;
 }
 
 /** Enemies' own bullets are orange; reflected ones take their shield's colour instead. */
@@ -35,6 +38,7 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
   b.freq = st.freq ?? 0;
   b.faction = 'enemy';
   b.tint = st.tint ?? ENEMY_COLOR;
+  if (st.emit) armEmitter(b, st.emit);
 }
 
 const onScreen = (e: Enemy) => e.alive && e.y > 0 && e.y < 600;
@@ -149,5 +153,69 @@ export const bossBurst = (a: Arena) =>
       yield 45;
       ring(a, e, 16, 0.8, a.rng.range(0, TAU), { motion: 'accel', accel: 0.03, maxSpeed: 3.2 });
       yield 45;
+    }
+  };
+
+// ------------------------------------------------------------------ bullets that fire bullets
+
+/** Slow shells drifting down, each spinning out a pair of bullets like a lawn sprinkler. */
+export const sprinklers = (a: Arena) =>
+  function* (e: Enemy): ScriptGen {
+    yield 30;
+    for (;;) {
+      fan(a, e, Math.PI / 2, 2, 1.4, 0.9, {
+        radius: 8,
+        emit: { shape: 'ring', count: 2, every: 7, times: 0, turn: 0.33, child: { speed: 2.2, radius: 4 } },
+      });
+      yield 150;
+    }
+  };
+
+/** Mines: shells fly out, brake to a stop, then pop into a ring. */
+export const mines = (a: Arena) =>
+  function* (e: Enemy): ScriptGen {
+    yield 30;
+    for (;;) {
+      ring(a, e, 6, 4, a.rng.range(0, TAU), {
+        radius: 7,
+        motion: 'brake',
+        accel: 0.045,
+        emit: { shape: 'ring', count: 12, every: 70, times: 1, popAfter: true, child: { speed: 1.9, radius: 4 } },
+      });
+      yield 110;
+    }
+  };
+
+/** Cluster shell: an aimed shell splits into six, and each of those fires an aimed triple at you. */
+export const clusters = (a: Arena) =>
+  function* (e: Enemy): ScriptGen {
+    yield 30;
+    for (;;) {
+      fan(a, e, angleTo(a, e), 1, 0, 2.2, {
+        radius: 9,
+        emit: {
+          shape: 'ring',
+          count: 6,
+          every: 50,
+          times: 1,
+          popAfter: true,
+          child: {
+            speed: 1.4,
+            radius: 6,
+            motion: 'brake',
+            accel: 0.03,
+            emit: {
+              shape: 'aimed',
+              count: 3,
+              spread: 0.35,
+              every: 45,
+              times: 1,
+              popAfter: true,
+              child: { speed: 2.6, radius: 4 },
+            },
+          },
+        },
+      });
+      yield 120;
     }
   };

@@ -1,5 +1,6 @@
 import { Application, Container, Graphics } from 'pixi.js';
 import type { Bullet } from './bullets/bullet';
+import { stepEmitter } from './bullets/emitter';
 import { stepBullet } from './bullets/motion';
 import { BulletPool } from './bullets/pool';
 import { H, PLAYER, W } from './config';
@@ -21,7 +22,7 @@ import { makeTextures } from './render/textures';
 import { WindView } from './render/windView';
 import { REFLECT_JITTER, SHIELDS, tickShield, type HitResult, type ShieldCtx } from './shields/shields';
 import type { Arena } from './stage/arena';
-import { practice, practiceShieldFromUrl } from './stage/practice';
+import { demoFromUrl, emitterDemo, practice, practiceShieldFromUrl } from './stage/practice';
 import { stage1 } from './stage/stage1';
 import { Wind } from './stage/wind';
 import { WEAPONS } from './weapons/weapons';
@@ -105,7 +106,13 @@ export class Game implements Arena {
     this.clearIn = -1;
     this.fx.clear();
     const practiceShield = practiceShieldFromUrl(window.location.search);
-    this.stage = new Script(practiceShield ? practice(this, practiceShield) : stage1(this));
+    this.stage = new Script(
+      demoFromUrl(window.location.search)
+        ? emitterDemo(this)
+        : practiceShield
+          ? practice(this, practiceShield)
+          : stage1(this),
+    );
     this.state = 'playing';
   }
 
@@ -204,6 +211,11 @@ export class Game implements Arena {
       stepBullet(b, wind);
       const m = OFFSCREEN + b.radius;
       if (b.x < -m || b.x > W + m || b.y < -m || b.y > H + m) {
+        pool.release(b);
+        continue;
+      }
+      // Bullets that fire bullets: children are appended to the pool and start next tick.
+      if (b.emit && stepEmitter(b, pool, p)) {
         pool.release(b);
         continue;
       }

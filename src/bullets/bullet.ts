@@ -1,5 +1,7 @@
+import type { EmitterSpec } from './emitter';
+
 export type Faction = 'player' | 'enemy';
-export type Motion = 'straight' | 'sine' | 'accel' | 'boomerang';
+export type Motion = 'straight' | 'sine' | 'accel' | 'boomerang' | 'brake';
 /** Kinds of player shot; each carries its own stats and reflection rules (see shots.ts). */
 export type ShotType = 'needle' | 'spread' | 'orb';
 
@@ -30,7 +32,10 @@ export class Bullet {
   amp = 0;
   freq = 0;
   phase = 0;
-  /** accel: speed gained per tick, up to maxSpeed. boomerang: vy gained per tick. */
+  /**
+   * accel: speed gained per tick, up to maxSpeed. boomerang: vy gained per tick.
+   * brake: fraction of speed lost per tick, so the bullet glides to a stop.
+   */
   accel = 0;
   maxSpeed = 0;
 
@@ -42,6 +47,13 @@ export class Bullet {
   shot: ShotType | null = null;
   /** Colour says what the bullet is: yours, an enemy's, or reflected (its shield's colour). */
   tint = 0xffffff;
+
+  /** Makes this bullet fire bullets of its own (see emitter.ts); null for none. */
+  emit: EmitterSpec | null = null;
+  /** Ticks until the next volley, volleys left, and the ring's current turn. */
+  emitTimer = 0;
+  emitLeft = 0;
+  emitAngle = 0;
 
   constructor(readonly id: number) {}
 
@@ -58,6 +70,8 @@ export class Bullet {
     this.amplified = false;
     this.shot = null;
     this.tint = 0xffffff;
+    this.emit = null;
+    this.emitTimer = this.emitLeft = this.emitAngle = 0;
   }
 
   speed(): number {

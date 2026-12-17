@@ -37,6 +37,12 @@ export function stepBullet(b: Bullet, wind: Vec): void {
       my = b.vy;
       break;
     }
+    case 'brake':
+      b.vx *= 1 - b.accel;
+      b.vy *= 1 - b.accel;
+      mx = b.vx;
+      my = b.vy;
+      break;
     case 'boomerang':
       b.vy += b.accel;
       my = b.vy;

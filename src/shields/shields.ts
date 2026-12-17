@@ -181,6 +181,10 @@ function copyOf(src: Bullet, pool: BulletPool): Bullet | null {
   b.amplified = src.amplified;
   b.shot = src.shot;
   b.tint = src.tint;
+  b.emit = src.emit;
+  b.emitTimer = src.emitTimer;
+  b.emitLeft = src.emitLeft;
+  b.emitAngle = src.emitAngle;
   if (src.reflected) pool.markReflected(b);
   return b;
 }

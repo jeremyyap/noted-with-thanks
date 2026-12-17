@@ -1,6 +1,7 @@
 import { W } from '../config';
 import type { ScriptGen } from '../core/script';
 import { createEnemy, enterHover } from '../enemies/enemy';
+import { clusters, mines, sprinklers } from '../enemies/patterns';
 import type { ShieldId } from '../shields/shields';
 import type { Arena } from './arena';
 
@@ -22,5 +23,36 @@ export function* practice(a: Arena, shield: ShieldId): ScriptGen {
     yield 60;
     a.spawn(createEnemy({ phases: [{ shield, max: 200 }], move: enterHover(W / 2, 160, 70, 360) }));
     while (a.enemyCount() > 0) yield 1;
+  }
+}
+
+/** Reads `?demo=emitters` from the page URL. */
+export function demoFromUrl(search: string): 'emitters' | null {
+  return new URLSearchParams(search).get('demo') === 'emitters' ? 'emitters' : null;
+}
+
+/**
+ * Demo of bullets that fire bullets: one mirror-shield enemy cycles through
+ * sprinklers, mines and cluster shells, about 8 seconds each.
+ */
+export function* emitterDemo(a: Arena): ScriptGen {
+  const demos = [
+    { name: 'SPRINKLERS', pattern: sprinklers },
+    { name: 'MINES', pattern: mines },
+    { name: 'CLUSTER SHELLS', pattern: clusters },
+  ];
+  for (let i = 0; ; i = (i + 1) % demos.length) {
+    const d = demos[i];
+    a.caption(`DEMO: ${d.name}\nbullets that fire bullets`, 120);
+    a.spawn(
+      createEnemy({
+        phases: [{ shield: 'normal', max: 400, pattern: d.pattern(a) }],
+        move: enterHover(W / 2, 140, 60, 420),
+      }),
+    );
+    for (let t = 0; t < 480 && a.enemyCount() > 0; t++) yield 1;
+    a.retreatAll();
+    while (a.enemyCount() > 0) yield 1;
+    yield 60;
   }
 }
