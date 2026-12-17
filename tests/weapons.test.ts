@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BulletPool } from '../src/bullets/pool';
-import { lookOf, MINE_MIN_RADIUS, SHOTS, spawnImpact } from '../src/bullets/shots';
+import { AIRBURST_JITTER, lookOf, MINE_MIN_RADIUS, SHOTS, spawnImpact, tickAirburst } from '../src/bullets/shots';
+import { Rng } from '../src/core/rng';
 import { BOUNCE, SPAM, STREAM, PING, PAYLOAD, CHASER, BROADCAST, WEAPONS } from '../src/weapons/weapons';
 
 function fire(w: typeof PING, focus = false) {
@@ -140,5 +141,61 @@ describe('size tells you what echoes', () => {
         if (!b.drainOnly) expect(b.radius, w.name).toBeGreaterThan(drainOnly);
       }
     }
+  });
+});
+
+describe('Spam airburst', () => {
+  function shell() {
+    const pool = new BulletPool(64);
+    SPAM.fire({ x: 240, y: 560, focus: false, pool });
+    return { pool, b: pool.active[0], rng: new Rng(3) };
+  }
+  const Y = SHOTS.spam.airburstY!;
+
+  it('does not burst on the way out, before it has wrapped', () => {
+    const { pool, b, rng } = shell();
+    b.y = Y + AIRBURST_JITTER + 10;
+    expect(tickAirburst(b, pool, rng)).toBe(false);
+    expect(pool.count).toBe(1);
+    expect(b.burstY).toBe(0);
+  });
+
+  it('after wrapping, picks its own height within the jitter and bursts there into a full ring', () => {
+    const { pool, b, rng } = shell();
+    b.wrapsBottom = 0;
+    b.y = 0;
+    expect(tickAirburst(b, pool, rng)).toBe(false);
+    expect(Math.abs(b.burstY - Y)).toBeLessThanOrEqual(AIRBURST_JITTER);
+    b.y = b.burstY - 1;
+    expect(tickAirburst(b, pool, rng)).toBe(false);
+    b.y = b.burstY;
+    expect(tickAirburst(b, pool, rng)).toBe(true);
+    const frags = pool.active.slice(0, pool.count);
+    expect(frags).toHaveLength(SHOTS.spam.impact!.count);
+    expect(frags.every((f) => f.drainOnly && f.faction === 'player')).toBe(true);
+    expect(frags.some((f) => f.vy < 0) && frags.some((f) => f.vy > 0)).toBe(true);
+  });
+
+  it('different shells burst at different heights', () => {
+    const rng = new Rng(5);
+    const heights = new Set<number>();
+    for (let i = 0; i < 6; i++) {
+      const pool = new BulletPool(64);
+      SPAM.fire({ x: 240, y: 560, focus: false, pool });
+      const b = pool.active[0];
+      b.wrapsBottom = 0;
+      b.y = 0;
+      tickAirburst(b, pool, rng);
+      heights.add(Math.round(b.burstY));
+    }
+    expect(heights.size).toBeGreaterThan(3);
+  });
+
+  it('echoes never airburst', () => {
+    const { pool, b, rng } = shell();
+    b.wrapsBottom = 0;
+    b.faction = 'enemy';
+    b.y = Y + AIRBURST_JITTER + 10;
+    expect(tickAirburst(b, pool, rng)).toBe(false);
   });
 });

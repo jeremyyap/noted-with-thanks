@@ -2,7 +2,7 @@ import { Application, Container, Graphics } from 'pixi.js';
 import { applySpec, type Bullet } from './bullets/bullet';
 import { stepEmitter } from './bullets/emitter';
 import { distSqToBullet, growLance, pushTrail, steerToward, wrapBottom, stepBullet, stepReturn, wrapTop } from './bullets/motion';
-import { PLAYER_SHOT, SHOTS, spawnImpact, tickFuse } from './bullets/shots';
+import { PLAYER_SHOT, SHOTS, spawnImpact, tickAirburst, tickFuse } from './bullets/shots';
 import { BulletPool } from './bullets/pool';
 import { H, PLAYER, W } from './config';
 import { Input } from './core/input';
@@ -394,6 +394,8 @@ export class Game implements Arena {
       wrapTop(b, H);
       wrapBottom(b, H);
       growLance(b);
+      // A Spam shell that missed everything bursts anyway, falling back in from the top.
+      if (tickAirburst(b, pool, this.rng)) continue;
       if (b.shot && SHOTS[b.shot].look === 'comet') pushTrail(b);
       // Spam echoes burst in mid-air into a ring that flies to the screen edge.
       if (b.fuse > 0 && b.shot) {

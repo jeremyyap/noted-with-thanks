@@ -77,6 +77,12 @@ export interface ShotDef {
   beam?: BeamSpec;
   /** Bursts into fragments when it hits a shield. */
   impact?: ImpactSpec;
+  /**
+   * Once it has wrapped and is falling back in from the top, it bursts into its
+   * impact fragments (in a full ring) on reaching this height, if it hasn't hit
+   * anything (Spam), give or take AIRBURST_JITTER, picked per shell.
+   */
+  airburstY?: number;
   /** Times the shot may leave the bottom and come back in at the top (Spam). */
   wrapsBottom?: number;
   /**
@@ -197,6 +203,8 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     echoBack: true,
     echoBurst: { minDist: 90, maxDist: 380, count: 6, speed: 2.2, radius: 3.5 },
     impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3, power: 1.5, life: 32 },
+    // About where enemies hover, so a shell that missed still splashes them.
+    airburstY: 200,
   },
   /** A continuous beam: easiest to aim. Its echo is a lance, longer the longer you held it on. */
   stream: {
@@ -227,6 +235,53 @@ export function launchShot(b: Bullet, def: ShotDef): void {
   if (def.emit) armEmitter(b, def.emit);
 }
 
+/** How far a shell's airburst height may be from its shot's airburstY, either way (px). */
+export const AIRBURST_JITTER = 60;
+
+/**
+ * A player shell with an airburst height that has wrapped and fallen to it bursts
+ * there into its impact fragments, in a full ring. Returns true if it burst (the
+ * shell is released).
+ */
+export function tickAirburst(b: Bullet, pool: BulletPool, rng: Rng): boolean {
+  if (b.faction !== 'player' || !b.shot) return false;
+  const def = SHOTS[b.shot];
+  if (def.airburstY === undefined || !def.impact) return false;
+  // Still on its way out: it hasn't wrapped yet.
+  if (b.wrapsBottom > 0) return false;
+  // Each shell gets its own burst height, so a stream of them doesn't burst in a line.
+  if (b.burstY === 0) b.burstY = def.airburstY + rng.range(-AIRBURST_JITTER, AIRBURST_JITTER);
+  if (b.vy <= 0 || b.y < b.burstY) return false;
+  const { x, y } = b;
+  pool.release(b);
+  const n = def.impact.count;
+  for (let i = 0; i < n; i++) {
+    const a = Math.PI / 2 + ((i + 0.5) / n) * Math.PI * 2;
+    fragment(pool, def.impact, x + Math.cos(a) * 2, y + Math.sin(a) * 2, a);
+  }
+  return true;
+}
+
+/** One impact fragment at (x, y), flying at angle a: a fading, drain-only player shot. */
+function fragment(pool: BulletPool, impact: ImpactSpec, x: number, y: number, a: number): void {
+  const b = pool.alloc();
+  if (!b) return;
+  b.x = x;
+  b.y = y;
+  b.vx = Math.cos(a) * impact.speed;
+  b.vy = Math.sin(a) * impact.speed;
+  b.radius = impact.radius;
+  b.power = impact.power;
+  b.windFactor = 0;
+  b.motion = 'straight';
+  b.tint = PLAYER_SHOT;
+  b.faction = 'player';
+  b.life = impact.life;
+  // Fragments are plain splash: they don't burst again, and shields soak them up.
+  b.shot = null;
+  b.drainOnly = true;
+}
+
 /**
  * A Spam shell has hit the shield centred on (cx, cy) with radius `shieldR` at
  * (hx, hy): spawns its fragments just outside the shield, fanned around the
@@ -246,22 +301,7 @@ export function spawnImpact(
   for (let i = 0; i < impact.count; i++) {
     const t = impact.count === 1 ? 0 : i / (impact.count - 1) - 0.5;
     const a = out + t * impact.arc;
-    const b = pool.alloc();
-    if (!b) return;
-    b.x = cx + Math.cos(a) * reach;
-    b.y = cy + Math.sin(a) * reach;
-    b.vx = Math.cos(a) * impact.speed;
-    b.vy = Math.sin(a) * impact.speed;
-    b.radius = impact.radius;
-    b.power = impact.power;
-    b.windFactor = 0;
-    b.motion = 'straight';
-    b.tint = PLAYER_SHOT;
-    b.faction = 'player';
-    b.life = impact.life;
-    // Fragments are plain splash: they don't burst again, and shields soak them up.
-    b.shot = null;
-    b.drainOnly = true;
+    fragment(pool, impact, cx + Math.cos(a) * reach, cy + Math.sin(a) * reach, a);
   }
 }
 

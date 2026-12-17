@@ -84,6 +84,8 @@ export class Bullet {
   growTo = 0;
   /** Drains shields but is never reflected (Spam fragments, Broadcast's side pellets). */
   drainOnly = false;
+  /** Height at which a Spam shell that missed bursts, picked once it has wrapped; 0 = not yet. */
+  burstY = 0;
 
   /**
    * Lances (laser echoes): a line this long trailing behind (x, y) against the
@@ -133,6 +135,7 @@ export class Bullet {
     this.fuse = 0;
     this.growTo = 0;
     this.drainOnly = false;
+    this.burstY = 0;
     this.length = 0;
     this.life = 0;
     this.trailN = this.trailI = 0;
