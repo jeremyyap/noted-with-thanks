@@ -168,9 +168,11 @@ export function fillerPool(name: string): FillerThread[] {
       subject: 'RE: FINAL reminder: FY budget forecast (Operations)',
       unread: true,
       emails: [
-        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 12 * D, 'Dear Operations,\n\nThe following budget forecast is still outstanding:\n\n• Operations (due in July)\n\nThank you.\n\nMdm Koh Siew Lan\nSenior Manager, Finance'),
+        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 12 * D, 'Dear Operations,\n\nThe following budget forecast is still outstanding:\n\n• Operations\n\nThank you.\n\nMdm Koh Siew Lan\nSenior Manager, Finance'),
         m('Alvin Ng', 'Manager, Operations', 12 * D - 5, 'Hi Mdm Koh,\n\nNoted with thanks. Will revert by EOD.\n\nAlvin'),
-        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 50, 'Alvin,\n\nWhich EOD?\n\nMdm Koh'),
+        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 5 * D, 'Alvin,\n\nReminder.\n\nMdm Koh'),
+        m('Alvin Ng', 'Manager, Operations', 5 * D - 3, 'Hi Mdm Koh,\n\nNoted with thanks. Will revert by EOD.\n\nAlvin'),
+        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 50, 'Alvin,\n\nThis is your seventh EOD.\n\nMdm Koh'),
       ],
     },
     {
@@ -240,7 +242,7 @@ export function fillerPool(name: string): FillerThread[] {
           'Grace Teo',
           'Legal Counsel',
           6 * D,
-          'Dear all,\n\nA gentle reminder to check with Legal before naming any meeting room, event, pantry or pet.\n\nFollowing a letter from a film studio, Meeting Room "Hogwarts" has been renamed Meeting Room 2.\n\nBest regards,\nGrace Teo\nLegal Counsel',
+          'Dear all,\n\nA gentle reminder to check with Legal before naming any meeting room, event, pantry or pet.\n\nFollowing a letter from the author of a well-known book series, Meeting Room "Hogwarts" has been renamed Meeting Room 2.\n\nBest regards,\nGrace Teo\nLegal Counsel',
         ),
       ],
     },
@@ -551,30 +553,30 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
 
-    // ── FirstDate (matchmaking) ─────────────────────────────────────────────
+    // ── InauguralDate (FirstDate, the public service's matchmaking pilot) ───
     {
       group: 'firstdate',
-      subject: 'FirstDate: You have 3 new matches in your building! 💘',
+      subject: 'InauguralDate: your match is ready! 💘',
       unread: true,
       emails: [
         m(
-          'FirstDate',
-          'noreply@firstdate.sg',
+          'InauguralDate',
+          'noreply@inauguraldate.sg',
           2 * H + 45,
-          "Hi there! 💘\n\nGood news! We found 3 new matches who work in your building:\n\n• Works on Level 4. Enjoys: fine print, long walks.\n• Works in Finance. Enjoys: hard copies.\n• Senior Manager. Enjoys: naps, sunny spots, the Level 4 printer tray. 🐈\n\nSay hi today!\n\nFirstDate. We make the first move, so you don't have to.",
+          "Hi KopiLover88! 💘\n\nNo swiping, no photos: just one carefully chosen match. And to keep things comfortable, we never match you with a colleague from your own organisation.\n\nYour match: \"SunnySpot\"\nWorks in: your building\nEnjoys: naps, warm places, the Level 4 printer tray\n\nYour first date is on us! Simply submit a claim with the original receipt.\n\nInauguralDate. Let us make the first move.",
         ),
       ],
     },
     {
       group: 'firstdate-mixer',
-      subject: 'FirstDate Lunch Mixer: speed networking for young professionals ☕',
+      subject: 'InauguralDate Lunch Mixer: speed networking for young professionals ☕',
       unread: false,
       emails: [
         m(
           'Social Committee',
           'Staff Recreation Club',
           3 * D + 5 * H,
-          "Hi all,\n\nSingle? Ready to mingle? We've teamed up with FirstDate for a lunchtime mixer in the Training Room this Friday at 12.30pm. Limited to 20 pax, so please bring your own lunch.\n\nHR has kindly asked for a list of attendees.\n\nCheers,\nSocial Committee",
+          "Hi all,\n\nSingle? Ready to mingle? We've teamed up with InauguralDate for a lunchtime mixer in the Training Room this Friday at 12.30pm. Limited to 20 pax, so please bring your own lunch.\n\nHR has kindly asked for a list of attendees.\n\nCheers,\nSocial Committee",
         ),
       ],
     },
