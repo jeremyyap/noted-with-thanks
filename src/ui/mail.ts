@@ -1,3 +1,5 @@
+import { Rng } from '../core/rng';
+import { pickInbox } from './inbox';
 import { playerName } from './playerName';
 import { DEMO, type CardView, type ItemId, type LevelId } from '../run/run';
 import { exchangeAt, givingUpEmail, writeStory, type Attachment, type Email as StoryEmail, type Story, type StoryRun } from '../run/story';
@@ -71,131 +73,6 @@ function storyEmail(e: GameEvent, run: StoryRun, story: Story, draft: StoryEmail
   return null;
 }
 
-/** One email in a filler thread. */
-function m(from: string, role: string, time: string, body: string): Email {
-  return { from, role, time, body };
-}
-
-/**
- * Filler for the inbox, newest first, so it looks lived in: notices, reminders and
- * reply-all storms. Some are still unread, as in any corporate inbox.
- */
-const FILLER: Thread[] = [
-  {
-    subject: 'RE: RE: RE: Who took the HDMI cable from Meeting Room 3?',
-    unread: true,
-    emails: [
-      m('Jasmine Teo', 'Executive Assistant', '9:41 am', 'Hi all,\n\nThe HDMI cable in Meeting Room 3 is missing again. Kindly return it after use.\n\nThanks!'),
-      m('Kelvin Ng', 'Sales', '9:44 am', 'Not me. I use the USB-C one.'),
-      m('Farhan Ismail', 'IT Support', '9:52 am', 'Hi all,\n\nIT has ordered 2 more cables. Please do not take them home.\n\nRegards,\nIT Support'),
-      m('Kelvin Ng', 'Sales', '9:58 am', 'Noted with thanks.'),
-    ],
-  },
-  {
-    subject: 'Action required: Complete your Cybersecurity Awareness module by Friday',
-    unread: true,
-    emails: [m('Learning & Development', 'Human Resources', '9:15 am', 'Dear colleague,\n\nOur records show you have not completed the mandatory Cybersecurity Awareness e-learning (est. 45 min). Please complete it by this Friday.\n\nThis is reminder 3 of 3.\n\nRegards,\nL&D Team')],
-  },
-  {
-    subject: 'Reminder: Townhall this Friday, 3pm',
-    unread: false,
-    emails: [m('Corporate Comms', 'Communications', '9:02 am', 'Hi all,\n\nA gentle reminder that the quarterly townhall is this Friday at 3pm. Attendance is compulsory.\n\nThank you.')],
-  },
-  {
-    subject: 'Happy Birthday Mei Ling! 🎂 Cake at the pantry at 3pm',
-    unread: true,
-    emails: [m('Social Committee', 'Staff Recreation Club', '8:50 am', 'Hi all,\n\nPlease join us at the level 12 pantry at 3pm to celebrate Mei Ling\'s birthday! There will be pandan cake.\n\nCheers,\nSocial Committee')],
-  },
-  {
-    subject: 'FYI: Lift lobby B under maintenance this weekend',
-    unread: false,
-    emails: [m('Building Management', 'Facilities', '8:31 am', 'Dear tenants,\n\nLifts 5 to 8 will be under maintenance from Saturday 8am to Sunday 6pm. Please use lift lobby A.\n\nWe apologise for any inconvenience caused.')],
-  },
-  {
-    subject: 'RE: Q3 budget variance – need your input by EOD',
-    unread: true,
-    emails: [
-      m('Alvin Chua', 'Finance Business Partner', 'Yesterday', 'Hi team,\n\nPlease see attached. Kindly explain any variance above 5% by EOD.\n\nThanks,\nAlvin'),
-      m('Grace Lim', 'Marketing', 'Yesterday', 'Hi Alvin,\n\nOur variance is due to the vendor invoice being received in Q3 instead of Q2. Will revert with details.\n\nBest,\nGrace'),
-    ],
-  },
-  {
-    subject: 'Pantry fridge will be cleared on Thursday',
-    unread: false,
-    emails: [m('Facilities', 'Office Management', 'Yesterday', 'Dear colleagues,\n\nPlease label your food. Unlabelled items will be disposed of on Thursday evening.\n\nThank you for your cooperation.')],
-  },
-  {
-    subject: 'Your password will expire in 7 days',
-    unread: false,
-    emails: [m('IT Service Desk', 'Automated notification', 'Yesterday', 'Your network password will expire in 7 days. Please change it via the Staff Self-Service portal.\n\nThis is a system-generated email. Please do not reply.')],
-  },
-  {
-    subject: 'Invitation: Weekly Sync (Updated)',
-    unread: false,
-    emails: [m('Sharon Wee', 'Operations Manager', 'Yesterday', 'Hi all,\n\nMoving this week\'s sync to 4.30pm as the room is taken. Same agenda.\n\nThanks!\nSharon')],
-  },
-  {
-    subject: 'RE: RE: Please remove me from this mailing list',
-    unread: false,
-    emails: [
-      m('Wei Jie Tan', 'Logistics', 'Tue', 'Please remove me from this mailing list.'),
-      m('Siti Rahmah', 'Procurement', 'Tue', 'Please remove me also.'),
-      m('Daniel Yeo', 'Legal', 'Tue', 'Everyone, please stop replying all.'),
-      m('Wei Jie Tan', 'Logistics', 'Tue', 'Noted with thanks.'),
-    ],
-  },
-  {
-    subject: 'Updated claims submission deadline',
-    unread: false,
-    emails: [m('Finance Ops', 'Finance', 'Mon', 'Hi all,\n\nPlease submit all claims by the 25th, together with the original receipts.\n\nRegards,\nFinance')],
-  },
-  {
-    subject: 'Fire drill on Wednesday, 10am',
-    unread: false,
-    emails: [m('Workplace Safety', 'Facilities', 'Mon', 'Dear all,\n\nA fire drill will be conducted on Wednesday at 10am. When the alarm sounds, please proceed to the assembly area via the nearest staircase. Do not use the lifts.\n\nYour fire wardens thank you for your cooperation.')],
-  },
-  {
-    subject: 'Reminder: Submit your timesheet',
-    unread: true,
-    emails: [m('Timesheet System', 'Automated notification', 'Mon', 'You have 1 outstanding timesheet for the week ending Sunday. Please submit it as soon as possible.\n\nThis is a system-generated email. Please do not reply.')],
-  },
-  {
-    subject: 'Lunch & Learn: Excel tips and tricks (pivot tables!)',
-    unread: false,
-    emails: [m('Learning & Development', 'Human Resources', '12 Dec', 'Hi all,\n\nJoin us on Thursday at 12.30pm in the Training Room. Lunch will be provided (vegetarian options available). Limited to 30 pax, first come first served.\n\nRegards,\nL&D Team')],
-  },
-  {
-    subject: 'Kindly update your emergency contact details',
-    unread: false,
-    emails: [m('HR Shared Services', 'Human Resources', '11 Dec', 'Dear colleague,\n\nAs part of our annual records review, please verify your emergency contact details in the Staff Self-Service portal by end of the month.\n\nThank you.')],
-  },
-  {
-    subject: 'FW: FW: FW: Office year-end party – save the date!',
-    unread: false,
-    emails: [m('Social Committee', 'Staff Recreation Club', '10 Dec', 'Hi all,\n\nOur year-end party will be held on 19 Dec at 6.30pm! Theme: "Retro Office". More details to follow.\n\nCheers,\nSocial Committee')],
-  },
-  {
-    subject: 'Scheduled system downtime: Saturday 11pm – Sunday 6am',
-    unread: false,
-    emails: [m('IT Service Desk', 'IT', '9 Dec', 'Dear users,\n\nEmail, the intranet and the Staff Self-Service portal will be unavailable during scheduled maintenance this Saturday from 11pm to Sunday 6am.\n\nWe apologise for any inconvenience caused.')],
-  },
-  {
-    subject: 'Printer on level 12 is out of order',
-    unread: false,
-    emails: [m('Facilities', 'Office Management', '8 Dec', 'Dear colleagues,\n\nThe printer on level 12 is out of order. The vendor has been informed. Please use the printer on level 11 in the meantime.\n\nThank you for your patience.')],
-  },
-  {
-    subject: 'Recall: Q4 headcount plan',
-    unread: false,
-    emails: [m('Benjamin Ho', 'Strategy', '5 Dec', 'Benjamin Ho would like to recall the message, "Q4 headcount plan".')],
-  },
-  {
-    subject: 'Welcome our new colleagues!',
-    unread: false,
-    emails: [m('HR Onboarding', 'Human Resources', '1 Dec', 'Hi all,\n\nPlease join us in welcoming our new colleagues who joined us this month. Do say hi when you see them around the office!\n\nRegards,\nHR')],
-  },
-];
-
 /** Unread emails further down, not listed: the badge counts them too. Corporate inboxes are never empty. */
 const OLDER_UNREAD = 1284;
 
@@ -215,6 +92,8 @@ export class MailClient {
   private reply: { hint: string; onClick: () => void } | null = null;
   /** A filler thread you clicked to read; null shows the run's chain (or the top thread). */
   private reading: Thread | null = null;
+  /** The rest of the inbox (src/ui/inbox.ts): a new random subset each run. */
+  private filler: Thread[] = MailClient.newInbox(playerName());
 
   constructor(
     private list: HTMLElement,
@@ -230,6 +109,7 @@ export class MailClient {
     if (e.type === 'run') {
       this.run = { item: e.item, route: e.route, name: playerName() };
       this.story = writeStory(this.run);
+      this.filler = MailClient.newInbox(this.run.name, e.route);
       this.chain.emails = [];
       this.draft = null;
     }
@@ -336,8 +216,13 @@ export class MailClient {
     this.reader.scrollTop = 0;
   }
 
+  /** A random inbox, with a backstory email from each department in `route`. */
+  private static newInbox(name: string, route: readonly LevelId[] = []): Thread[] {
+    return pickInbox(new Rng((Math.random() * 2 ** 32) >>> 0), name, route);
+  }
+
   private threads(): Thread[] {
-    return this.chain.emails.length ? [this.chain, ...FILLER] : FILLER;
+    return this.chain.emails.length ? [this.chain, ...this.filler] : this.filler;
   }
 
   private render(): void {
