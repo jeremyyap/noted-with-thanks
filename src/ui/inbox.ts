@@ -714,6 +714,20 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
 
+    {
+      group: 'ai-tokens',
+      subject: '[AI-CHAMPIONS] Claude token leaderboard 🏆🤖',
+      unread: true,
+      emails: [
+        m(
+          'Benjamin Ho',
+          'Strategy',
+          3 * H + 5,
+          "Hi all! 🤖\n\nHere are this month's Claude token rankings. Remember, more tokens = more productivity!\n\n1. Strategy: 48.2M (mostly summarising the townhall slides, which turned out to be the canteen menu)\n2. Comms: 31.7M\n3. HR: 12.4M\n4. Legal: 9.8M (one disclaimer)\n...\n13. Operations: 2.1M, but down 98% since this morning\n14. Finance: 0\n\nShout-out to Comms for turning one email into a 40-part culture series!\n\nBenjamin\nAI Champion, Strategy",
+        ),
+        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 3 * H, 'Finance does not use AI.'),
+      ],
+    },
     // ── Interest groups ─────────────────────────────────────────────────────
     {
       group: 'bouldering',
