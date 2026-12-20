@@ -487,6 +487,66 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
 
+    {
+      group: 'techkey',
+      subject: 'Your TechKey session has expired',
+      unread: false,
+      emails: [
+        m('TechKey', 'Automated notification', 75, 'Your TechKey session has expired. Please log in again.\n\nThis is a system-generated email. Please do not reply.'),
+        m('TechKey', 'Automated notification', 60, 'Your TechKey session has expired. Please log in again.\n\nThis is a system-generated email. Please do not reply.'),
+        m('TechKey', 'Automated notification', 45, 'Your TechKey session has expired. Please log in again.\n\nThis is a system-generated email. Please do not reply.'),
+        m('TechKey', 'Automated notification', 30, 'Your TechKey session has expired. Please log in again.\n\nThis is a system-generated email. Please do not reply.'),
+      ],
+    },
+    {
+      group: 'parking',
+      subject: 'Season parking at Punggol Digital District',
+      unread: false,
+      emails: [
+        m(
+          'Nur Aisyah',
+          'Facilities Manager',
+          9 * D + 3 * H,
+          'Dear all,\n\nSeason parking at Punggol Digital District is fully subscribed. The waitlist is currently 2 years.\n\nIn the meantime, staff are encouraged to take the MRT, or to carpool (see CARPOOL-WEST and CARPOOL-EAST).\n\nRegards,\nNur Aisyah\nFacilities Manager',
+        ),
+      ],
+    },
+    {
+      group: 'reservist',
+      subject: 'Automatic reply: Hello from the new intern 👋',
+      unread: true,
+      emails: [
+        m('Haziq Rahman', 'Operations', 20, 'I am away on reservist (in-camp training) until further notice. For urgent matters, please contact Jun Wei.'),
+        m('Jun Wei Tan', 'Operations', 19, 'I am away on reservist (in-camp training) with no access to email. For urgent matters, please contact Haziq.'),
+      ],
+    },
+    {
+      group: 'longservice',
+      subject: 'Congratulations to our Long Service Award recipients! 🎉',
+      unread: false,
+      emails: [
+        m(
+          'HR Shared Services',
+          'Human Resources',
+          10 * D + 2 * H,
+          'Dear all,\n\nPlease join us in congratulating this year\'s Long Service Award recipients:\n\n• 25 years: Mdm Koh Siew Lan (Finance)\n• 10 years: Kelvin Ng (Sales)\n• 5 years: the Senior Manager (Office Cat)\n\nIn appreciation of their dedication, each recipient will receive a $50 voucher, redeemable at participating outlets in Jurong Point.\n\nRegards,\nHR',
+        ),
+      ],
+    },
+    {
+      group: 'pdpa',
+      subject: 'PDPA reminder: personal data of members of the public',
+      unread: false,
+      emails: [
+        m(
+          'Grace Teo',
+          'Legal Counsel',
+          3 * D + 6 * H,
+          "Dear all,\n\nA reminder that personal data of members of the public must not leave the organisation. This includes:\n\n• forwarding a member of the public's feedback to your personal email\n• posting complaint letters in the OPS-SOCIAL chat \"for laughs\"\n• the LOST-AND-FOUND photo of the shoe, which shows a member of the public's face in the lift mirror\n\nBest regards,\nGrace Teo\nLegal Counsel",
+        ),
+      ],
+    },
+
     // ── National Strides Challenge (Singapore's National Steps Challenge) ───
     {
       group: 'steps',
