@@ -6,7 +6,6 @@ import { file, type DeptThread } from './types';
 export const SIGN_OFF = 'Thanks,\nAisyah';
 
 export const THREADS: Record<ItemId, DeptThread> = {
-  // GUESS: the fire exit hook was not marked chosen.
   ribbon: {
     steps: [
       {
@@ -24,8 +23,8 @@ export const THREADS: Record<ItemId, DeptThread> = {
           'Thank you for explaining. I have read the fire code, and as I understand it, a fire warden may approve a temporary obstruction during an event, ' +
           'as long as the warden is present throughout. Would that be an option?',
         reply:
-          'It would. Unfortunately, the fire warden for Level 3 is Alvin. He hasn\'t attended a fire drill since 2019. ' +
-          'Every drill since then, he has happened to be on leave or working from home.',
+          'It would. Unfortunately, the fire warden for Level 3 is Alvin. He hasn\'t attended a fire drill in seven years. ' +
+          'Every drill in that time, he has happened to be on leave or working from home.',
       },
       {
         you:
@@ -34,7 +33,7 @@ export const THREADS: Record<ItemId, DeptThread> = {
         youAttach: [file('Fire_Warden_eLearning_Certificate.pdf', '210 KB')],
         reply:
           'Approved. Welcome to the fire warden team. Your first task: please check all 14 fire extinguishers on Level 3. ' +
-          'Nobody has since 2019. Checklist attached.',
+          'Nobody has in seven years. Checklist attached.',
         replyAttach: [file('Fire_Extinguisher_Monthly_Checklist_L3.pdf', '52 KB')],
       },
     ],
@@ -58,14 +57,14 @@ export const THREADS: Record<ItemId, DeptThread> = {
       {
         you:
           'Thank you for the spec. I may have found an equivalent. The old pantry has a cork Employee of the Month board, which meets every requirement: ' +
-          'it is cork, it is more than A4 in size, and it is at least 5 mm thick. It was last updated in March 2017.\n\n' +
+          'it is cork, it is more than A4 in size, and it is at least 5 mm thick. It was last updated nine years ago.\n\n' +
           'Would it be acceptable to repurpose it as a stamping mat?',
         reply: 'The one with all the drawing-pin holes? Take it. Please do a noise test first and send me the reading.',
       },
       {
         you:
           'Thank you! I have done the noise test, and the reading is attached. Stamping on the board measured 38 dB, which I understand is quieter than the office air-conditioning. ' +
-          'I have also taken down the 2017 Employee of the Month, and returned the photo to her desk.',
+          'I have also taken down the Employee of the Month from nine years ago, and returned the photo to her desk.',
         youAttach: [file('Noise_Test_Reading.pdf', '55 KB')],
         reply: 'Approved. And thank you for taking the board.',
       },
@@ -100,7 +99,6 @@ export const THREADS: Record<ItemId, DeptThread> = {
       },
     ],
   },
-  // GUESS: the Blu-Tack permit hook was not marked chosen.
   poster: {
     steps: [
       {
@@ -124,7 +122,7 @@ export const THREADS: Record<ItemId, DeptThread> = {
         youAttach: [file('WAP_Application_Pantry_Poster_v2.pdf', '81 KB'), file('Wall_Load_Assessment_TEAMWORK_Poster.pdf', '64 KB')],
         reply:
           'The wall can take it. Last thing: whoever puts up Blu-Tack has to take it down without leaving a mark. ' +
-          'Please sign the Adhesive Residue Undertaking. Attached. The pantry wall has stains from every poster since 2016, and nobody ever signed one.',
+          'Please sign the Adhesive Residue Undertaking. Attached. The pantry wall has stains from every poster in the past ten years, and nobody ever signed one.',
         replyAttach: [file('Adhesive_Residue_Undertaking.pdf', '41 KB')],
       },
       {

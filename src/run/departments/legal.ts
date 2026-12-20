@@ -64,7 +64,7 @@ export const THREADS: Record<ItemId, DeptThread> = {
       },
       {
         you:
-          'From the forms, the last clear "APPROVED" was on 3 March, and the first "APPRO ED" was on 4 March. ' +
+          'From the forms, the last clear "APPROVED" was nine months ago, and the first "APPRO ED" was the day after. ' +
           'I should mention that the V had been fading for about a week before that, so some forms show only part of a V. ' +
           'I have marked those in yellow on the attached list.',
         youAttach: [file('APPRO_ED_Forms_List_v2.xlsx', '66 KB')],
@@ -86,7 +86,6 @@ export const THREADS: Record<ItemId, DeptThread> = {
       },
     ],
   },
-  // GUESS: the disclaimer hook was not marked chosen.
   stickers: {
     steps: [
       {
@@ -96,7 +95,7 @@ export const THREADS: Record<ItemId, DeptThread> = {
       },
       {
         you:
-          'Thank you for the wording. I have asked Vendor B to add it to the stickers, and their proof is attached. ' +
+          'Thank you for the wording. I have asked Huat Huat Trading to add it to the stickers, and their proof is attached. ' +
           'To fit the disclaimer under "URGENT", they have made each sticker a little larger, about the size of a business card.',
         youAttach: [file('Sticker_Proof_Disclaimer_v1.pdf', '230 KB')],
         reply:
@@ -144,15 +143,13 @@ export const THREADS: Record<ItemId, DeptThread> = {
           'The poster now reads "TEAMWORK (AI-generated)". I hope this is what you had in mind.',
         youAttach: [file('Poster_Proof_Disclosure_v1.pdf', '2.1 MB')],
         reply:
-          'Thank you. Under the AI policy, AI-generated content displayed in a common area must also be registered with an AI Content Declaration Form. Form attached.',
-        replyAttach: [file('AI_Content_Declaration_Form_v1.docx', '62 KB')],
+          'Thank you. Under the AI policy, AI-generated content displayed in a common area must also be registered with an AI Content Declaration Form on QuestionnaireSG (questionnaire.sg/ai-content-declaration).',
       },
       {
         you:
-          'Thank you for sending the form. The completed AI Content Declaration Form is attached. ' +
+          'Thank you for the link. I have submitted the AI Content Declaration Form on QuestionnaireSG. ' +
           'Under "Extent of human involvement", I have written "None, as disclosed on the poster". ' +
           'Under "Location", I have written "Pantry".',
-        youAttach: [file('AI_Content_Declaration_TEAMWORK_Poster.pdf', '71 KB')],
         reply: 'That is compliant. Approved.',
       },
     ],

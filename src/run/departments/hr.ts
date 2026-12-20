@@ -11,15 +11,13 @@ export const THREADS: Record<ItemId, DeptThread> = {
       {
         reply:
           'How exciting! A new pantry is such a lovely way to bring people together. 😊\n\n' +
-          'As the opening is a staff event, could you submit an Event Registration Form (ERF), with the list of confirmed attendees? Form attached. ' +
+          'As the opening is a staff event, could you submit an Event Registration Form (ERF) on QuestionnaireSG (questionnaire.sg/hr-erf), with the list of confirmed attendees? ' +
           'It would really help HR with planning, especially with everything coming up next year.',
-        replyAttach: [file('ERF_Event_Registration_Form_v3.docx', '72 KB')],
       },
       {
         you:
-          'Thank you so much for your kind reply! Please find attached the completed ERF, together with the list of confirmed attendees. ' +
+          'Thank you so much for your kind reply! I have submitted the ERF on QuestionnaireSG, and uploaded the list of confirmed attendees. ' +
           'So far, 23 (twenty-three) colleagues have said they will come, and I expect a few more once they hear there will be coffee.',
-        youAttach: [file('ERF_Pantry_Opening.pdf', '98 KB'), file('Pantry_Opening_Attendees.xlsx', '17 KB')],
         reply:
           'Thank you! Just one thing: Section D, "Expected time away from desk", needs to be filled in for each attendee. ' +
           'We like to keep track of these things. 😊',
@@ -27,8 +25,7 @@ export const THREADS: Record<ItemId, DeptThread> = {
       {
         you:
           'My apologies for missing Section D. I have filled it in as 10 (ten) minutes for each attendee, which includes the speech, the ribbon-cutting and one coffee. ' +
-          'The updated form is attached.',
-        youAttach: [file('ERF_Pantry_Opening_v2.pdf', '99 KB')],
+          'I have resubmitted the form on QuestionnaireSG.',
         reply:
           'Perfect, thank you! Could you also share a list of the most frequent users of the old pantry? ' +
           'We would love to understand who has the most time for breaks. It is just for our engagement data, of course. 😊',

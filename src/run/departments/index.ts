@@ -14,8 +14,7 @@ export type { DeptStep, DeptThread } from './types';
  * The department emails: for each department and item, four exchanges (three
  * pushbacks, then the approval), one file per department. The first email to each
  * department is the same request (see story.ts), so steps[0] has no `you` of its
- * own. Hooks come from the "Department storylines for each item" doc; the ones
- * marked GUESS were not marked chosen there.
+ * own.
  */
 const DEPARTMENTS = { finance, sustainability, legal, hr, comms, facilities, audit };
 

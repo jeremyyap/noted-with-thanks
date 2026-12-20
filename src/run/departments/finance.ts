@@ -6,7 +6,6 @@ import { file, type DeptThread } from './types';
 export const SIGN_OFF = 'Rgds,\nKoh SL';
 
 export const THREADS: Record<ItemId, DeptThread> = {
-  // GUESS: the write-off form hook was not marked chosen.
   ribbon: {
     steps: [
       {
@@ -26,18 +25,18 @@ export const THREADS: Record<ItemId, DeptThread> = {
       {
         you:
           'My apologies for the oversight. I left Section C blank because the ribbon has not been bought yet, and I was not sure what to put.\n\n' +
-          'I have now filled in the write-off value as $4.20, the price on the quotation from Vendor B (see trail below), ' +
+          'I have now filled in the write-off value as $4.20, the price on the quotation from Huat Huat Trading (see trail below), ' +
           'and the date of disposal as the day of the opening. The updated form is attached.',
         youAttach: [file('AWF-2_Red_Ribbon_1_Roll_v2.pdf', '106 KB')],
         reply:
-          'Form is in order. However, Finance will not process write-offs for Operations until Alvin submits his budget forecast. Due July.',
+          'Form is in order. However, Finance will not process write-offs for Operations until Alvin submits his budget forecast. Due last month.',
       },
       {
         you:
           'Thank you for letting me know, and please accept my apologies on behalf of Operations. ' +
           'I sat down with Alvin this afternoon, and we went through the forecast together. It is attached, and Alvin has asked me to pass on his apologies for the delay.',
-        youAttach: [file('Ops_Budget_Forecast_FY2027.xlsx', '412 KB')],
-        reply: 'Received. Approved.\n\nFirst thing I have received from Operations since July.',
+        youAttach: [file('Ops_Budget_Forecast_Next_FY.xlsx', '412 KB')],
+        reply: 'Received. Approved.\n\nFirst thing I have received from Operations this year.',
       },
     ],
   },
@@ -45,7 +44,7 @@ export const THREADS: Record<ItemId, DeptThread> = {
     steps: [
       {
         reply:
-          'Noted. Operations\' budget forecast was due in July. It has not been received.\n\n' +
+          'Noted. Operations\' budget forecast was due last month. It has not been received.\n\n' +
           'Finance does not approve requests from departments with outstanding submissions.',
       },
       {
@@ -78,7 +77,7 @@ export const THREADS: Record<ItemId, DeptThread> = {
     steps: [
       {
         reply:
-          'Noted. Operations has 3 (three) overdue submissions: budget forecast (due July), Q2 claims, annual asset count. ' +
+          'Noted. Operations has 3 (three) overdue submissions: budget forecast (due last month), last quarter\'s claims, annual asset count. ' +
           'Finance will not approve requests from Operations until these are received.',
       },
       {
@@ -110,7 +109,6 @@ export const THREADS: Record<ItemId, DeptThread> = {
       },
     ],
   },
-  // GUESS: the fixed asset register hook was not marked chosen.
   poster: {
     steps: [
       {
@@ -126,7 +124,7 @@ export const THREADS: Record<ItemId, DeptThread> = {
       },
       {
         you:
-          'Thank you! Please find attached the depreciation schedule. At $4.20 (Vendor B\'s quotation, see trail below), the poster depreciates by $0.84 a year, ' +
+          'Thank you! Please find attached the depreciation schedule. At $4.20 (Huat Huat Trading\'s quotation, see trail below), the poster depreciates by $0.84 a year, ' +
           'and will be fully depreciated at the end of Engagement Month in five years\' time. ' +
           'I have also included a column for impairment, in case the poster is damaged, though I very much hope it will not be.',
         youAttach: [file('Depreciation_Schedule_TEAMWORK_Poster.xlsx', '36 KB')],

@@ -31,7 +31,7 @@ export const THREADS: Record<ItemId, DeptThread> = {
       },
       {
         you:
-          'According to Vendor B\'s quotation (see trail below), one roll is 10 metres, which should span the whole pantry entrance with plenty to spare. ' +
+          'According to Huat Huat Trading\'s quotation (see trail below), one roll is 10 metres, which should span the whole pantry entrance with plenty to spare. ' +
           'I have also borrowed a large pair of scissors from the stationery cupboard, so it looks good on camera.',
         reply: 'Approved!!! See you at the opening. 🎬',
       },
@@ -57,14 +57,12 @@ export const THREADS: Record<ItemId, DeptThread> = {
         youAttach: [file('Stamp_Mockup_Approved_With_Thanks_v2.pdf', '142 KB')],
         reply:
           'Perfect!! As the stamp will be seen on every approved form, it counts as a brand asset. ' +
-          'Could you fill in a Brand Asset Request Form? Form attached. It\'s just so we can keep everything consistent!',
-        replyAttach: [file('Brand_Asset_Request_Form_v5.docx', '96 KB')],
+          'Could you fill in a Brand Asset Request Form on QuestionnaireSG (questionnaire.sg/brand-asset-request)? It\'s just so we can keep everything consistent!',
       },
       {
         you:
-          'Thank you for sending the form. The completed Brand Asset Request Form is attached, with both mock-ups. ' +
+          'Thank you for the link. I have submitted the Brand Asset Request Form on QuestionnaireSG, and uploaded both mock-ups. ' +
           'Under "Tone of voice", I have written "Warm, but still an approval". I hope that is the right level of detail.',
-        youAttach: [file('Brand_Asset_Request_Approval_Stamp.pdf', '118 KB')],
         reply: 'Approved with thanks! 😊',
       },
     ],

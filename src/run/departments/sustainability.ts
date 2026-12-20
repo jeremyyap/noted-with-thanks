@@ -18,21 +18,19 @@ export const THREADS: Record<ItemId, DeptThread> = {
           'Thank you so much for your support, and for the work Sustainability does. I completely agree that we should avoid single-use items wherever possible.\n\n' +
           'I did want to flag one small issue, though. Once the ribbon has been cut, it will be in two pieces, and I am not sure it could be used for another ribbon-cutting. ' +
           'However, I would be very happy to promise that both pieces will be repurposed for other uses.',
-        reply: 'Two pieces means TWO second lives! What other uses did you have in mind? It would be great to list them in a Circularity Declaration (template attached).',
-        replyAttach: [file('Circularity_Declaration_Template.docx', '52 KB')],
+        reply: 'Two pieces means TWO second lives! What other uses did you have in mind? It would be great to list them in a Circularity Declaration on QuestionnaireSG (questionnaire.sg/circularity-declaration).',
       },
       {
         you:
-          'Thank you for the template! Please find attached the completed Circularity Declaration. In summary, the two pieces will be repurposed as follows:\n\n' +
+          'Thank you for the link! I have submitted the Circularity Declaration on QuestionnaireSG. In summary, the two pieces will be repurposed as follows:\n\n' +
           '1. Tying bundles of files for archiving.\n' +
           '2. A lanyard for the new pantry\'s spare key.\n\n' +
           'Any offcuts will be kept in the stationery cupboard for gift-wrapping at farewells.',
-        youAttach: [file('Circularity_Declaration_Red_Ribbon.pdf', '91 KB')],
         reply: 'This is SO thoughtful. One last question: what is the ribbon made of?',
       },
       {
         you:
-          'According to Vendor B\'s quotation (see trail below), the ribbon is 100% polyester. I understand this is not ideal, and I am sorry I did not check earlier. ' +
+          'According to Huat Huat Trading\'s quotation (see trail below), the ribbon is 100% polyester. I understand this is not ideal, and I am sorry I did not check earlier. ' +
           'On the bright side, polyester is very durable, so both pieces should stay in service for many years, ' +
           'and I will make sure neither of them ends up in the bin.',
         reply: 'Approved! Thank you for taking a stand on single-use ribbon. You could say we\'re all tied up in this together.',
@@ -79,13 +77,13 @@ export const THREADS: Record<ItemId, DeptThread> = {
       },
       {
         you:
-          'Thank you for your support, and what a lovely idea. I have checked with the vendors, and Vendor B can print a custom image on each sticker for the same price.\n\n' +
+          'Thank you for your support, and what a lovely idea. I have checked with the vendors, and Huat Huat Trading can print a custom image on each sticker for the same price.\n\n' +
           'Could you advise which species you would like? I did not want to choose one myself and leave any of them out.',
         reply: 'Sunda pangolin, Malayan tiger, straw-headed bulbul and the hawksbill turtle, one per sticker! Could each one also show how many are left in the wild?',
       },
       {
         you:
-          'Thank you! Please find attached a mock-up from Vendor B, with all four species and their numbers. ' +
+          'Thank you! Please find attached a mock-up from Huat Huat Trading, with all four species and their numbers. ' +
           'Each sticker shows the animal, the number left in the wild, and "URGENT" underneath. ' +
           'I hope that is acceptable, but I am happy to ask for another version.',
         youAttach: [file('Sticker_Mockup_Endangered_v1.pdf', '1.1 MB')],
@@ -108,7 +106,7 @@ export const THREADS: Record<ItemId, DeptThread> = {
       },
       {
         you:
-          'Thank you so much for your support. Vendor B offers the poster on 100% recycled paper at no extra cost, and I have added the badge to the bottom corner. ' +
+          'Thank you so much for your support. Huat Huat Trading offers the poster on 100% recycled paper at no extra cost, and I have added the badge to the bottom corner. ' +
           'A mock-up is attached.',
         youAttach: [file('Poster_Mockup_Recycled_v1.pdf', '2.2 MB')],
         reply: 'Love it! Could the badge be a bit bigger, so people can actually see it? It\'s the most important part!',

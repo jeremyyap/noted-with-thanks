@@ -146,8 +146,11 @@ interface Step {
   replyAttach?: Attachment[];
 }
 
+/** The year the player is playing in, so the story always happens this year. */
+const CURRENT_YEAR = new Date().getFullYear();
+
 /** The request's reference number on QuestionnaireSG (a spoof of FormSG). */
-const FORM_REF = 'PRQ-2026-04821';
+const FORM_REF = `PRQ-${CURRENT_YEAR}-04821`;
 
 /** "A, B and C". */
 function listed(xs: string[]): string {
@@ -200,12 +203,12 @@ function procurement(run: StoryRun): Step[] {
       you:
         'Thank you for the clarification, and my apologies for not including the quotations earlier.\n\n' +
         'Please find attached 3 (three) quotations from vendors on the approved list, none of which are marked with an asterisk. ' +
-        'The cheapest is $4.20, from Vendor B. I have also uploaded all three to the QuestionnaireSG submission, as requested.\n\n' +
+        'The cheapest is $4.20, from Huat Huat Trading. I have also uploaded all three to the QuestionnaireSG submission, as requested.\n\n' +
         'I really appreciate your help with this. Please let me know if anything else is required.',
       youAttach: [
-        { name: 'Quotation_Vendor_A.pdf', size: '212 KB' },
-        { name: 'Quotation_Vendor_B.pdf', size: '64 KB' },
-        { name: 'Quotation_Vendor_C.pdf', size: '1.3 MB' },
+        { name: 'Quotation_Kiasu_Office_Supplies.pdf', size: '212 KB' },
+        { name: 'Quotation_Huat_Huat_Trading.pdf', size: '64 KB' },
+        { name: 'Quotation_Synergix_Business_Solutions.pdf', size: '1.3 MB' },
       ],
       reply: bryan(
         `Noted with thanks. Your request ${FORM_REF} has been signed off by Procurement (attached). ` +
