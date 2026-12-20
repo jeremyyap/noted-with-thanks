@@ -57,7 +57,7 @@ export const THREADS: Record<ItemId, DeptThread> = {
         youAttach: [file('Stamp_Mockup_Approved_With_Thanks_v2.pdf', '142 KB')],
         reply:
           'Perfect!! As the stamp will be seen on every approved form, it counts as a brand asset. ' +
-          'Could you fill in a Brand Asset Request Form on QuestionnaireSG (questionnaire.sg/brand-asset-request)? It\'s just so we can keep everything consistent!',
+          'Could you fill in a Brand Asset Request Form on QuestionnaireSG (questionnaire.gov.sg/brand-asset-request)? It\'s just so we can keep everything consistent!',
       },
       {
         you:

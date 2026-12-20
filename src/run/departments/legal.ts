@@ -143,7 +143,7 @@ export const THREADS: Record<ItemId, DeptThread> = {
           'The poster now reads "TEAMWORK (AI-generated)". I hope this is what you had in mind.',
         youAttach: [file('Poster_Proof_Disclosure_v1.pdf', '2.1 MB')],
         reply:
-          'Thank you. Under the AI policy, AI-generated content displayed in a common area must also be registered with an AI Content Declaration Form on QuestionnaireSG (questionnaire.sg/ai-content-declaration).',
+          'Thank you. Under the AI policy, AI-generated content displayed in a common area must also be registered with an AI Content Declaration Form on QuestionnaireSG (questionnaire.gov.sg/ai-content-declaration).',
       },
       {
         you:

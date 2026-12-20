@@ -18,7 +18,7 @@ export const THREADS: Record<ItemId, DeptThread> = {
           'Thank you so much for your support, and for the work Sustainability does. I completely agree that we should avoid single-use items wherever possible.\n\n' +
           'I did want to flag one small issue, though. Once the ribbon has been cut, it will be in two pieces, and I am not sure it could be used for another ribbon-cutting. ' +
           'However, I would be very happy to promise that both pieces will be repurposed for other uses.',
-        reply: 'Two pieces means TWO second lives! What other uses did you have in mind? It would be great to list them in a Circularity Declaration on QuestionnaireSG (questionnaire.sg/circularity-declaration).',
+        reply: 'Two pieces means TWO second lives! What other uses did you have in mind? It would be great to list them in a Circularity Declaration on QuestionnaireSG (questionnaire.gov.sg/circularity-declaration).',
       },
       {
         you:

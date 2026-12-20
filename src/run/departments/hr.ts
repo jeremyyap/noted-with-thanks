@@ -11,7 +11,7 @@ export const THREADS: Record<ItemId, DeptThread> = {
       {
         reply:
           'How exciting! A new pantry is such a lovely way to bring people together. 😊\n\n' +
-          'As the opening is a staff event, could you submit an Event Registration Form (ERF) on QuestionnaireSG (questionnaire.sg/hr-erf), with the list of confirmed attendees? ' +
+          'As the opening is a staff event, could you submit an Event Registration Form (ERF) on QuestionnaireSG (questionnaire.gov.sg/hr-erf), with the list of confirmed attendees? ' +
           'It would really help HR with planning, especially with everything coming up next year.',
       },
       {

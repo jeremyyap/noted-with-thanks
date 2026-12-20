@@ -181,7 +181,7 @@ function procurement(run: StoryRun): Step[] {
       youAttach: item.exceptionAttachment && [item.exceptionAttachment],
       newSubject: item.laterSubject,
       reply: bryan(
-        'Noted. All requests must be submitted via QuestionnaireSG (questionnaire.sg/procurement-request-v3). ' +
+        'Noted. All requests must be submitted via QuestionnaireSG (questionnaire.gov.sg/procurement-request-v3). ' +
           'Requests via email will not be actioned. All fields are mandatory, incl. the optional ones.',
       ),
     },
