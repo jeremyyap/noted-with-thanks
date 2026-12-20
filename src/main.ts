@@ -7,6 +7,7 @@ import { TouchControls } from './ui/touchControls';
 /** Height of the touch control strip under the playfield (CSS px). */
 const TOUCH_STRIP = 108;
 import { DEMO, recipientOf } from './run/run';
+import { MANAGER } from './run/story';
 import { MailClient, type GameEvent } from './ui/mail';
 import { ChoiceDialog } from './ui/choice';
 import { MailPopup } from './ui/mailPopup';
@@ -136,8 +137,8 @@ async function boot(): Promise<void> {
         choice.hide();
         break;
       case 'gameover':
-        // The intern gives up and sends "Noted with thanks." instead.
-        if (e.id) setWindow(`${subject} – Sent`, recipientOf(e.id), subject);
+        // The intern resigns to their manager, who replies "Noted with thanks."
+        if (e.id) setWindow(`${subject} – Sent`, MANAGER.name, subject);
         popNew('Close', () => {});
         break;
       case 'clear': {

@@ -25,7 +25,7 @@ import {
   DEMO,
   BEGINNER_WEAPONS,
 } from '../src/run/run';
-import { exchangeAt, givingUpEmail, ITEM, writeStory, type Story } from '../src/run/story';
+import { exchangeAt, givingUpEmails, ITEM, writeStory, type Story } from '../src/run/story';
 import { SHIELDS } from '../src/shields/shields';
 import type { LevelId } from '../src/run/run';
 
@@ -207,11 +207,16 @@ describe('the run as an email chain', () => {
     expect(writeStory({ item: 'toner', route: ROUTE, name: 'Intern' }).levels.intro![3].you.attachments).toHaveLength(3);
   });
 
-  it('on game over the intern sends "Noted with thanks."', () => {
-    const mail = givingUpEmail('intro', { item: 'stamp', route: ['intro', 'boss'], name: 'Intern' }, 'RE: x');
-    expect(mail.from).toBe('You');
-    expect(mail.subject).toBe('RE: x');
-    expect(mail.body).toBe('Hi Bryan,\n\nNoted with thanks.\n\nIntern');
+  it('on game over the intern resigns and the manager replies "Noted with thanks."', () => {
+    const [resign, reply] = givingUpEmails('legal', { item: 'stamp', route: ['intro', 'legal', 'boss'], name: 'Intern' }, 'RE: x');
+    expect(resign.from).toBe('You');
+    expect(resign.role).toBe('To: Alvin Ng');
+    expect(resign.subject).toBe('RE: x');
+    expect(resign.body).toContain('Legal has sent it back again.');
+    expect(resign.body).toContain('resignation');
+    expect(resign.body.endsWith('\nIntern')).toBe(true);
+    expect(reply.from).toBe('Alvin Ng');
+    expect(reply.body).toBe('Hi Intern,\n\nNoted with thanks.\n\nAlvin');
   });
 
   it("the player's name signs their emails and greets them in replies", () => {

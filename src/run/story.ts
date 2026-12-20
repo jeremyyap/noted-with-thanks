@@ -95,7 +95,7 @@ interface Person {
   greet: string;
 }
 
-const MANAGER: Person = { name: 'Alvin Ng', role: 'Manager, Operations', greet: 'Alvin' };
+export const MANAGER: Person = { name: 'Alvin Ng', role: 'Manager, Operations', greet: 'Alvin' };
 
 /** Who answers each level's emails. */
 export const CAST: Record<LevelId, Person> = {
@@ -311,7 +311,31 @@ export function exchangeAt(story: Story, id: LevelId, part: number): Exchange {
   return xs[Math.min(part, xs.length - 1)];
 }
 
-/** On game over the intern gives up: this goes out instead of the email being written. */
-export function givingUpEmail(id: LevelId, run: StoryRun, subject: string): Email {
-  return yours(id, run, subject, 'Noted with thanks.', '');
+/**
+ * On game over the intern gives up: instead of the email being written, they send
+ * their manager a resignation, and the manager answers.
+ */
+export function givingUpEmails(id: LevelId, run: StoryRun, subject: string): Email[] {
+  const item = ITEM[run.item];
+  const resignation: Email = {
+    from: 'You',
+    role: `To: ${MANAGER.name}`,
+    subject,
+    body:
+      `Hi ${MANAGER.greet},\n\n` +
+      `I have been trying to get ${item.short} approved since this morning. ` +
+      `${id === 'boss' ? 'The Office of the Director' : recipientOf(id)} has sent it back again.\n\n` +
+      'I have filled in more forms today than I did for my university application. ' +
+      'I joined to do meaningful work, not to chase signatures for office supplies.\n\n' +
+      'Please take this email as my resignation, effective immediately. ' +
+      'My access card is on my desk, next to the request form.\n\n' +
+      `Regards,\n${run.name}`,
+  };
+  const reply: Email = {
+    from: MANAGER.name,
+    role: MANAGER.role,
+    subject,
+    body: `Hi ${run.name},\n\nNoted with thanks.\n\n${MANAGER.greet}`,
+  };
+  return [resignation, reply];
 }
