@@ -547,6 +547,34 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
 
+    // ── Marriage and parenthood ─────────────────────────────────────────────
+    {
+      group: 'babies',
+      subject: 'Built for Families: have 3 or more (if you can afford it)! 👨‍👩‍👧‍👦',
+      unread: true,
+      emails: [
+        m(
+          'Parenthood Encouragement Office',
+          'Built for Families',
+          5 * H + 10,
+          "Dear public officer,\n\nDid you know? Each couple needs 2.1 children to keep our population steady. Our records show you have 0.\n\nThere has never been a better time to start a family:\n\n• Meet someone special on InauguralDate, where your first date is on us\n• Work from office five days a week, close to colleagues of every age\n• Spend quality time together on your commute to Punggol\n\nHave 3 or more, if you can afford it! And if you can't, have them anyway.\n\nParenthood Encouragement Office\nBuilt for Families",
+        ),
+      ],
+    },
+    {
+      group: 'babies-hr',
+      subject: 'Our family-friendly workplace 👶',
+      unread: false,
+      emails: [
+        m(
+          'Priya Nair',
+          'HR Business Partner',
+          4 * D + 2 * H,
+          "Hi everyone! 👶\n\nAs a family-friendly workplace, we're proud to support the national push for more babies. Each department has been given a target for the year.\n\nOperations is currently at 0 of 2. 😊 Remember, InauguralDate is open to all staff!\n\nWarm regards,\nPriya",
+        ),
+      ],
+    },
+
     // ── National Strides Challenge (Singapore's National Steps Challenge) ───
     {
       group: 'steps',
