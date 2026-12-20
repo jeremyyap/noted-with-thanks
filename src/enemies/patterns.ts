@@ -1,4 +1,5 @@
 import type { Motion } from '../bullets/bullet';
+import { W } from '../config';
 import { armEmitter, type EmitterSpec } from '../bullets/emitter';
 import type { ScriptGen } from '../core/script';
 import type { Arena } from '../stage/arena';
@@ -104,6 +105,126 @@ export const dropper =
     yield 20 + a.rng.int(0, 30);
     for (;;) {
       if (onScreen(e)) fire(a, e.x, e.y, Math.PI / 2, o.speed);
+      yield o.every;
+    }
+  };
+
+// ------------------------------------------------------------------ Procurement patterns
+
+/*
+ * Attacks for Procurement's Plain-shield grunts. They stay off the departments' themes
+ * (no 4- or 6-way symmetry, no bullets that return, wave, split or home, no lasers),
+ * and they're gentle: this is the level where you learn the game.
+ */
+
+/** On screen and far enough in from the sides to be worth firing from. */
+const inView = (e: Enemy) => e.alive && e.x > 0 && e.x < W && e.y > 0 && e.y < 600;
+
+const startDelay = (a: Arena, delay?: number) => delay ?? 50 + a.rng.int(0, 40);
+
+/** A short burst at you: `n` shots down one line, `gap` ticks apart. The aim is set as the burst starts. */
+export const burst =
+  (a: Arena, o: { every: number; n: number; gap: number; speed: number; delay?: number }) =>
+  function* (e: Enemy): ScriptGen {
+    yield startDelay(a, o.delay);
+    for (;;) {
+      if (inView(e)) {
+        const ang = angleTo(a, e);
+        for (let i = 0; i < o.n; i++) {
+          fire(a, e.x, e.y, ang, o.speed);
+          yield o.gap;
+        }
+      }
+      yield o.every;
+    }
+  };
+
+/** A windscreen wiper: single shots sweeping across the arc below it, one way and then back. */
+export const sweep =
+  (a: Arena, o: { width: number; steps: number; gap: number; speed: number; rest: number; delay?: number }) =>
+  function* (e: Enemy): ScriptGen {
+    yield startDelay(a, o.delay);
+    let dir = a.rng.next() < 0.5 ? 1 : -1;
+    for (;;) {
+      for (let i = 0; i <= o.steps; i++) {
+        if (inView(e)) fire(a, e.x, e.y, Math.PI / 2 + dir * (i / o.steps - 0.5) * o.width, o.speed);
+        yield o.gap;
+      }
+      dir = -dir;
+      yield o.rest;
+    }
+  };
+
+/** A loose cone of pellets at you, each at its own angle and speed, so they arrive as a scatter. */
+export const scatter =
+  (a: Arena, o: { every: number; n: number; spread: number; speed: [number, number]; delay?: number }) =>
+  function* (e: Enemy): ScriptGen {
+    yield startDelay(a, o.delay);
+    for (;;) {
+      if (inView(e)) {
+        const aim = angleTo(a, e);
+        for (let i = 0; i < o.n; i++) {
+          fire(a, e.x, e.y, aim + a.rng.range(-0.5, 0.5) * o.spread, a.rng.range(o.speed[0], o.speed[1]), { radius: 4 });
+        }
+      }
+      yield o.every;
+    }
+  };
+
+/**
+ * A stack: `n` shots fired at once down one line at rising speeds, so they string out
+ * into a column coming at you. With `lanes` > 1, that many columns fanned `spread` wide.
+ */
+export const stack =
+  (a: Arena, o: { every: number; n: number; lanes: number; spread: number; speed: [number, number]; delay?: number }) =>
+  function* (e: Enemy): ScriptGen {
+    yield startDelay(a, o.delay);
+    for (;;) {
+      if (inView(e)) {
+        const aim = angleTo(a, e);
+        for (let l = 0; l < o.lanes; l++) {
+          const ang = aim + (o.lanes === 1 ? 0 : (l / (o.lanes - 1) - 0.5) * o.spread);
+          for (let i = 0; i < o.n; i++) {
+            fire(a, e.x, e.y, ang, o.speed[0] + ((o.speed[1] - o.speed[0]) * i) / Math.max(1, o.n - 1));
+          }
+        }
+      }
+      yield o.every;
+    }
+  };
+
+/** Paperwork rain: slow shots tipped out below it, every `every` ticks, each at a random angle in the cone. */
+export const rain =
+  (a: Arena, o: { every: number; cone: number; speed: number; delay?: number }) =>
+  function* (e: Enemy): ScriptGen {
+    yield startDelay(a, o.delay);
+    for (;;) {
+      if (inView(e)) fire(a, e.x, e.y, Math.PI / 2 + a.rng.range(-0.5, 0.5) * o.cone, o.speed * a.rng.range(0.85, 1.15));
+      yield o.every;
+    }
+  };
+
+/** A ring that sets off slowly and picks up speed: easy to read, then quick to close. */
+export const surgeRing =
+  (a: Arena, o: { every: number; n: number; speed: number; maxSpeed: number; delay?: number }) =>
+  function* (e: Enemy): ScriptGen {
+    yield startDelay(a, o.delay);
+    for (;;) {
+      if (inView(e)) ring(a, e, o.n, o.speed, a.rng.range(0, TAU), { motion: 'accel', accel: 0.025, maxSpeed: o.maxSpeed });
+      yield o.every;
+    }
+  };
+
+/** Two rings close together, the second turned half a step, so each gap of the first is filled by the second. */
+export const doubleRing =
+  (a: Arena, o: { every: number; n: number; speed: number; gap: number; delay?: number }) =>
+  function* (e: Enemy): ScriptGen {
+    yield startDelay(a, o.delay);
+    for (;;) {
+      const off = a.rng.range(0, TAU);
+      if (inView(e)) ring(a, e, o.n, o.speed, off);
+      yield o.gap;
+      if (inView(e)) ring(a, e, o.n, o.speed, off + Math.PI / o.n);
       yield o.every;
     }
   };
