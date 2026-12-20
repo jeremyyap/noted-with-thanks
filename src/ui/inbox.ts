@@ -358,6 +358,58 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
 
+    // ── Return to office ────────────────────────────────────────────────────
+    {
+      group: 'boss',
+      subject: 'Return to Office: a new chapter for our people',
+      unread: false,
+      emails: [
+        m(
+          'Ong Boon Keat',
+          'Director',
+          8 * D + 2 * H,
+          'Dear colleagues,\n\nCollaboration happens best in person. From next month, all staff will work from office (WFO) five days a week.\n\nTo make the best use of our space, we are also moving to hot-desking, at a ratio of 1 desk to every 1.6 staff.\n\nI look forward to seeing more of you.\n\nOng Boon Keat\nDirector\n\nSent from my phone, at home',
+        ),
+      ],
+    },
+    {
+      group: 'rto-desk',
+      subject: 'Hot desks for Monday: fully booked',
+      unread: true,
+      emails: [
+        m(
+          'DeskBook',
+          'Automated notification',
+          3 * H + 40,
+          'All 140 desks for Monday were booked by 7.02am.\n\nYou have been added to the waitlist (position 37). In the meantime, the pantry, the lift lobby and Meeting Room 2 are available on a first come, first served basis.\n\nThis is a system-generated email. Please do not reply.',
+        ),
+      ],
+    },
+    {
+      group: 'rto-faq',
+      subject: 'RE: RE: RE: Clarification on WFO days',
+      unread: false,
+      emails: [
+        m('Kelvin Ng', 'Sales', 6 * D + 4 * H, 'Hi HR,\n\nDoes the townhall on Friday count as a WFO day?'),
+        m('HR Shared Services', 'Human Resources', 6 * D + 2 * H, 'Hi Kelvin,\n\nYes, if you attend it in the office.\n\nRegards,\nHR'),
+        m('Kelvin Ng', 'Sales', 6 * D + 2 * H - 10, 'What if I attend it from home, but on the office Wi-Fi?'),
+        m('HR Shared Services', 'Human Resources', 6 * D, 'Hi Kelvin,\n\nPlease come to the office.\n\nRegards,\nHR'),
+      ],
+    },
+    {
+      group: 'rto-hr',
+      subject: 'Introducing the WFO attendance dashboard 😊',
+      unread: true,
+      emails: [
+        m(
+          'Priya Nair',
+          'HR Business Partner',
+          D + 2 * H,
+          "Hi everyone! 😊\n\nWe're excited to share that your daily badge-in times will now appear on a WFO attendance dashboard. This is purely to help us understand how our office is used, and will not be used for any other purpose at this time.\n\nWarm regards,\nPriya",
+        ),
+      ],
+    },
+
     // ── National Strides Challenge (Singapore's National Steps Challenge) ───
     {
       group: 'steps',
