@@ -1,0 +1,884 @@
+import { Rng } from '../core/rng';
+
+/**
+ * The rest of the intern's inbox: everything that isn't the run's approval chain.
+ * It is the intern's first day, so it holds what a new joiner really gets: all-staff
+ * notices, the mailing lists they were added to, and onboarding nags. Each run shows
+ * a random subset of the pool below (see pickInbox), newest first.
+ *
+ * Times are minutes before now, so the inbox reads right whenever you play.
+ */
+
+/** One email in a filler thread, `ago` minutes before now. */
+export interface FillerEmail {
+  from: string;
+  role: string;
+  ago: number;
+  body: string;
+}
+
+export interface FillerThread {
+  subject: string;
+  /** Oldest first, like the run's chain. */
+  emails: FillerEmail[];
+  unread: boolean;
+  /**
+   * Threads that share a group are variations on one theme, and at most one of them
+   * is shown in a run. A department's backstory goes by the department's id.
+   */
+  group: string;
+  /** Shown in every run. */
+  always?: boolean;
+}
+
+const H = 60;
+const D = 24 * H;
+
+function m(from: string, role: string, ago: number, body: string): FillerEmail {
+  return { from, role, ago, body };
+}
+
+/** The whole pool. `name` is the player's, for the emails that greet the new intern. */
+export function fillerPool(name: string): FillerThread[] {
+  return [
+    // ── The intern's first day ──────────────────────────────────────────────
+    {
+      group: 'welcome',
+      always: true,
+      subject: `Please welcome ${name} to Operations!`,
+      unread: true,
+      emails: [
+        m(
+          'HR Onboarding',
+          'Human Resources',
+          25,
+          `Hi all,\n\nPlease join us in welcoming ${name}, who joins Operations today as an intern. Do say hi when you see them around the office!\n\nRegards,\nHR Onboarding`,
+        ),
+      ],
+    },
+
+    // ── Everyday office noise ───────────────────────────────────────────────
+    {
+      group: 'hdmi',
+      subject: 'RE: RE: RE: Who took the HDMI cable from Meeting Room 3?',
+      unread: true,
+      emails: [
+        m('Jasmine Teo', 'Executive Assistant', 95, 'Hi all,\n\nThe HDMI cable in Meeting Room 3 is missing again. Kindly return it after use.\n\nThanks!'),
+        m('Kelvin Ng', 'Sales', 92, 'Not me. I use the USB-C one.'),
+        m('Farhan Ismail', 'IT Support', 84, 'Hi all,\n\nIT has ordered 2 more cables. Please do not take them home.\n\nRegards,\nIT Support'),
+        m('Kelvin Ng', 'Sales', 78, 'Noted with thanks.'),
+      ],
+    },
+    {
+      group: 'townhall',
+      subject: 'Reminder: Townhall this Friday, 3pm',
+      unread: false,
+      emails: [m('Corporate Comms', 'Communications', 2 * H, 'Hi all,\n\nA gentle reminder that the quarterly townhall is this Friday at 3pm. Attendance is compulsory.\n\nThank you.')],
+    },
+    {
+      group: 'birthday',
+      subject: 'Happy Birthday Mei Ling! 🎂 Cake at the pantry at 3pm',
+      unread: true,
+      emails: [
+        m('Social Committee', 'Staff Recreation Club', 2 * H + 20, "Hi all,\n\nPlease join us at the pantry at 3pm to celebrate Mei Ling's birthday! There will be pandan cake.\n\nCheers,\nSocial Committee"),
+      ],
+    },
+    {
+      group: 'lifts',
+      subject: 'FYI: Lift lobby B under maintenance this weekend',
+      unread: false,
+      emails: [
+        m('Building Management', 'Facilities', 3 * H, 'Dear tenants,\n\nLifts 5 to 8 will be under maintenance from Saturday 8am to Sunday 6pm. Please use lift lobby A.\n\nWe apologise for any inconvenience caused.'),
+      ],
+    },
+    {
+      group: 'fridge',
+      subject: 'Pantry fridge will be cleared on Thursday',
+      unread: false,
+      emails: [m('Facilities', 'Office Management', D + 2 * H, 'Dear colleagues,\n\nPlease label your food. Unlabelled items will be disposed of on Thursday evening.\n\nThank you for your cooperation.')],
+    },
+    {
+      group: 'claims',
+      subject: 'Updated claims submission deadline',
+      unread: false,
+      emails: [m('Finance Ops', 'Finance', 3 * D, 'Hi all,\n\nPlease submit all claims by the 25th, together with the original receipts.\n\nRegards,\nFinance')],
+    },
+    {
+      group: 'firedrill',
+      subject: 'Fire drill on Wednesday, 10am',
+      unread: false,
+      emails: [
+        m(
+          'Workplace Safety',
+          'Facilities',
+          3 * D + 4 * H,
+          'Dear all,\n\nA fire drill will be conducted on Wednesday at 10am. When the alarm sounds, please proceed to the assembly area via the nearest staircase. Do not use the lifts.\n\nPlease do not leave any stamps unattended.\n\nYour fire wardens thank you for your cooperation.',
+        ),
+      ],
+    },
+    {
+      group: 'lunchlearn',
+      subject: 'Lunch & Learn: Excel tips and tricks (pivot tables!)',
+      unread: false,
+      emails: [
+        m('Learning & Development', 'Human Resources', 8 * D, 'Hi all,\n\nJoin us on Thursday at 12.30pm in the Training Room. Lunch will be provided (vegetarian options available). Limited to 30 pax, first come first served.\n\nRegards,\nL&D Team'),
+      ],
+    },
+    {
+      group: 'emergency',
+      subject: 'Kindly update your emergency contact details',
+      unread: false,
+      emails: [
+        m('HR Shared Services', 'Human Resources', 9 * D, 'Dear colleague,\n\nAs part of our annual records review, please verify your emergency contact details in the Staff Self-Service portal by end of the month.\n\nThank you.'),
+      ],
+    },
+    {
+      group: 'dnd',
+      subject: 'FW: FW: FW: Annual Dinner & Dance – save the date!',
+      unread: false,
+      emails: [
+        m('Social Committee', 'Staff Recreation Club', 10 * D, 'Hi all,\n\nOur Annual Dinner & Dance will be held next month! Theme: "Retro Office". Lucky draw prizes to be confirmed. More details to follow.\n\nCheers,\nSocial Committee'),
+      ],
+    },
+    {
+      group: 'downtime',
+      subject: 'Scheduled system downtime: Saturday 11pm – Sunday 6am',
+      unread: false,
+      emails: [
+        m('IT Service Desk', 'IT', 11 * D, 'Dear users,\n\nEmail, the intranet and the Staff Self-Service portal will be unavailable during scheduled maintenance this Saturday from 11pm to Sunday 6am.\n\nWe apologise for any inconvenience caused.'),
+      ],
+    },
+
+    // ── The approvers' backstories ──────────────────────────────────────────
+    {
+      group: 'intro',
+      subject: 'FYI: Urgency Rationalisation Framework (URF)',
+      unread: false,
+      emails: [
+        m(
+          'Bryan Tay',
+          'Procurement Executive',
+          6 * D,
+          'FYI, under the Urgency Rationalisation Framework, pls do not mark requests as urgent. Urgent requests will be frozen until further notice (ref. URF cl. 4.2).\n\nPls note this email is not urgent.\n\nRegards,\nBryan Tay\nProcurement Executive',
+        ),
+      ],
+    },
+    {
+      group: 'finance',
+      subject: 'RE: FINAL reminder: FY budget forecast (Operations)',
+      unread: true,
+      emails: [
+        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 12 * D, 'Dear Operations,\n\nThe following budget forecast is still outstanding:\n\n• Operations\n\nThank you.\n\nMdm Koh Siew Lan\nSenior Manager, Finance'),
+        m('Alvin Ng', 'Manager, Operations', 12 * D - 5, 'Hi Mdm Koh,\n\nNoted with thanks. Will revert by EOD.\n\nAlvin'),
+        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 5 * D, 'Alvin,\n\nReminder.\n\nMdm Koh'),
+        m('Alvin Ng', 'Manager, Operations', 5 * D - 3, 'Hi Mdm Koh,\n\nNoted with thanks. Will revert by EOD.\n\nAlvin'),
+        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 50, 'Alvin,\n\nThis is your seventh EOD.\n\nMdm Koh'),
+      ],
+    },
+    {
+      group: 'finance',
+      subject: 'Get well soon, Raymond! 💐',
+      unread: false,
+      emails: [
+        m(
+          'Social Committee',
+          'Staff Recreation Club',
+          4 * D,
+          'Hi all,\n\nOur colleague Raymond from Finance has injured his writing hand, after many months of writing "APPROVED" by hand. There is a get-well card at reception for everyone to sign.\n\nRaymond has asked that nobody write "APPROVED" on it.\n\nCheers,\nSocial Committee',
+        ),
+      ],
+    },
+    {
+      group: 'finance',
+      subject: 'Forms submitted on QuestionnaireSG',
+      unread: false,
+      emails: [m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 5 * D, 'Dear all,\n\nFinance does not accept forms on QuestionnaireSG.\n\nHard copies only.\n\nThank you.\n\nMdm Koh Siew Lan\nSenior Manager, Finance')],
+    },
+    {
+      group: 'sustainability',
+      subject: "We're going paperless! 🌱",
+      unread: true,
+      emails: [
+        m(
+          'Sunny Leong',
+          'Sustainability Lead',
+          2 * D,
+          "Hi everyone!\n\nI'm so excited to share that we are officially going paperless! 🌱 Please collect your printed copy of the new Paperless Policy (48 pages, single-sided) from reception.\n\nLet's all do our part, one sheet at a time!\n\nStay green,\nSunny Leong\nSustainability Lead",
+        ),
+      ],
+    },
+    {
+      group: 'sustainability',
+      subject: 'Green Tip of the Week #47: switch off your monitor 🌿',
+      unread: false,
+      emails: [
+        m(
+          'Sunny Leong',
+          'Sustainability Lead',
+          5 * D,
+          "Hi everyone!\n\nDid you know? A monitor left on overnight wastes energy every single night. 🌿\n\nTo help us all remember, Sustainability will now send a reminder email to all staff every evening at 6pm.\n\nLet's go green together! 💚\n\nSunny",
+        ),
+      ],
+    },
+    {
+      group: 'sustainability',
+      subject: 'Introducing our new bamboo stirrers 🎋',
+      unread: false,
+      emails: [
+        m(
+          'Sunny Leong',
+          'Sustainability Lead',
+          7 * D,
+          "Hi everyone!\n\nTo cut down on single-use plastic, the pantry's plastic stirrers have been replaced with bamboo stirrers, specially flown in for us. 🎋\n\nEach stirrer comes individually wrapped (in plastic, for hygiene).\n\nStay green,\nSunny",
+        ),
+      ],
+    },
+    {
+      group: 'legal',
+      subject: 'Reminder: please check with Legal before naming things',
+      unread: false,
+      emails: [
+        m(
+          'Grace Teo',
+          'Legal Counsel',
+          6 * D,
+          'Dear all,\n\nA gentle reminder to check with Legal before naming any meeting room, event, pantry or pet.\n\nFollowing a letter from the author of a well-known book series, Meeting Room "Hogwarts" has been renamed Meeting Room 2.\n\nBest regards,\nGrace Teo\nLegal Counsel',
+        ),
+      ],
+    },
+    {
+      group: 'legal',
+      subject: "Clarification: the office cat's employment status",
+      unread: true,
+      emails: [
+        m(
+          'Grace Teo',
+          'Legal Counsel',
+          9 * D,
+          "Dear all,\n\nFurther to queries, Legal confirms that the office cat's promotion to Senior Manager remains valid, as the approval was properly stamped.\n\nMatters that require the Senior Manager's approval should be directed to the Senior Manager.\n\nBest regards,\nGrace Teo\nLegal Counsel",
+        ),
+      ],
+    },
+    {
+      group: 'hr',
+      subject: 'Recall: Restructuring shortlist (DRAFT v3) – STRICTLY CONFIDENTIAL',
+      unread: false,
+      emails: [m('Priya Nair', 'HR Business Partner', 4 * H, 'Priya Nair would like to recall the message, "Restructuring shortlist (DRAFT v3) – STRICTLY CONFIDENTIAL".')],
+    },
+    {
+      group: 'hr',
+      subject: 'Engagement Survey: your voice matters! 😊',
+      unread: true,
+      emails: [
+        m(
+          'Priya Nair',
+          'HR Business Partner',
+          D + 4 * H,
+          "Hi everyone! 😊\n\nOur annual Engagement Survey is now open at questionnaire.sg/engagement. All responses are completely anonymous.\n\nPlease remember to include your name and staff ID, so that we can follow up with you personally.\n\nWarm regards,\nPriya Nair\nHR Business Partner",
+        ),
+      ],
+    },
+    {
+      group: 'comms',
+      subject: 'RE: Tone of voice guide (v4): retiring "Noted with thanks"',
+      unread: true,
+      emails: [
+        m(
+          'Michelle Goh',
+          'Head of Corporate Communications',
+          D + 3 * H,
+          'Hi everyone! ✨\n\nAs part of our new tone of voice guide, we\'re retiring "Noted with thanks", which our survey found reads as passive-aggressive. Some friendlier alternatives:\n\n• "Thanks for flagging! 🙌"\n• "Love this, will action!"\n• "Noted with gratitude 💛"\n\nLet\'s make every email a little brighter!\n\nMichelle',
+        ),
+        m('Kelvin Ng', 'Sales', D + 3 * H - 2, 'Noted with thanks.'),
+      ],
+    },
+    {
+      group: 'comms',
+      subject: '📸 Company Culture Series: we want YOU!',
+      unread: true,
+      emails: [
+        m(
+          'Michelle Goh',
+          'Head of Corporate Communications',
+          70,
+          "Hi everyone! 📸\n\nThe next episode of our company culture series, \"A Day in the Life of an Intern\", starts filming soon! If you've just joined us, reply with three fun facts about yourself and a photo of your desk.\n\nNo desk yet? Even better. That's content!\n\nMichelle",
+        ),
+      ],
+    },
+    {
+      group: 'facilities',
+      subject: 'Aircon in Operations',
+      unread: false,
+      emails: [
+        m(
+          'Nur Aisyah',
+          'Facilities Manager',
+          D + H,
+          'Dear Operations,\n\nThe aircon in your area has been urgently adjusted again. It is now set to 24°C and locked.\n\nIf you are cold, please bring a jacket. If you are warm, please also bring a jacket, and take it off.\n\nRegards,\nNur Aisyah\nFacilities Manager',
+        ),
+      ],
+    },
+    {
+      group: 'facilities',
+      subject: 'Old pantry: items to be cleared before the new pantry opens',
+      unread: false,
+      emails: [
+        m(
+          'Nur Aisyah',
+          'Facilities Manager',
+          3 * D + 2 * H,
+          'Dear all,\n\nEverything left in the old pantry will be disposed of when the new pantry opens, incl. the mugs, the toaster and the Employee of the Month board (last updated March 2017).\n\nIf any of these go missing before then, nobody needs to tell me where.\n\nRegards,\nNur Aisyah\nFacilities Manager',
+        ),
+      ],
+    },
+    {
+      group: 'audit',
+      subject: 'Audit finding #031: Pantry clock',
+      unread: false,
+      emails: [
+        m(
+          'Darren Lim',
+          'Internal Audit',
+          2 * D + 3 * H,
+          'Hi all,\n\nOur review found that the pantry clock is 4 minutes fast.\n\nRating: Low\nManagement response: Noted with thanks.\nStatus: Closed\n\nCheers,\nDarren',
+        ),
+      ],
+    },
+    {
+      group: 'audit',
+      subject: 'Ask Audit Anything ☕ Thursday, 3pm',
+      unread: true,
+      emails: [
+        m(
+          'Darren Lim',
+          'Internal Audit',
+          5 * H,
+          "Hi all,\n\nGot questions about controls, compliance or audit findings? Come by for Ask Audit Anything this Thursday at 3pm.\n\nHonestly it's mostly coffee. Bring your own mug, since the old pantry's machine is broken again.\n\nCheers,\nDarren",
+        ),
+      ],
+    },
+
+    // ── Return to office ────────────────────────────────────────────────────
+    {
+      group: 'boss',
+      subject: 'Return to Office: a new chapter for our people',
+      unread: false,
+      emails: [
+        m(
+          'Ong Boon Keat',
+          'Director',
+          8 * D + 2 * H,
+          'Dear colleagues,\n\nCollaboration happens best in person. From next month, all staff will work from office (WFO) five days a week.\n\nTo make the best use of our space, we are also moving to hot-desking, at a ratio of 1 desk to every 1.6 staff.\n\nI look forward to seeing more of you.\n\nOng Boon Keat\nDirector\n\nSent from my phone, at home',
+        ),
+      ],
+    },
+    {
+      group: 'rto-punggol',
+      subject: 'RE: Return to Office: a new chapter for our people',
+      unread: true,
+      emails: [
+        m(
+          'Wei Ming Lee',
+          'Logistics',
+          7 * D + 5 * H,
+          'Hi all,\n\nApologies for replying all. For those of us in the west: Punggol Digital District is nearly 2 hours from Jurong East, door to door, with 2 transfers and a feeder bus.\n\nWith five WFO days, I will spend more time on the MRT than at my desk, which I also do not have, thanks to hot-desking.\n\nWei Ming',
+        ),
+        m('Sunny Leong', 'Sustainability Lead', 7 * D + 4 * H, 'Great point, Wei Ming! Public transport is such a green way to commute! 🌱🚆\n\nSunny'),
+      ],
+    },
+    {
+      group: 'rto-desk',
+      subject: 'Hot desks for Monday: fully booked',
+      unread: true,
+      emails: [
+        m(
+          'DeskBook',
+          'Automated notification',
+          3 * H + 40,
+          'All 140 desks for Monday were booked by 7.02am.\n\nYou have been added to the waitlist (position 37). In the meantime, the pantry, the lift lobby and Meeting Room 2 are available on a first come, first served basis.\n\nThis is a system-generated email. Please do not reply.',
+        ),
+      ],
+    },
+    {
+      group: 'rto-faq',
+      subject: 'RE: RE: RE: Clarification on WFO days',
+      unread: false,
+      emails: [
+        m('Kelvin Ng', 'Sales', 6 * D + 4 * H, 'Hi HR,\n\nDoes the townhall on Friday count as a WFO day?'),
+        m('HR Shared Services', 'Human Resources', 6 * D + 2 * H, 'Hi Kelvin,\n\nYes, if you attend it in the office.\n\nRegards,\nHR'),
+        m('Kelvin Ng', 'Sales', 6 * D + 2 * H - 10, 'What if I attend it from home, but on the office Wi-Fi?'),
+        m('HR Shared Services', 'Human Resources', 6 * D, 'Hi Kelvin,\n\nPlease come to the office.\n\nRegards,\nHR'),
+      ],
+    },
+    {
+      group: 'rto-hr',
+      subject: 'Introducing the WFO attendance dashboard 😊',
+      unread: true,
+      emails: [
+        m(
+          'Priya Nair',
+          'HR Business Partner',
+          D + 2 * H,
+          "Hi everyone! 😊\n\nWe're excited to share that your daily badge-in times will now appear on a WFO attendance dashboard. This is purely to help us understand how our office is used, and will not be used for any other purpose at this time.\n\nWarm regards,\nPriya",
+        ),
+      ],
+    },
+
+    // ── Singapore public service life ───────────────────────────────────────
+    {
+      group: 'cep',
+      subject: 'Ranking exercise: submit your Currently Estimated Promise (CEP) 😊',
+      unread: true,
+      emails: [
+        m(
+          'Priya Nair',
+          'HR Business Partner',
+          4 * H + 30,
+          "Hi everyone! 😊\n\nOur ranking exercise has begun! Please submit your self-assessed Currently Estimated Promise (CEP) at questionnaire.sg/cep by Friday.\n\nA reminder that CEP reflects your promise, not your performance.\n\nColleagues who joined this month will have a CEP of TBC.\n\nWarm regards,\nPriya",
+        ),
+      ],
+    },
+    {
+      group: 'courier',
+      subject: '[CourierSG] Fire warden briefing: Thursday, 2pm',
+      unread: true,
+      emails: [
+        m('CourierSG', 'Sent on behalf of Workplace Safety', 7 * H, 'Dear colleague,\n\nAll fire wardens are to attend a briefing on Thursday at 2pm in the Training Room.\n\nSent via CourierSG'),
+        m('CourierSG', 'Sent on behalf of Workplace Safety', 7 * H - 1, 'Dear colleague,\n\nAll fire wardens are to attend a briefing on Thursday at 2pm in the Training Room.\n\nSent via CourierSG'),
+        m('CourierSG', 'Sent on behalf of Workplace Safety', 7 * H - 2, 'Dear colleague,\n\nAll fire wardens are to attend a briefing on Thursday at 2pm in the Training Room.\n\nSent via CourierSG'),
+        m('CourierSG', 'Sent on behalf of Workplace Safety', 6 * H, 'Dear colleague,\n\nPlease ignore the previous 3 emails. This email has been sent once.\n\nSent via CourierSG'),
+      ],
+    },
+    {
+      group: 'shortlink',
+      subject: 'RE: RE: Townhall slides',
+      unread: false,
+      emails: [
+        m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 4 * H, "Hi everyone! ✨\n\nThe slides from the last townhall are here: proceed.gov.sg/townhall-slides\n\nMichelle"),
+        m('Kelvin Ng', 'Sales', 2 * D + 3 * H, 'This link goes to the canteen menu.'),
+        m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 2 * H, 'Thanks for flagging! 🙌 Here is the corrected link: proceed.gov.sg/townhall-slides-v2\n\nMichelle'),
+        m('Kelvin Ng', 'Sales', 2 * D + H, 'Also the canteen menu. The laksa is good today though.'),
+      ],
+    },
+    {
+      group: 'pal',
+      subject: 'Strategy offsite: save the date',
+      unread: false,
+      emails: [
+        m(
+          'Benjamin Ho',
+          'Strategy',
+          4 * D + 5 * H,
+          "Sure! Here's a friendlier, more engaging version of your email:\n\nHi team! 🚀\n\nI'm thrilled to invite you to our upcoming Strategy Offsite, where we'll align on our vision, unlock synergies and reimagine what's possible together. More details to follow!\n\nBest,\nBenjamin\n\nWould you like me to make it more concise, or add a fun icebreaker?\n\nDrafted with Pal, your AI work buddy",
+        ),
+      ],
+    },
+    {
+      group: 'haze',
+      subject: 'Haze advisory: N95 masks available for collection',
+      unread: true,
+      emails: [
+        m(
+          'Nur Aisyah',
+          'Facilities Manager',
+          80,
+          'Dear all,\n\nThe 24-hour PSI is now in the unhealthy range. N95 masks can be collected from Facilities.\n\nPlease bring a completed Mask Collection Form, in hard copy and in triplicate. The form is printed on the Level 4 printer.\n\nRegards,\nNur Aisyah\nFacilities Manager',
+        ),
+      ],
+    },
+
+    {
+      group: 'techkey',
+      subject: 'Your TechKey session has expired',
+      unread: false,
+      emails: [
+        m('TechKey', 'Automated notification', 75, 'Your TechKey session has expired. Please log in again.\n\nThis is a system-generated email. Please do not reply.'),
+        m('TechKey', 'Automated notification', 60, 'Your TechKey session has expired. Please log in again.\n\nThis is a system-generated email. Please do not reply.'),
+        m('TechKey', 'Automated notification', 45, 'Your TechKey session has expired. Please log in again.\n\nThis is a system-generated email. Please do not reply.'),
+        m('TechKey', 'Automated notification', 30, 'Your TechKey session has expired. Please log in again.\n\nThis is a system-generated email. Please do not reply.'),
+      ],
+    },
+    {
+      group: 'parking',
+      subject: 'Season parking at Punggol Digital District',
+      unread: false,
+      emails: [
+        m(
+          'Nur Aisyah',
+          'Facilities Manager',
+          9 * D + 3 * H,
+          'Dear all,\n\nSeason parking at Punggol Digital District is fully subscribed. The waitlist is currently 2 years.\n\nIn the meantime, staff are encouraged to take the MRT, or to carpool (see CARPOOL-WEST and CARPOOL-EAST).\n\nRegards,\nNur Aisyah\nFacilities Manager',
+        ),
+      ],
+    },
+    {
+      group: 'reservist',
+      subject: 'Automatic reply: Hello from the new intern 👋',
+      unread: true,
+      emails: [
+        m('Haziq Rahman', 'Operations', 20, 'I am away on reservist (in-camp training) until further notice. For urgent matters, please contact Jun Wei.'),
+        m('Jun Wei Tan', 'Operations', 19, 'I am away on reservist (in-camp training) with no access to email. For urgent matters, please contact Haziq.'),
+      ],
+    },
+    {
+      group: 'longservice',
+      subject: 'Congratulations to our Long Service Award recipients! 🎉',
+      unread: false,
+      emails: [
+        m(
+          'HR Shared Services',
+          'Human Resources',
+          10 * D + 2 * H,
+          'Dear all,\n\nPlease join us in congratulating this year\'s Long Service Award recipients:\n\n• 25 years: Mdm Koh Siew Lan (Finance)\n• 10 years: Kelvin Ng (Sales)\n• 5 years: the Senior Manager (Office Cat)\n\nIn appreciation of their dedication, each recipient will receive a $50 voucher, redeemable at participating outlets in Jurong Point.\n\nRegards,\nHR',
+        ),
+      ],
+    },
+    {
+      group: 'pdpa',
+      subject: 'PDPA reminder: personal data of members of the public',
+      unread: false,
+      emails: [
+        m(
+          'Grace Teo',
+          'Legal Counsel',
+          3 * D + 6 * H,
+          "Dear all,\n\nA reminder that personal data of members of the public must not leave the organisation. This includes:\n\n• forwarding a member of the public's feedback to your personal email\n• posting complaint letters in the OPS-SOCIAL chat \"for laughs\"\n• the LOST-AND-FOUND photo of the shoe, which shows a member of the public's face in the lift mirror\n\nBest regards,\nGrace Teo\nLegal Counsel",
+        ),
+      ],
+    },
+
+    // ── Marriage and parenthood ─────────────────────────────────────────────
+    {
+      group: 'babies',
+      subject: 'Built for Families: have 3 or more (if you can afford it)! 👨‍👩‍👧‍👦',
+      unread: true,
+      emails: [
+        m(
+          'Parenthood Encouragement Office',
+          'Built for Families',
+          5 * H + 10,
+          "Dear public officer,\n\nDid you know? Each couple needs 2.1 children to keep our population steady. Our records show you have 0.\n\nThere has never been a better time to start a family:\n\n• Meet someone special on InauguralDate, where your first date is on us\n• Work from office five days a week, close to colleagues of every age\n• Spend quality time together on your commute to Punggol\n\nHave 3 or more, if you can afford it! And if you can't, have them anyway.\n\nParenthood Encouragement Office\nBuilt for Families",
+        ),
+      ],
+    },
+    {
+      group: 'babies-hr',
+      subject: 'Our family-friendly workplace 👶',
+      unread: false,
+      emails: [
+        m(
+          'Priya Nair',
+          'HR Business Partner',
+          4 * D + 2 * H,
+          "Hi everyone! 👶\n\nAs a family-friendly workplace, we're proud to support the national push for more babies. Each department has been given a target for the year.\n\nOperations is currently at 0 of 2. 😊 Remember, InauguralDate is open to all staff!\n\nWarm regards,\nPriya",
+        ),
+      ],
+    },
+
+    // ── National Strides Challenge (Singapore's National Steps Challenge) ───
+    {
+      group: 'steps',
+      subject: "National Strides Challenge™: You're on a roll! 🏃",
+      unread: true,
+      emails: [
+        m(
+          'Health Encouragement Board',
+          'National Strides Challenge™',
+          40,
+          'Hi there!\n\nYou have taken 312 steps today. Only 9,688 more to reach your daily goal and earn 5 Wellness Points (worth $0.05 in eVouchers)!\n\nTip: take the stairs, or walk to a printer on another floor.\n\nKeep striding!\nHealth Encouragement Board',
+        ),
+      ],
+    },
+    {
+      group: 'steps-hr',
+      subject: 'Corporate Strides Challenge: weekly leaderboard 🏆',
+      unread: false,
+      emails: [
+        m(
+          'Priya Nair',
+          'HR Business Partner',
+          2 * D + 5 * H,
+          "Hi everyone! 🏆\n\nThis week's leaderboard is out! Congratulations to Facilities, who are on their feet all day.\n\nOperations is currently ranked 14th out of 14. 😊 We'll be sharing some exciting ideas to get Operations moving soon!\n\nWarm regards,\nPriya",
+        ),
+      ],
+    },
+
+    // ── Mailing lists ───────────────────────────────────────────────────────
+    {
+      group: 'list-added',
+      subject: "You've been added to 14 mailing lists",
+      unread: false,
+      emails: [
+        m(
+          'Mailing List Manager',
+          'Automated notification',
+          15 * D,
+          'Welcome! You have been subscribed to:\n\n• ALL-STAFF\n• OPS-ALL\n• OPS-SOCIAL\n• PANTRY-USERS\n• LOST-AND-FOUND\n• CARPOOL-WEST\n• CARPOOL-EAST\n• BOULDER-BUDDIES\n• PICKLEBALL\n• CSR-VOLUNTEERS\n• AI-CHAMPIONS\n• FIRE-WARDENS\n• HEALTHY-LIVING\n• CAT-UPDATES\n\nTo unsubscribe, reply all to the list.\n\nThis is a system-generated email. Please do not reply.',
+        ),
+      ],
+    },
+    {
+      group: 'list-removeme',
+      subject: 'RE: RE: [ALL-STAFF] Please remove me from this mailing list',
+      unread: false,
+      emails: [
+        m('Wei Jie Tan', 'Logistics', 4 * D + 3 * H, 'Please remove me from this mailing list.'),
+        m('Siti Rahmah', 'Procurement', 4 * D + 2 * H, 'Please remove me also.'),
+        m('Daniel Yeo', 'Legal', 4 * D + H, 'Everyone, please stop replying all.'),
+        m('Wei Jie Tan', 'Logistics', 4 * D, 'Noted with thanks.'),
+      ],
+    },
+    {
+      group: 'list-lost',
+      subject: '[LOST-AND-FOUND] Found: one left shoe, Level 3 lift',
+      unread: true,
+      emails: [
+        m('Reception', 'LOST-AND-FOUND', 3 * H + 15, 'Hi all,\n\nFound in the Level 3 lift this morning: one left shoe (black, size 9). Please collect it from reception.\n\nWe have had the right shoe since March.\n\nThank you,\nReception'),
+      ],
+    },
+    {
+      group: 'list-carpool',
+      subject: 'RE: [CARPOOL-WEST] Anyone driving from Jurong East at 7.15am?',
+      unread: false,
+      emails: [
+        m('Wei Ming Lee', 'Logistics', D + 9 * H, 'Hi all,\n\nAnyone driving from Jurong East at about 7.15am? Will share ERP and petrol.\n\nWei Ming'),
+        m('Hui Min Chan', 'Finance', D + 8 * H, 'I live in Tampines, can pick you up on the way.'),
+        m('Wei Ming Lee', 'Logistics', D + 8 * H - 10, 'This is CARPOOL-WEST.'),
+      ],
+    },
+    {
+      group: 'list-cat',
+      subject: "[CAT-UPDATES] The Senior Manager's week 🐈",
+      unread: true,
+      emails: [
+        m(
+          'Office Cat Welfare Committee',
+          'CAT-UPDATES',
+          D + 6 * H,
+          "Hi all,\n\nThis week, the Senior Manager:\n\n• approved 0 requests\n• attended 1 meeting (asleep)\n• relocated to the Level 4 printer tray (warm)\n\nA reminder that the Senior Manager's door is always open, since the Senior Manager cannot close it.\n\nOffice Cat Welfare Committee",
+        ),
+      ],
+    },
+
+    // ── SkillsTomorrow (SkillsFuture) ───────────────────────────────────────
+    {
+      group: 'skills',
+      subject: 'Your SkillsTomorrow Credit is expiring soon!',
+      unread: true,
+      emails: [
+        m(
+          'SkillsTomorrow Singapore',
+          'noreply@myskillstomorrow.sg',
+          6 * H,
+          "Dear Learner,\n\nYour SkillsTomorrow Credit of $500 is expiring soon! Here are some courses picked just for you:\n\n• Advanced Excel (Pivot Tables)\n• Certificate in Bubble Tea Entrepreneurship\n• Durian Appreciation (Beginner)\n• Diploma in Strategic Napping\n\nLog in at myskillstomorrow.sg to claim your credit before it's gone.\n\nSkillsTomorrow Singapore",
+        ),
+      ],
+    },
+    {
+      group: 'skills-phish',
+      subject: 'PHISHING ALERT: fake SkillsTomorrow emails',
+      unread: false,
+      emails: [
+        m(
+          'Farhan Ismail',
+          'IT Support',
+          5 * H + 30,
+          'Hi all,\n\nWe have received reports of fake SkillsTomorrow emails asking staff to log in to claim expiring credits. Please do not click any links in them.\n\nWe have not been able to tell which ones are real, so please do not click those either.\n\nRegards,\nIT Support',
+        ),
+      ],
+    },
+
+    // ── AI upskilling ───────────────────────────────────────────────────────
+    {
+      group: 'ai',
+      subject: 'Mandatory: AI for Everybody (AI4E) learning journey 🤖',
+      unread: true,
+      emails: [
+        m(
+          'Learning & Development',
+          'Human Resources',
+          D + 5 * H,
+          'Dear colleague,\n\nTo build an AI-ready workforce, every staff member must complete AI for Everybody (AI4E), our 6-module learning journey, by the end of the quarter:\n\nModule 1: What is AI?\nModule 2: What is AI? (continued)\nModule 3: Prompting with purpose\nModule 4: Responsible AI\nModule 5: Reflection essay (no AI allowed)\nModule 6: Feedback survey\n\nThis email was generated without human involvement.\n\nRegards,\nL&D Team',
+        ),
+      ],
+    },
+    {
+      group: 'ai-champions',
+      subject: 'RE: [AI-CHAMPIONS] Nominate yourself as an AI Champion!',
+      unread: false,
+      emails: [
+        m('Benjamin Ho', 'Strategy', 6 * D, "Hi all,\n\nWe're looking for an AI Champion in every department! Champions will attend a monthly sync and share best practices with their teams.\n\nPlease nominate yourselves by Friday.\n\nBenjamin"),
+        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 6 * D - 30, 'Finance does not use AI.'),
+        m('Benjamin Ho', 'Strategy', 6 * D - 45, 'Noted with thanks! Would Finance like a Champion anyway?'),
+        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 6 * D - 46, 'No.'),
+      ],
+    },
+
+    {
+      group: 'ai-tokens',
+      subject: '[AI-CHAMPIONS] Claude token leaderboard 🏆🤖',
+      unread: true,
+      emails: [
+        m(
+          'Benjamin Ho',
+          'Strategy',
+          3 * H + 5,
+          "Hi all! 🤖\n\nHere are this month's Claude token rankings. Remember, more tokens = more productivity!\n\n1. Strategy: 48.2M (mostly summarising the townhall slides, which turned out to be the canteen menu)\n2. Comms: 31.7M\n3. HR: 12.4M\n4. Legal: 9.8M (one disclaimer)\n...\n13. Operations: 2.1M, but down 98% since this morning\n14. Finance: 0\n\nShout-out to Comms for turning one email into a 40-part culture series!\n\nBenjamin\nAI Champion, Strategy",
+        ),
+        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 3 * H, 'Finance does not use AI.'),
+        m(
+          'Claude',
+          'AI assistant',
+          3 * H - 1,
+          "Hi Mdm Koh,\n\nCompletely understood! Whenever Finance is ready, I'd be glad to help with forecasts, reconciliations, or chasing overdue documents (politely, and with fewer EODs).\n\nI can also read hard copies, if someone scans them.\n\nClaude",
+        ),
+        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 3 * H - 2, 'No.'),
+      ],
+    },
+    // ── Interest groups ─────────────────────────────────────────────────────
+    {
+      group: 'bouldering',
+      subject: '[BOULDER-BUDDIES] Thursday session, all levels welcome 🧗',
+      unread: false,
+      emails: [
+        m(
+          'Jun Hao Lim',
+          'BOULDER-BUDDIES',
+          2 * D + 2 * H,
+          "Hi climbers! 🧗\n\nWe're back at the bouldering gym near the office this Thursday at 7pm. Beginners are welcome, and shoes can be rented.\n\nLast week 9 of us went up, and 8 of us came down the right way.\n\nJun Hao",
+        ),
+      ],
+    },
+    {
+      group: 'pickleball',
+      subject: '[PICKLEBALL] We have a new name! 🏓',
+      unread: false,
+      emails: [
+        m(
+          'Pickleball Social Club',
+          'PICKLEBALL',
+          7 * D + 3 * H,
+          "Hi all! 🏓\n\nOn Legal's advice, the Pickleball Interest Group is now the Pickleball Social Club. We apologise for any confusion caused by our old acronym.\n\nCourts are booked for Saturday at 9am. We have 6 paddles and 43 members, so please bring your own.\n\nCheers,\nPickleball Social Club",
+        ),
+      ],
+    },
+
+    // ── Corporate Social Responsibility ─────────────────────────────────────
+    {
+      group: 'csr',
+      subject: 'CSR Month: Beach clean-up at East Coast Park 🏖️',
+      unread: true,
+      emails: [
+        m(
+          'CSR Committee',
+          'CSR-VOLUNTEERS',
+          D + 7 * H,
+          'Hi all,\n\nJoin us for our CSR Month beach clean-up at East Coast Park this Saturday at 8am! Comms will be taking photos for the company culture series, so please wear your company T-shirt.\n\nEach volunteer will receive a bottled water, a plastic poncho and a goodie bag (also plastic). Sunny from Sustainability has kindly agreed to give a short talk on reducing plastic waste.\n\nCheers,\nCSR Committee',
+        ),
+      ],
+    },
+    {
+      group: 'csr-bakesale',
+      subject: 'Charity bake sale: thank you for your generosity! 🧁',
+      unread: false,
+      emails: [
+        m(
+          'CSR Committee',
+          'CSR-VOLUNTEERS',
+          8 * D + 4 * H,
+          'Hi all,\n\nOur charity bake sale raised $142.50 for a good cause!\n\nAfter deducting the cost of ingredients, booth rental and the commemorative T-shirts, we raised –$380.\n\nThank you for your generosity!\n\nCSR Committee',
+        ),
+      ],
+    },
+
+    // ── InauguralDate (FirstDate, the public service's matchmaking pilot) ───
+    {
+      group: 'firstdate',
+      subject: 'InauguralDate: your match is ready! 💘',
+      unread: true,
+      emails: [
+        m(
+          'InauguralDate',
+          'noreply@inauguraldate.sg',
+          2 * H + 45,
+          "Hi KopiLover88! 💘\n\nNo swiping, no photos: just one carefully chosen match. And to keep things comfortable, we never match you with a colleague from your own organisation.\n\nYour match: \"SunnySpot\"\nWorks in: your building\nEnjoys: naps, warm places, the Level 4 printer tray\n\nYour first date is on us! Simply submit a claim with the original receipt.\n\nInauguralDate. Let us make the first move.",
+        ),
+      ],
+    },
+    {
+      group: 'firstdate-mixer',
+      subject: 'InauguralDate Lunch Mixer: speed networking for young professionals ☕',
+      unread: false,
+      emails: [
+        m(
+          'Social Committee',
+          'Staff Recreation Club',
+          3 * D + 5 * H,
+          "Hi all,\n\nSingle? Ready to mingle? We've teamed up with InauguralDate for a lunchtime mixer in the Training Room this Friday at 12.30pm. Limited to 20 pax, so please bring your own lunch.\n\nHR has kindly asked for a list of attendees.\n\nCheers,\nSocial Committee",
+        ),
+      ],
+    },
+  ];
+}
+
+/** How many filler threads a run's inbox shows. */
+export const INBOX_SIZE = 16;
+
+/** A filler thread as the mail client shows it: times as the client writes them. */
+export interface InboxThread {
+  subject: string;
+  emails: { from: string; role: string; body: string; time: string }[];
+  unread: boolean;
+}
+
+/**
+ * A random inbox: every `always` thread, one backstory for each department in
+ * `featured` (the run's approvers, so the inbox foreshadows them), then random
+ * threads to fill INBOX_SIZE, never two from one group. Newest first.
+ */
+export function pickInbox(rng: Rng, name: string, featured: readonly string[] = [], now = new Date(), size = INBOX_SIZE): InboxThread[] {
+  const pool = shuffle(rng, fillerPool(name));
+  const picked: FillerThread[] = [];
+  const groups = new Set<string>();
+  const take = (t: FillerThread): void => {
+    if (picked.length >= size || groups.has(t.group)) return;
+    groups.add(t.group);
+    picked.push(t);
+  };
+  pool.filter((t) => t.always).forEach(take);
+  for (const g of featured) pool.filter((t) => t.group === g).forEach(take);
+  pool.forEach(take);
+  const last = (t: FillerThread): number => t.emails[t.emails.length - 1].ago;
+  return picked
+    .sort((a, b) => last(a) - last(b))
+    .map((t) => ({
+      subject: t.subject,
+      unread: t.unread,
+      emails: t.emails.map((e) => ({ from: e.from, role: e.role, body: e.body, time: when(new Date(now.getTime() - e.ago * 60_000), now) })),
+    }));
+}
+
+function shuffle<T>(rng: Rng, items: T[]): T[] {
+  const a = items.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = rng.int(0, i);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const TZ = 'Asia/Singapore';
+
+/** A day's date in Singapore, as YYYY-MM-DD. */
+function sgDay(d: Date): string {
+  return d.toLocaleDateString('en-CA', { timeZone: TZ });
+}
+
+/** How an email client dates an email: the time today, "Yesterday", the weekday this week, else the date. */
+export function when(d: Date, now = new Date()): string {
+  const days = Math.round((Date.parse(sgDay(now)) - Date.parse(sgDay(d))) / 86_400_000);
+  if (days <= 0) return d.toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit', timeZone: TZ });
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return d.toLocaleDateString('en-SG', { weekday: 'short', timeZone: TZ });
+  return d.toLocaleDateString('en-SG', { day: 'numeric', month: 'short', timeZone: TZ });
+}
