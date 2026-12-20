@@ -1,11 +1,13 @@
+import { SIGN_OFF as DEPT_SIGN_OFF, THREADS } from './departments/index';
 import { levelName, recipientOf, type Department, type ItemId, type LevelId } from './run';
 
 /**
  * The story, as email text. You are the new intern; your manager asks
  * you to procure the run's item. Each level is a series of exchanges with one
  * recipient: each section of the level sends your next email and gets a reply.
- * Procurement (the tutorial) ends by naming the run's three departments. Departments
- * (3 exchanges each) and the Director (1) still have placeholder text.
+ * Procurement (the tutorial) ends by naming the run's three departments. Each department
+ * has 4 exchanges (three pushbacks, then its approval; the text is in departments.ts),
+ * and the Director 1.
  *
  * writeStory() writes a run's whole thread up front: every email complete, with its
  * own subject, body and attachments. Callers only look emails up.
@@ -45,14 +47,16 @@ interface Item {
 
 export const ITEM: Record<ItemId, Item> = {
   ribbon: {
-    refusal: 'FYI, all departments agreed to discontinue the use of red ribbon after the last Red Tape Cutting exercise, as red ribbon was found to be indistinguishable from red tape. Procurement is therefore unable to support this request.',
+    refusal: 'FYI, red ribbon was discontinued after the previous Director banned it, as a symbolic gesture of reducing red tape. Procurement is therefore unable to support this request.',
     exception: 'Our feng shui master has advised that the ribbon for the opening of the new pantry must be red, for good luck. I understand the opening is next week, so the timing is quite important.',
     subject: 'Request for red ribbon (1 roll)',
     short: 'the red ribbon',
-    ask: 'please get 1 (one) roll of red ribbon. We need it for the ribbon-cutting at the opening of the new pantry next week.',
+    ask: 'please get 1 (one) roll of red ribbon. We need it for the ribbon-cutting at the opening of the new pantry, The Kopi Bean, next week.',
   },
   stamp: {
-    refusal: 'FYI, rubber stamps were reclassified as hazardous items following an incident at last year\'s D&D. They can only be issued with a valid permit or a medical certificate.',
+    refusal:
+      'FYI, rubber stamps are now controlled items. During last month\'s fire drill, an unattended "APPROVED" stamp was used to approve the office cat\'s promotion to Senior Manager. ' +
+      'Stamps are therefore only issued to approving officers with a valid permit, or on medical grounds to staff who are unable to sign by hand.',
     exception: 'Since the old stamp wore out, a colleague in Finance has been writing "APPROVED" by hand on every form, and has injured his writing hand. His medical certificate is attached. Unfortunately, his left-handed approvals are illegible, and Finance has started to reject them.',
     exceptionAttachment: { name: 'MC_Finance_Writing_Hand.pdf', size: '96 KB' },
     subject: 'Request for "APPROVED" stamp',
@@ -60,27 +64,27 @@ export const ITEM: Record<ItemId, Item> = {
     ask: 'please get a new "APPROVED" stamp. The old one now says "APPRO ED".',
   },
   stickers: {
-    refusal: 'FYI, there is a freeze on urgent requests for "URGENT" stickers under the Urgency Rationalisation Framework, as too many items were marked urgent last FY.',
-    exception: 'If I have understood the Urgency Rationalisation Framework correctly, the freeze only applies to urgent requests. I would like to clarify that "(URGENT)" in the title of my earlier email was a typo, and I have since removed it. As my request is not urgent, I believe the freeze would not apply to it.',
-    subject: 'Request for "URGENT" stickers (URGENT)',
-    laterSubject: 'Request for "URGENT" stickers',
+    refusal: 'FYI, there is a freeze on urgent requests under the Urgency Rationalisation Framework, as too many items were marked urgent last FY. Procurement is therefore unable to support this request.',
+    exception: 'If I have understood the Urgency Rationalisation Framework correctly, the freeze only applies to urgent requests. I would like to clarify that "URGENT" in the subject of my email refers to the stickers, and not to the request. To avoid any confusion, I have updated the subject to make this clear. As my request is not urgent, I believe the freeze would not apply to it.',
+    subject: 'Request for "URGENT" stickers',
+    laterSubject: 'Request for "URGENT" stickers (NOT URGENT)',
     short: 'the stickers',
-    ask: 'please get a pack of "URGENT" stickers. It\'s urgent.',
+    ask: 'please get a pack of "URGENT" stickers. We\'re running out.',
   },
   poster: {
     refusal: 'FYI, posters are classified as wall assets, which were owned by the Workplace Aesthetics Committee. The committee was dissolved in the last reorg, so wall assets currently have no owner. Procurement is therefore unable to support this request.',
     exception: 'To help, I have set up an ad-hoc Workplace Aesthetics (Interim) Committee to take ownership of wall assets. I am its chair, secretary and only member for now, and teamwork is the first item on our agenda.',
     subject: 'Request for TEAMWORK poster',
     short: 'the poster',
-    ask: 'please get a "TEAMWORK: Together Everyone Achieves More" poster for the pantry. It\'s Engagement Month.',
+    ask: 'please get a "TEAMWORK" poster for the pantry, with the subtitle "Together, everyone achieves more". It\'s Engagement Month.',
   },
   toner: {
-    refusal: 'FYI, the Level 3 printer is scheduled for replacement in Q3 of next FY, so no further toner will be purchased for it. Kindly note that all forms must still be submitted in hard copy.',
+    refusal: 'FYI, the Level 3 printer is scheduled for replacement in Q3 of next FY, so no further toner will be purchased for it.',
     exception: 'To comply with the policy, I would like to amend my request to toner for the Level 4 printer instead, which is not scheduled for replacement. It is the same model as the Level 3 printer.',
     subject: 'Request for printer toner (Level 3)',
     laterSubject: 'Request for printer toner (Level 4)',
     short: 'the toner',
-    ask: 'please get toner for the printer on our floor. Forms must be submitted in hard copy, and it has run out.',
+    ask: 'please get toner for the printer on our floor. Some departments haven\'t moved their forms to QuestionnaireSG yet, so they still only take hard copies, and it has run out. If you need to print any hard copies in the meantime, use the printer on Level 4.',
   },
 };
 
@@ -97,7 +101,7 @@ const MANAGER: Person = { name: 'Alvin Ng', role: 'Manager, Operations', greet: 
 export const CAST: Record<LevelId, Person> = {
   intro: { name: 'Bryan Tay', role: 'Procurement Executive', greet: 'Bryan' },
   finance: { name: 'Mdm Koh Siew Lan', role: 'Senior Manager, Finance', greet: 'Mdm Koh' },
-  it: { name: 'IT Service Desk', role: 'Ticket auto-response', greet: 'IT Service Desk' },
+  sustainability: { name: 'Sunny Leong', role: 'Sustainability Lead', greet: 'Sunny' },
   legal: { name: 'Grace Teo', role: 'Legal Counsel', greet: 'Grace' },
   hr: { name: 'Priya Nair', role: 'HR Business Partner', greet: 'Priya' },
   comms: { name: 'Michelle Goh', role: 'Head of Corporate Communications', greet: 'Michelle' },
@@ -142,7 +146,7 @@ interface Step {
   replyAttach?: Attachment[];
 }
 
-/** The request's reference number on FormSIN (a spoof of FormSG). */
+/** The request's reference number on QuestionnaireSG (a spoof of FormSG). */
 const FORM_REF = 'PRQ-2026-04821';
 
 /** "A, B and C". */
@@ -154,7 +158,7 @@ function listed(xs: string[]): string {
 function procurement(run: StoryRun): Step[] {
   const item = ITEM[run.item];
   const bryan = (text: string) => `Hi ${run.name},\n\n${text}\n\nRegards,\nBryan`;
-  const depts = run.route.filter((l): l is Department => l !== 'intro' && l !== 'boss').map(levelName);
+  const depts = departmentsOf(run).map(levelName);
   return [
     {
       you:
@@ -174,18 +178,18 @@ function procurement(run: StoryRun): Step[] {
       youAttach: item.exceptionAttachment && [item.exceptionAttachment],
       newSubject: item.laterSubject,
       reply: bryan(
-        'Noted. All requests must be submitted via FormSIN (form.gov.sin/procurement-request-v3). ' +
+        'Noted. All requests must be submitted via QuestionnaireSG (questionnaire.sg/procurement-request-v3). ' +
           'Requests via email will not be actioned. All fields are mandatory, incl. the optional ones.',
       ),
     },
     {
       you:
         'Thank you so much for pointing me to the right form, and for your patience with my questions.\n\n' +
-        `I have submitted the request on FormSIN, and the acknowledgement (reference ${FORM_REF}) is attached. I have filled in all the fields, including the optional ones, as advised. ` +
+        `I have submitted the request on QuestionnaireSG, and the acknowledgement (reference ${FORM_REF}) is attached. I have filled in all the fields, including the optional ones, as advised. ` +
         'The only field I have left blank is "Vendor", as I was unsure which vendor would be most appropriate and did not want to make an assumption.\n\n' +
         'Please do let me know if I have missed anything, or if there is anything else I can provide to help move this along.\n\n' +
         'Thank you once again for your patience!',
-      youAttach: [{ name: `FormSIN_Acknowledgement_${FORM_REF}.pdf`, size: '58 KB' }],
+      youAttach: [{ name: `QuestionnaireSG_Acknowledgement_${FORM_REF}.pdf`, size: '58 KB' }],
       reply: bryan(
         'Thanks for the submission. As per SOP, all purchases require 3 (three) quotations from approved vendors, regardless of quantum. ' +
           'Vendor list attached; vendors marked * have ceased operations. Pls resubmit with quotes so we can close the loop.',
@@ -196,7 +200,7 @@ function procurement(run: StoryRun): Step[] {
       you:
         'Thank you for the clarification, and my apologies for not including the quotations earlier.\n\n' +
         'Please find attached 3 (three) quotations from vendors on the approved list, none of which are marked with an asterisk. ' +
-        'The cheapest is $4.20, from Vendor B. I have also uploaded all three to the FormSIN submission, as requested.\n\n' +
+        'The cheapest is $4.20, from Vendor B. I have also uploaded all three to the QuestionnaireSG submission, as requested.\n\n' +
         'I really appreciate your help with this. Please let me know if anything else is required.',
       youAttach: [
         { name: 'Quotation_Vendor_A.pdf', size: '212 KB' },
@@ -209,26 +213,43 @@ function procurement(run: StoryRun): Step[] {
           'Thereafter, final approval from the Office of the Director.\n\n' +
           'Approvals via email are acceptable. Pls keep Procurement in cc for visibility. Kindly note that sign-off is valid for 14 (fourteen) calendar days.',
       ),
-      replyAttach: [{ name: `FormSIN_${FORM_REF}_SIGNED_OFF.pdf`, size: '412 KB' }],
+      replyAttach: [{ name: `QuestionnaireSG_${FORM_REF}_SIGNED_OFF.pdf`, size: '412 KB' }],
     },
   ];
 }
 
-/** A department: placeholders until the departments are written. */
-function department(id: Department, run: StoryRun): Step[] {
-  const reply = (text: string) => `Hi ${run.name},\n\n${text}\n\n${CAST[id].greet}`;
-  return [
-    { you: `Seeking your kind approval for ${ITEM[run.item].short} (see below). [Content TBD]`, reply: reply('Please resubmit. [Pushback TBD]') },
-    { you: 'I have addressed the comments below. [Content TBD]', reply: reply('Please resubmit. [Pushback TBD]') },
-    { you: 'I have addressed the comments below. [Content TBD]', reply: reply('Approved. [Reply TBD]') },
-  ];
+/** The departments of a run, in order. */
+function departmentsOf(run: StoryRun): Department[] {
+  return run.route.filter((l): l is Department => l !== 'intro' && l !== 'boss');
 }
 
-/** The Director: a placeholder until it is written. */
+/** A department: the same request, then its own three pushbacks and approval. */
+function department(id: Department, run: StoryRun): Step[] {
+  const item = ITEM[run.item];
+  const request =
+    'I hope this email finds you well, and apologies in advance for the trouble. I am the new intern in Operations, ' +
+    `and I am writing to seek your kind approval for ${item.short}.\n\n` +
+    `Procurement has signed off on the request (reference ${FORM_REF}), and advised that it requires approval from ${levelName(id)}. ` +
+    'The signed-off form is attached, and the full trail is below for your reference.\n\n' +
+    'Would you be so kind as to review the request? I would be happy to provide any further details you may need.';
+  return THREADS[id][run.item].steps.map((s, i) => ({
+    you: s.you ?? request,
+    youAttach: i === 0 ? [{ name: `QuestionnaireSG_${FORM_REF}_SIGNED_OFF.pdf`, size: '412 KB' }] : s.youAttach,
+    reply: s.bare ? s.reply : `Hi ${run.name},\n\n${s.reply}\n\n${DEPT_SIGN_OFF[id]}`,
+    replyAttach: s.replyAttach,
+  }));
+}
+
+/** The Director: the final approval. */
 function director(run: StoryRun): Step[] {
+  const item = ITEM[run.item];
   return [
     {
-      you: `The request for ${ITEM[run.item].short} has been approved by 3 (three) departments (see trail below). Seeking your kind approval.`,
+      you:
+        'I hope this email finds you well, and please forgive me for writing to you directly. I am the new intern in Operations.\n\n' +
+        `My request for ${item.short} (reference ${FORM_REF}) has been signed off by Procurement, and approved by ${listed(departmentsOf(run).map(levelName))}. ` +
+        'As per policy, I am now seeking your final approval. The full trail is below for your reference, ' +
+        'and I would be happy to provide anything else you may need.',
       reply: 'Approved.\n\nNoted with thanks.',
     },
   ];

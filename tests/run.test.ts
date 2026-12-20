@@ -27,6 +27,7 @@ import {
 } from '../src/run/run';
 import { exchangeAt, givingUpEmail, ITEM, writeStory, type Story } from '../src/run/story';
 import { SHIELDS } from '../src/shields/shields';
+import type { LevelId } from '../src/run/run';
 
 const key = (c: Card) => (c.kind === 'life' ? 'life' : c.kind === 'weapon' ? c.weapon : c.upgrade);
 
@@ -132,9 +133,9 @@ describe('upgrade effects', () => {
 });
 
 describe('the run as an email chain', () => {
-  const ROUTE = ['intro', 'legal', 'it', 'audit', 'boss'] as const;
+  const ROUTE = ['intro', 'legal', 'sustainability', 'audit', 'boss'] as const;
   /** Every email of a run's story, in thread order. */
-  const thread = (st: Story) => [st.manager, ...ROUTE.flatMap((id) => (st.levels[id] ?? []).flatMap((x) => [x.you, x.reply]))];
+  const thread = (st: Story, route: readonly LevelId[] = ROUTE) => [st.manager, ...route.flatMap((id) => (st.levels[id] ?? []).flatMap((x) => [x.you, x.reply]))];
 
   it('each run requests one of the items, and every email replies to its subject', () => {
     const items = new Set(Array.from({ length: 40 }, (_, s) => newRun(new Rng(s + 1)).item));
@@ -144,13 +145,13 @@ describe('the run as an email chain', () => {
     for (const m of thread(st).slice(1)) expect(m.subject).toBe(`RE: ${ITEM.poster.subject}`);
   });
 
-  it('the stickers drop "(URGENT)" from the subject from the exception request on', () => {
+  it('the stickers add "(NOT URGENT)" to the subject from the exception request on', () => {
     const st = writeStory({ item: 'stickers', route: ROUTE, name: 'Intern' });
     const [first, second] = st.levels.intro!;
-    expect(first.you.subject).toBe('RE: Request for "URGENT" stickers (URGENT)');
-    expect(first.reply.subject).toBe('RE: Request for "URGENT" stickers (URGENT)');
-    expect(second.you.subject).toBe('RE: Request for "URGENT" stickers');
-    expect(exchangeAt(st, 'boss', 0).reply.subject).toBe('RE: Request for "URGENT" stickers');
+    expect(first.you.subject).toBe('RE: Request for "URGENT" stickers');
+    expect(first.reply.subject).toBe('RE: Request for "URGENT" stickers');
+    expect(second.you.subject).toBe('RE: Request for "URGENT" stickers (NOT URGENT)');
+    expect(exchangeAt(st, 'boss', 0).reply.subject).toBe('RE: Request for "URGENT" stickers (NOT URGENT)');
     // The toner moves to the Level 4 printer the same way.
     expect(writeStory({ item: 'toner', route: ROUTE, name: 'Intern' }).levels.intro![1].you.subject).toBe('RE: Request for printer toner (Level 4)');
   });
@@ -170,11 +171,24 @@ describe('the run as an email chain', () => {
     expect(intro).toHaveLength(4);
     expect(st.manager.body).toContain('"APPROVED" stamp');
     expect(intro[0].you.body).toContain('procure the stamp');
-    expect(intro[0].reply.body).toContain('reclassified as hazardous items');
+    expect(intro[0].reply.body).toContain('the office cat\'s promotion to Senior Manager');
     expect(intro[1].you.body).toContain('injured his writing hand');
-    expect(intro[1].reply.body).toContain('FormSIN');
+    expect(intro[1].reply.body).toContain('QuestionnaireSG');
     expect(intro[2].reply.body).toContain('3 (three) quotations');
-    expect(intro[3].reply.body).toContain('the stamp requires approval from the following stakeholder departments, in this order: Legal, IT and Internal Audit.');
+    expect(intro[3].reply.body).toContain('the stamp requires approval from the following stakeholder departments, in this order: Legal, Sustainability and Internal Audit.');
+  });
+
+  it('each department has four exchanges, and the Director hears who approved', () => {
+    for (const item of ITEMS) {
+      const st = writeStory({ item, route: ROUTE, name: 'Intern' });
+      for (const id of ['legal', 'sustainability', 'audit'] as const) {
+        const xs = st.levels[id]!;
+        expect(xs).toHaveLength(4);
+        expect(xs[0].you.body).toContain(`approval for ${ITEM[item].short}`);
+      }
+      const ask = st.levels.boss![0].you.body;
+      expect(ask).toContain('approved by Legal, Sustainability and Internal Audit.');
+    }
   });
 
   it('a level with more sections than exchanges repeats its last', () => {
@@ -183,8 +197,10 @@ describe('the run as an email chain', () => {
   });
 
   it('an email has attachments exactly when its body says something is attached', () => {
+    // Every department, in runs of three.
+    const routes = [ROUTE, ['intro', 'finance', 'hr', 'comms', 'boss'], ['intro', 'facilities', 'audit', 'legal', 'boss']] as const;
     for (const item of ITEMS) {
-      for (const m of [...thread(writeStory({ item, route: ROUTE, name: 'Intern' }))]) {
+      for (const route of routes) for (const m of [...thread(writeStory({ item, route, name: 'Intern' }), route)]) {
         expect(Boolean(m.attachments?.length), m.body).toBe(/attached/i.test(m.body));
       }
     }

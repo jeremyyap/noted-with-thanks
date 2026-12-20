@@ -10,7 +10,7 @@ import { PROS_CONS, WEAPONS, type WeaponId } from '../weapons/weapons';
  */
 
 /** The department levels; three are drawn for each run, each featuring one shield. */
-export const DEPARTMENTS = ['finance', 'it', 'legal', 'hr', 'comms', 'facilities', 'audit'] as const;
+export const DEPARTMENTS = ['finance', 'sustainability', 'legal', 'hr', 'comms', 'facilities', 'audit'] as const;
 export type Department = (typeof DEPARTMENTS)[number];
 /** The intro (tutorial) level is Procurement; the boss is the Office of the Director. */
 export type LevelId = 'intro' | Department | 'boss';
@@ -19,7 +19,7 @@ export const DEPARTMENTS_PER_RUN = 3;
 /** The shield each department's level features. */
 export const FEATURED: Record<Department, ShieldId> = {
   finance: 'leverage',
-  it: 'resilience',
+  sustainability: 'resilience',
   legal: 'granularity',
   hr: 'synergy',
   comms: 'alignment',
@@ -200,7 +200,7 @@ export function hitboxScale(run: Run | null): number {
 
 const DEPARTMENT_NAMES: Record<Department, string> = {
   finance: 'Finance',
-  it: 'IT',
+  sustainability: 'Sustainability',
   legal: 'Legal',
   hr: 'HR',
   comms: 'Corporate Communications',

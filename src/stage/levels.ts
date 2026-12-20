@@ -179,6 +179,20 @@ function* department(a: Arena, dept: Department, n: number): ScriptGen {
       grunt(a, 'alignment', 26, 290, 110, spin(a));
     },
   ]);
+  a.sectionClear();
+  yield 60;
+  // 4. The approval: a swarm and the shield's grunts at once.
+  yield* section(a, [
+    () => {
+      swarmWave(a, d);
+      grunt(a, d, 30, 120, 150, aim(a, 110));
+      grunt(a, d, 30, 360, 150, aim(a, 110));
+    },
+    () => {
+      swarmWave(a, d);
+      grunt(a, d, 34, 240, 120, ring(a));
+    },
+  ]);
 }
 
 const BOSS_PATTERN: Partial<Record<ShieldId, (a: Arena) => Phase['pattern']>> = {
