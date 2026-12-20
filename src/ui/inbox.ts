@@ -426,19 +426,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── Singapore public service life ───────────────────────────────────────
     {
-      group: 'iss',
-      subject: 'Reminder: Internet Surfing Segregation (ISS)',
-      unread: false,
-      emails: [
-        m(
-          'Farhan Ismail',
-          'IT Support',
-          2 * D + 6 * H,
-          'Hi all,\n\nA reminder that under Internet Surfing Segregation, work laptops cannot access the internet. To open an external link, please use the Internet Terminal in the old pantry.\n\nThere is one Internet Terminal. Queue numbers are issued at reception.\n\nRegards,\nIT Support',
-        ),
-      ],
-    },
-    {
       group: 'cep',
       subject: 'Ranking exercise: submit your Currently Estimated Promise (CEP) 😊',
       unread: true,
