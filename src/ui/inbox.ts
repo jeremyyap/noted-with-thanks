@@ -373,6 +373,20 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
+      group: 'rto-punggol',
+      subject: 'RE: Return to Office: a new chapter for our people',
+      unread: true,
+      emails: [
+        m(
+          'Wei Ming Lee',
+          'Logistics',
+          7 * D + 5 * H,
+          'Hi all,\n\nApologies for replying all. For those of us in the west: Punggol Digital District is nearly 2 hours from Jurong East, door to door, with 2 transfers and a feeder bus.\n\nWith five WFO days, I will spend more time on the MRT than at my desk, which I also do not have, as it is hot.\n\nWei Ming',
+        ),
+        m('Sunny Leong', 'Sustainability Lead', 7 * D + 4 * H, 'Great point, Wei Ming! Public transport is such a green way to commute! 🌱🚆\n\nSunny'),
+      ],
+    },
+    {
       group: 'rto-desk',
       subject: 'Hot desks for Monday: fully booked',
       unread: true,
