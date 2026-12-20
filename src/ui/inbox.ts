@@ -209,14 +209,14 @@ export function fillerPool(name: string): FillerThread[] {
     },
     {
       group: 'sustainability',
-      subject: 'Green Tip of the Week #47: Earth Hour 🌍',
+      subject: 'Green Tip of the Week #47: switch off your monitor 🌿',
       unread: false,
       emails: [
         m(
           'Sunny Leong',
           'Sustainability Lead',
           5 * D,
-          "Hi everyone!\n\nThis Saturday, the office lights will be switched off for Earth Hour, from 8.30pm to 9.30pm. The office is closed on Saturdays, so this one's easy!\n\nLet's go green together! 💚\n\nSunny",
+          "Hi everyone!\n\nDid you know? A monitor left on overnight wastes energy every single night. 🌿\n\nTo help us all remember, Sustainability will now send a reminder email to all staff every evening at 6pm.\n\nLet's go green together! 💚\n\nSunny",
         ),
       ],
     },
@@ -406,6 +406,82 @@ export function fillerPool(name: string): FillerThread[] {
           'HR Business Partner',
           D + 2 * H,
           "Hi everyone! 😊\n\nWe're excited to share that your daily badge-in times will now appear on a WFO attendance dashboard. This is purely to help us understand how our office is used, and will not be used for any other purpose at this time.\n\nWarm regards,\nPriya",
+        ),
+      ],
+    },
+
+    // ── Singapore public service life ───────────────────────────────────────
+    {
+      group: 'iss',
+      subject: 'Reminder: Internet Surfing Segregation (ISS)',
+      unread: false,
+      emails: [
+        m(
+          'Farhan Ismail',
+          'IT Support',
+          2 * D + 6 * H,
+          'Hi all,\n\nA reminder that under Internet Surfing Segregation, work laptops cannot access the internet. To open an external link, please use the Internet Terminal in the old pantry.\n\nThere is one Internet Terminal. Queue numbers are issued at reception.\n\nRegards,\nIT Support',
+        ),
+      ],
+    },
+    {
+      group: 'cep',
+      subject: 'Ranking exercise: submit your Currently Estimated Promise (CEP) 😊',
+      unread: true,
+      emails: [
+        m(
+          'Priya Nair',
+          'HR Business Partner',
+          4 * H + 30,
+          "Hi everyone! 😊\n\nOur ranking exercise has begun! Please submit your self-assessed Currently Estimated Promise (CEP) at questionnaire.sg/cep by Friday.\n\nA reminder that CEP reflects your promise, not your performance.\n\nColleagues who joined this month will have a CEP of TBC.\n\nWarm regards,\nPriya",
+        ),
+      ],
+    },
+    {
+      group: 'courier',
+      subject: '[CourierSG] Fire warden briefing: Thursday, 2pm',
+      unread: true,
+      emails: [
+        m('CourierSG', 'Sent on behalf of Workplace Safety', 7 * H, 'Dear colleague,\n\nAll fire wardens are to attend a briefing on Thursday at 2pm in the Training Room.\n\nSent via CourierSG'),
+        m('CourierSG', 'Sent on behalf of Workplace Safety', 7 * H - 1, 'Dear colleague,\n\nAll fire wardens are to attend a briefing on Thursday at 2pm in the Training Room.\n\nSent via CourierSG'),
+        m('CourierSG', 'Sent on behalf of Workplace Safety', 7 * H - 2, 'Dear colleague,\n\nAll fire wardens are to attend a briefing on Thursday at 2pm in the Training Room.\n\nSent via CourierSG'),
+        m('CourierSG', 'Sent on behalf of Workplace Safety', 6 * H, 'Dear colleague,\n\nPlease ignore the previous 3 emails. This email has been sent once.\n\nSent via CourierSG'),
+      ],
+    },
+    {
+      group: 'shortlink',
+      subject: 'RE: RE: Townhall slides',
+      unread: false,
+      emails: [
+        m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 4 * H, "Hi everyone! ✨\n\nThe slides from the last townhall are here: proceed.gov.sg/townhall-slides\n\nMichelle"),
+        m('Kelvin Ng', 'Sales', 2 * D + 3 * H, 'This link goes to the canteen menu.'),
+        m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 2 * H, 'Thanks for flagging! 🙌 Here is the corrected link: proceed.gov.sg/townhall-slides-v2\n\nMichelle'),
+        m('Kelvin Ng', 'Sales', 2 * D + H, 'Also the canteen menu. The laksa is good today though.'),
+      ],
+    },
+    {
+      group: 'pal',
+      subject: 'Strategy offsite: save the date',
+      unread: false,
+      emails: [
+        m(
+          'Benjamin Ho',
+          'Strategy',
+          4 * D + 5 * H,
+          "Sure! Here's a friendlier, more engaging version of your email:\n\nHi team! 🚀\n\nI'm thrilled to invite you to our upcoming Strategy Offsite, where we'll align on our vision, unlock synergies and reimagine what's possible together. More details to follow!\n\nBest,\nBenjamin\n\nWould you like me to make it more concise, or add a fun icebreaker?\n\nDrafted with Pal, your AI work buddy",
+        ),
+      ],
+    },
+    {
+      group: 'haze',
+      subject: 'Haze advisory: N95 masks available for collection',
+      unread: true,
+      emails: [
+        m(
+          'Nur Aisyah',
+          'Facilities Manager',
+          80,
+          'Dear all,\n\nThe 24-hour PSI is now in the unhealthy range. N95 masks can be collected from Facilities.\n\nPlease bring a completed Mask Collection Form, in hard copy and in triplicate. The form is printed on the Level 4 printer.\n\nRegards,\nNur Aisyah\nFacilities Manager',
         ),
       ],
     },
