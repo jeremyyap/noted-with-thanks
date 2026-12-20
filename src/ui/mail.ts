@@ -2,7 +2,7 @@ import { Rng } from '../core/rng';
 import { pickInbox } from './inbox';
 import { playerName } from './playerName';
 import { DEMO, type CardView, type ItemId, type LevelId } from '../run/run';
-import { exchangeAt, givingUpEmail, writeStory, type Attachment, type Email as StoryEmail, type Story, type StoryRun } from '../run/story';
+import { exchangeAt, givingUpEmails, writeStory, type Attachment, type Email as StoryEmail, type Story, type StoryRun } from '../run/story';
 
 /**
  * What the game tells the page about the run: the mail client follows the email
@@ -64,13 +64,13 @@ export function sgTime(d = new Date()): string {
  * The email a game event adds to the chain, if any: looked up in the run's story
  * (src/run/story.ts). On game over, `draft` is the email that was being written.
  */
-function storyEmail(e: GameEvent, run: StoryRun, story: Story, draft: StoryEmail | null): StoryEmail | null {
-  if (e.type === 'run') return story.manager;
-  if (e.type === 'sent') return exchangeAt(story, e.id, e.part).you;
-  if (e.type === 'reply') return exchangeAt(story, e.id, e.part).reply;
-  if (e.type === 'gameover' && e.id) return givingUpEmail(e.id, run, draft?.subject ?? story.manager.subject);
-  if (e.type === 'clear' && DEMO) return story.demoEnd;
-  return null;
+function storyEmails(e: GameEvent, run: StoryRun, story: Story, draft: StoryEmail | null): StoryEmail[] {
+  if (e.type === 'run') return [story.manager];
+  if (e.type === 'sent') return [exchangeAt(story, e.id, e.part).you];
+  if (e.type === 'reply') return [exchangeAt(story, e.id, e.part).reply];
+  if (e.type === 'gameover' && e.id) return givingUpEmails(e.id, run, draft?.subject ?? story.manager.subject);
+  if (e.type === 'clear' && DEMO) return [story.demoEnd];
+  return [];
 }
 
 /** Unread emails further down, not listed: the badge counts them too. Corporate inboxes are never empty. */
@@ -123,13 +123,14 @@ export class MailClient {
       this.type(e.progress);
       return;
     }
-    const mail = storyEmail(e, this.run, this.story, this.draft?.mail ?? null);
+    const mails = storyEmails(e, this.run, this.story, this.draft?.mail ?? null);
     if (e.type === 'sent' || e.type === 'gameover') this.draft = null;
-    if (!mail) return;
+    if (!mails.length) return;
+    for (const mail of mails) this.chain.emails.push({ ...mail, time: sgTime() });
     // The thread goes by its latest email's subject.
-    this.chain.subject = mail.subject;
-    this.chain.emails.push({ ...mail, time: sgTime() });
-    this.chain.unread = mail.from !== 'You';
+    const last = mails[mails.length - 1];
+    this.chain.subject = last.subject;
+    this.chain.unread = last.from !== 'You';
     this.render();
   }
 
