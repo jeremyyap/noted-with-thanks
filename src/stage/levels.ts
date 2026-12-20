@@ -1,11 +1,12 @@
 import { W } from '../config';
 import type { ScriptGen } from '../core/script';
 import { createEnemy, enterHover, totalShield, type Phase } from '../enemies/enemy';
-import { FORMATION_IDS, spawnFormation, swarmAttack } from '../enemies/formations';
+import { FORMATION_IDS, spawnFormation, swarmAttack, type FormationId } from '../enemies/formations';
 import { aimedVolley, bossAmplify, bossBurst, bossMirror, ringPulse, spiral } from '../enemies/patterns';
 import { FEATURED, levelName, type Department, type LevelId } from '../run/run';
 import type { ShieldId } from '../shields/shields';
 import type { Arena } from './arena';
+import { procurementWaves } from './procurement';
 
 /**
  * Placeholder levels for the run skeleton: a short intro, one template for the seven
@@ -53,9 +54,8 @@ function* section(a: Arena, waves: Wave[]): ScriptGen {
   }
 }
 
-/** A swarm: a random formation with `core` shields at its core. */
-function swarmWave(a: Arena, core: ShieldId): void {
-  const id = FORMATION_IDS[a.rng.int(0, FORMATION_IDS.length - 1)];
+/** A swarm: a formation (random unless given) with `core` shields at its core. */
+function swarmWave(a: Arena, core: ShieldId, id: FormationId = FORMATION_IDS[a.rng.int(0, FORMATION_IDS.length - 1)]): void {
   spawnFormation(a, id, { shieldFor: (m) => (m.core ? core : 'plain'), pattern: swarmAttack(a, id) });
 }
 
@@ -70,47 +70,18 @@ function stageTitle(n: number, id: LevelId): string {
 function* intro(a: Arena): ScriptGen {
   a.caption(stageTitle(1, 'intro'), 200);
   yield 120;
+  // Each run draws its own waves (see procurement.ts); every enemy wears the Plain shield.
+  const w = procurementWaves(a.rng);
   // 1. A few Plain shields.
-  yield* section(a, [
-    () => {
-      grunt(a, 'plain', 24, 140, 140, aim(a, 100));
-      grunt(a, 'plain', 24, 340, 140, aim(a, 100));
-    },
-    () => {
-      grunt(a, 'plain', 24, 100, 150, aim(a, 100));
-      grunt(a, 'plain', 24, 240, 110, aim(a, 100));
-      grunt(a, 'plain', 24, 380, 150, aim(a, 100));
-    },
-    () => {
-      grunt(a, 'plain', 26, 130, 150, aim(a, 90));
-      grunt(a, 'plain', 30, 350, 120, ring(a));
-    },
-  ]);
+  yield* section(a, w.easy.map((wave) => () => wave(a)));
   a.sectionClear();
   yield 60;
-  // 2. Swarms.
-  yield* section(a, [() => swarmWave(a, 'plain'), () => swarmWave(a, 'plain'), () => swarmWave(a, 'plain')]);
+  // 2. Swarms: three different formations.
+  yield* section(a, w.swarms.map((id) => () => swarmWave(a, 'plain', id)));
   a.sectionClear();
   yield 60;
   // 3. A mix.
-  yield* section(a, [
-    () => {
-      grunt(a, 'plain', 26, 100, 160, aim(a, 90));
-      grunt(a, 'plain', 32, 240, 110, ring(a));
-      grunt(a, 'plain', 26, 380, 160, aim(a, 90));
-    },
-    () => {
-      grunt(a, 'plain', 28, 120, 120, ring(a));
-      grunt(a, 'plain', 28, 360, 120, ring(a));
-      grunt(a, 'plain', 24, 240, 180, aim(a, 90));
-    },
-    () => {
-      grunt(a, 'plain', 26, 90, 170, aim(a, 90));
-      grunt(a, 'plain', 32, 190, 110, ring(a));
-      grunt(a, 'plain', 32, 290, 110, ring(a));
-      grunt(a, 'plain', 26, 390, 170, aim(a, 90));
-    },
-  ]);
+  yield* section(a, w.mixed.map((wave) => () => wave(a)));
   a.sectionClear();
   yield 60;
   // 4. Procurement's sign-off: a boss with three Plain phases.

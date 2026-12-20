@@ -1,4 +1,5 @@
 import type { Bullet } from '../bullets/bullet';
+import { W } from '../config';
 import { Script, type ScriptGen } from '../core/script';
 import { BLITZ_THRESHOLD, makeShield, type Shield, type ShieldId } from '../shields/shields';
 
@@ -163,5 +164,20 @@ export function crossing(x0: number, y0: number, vx: number, vy: number): Mover 
   return (e) => {
     e.x = x0 + vx * e.t;
     e.y = y0 + vy * e.t;
+  };
+}
+
+/**
+ * Swoop: wait `wait` ticks just off a top corner (side -1 = the left), then dive in a
+ * curve `depth` px down and back up across the screen, and out past the other side,
+ * taking `ticks`. Give it `leaves` so the game removes it once it's gone.
+ */
+export function swoop(side: -1 | 1, depth: number, ticks: number, wait = 0): Mover {
+  const start = side < 0 ? -40 : W + 40;
+  const end = side < 0 ? W + 80 : -80;
+  return (e) => {
+    const k = Math.max(0, e.t - wait) / ticks;
+    e.x = start + (end - start) * k;
+    e.y = -40 + (depth + 40) * Math.sin(Math.PI * Math.min(1, k));
   };
 }
