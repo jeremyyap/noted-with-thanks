@@ -848,7 +848,7 @@ export function fillerPool(name: string): FillerThread[] {
           'Alvin Ng',
           'Manager, Operations',
           D + 3 * H,
-          'Team,\n\nBefore you leave on Fri, quick deep dive on the budget forecast at 5.30pm, Meeting Room 2. Should take 15 mins max. Pls revert to confirm. Chop chop.\n\nAlvin',
+          'Team,\n\nBefore you leave on Fri, quick deep dive on the budget forecast at 5.30pm, Meeting Room 2. Should take 15 mins max. Chop chop. Pls revert to confirm.\n\nAlvin',
         ),
         m('Alvin Ng', 'Manager, Operations', D + 3 * H - 2, 'Pls ignore, meant for Ops only.\n\nAlvin'),
         m(
