@@ -882,7 +882,7 @@ export function fillerPool(name: string): FillerThread[] {
           'HR Shared Services',
           'Human Resources',
           2 * D + 5 * H,
-          'Hi Kelvin,\n\nOpt-out requests for CDAC, MBMF and SINDA must be submitted to the respective organisations directly, using their own forms. HR is unable to process them on your behalf.\n\nRegards,\nHR',
+          "Hi Kelvin,\n\nPlease fill in CDAC's Opt-Out Form and pass it to HR. It must be signed by you and by the employer, and carry the company stamp, or CDAC will treat it as invalid. Kindly note the form cannot be backdated.\n\nRegards,\nHR",
         ),
         m(
           'Benjamin Ho',
@@ -893,14 +893,20 @@ export function fillerPool(name: string): FillerThread[] {
         m('HR Shared Services', 'Human Resources', 2 * D + 4 * H, 'Hi Benjamin,\n\nYou only contribute to one of them.\n\nRegards,\nHR'),
         m('Benjamin Ho', 'Strategy', 2 * D + 4 * H - 3, 'Pal says I contribute to all three.'),
         m(
+          'HR Shared Services',
+          'Human Resources',
+          2 * D + 3 * H + 30,
+          "Hi Kelvin,\n\nWe have received your form. Unfortunately, we are unable to stamp it at this time, as the company stamp is kept in the Senior Manager's office, and the Senior Manager is asleep on it.\n\nWe will revert once the Senior Manager moves.\n\nRegards,\nHR",
+        ),
+        m(
           'Mdm Koh Siew Lan',
           'Senior Manager, Finance',
           2 * D + 3 * H,
-          'Kelvin,\n\nYour contribution is $1.50 a month. The opt-out form must be posted, in hard copy. Postage is not claimable.\n\nMdm Koh',
+          'Kelvin,\n\nYour contribution is $1.50 a month. The form cannot be backdated. Every month the cat does not move costs you another $1.50.\n\nMdm Koh',
         ),
         m('Kelvin Ng', 'Sales', 2 * D + 3 * H - 10, 'Noted with thanks. Will stay in. Can we take this offline?'),
         m('Darren Lim', 'Internal Audit', 2 * D + 2 * H, 'fyi this thread has cost about 4 man-hours so far. that is a lot of $1.50s'),
-        m('Sunny Leong', 'Sustainability Lead', 2 * D + 2 * H - 5, "Hard copy?! 🌱 Please think of the trees, everyone!\n\nSunny"),
+        m('Sunny Leong', 'Sustainability Lead', 2 * D + 2 * H - 5, "Friendly reminder that CDAC also accepts the form by email! 🌱 Please think of the trees, everyone!\n\nSunny"),
       ],
     },
     {
