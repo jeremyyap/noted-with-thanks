@@ -912,7 +912,7 @@ export function fillerPool(name: string): FillerThread[] {
       group: 'lock-pc',
       subject: "📢 PSA: Eh! Don't Play Play – Lock Your Computer Lah! 🔒",
       unread: true,
-      emails: [m('IT Support', 'IT', 3 * H + 20, "Going for kopi? Heading to the toilet? Stepping away for a quick chat?\n\nDON'T PLAY PLAY! Remember to lock your computer before you leave your workstation!\n\nJust press Windows + L. So simple, one second only!\n\nWhy leh?\n\n• 👀 Don't let any Kaypoh people take a peek at your screen.\n• 🔓 Leaving your computer unlocked could lead to unauthorised access.\n• 😱 If confidential information gets exposed, it will be Sibei jialat!\n• 🚨 And if things go wrong, everyone might kena Honggan!\n\nRemember: Better safe than sorry!\n\nSo next time before you step away, lock your screen first, can?\n\nLock it before you leave it. Don't play play ah! 🔐\n\nIT Support")],
+      emails: [m('IT Support', 'IT', 3 * H + 20, "Going for kopi? Heading to the toilet? Stepping away for a quick chat?\n\nDON'T PLAY PLAY! Remember to lock your computer before you leave your workstation!\n\nJust press Windows + L. So simple, one second only!\n\nWhy leh?\n\n• 👀 Don't let any kaypoh people take a peek at your screen.\n• 🔓 Leaving your computer unlocked could lead to unauthorised access.\n• 😱 If confidential information gets exposed, it will be sibei jialat!\n• 🚨 And if things go wrong, everyone might kena honggan!\n\nRemember: Better safe than sorry!\n\nSo next time before you step away, lock your screen first, can?\n\nLock it before you leave it. Don't play play ah! 🔐\n\nIT Support")],
     },
     {
       group: 'bubble-tea',
