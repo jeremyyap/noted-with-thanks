@@ -854,6 +854,63 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
+      subject: 'ACTION REQUIRED: Complete your 15 mandatory e-learning modules',
+      unread: true,
+      emails: [
+        m(
+          'Learning & Development',
+          'Human Resources',
+          90,
+          'Dear new joiner,\n\nPlease complete the following e-learning modules within your first week. FYNA.\n\n• Cyber Hygiene (2h)\n• PDPA Essentials (1.5h)\n• Code of Conduct (1h)\n• Anti-Bribery and Corruption (1h)\n• Fire Safety (0.5h)\n• Workplace Ergonomics: Setting Up Your Desk (1h)\n• Respect at Work (1h)\n• Synergy Fundamentals (1.5h)\n• Thinking Outside the Box (Within Guidelines) (1h)\n• Identifying Low-Hanging Fruit (0.5h)\n• Moving the Needle: Driving Impact at Scale (2h)\n• Closing the Loop: Circling Back with Purpose (0.5h)\n• Embracing an Agile Mindset (3h)\n• Time Management (6h)\n• Feedback survey (as long as it takes)\n\nTotal: 22.5 hours. Modules can only be taken on a company laptop.\n\nRegards,\nL&D Team',
+        ),
+      ],
+    },
+    {
+      subject: 'Meet your onboarding buddy! 🤝',
+      unread: true,
+      emails: [
+        m(
+          'Priya Nair',
+          'HR Business Partner',
+          35,
+          `Hi ${name}! 😊\n\nYour onboarding buddy is Haziq Rahman from Operations. Haziq will show you around, introduce you to the team and answer any questions you have. Do reach out early!\n\nWarm regards,\nPriya`,
+        ),
+        m('Haziq Rahman', 'Operations', 30, 'I am away on reservist (in-camp training) until further notice. For urgent matters, please contact Jun Wei.'),
+      ],
+    },
+    {
+      subject: '[HEALTHY-LIVING] Lunchtime Zumba is back! 💃',
+      unread: false,
+      emails: [
+        m(
+          'Wellness Committee',
+          'HEALTHY-LIVING',
+          3 * D + 3 * H,
+          "Hi all! 💃\n\nLunchtime Zumba is back, every Wednesday at 12.30pm in Meeting Room 2 (we'll push the tables aside)! No experience needed, just good vibes.\n\nPlease bring your own towel.\n\nEvery session counts towards the Corporate Strides Challenge!\n\nCheers,\nWellness Committee",
+        ),
+        m(
+          'Nur Aisyah',
+          'Facilities Manager',
+          2 * D + 2 * H,
+          'Dear all,\n\nFollowing noise complaints from the floor below, Zumba has been relocated to the car park.\n\nPlease bring water.\n\nRegards,\nNur Aisyah\nFacilities Manager',
+        ),
+      ],
+    },
+    {
+      subject: '[HEALTHY-LIVING] Mindful Lunchtime Yoga 🧘',
+      unread: false,
+      emails: [
+        m(
+          'Wellness Committee',
+          'HEALTHY-LIVING',
+          4 * D + H,
+          'Hi all! 🧘\n\nTake a break and recharge with Mindful Lunchtime Yoga, every Friday at 12.30pm in the Training Room. Our instructor will guide you through stretches and breathing exercises to manage stress.\n\nPlease leave your laptop and phone at your desk. Be fully present!\n\nCheers,\nWellness Committee',
+        ),
+        m('Alvin Ng', 'Manager, Operations', 4 * D + H - 20, 'Can join on Teams? Camera off.\n\nAlvin'),
+        m('Wellness Committee', 'HEALTHY-LIVING', 4 * D, "Hi Alvin,\n\nUnfortunately, yoga cannot be done on Teams. Please join us in person, and be fully present! 🧘\n\nCheers,\nWellness Committee"),
+      ],
+    },
+    {
       subject: 'Intern Vibe Check ✨ (no cap)',
       unread: true,
       emails: [
