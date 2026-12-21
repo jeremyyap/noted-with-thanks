@@ -170,7 +170,7 @@ export function fillerPool(name: string): FillerThread[] {
       emails: [
         m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 12 * D, 'Dear Operations,\n\nThe following budget forecast is still outstanding:\n\n• Operations\n\nThank you.\n\nMdm Koh Siew Lan\nSenior Manager, Finance'),
         m('Alvin Ng', 'Manager, Operations', 12 * D - 5, 'Hi Mdm Koh,\n\nNoted with thanks. Will revert by EOD.\n\nAlvin'),
-        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 5 * D, 'Alvin,\n\nPer my last email.\n\nMdm Koh'),
+        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 5 * D, 'Alvin,\n\nPer my last email, the following budget forecast is still outstanding:\n\n• Operations\n\nMdm Koh'),
         m('Alvin Ng', 'Manager, Operations', 5 * D - 3, 'Hi Mdm Koh,\n\nNoted with thanks. Will revert by EOD.\n\nAlvin'),
         m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 50, 'Alvin,\n\nThis is your seventh EOD.\n\nMdm Koh'),
       ],
