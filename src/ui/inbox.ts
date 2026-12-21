@@ -909,6 +909,21 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
+      group: 'lock-pc',
+      subject: 'Lock your computer before you go makan, ok? 🔒',
+      unread: true,
+      emails: [
+        m(
+          'Farhan Ismail',
+          'IT Support',
+          2 * H + 50,
+          "Hi all,\n\nIT here. Pls remember to lock your computer (Windows key + L) every time you step away, even if only go pantry for 5 min. Don't play play ah.\n\nLast week got one colleague never lock, then some kaypoh fella go and use his account to send ALL-STAFF email saying bubble tea is on him. 140 cups. He came back from lunch, see everyone thanking him, totally honggan. Sibei jialat.\n\nSo pls lock. Better safe than sorry.\n\nRegards,\nFarhan\nIT Support",
+        ),
+        m('Kelvin Ng', 'Sales', 2 * H + 20, 'Hi all,\n\nBubble tea on me again today! 🧋 Less sugar, more ice ok.\n\nKelvin'),
+        m('Kelvin Ng', 'Sales', 2 * H + 5, 'WHO DID THIS'),
+      ],
+    },
+    {
       group: 'interns',
       subject: 'Intern Vibe Check ✨ (no cap)',
       unread: true,
