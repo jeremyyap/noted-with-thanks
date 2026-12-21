@@ -369,7 +369,7 @@ export function fillerPool(name: string): FillerThread[] {
         m('Kelvin Ng', 'Sales', 6 * D + 4 * H, 'Hi HR,\n\nDoes the townhall on Friday count as a WFO day?'),
         m('HR Shared Services', 'Human Resources', 6 * D + 2 * H, 'Hi Kelvin,\n\nYes, if you attend it in the office.\n\nRegards,\nHR'),
         m('Kelvin Ng', 'Sales', 6 * D + 2 * H - 10, 'What if I attend it from home, but on the office Wi-Fi?'),
-        m('HR Shared Services', 'Human Resources', 6 * D, 'Hi Kelvin,\n\nPlease come to the office. Let\'s take this offline.\n\nRegards,\nHR'),
+        m('HR Shared Services', 'Human Resources', 6 * D, 'Hi Kelvin,\n\nPlease come to the office today. Let\'s take this offline.\n\nRegards,\nHR'),
       ],
     },
     {
