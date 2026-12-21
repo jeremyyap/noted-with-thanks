@@ -214,7 +214,7 @@ function procurement(run: StoryRun): Step[] {
         `Noted with thanks. Your request ${FORM_REF} has been signed off by Procurement (attached). ` +
           `As per policy, ${item.short} requires approval from the following stakeholder departments, in this order: ${listed(depts)}. ` +
           'Thereafter, final approval from the Office of the Director.\n\n' +
-          'Approvals via email are acceptable. Pls keep Procurement in cc for visibility. Kindly note that sign-off is valid for 14 (fourteen) calendar days.',
+          'Approvals via email are acceptable. Pls keep Procurement in cc for visibility. Kindly note that sign-off is valid for 14 (fourteen) calendar days. FYNA.',
       ),
       replyAttach: [{ name: `QuestionnaireSG_${FORM_REF}_SIGNED_OFF.pdf`, size: '412 KB' }],
     },
@@ -281,7 +281,7 @@ export function writeStory(run: StoryRun): Story {
     from: MANAGER.name,
     role: MANAGER.role,
     subject,
-    body: `Hi ${run.name},\n\nWelcome onboard! Quick win for you: ${item.ask}\n\nPls align with Procurement on the process and keep me in the loop.\n\nThanks,\n${MANAGER.greet}`,
+    body: `Hi ${run.name},\n\nWelcome onboard! Some low-hanging fruit for you: ${item.ask}\n\nPls align with Procurement on the process and keep me in the loop. Chop chop.\n\nThanks,\n${MANAGER.greet}`,
   };
   const levels: Story['levels'] = {};
   for (const id of run.route) {
