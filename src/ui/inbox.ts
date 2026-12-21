@@ -910,17 +910,20 @@ export function fillerPool(name: string): FillerThread[] {
     },
     {
       group: 'lock-pc',
-      subject: 'Lock your computer before you go makan, ok? 🔒',
+      subject: "📢 PSA: Eh! Don't Play Play – Lock Your Computer Lah! 🔒",
+      unread: true,
+      emails: [m('IT Support', 'IT', 3 * H + 20, "Going for kopi? Heading to the toilet? Stepping away for a quick chat?\n\nDON'T PLAY PLAY! Remember to lock your computer before you leave your workstation!\n\nJust press Windows + L. So simple, one second only!\n\nWhy leh?\n\n• 👀 Don't let any Kaypoh people take a peek at your screen.\n• 🔓 Leaving your computer unlocked could lead to unauthorised access.\n• 😱 If confidential information gets exposed, it will be Sibei jialat!\n• 🚨 And if things go wrong, everyone might kena Honggan!\n\nRemember: Better safe than sorry!\n\nSo next time before you step away, lock your screen first, can?\n\nLock it before you leave it. Don't play play ah! 🔐\n\nIT Support")],
+    },
+    {
+      group: 'bubble-tea',
+      subject: 'Bubble tea on me today! 🧋',
       unread: true,
       emails: [
-        m(
-          'Farhan Ismail',
-          'IT Support',
-          2 * H + 50,
-          "Hi all,\n\nIT here. Pls remember to lock your computer (Windows key + L) every time you step away, even if only go pantry for 5 min. Don't play play ah.\n\nLast week got one colleague never lock, then some kaypoh fella go and use his account to send ALL-STAFF email saying bubble tea is on him. 140 cups. He came back from lunch, see everyone thanking him, totally honggan. Sibei jialat.\n\nSo pls lock. Better safe than sorry.\n\nRegards,\nFarhan\nIT Support",
-        ),
-        m('Kelvin Ng', 'Sales', 2 * H + 20, 'Hi all,\n\nBubble tea on me again today! 🧋 Less sugar, more ice ok.\n\nKelvin'),
-        m('Kelvin Ng', 'Sales', 2 * H + 5, 'WHO DID THIS'),
+        m('Kelvin Ng', 'Sales', 2 * H + 30, 'Hi all,\n\nBubble tea on me today! 🧋 Just reply with your order.\n\nKelvin'),
+        m('Hui Min Chan', 'Finance', 2 * H + 28, 'Thanks Kelvin!! Brown sugar milk tea, less sugar, more ice pls'),
+        m('Jasmine Teo', 'Executive Assistant', 2 * H + 25, "So sweet of you Kelvin! I'll take the jasmine green tea with pearls. 💕"),
+        m('Benjamin Ho', 'Strategy', 2 * H + 21, 'KakiAI recommends the cheese foam oolong. One of those, thanks!'),
+        m('Kelvin Ng', 'Sales', H + 40, 'WHO DID THIS'),
       ],
     },
     {
