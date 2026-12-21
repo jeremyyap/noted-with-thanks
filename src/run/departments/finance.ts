@@ -11,7 +11,7 @@ export const THREADS: Record<ItemId, DeptThread> = {
       {
         reply:
           'Noted. Cutting the ribbon in two constitutes disposal of an asset. ' +
-          'Pls submit Asset Write-Off Form (AWF-2) before the ceremony. Form attached.',
+          'Pls submit Asset Write-Off Form (AWF-2) before the ceremony. Form attached. FYNA.',
         replyAttach: [file('AWF-2_Asset_Write-Off_Form_v4.docx', '88 KB')],
       },
       {
@@ -53,7 +53,7 @@ export const THREADS: Record<ItemId, DeptThread> = {
           'I have spoken to Alvin, and he has confirmed in writing that the budget forecast will be submitted by this Friday. His reply is attached. ' +
           'I have also added a reminder to his calendar, and I will follow up with him in person on Thursday.',
         youAttach: [file('RE_Budget_Forecast_Alvin.msg', '24 KB')],
-        reply: 'Friday. Noted.\n\nPls state the GL code for the stamp.',
+        reply: 'Friday. Noted.\n\nPls revert with the GL code for the stamp.',
       },
       {
         you:

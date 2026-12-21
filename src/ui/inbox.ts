@@ -22,11 +22,6 @@ export interface FillerThread {
   /** Oldest first, like the run's chain. */
   emails: FillerEmail[];
   unread: boolean;
-  /**
-   * Threads that share a group are variations on one theme, and at most one of them
-   * is shown in a run. A department's backstory goes by the department's id.
-   */
-  group: string;
   /** Shown in every run. */
   always?: boolean;
 }
@@ -43,7 +38,6 @@ export function fillerPool(name: string): FillerThread[] {
   return [
     // ── The intern's first day ──────────────────────────────────────────────
     {
-      group: 'welcome',
       always: true,
       subject: `Please welcome ${name} to Operations!`,
       unread: true,
@@ -59,24 +53,21 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── Everyday office noise ───────────────────────────────────────────────
     {
-      group: 'hdmi',
       subject: 'RE: RE: RE: Who took the HDMI cable from Meeting Room 3?',
       unread: true,
       emails: [
-        m('Jasmine Teo', 'Executive Assistant', 95, 'Hi all,\n\nThe HDMI cable in Meeting Room 3 is missing again. Kindly return it after use.\n\nThanks!'),
+        m('Jasmine Teo', 'Executive Assistant', 95, 'Hi all,\n\nThe HDMI cable in Meeting Room 3 is missing again. Kindly return it after use. Whoever has it, please revert.\n\nThanks!'),
         m('Kelvin Ng', 'Sales', 92, 'Not me. I use the USB-C one.'),
         m('Farhan Ismail', 'IT Support', 84, 'Hi all,\n\nIT has ordered 2 more cables. Please do not take them home.\n\nRegards,\nIT Support'),
         m('Kelvin Ng', 'Sales', 78, 'Noted with thanks.'),
       ],
     },
     {
-      group: 'townhall',
       subject: 'Reminder: Townhall this Friday, 3pm',
       unread: false,
-      emails: [m('Corporate Comms', 'Communications', 2 * H, 'Hi all,\n\nA gentle reminder that the quarterly townhall is this Friday at 3pm. Attendance is compulsory.\n\nThank you.')],
+      emails: [m('Corporate Comms', 'Communications', 2 * H, 'Hi all,\n\nA gentle reminder that the quarterly townhall is this Friday at 3pm. Attendance is compulsory. Kindly double confirm your attendance at questionnaire.gov.sg/townhall-rsvp.\n\nThank you.')],
     },
     {
-      group: 'birthday',
       subject: 'Happy Birthday Mei Ling! 🎂 Cake at the pantry at 3pm',
       unread: true,
       emails: [
@@ -84,7 +75,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'lifts',
       subject: 'FYI: Lift lobby B under maintenance this weekend',
       unread: false,
       emails: [
@@ -92,19 +82,16 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'fridge',
       subject: 'Pantry fridge will be cleared on Thursday',
       unread: false,
       emails: [m('Facilities', 'Office Management', D + 2 * H, 'Dear colleagues,\n\nPlease label your food. Unlabelled items will be disposed of on Thursday evening.\n\nThank you for your cooperation.')],
     },
     {
-      group: 'claims',
-      subject: 'Updated claims submission deadline',
+      subject: 'FYNA: Updated claims submission deadline',
       unread: false,
-      emails: [m('Finance Ops', 'Finance', 3 * D, 'Hi all,\n\nPlease submit all claims by the 25th, together with the original receipts.\n\nRegards,\nFinance')],
+      emails: [m('Finance Ops', 'Finance', 3 * D, 'Hi all,\n\nPlease submit all claims by the 25th, together with the original receipts. Claims without original receipts will be returned. FYNA.\n\nRegards,\nFinance')],
     },
     {
-      group: 'firedrill',
       subject: 'Fire drill on Wednesday, 10am',
       unread: false,
       emails: [
@@ -117,7 +104,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'lunchlearn',
       subject: 'Lunch & Learn: Excel tips and tricks (pivot tables!)',
       unread: false,
       emails: [
@@ -125,15 +111,13 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'emergency',
       subject: 'Kindly update your emergency contact details',
       unread: false,
       emails: [
-        m('HR Shared Services', 'Human Resources', 9 * D, 'Dear colleague,\n\nAs part of our annual records review, please verify your emergency contact details in the Staff Self-Service portal by end of the month.\n\nThank you.'),
+        m('HR Shared Services', 'Human Resources', 9 * D, 'Dear colleague,\n\nAs part of our annual records review, please verify your emergency contact details in the Staff Self-Service portal by end of the month, and revert to us once done.\n\nThank you.'),
       ],
     },
     {
-      group: 'dnd',
       subject: 'FW: FW: FW: Annual Dinner & Dance – save the date!',
       unread: false,
       emails: [
@@ -141,7 +125,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'downtime',
       subject: 'Scheduled system downtime: Saturday 11pm – Sunday 6am',
       unread: false,
       emails: [
@@ -151,7 +134,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── The approvers' backstories ──────────────────────────────────────────
     {
-      group: 'intro',
       subject: 'FYI: Urgency Rationalisation Framework (URF)',
       unread: false,
       emails: [
@@ -159,24 +141,22 @@ export function fillerPool(name: string): FillerThread[] {
           'Bryan Tay',
           'Procurement Executive',
           6 * D,
-          'FYI, under the Urgency Rationalisation Framework, pls do not mark requests as urgent. Urgent requests will be frozen until further notice (ref. URF cl. 4.2).\n\nPls note this email is not urgent.\n\nRegards,\nBryan Tay\nProcurement Executive',
+          'FYI, under the Urgency Rationalisation Framework, pls do not mark requests as urgent. Urgent requests will be frozen until further notice (ref. URF cl. 4.2).\n\nPls note this email is not urgent. Pls revert if unclear.\n\nRegards,\nBryan Tay\nProcurement Executive',
         ),
       ],
     },
     {
-      group: 'finance',
       subject: 'RE: FINAL reminder: FY budget forecast (Operations)',
       unread: true,
       emails: [
         m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 12 * D, 'Dear Operations,\n\nThe following budget forecast is still outstanding:\n\n• Operations\n\nThank you.\n\nMdm Koh Siew Lan\nSenior Manager, Finance'),
         m('Alvin Ng', 'Manager, Operations', 12 * D - 5, 'Hi Mdm Koh,\n\nNoted with thanks. Will revert by EOD.\n\nAlvin'),
-        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 5 * D, 'Alvin,\n\nReminder.\n\nMdm Koh'),
+        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 5 * D, 'Alvin,\n\nPer my last email, the following budget forecast is still outstanding:\n\n• Operations\n\nMdm Koh'),
         m('Alvin Ng', 'Manager, Operations', 5 * D - 3, 'Hi Mdm Koh,\n\nNoted with thanks. Will revert by EOD.\n\nAlvin'),
         m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 50, 'Alvin,\n\nThis is your seventh EOD.\n\nMdm Koh'),
       ],
     },
     {
-      group: 'finance',
       subject: 'Get well soon, Raymond! 💐',
       unread: false,
       emails: [
@@ -189,13 +169,11 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'finance',
       subject: 'Forms submitted on QuestionnaireSG',
       unread: false,
       emails: [m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 5 * D, 'Dear all,\n\nFinance does not accept forms on QuestionnaireSG.\n\nHard copies only.\n\nThank you.\n\nMdm Koh Siew Lan\nSenior Manager, Finance')],
     },
     {
-      group: 'sustainability',
       subject: "We're going paperless! 🌱",
       unread: true,
       emails: [
@@ -208,7 +186,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'sustainability',
       subject: 'Green Tip of the Week #47: switch off your monitor 🌿',
       unread: false,
       emails: [
@@ -221,7 +198,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'sustainability',
       subject: 'Introducing our new bamboo stirrers 🎋',
       unread: false,
       emails: [
@@ -234,7 +210,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'legal',
       subject: 'Reminder: please check with Legal before naming things',
       unread: false,
       emails: [
@@ -247,7 +222,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'legal',
       subject: "Clarification: the office cat's employment status",
       unread: true,
       emails: [
@@ -260,13 +234,11 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'hr',
       subject: 'Recall: Restructuring shortlist (DRAFT v3) – STRICTLY CONFIDENTIAL',
       unread: false,
       emails: [m('Priya Nair', 'HR Business Partner', 4 * H, 'Priya Nair would like to recall the message, "Restructuring shortlist (DRAFT v3) – STRICTLY CONFIDENTIAL".')],
     },
     {
-      group: 'hr',
       subject: 'Engagement Survey: your voice matters! 😊',
       unread: true,
       emails: [
@@ -279,7 +251,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'comms',
       subject: 'RE: Tone of voice guide (v4): retiring "Noted with thanks"',
       unread: true,
       emails: [
@@ -287,13 +258,12 @@ export function fillerPool(name: string): FillerThread[] {
           'Michelle Goh',
           'Head of Corporate Communications',
           D + 3 * H,
-          'Hi everyone! ✨\n\nAs part of our new tone of voice guide, we\'re retiring "Noted with thanks", which our survey found reads as passive-aggressive. Some friendlier alternatives:\n\n• "Thanks for flagging! 🙌"\n• "Love this, will action!"\n• "Noted with gratitude 💛"\n\nLet\'s make every email a little brighter!\n\nMichelle',
+          'Hi everyone! ✨\n\nAs part of our new tone of voice guide, we\'re retiring "Noted with thanks", which our survey found reads as passive-aggressive. Some friendlier alternatives:\n\n• "Thanks for flagging! 🙌"\n• "Love this, will action!"\n• "Noted with gratitude 💛"\n• "Let\'s circle back on this! 🔄"\n\nLet\'s make every email a little brighter!\n\nMichelle',
         ),
         m('Kelvin Ng', 'Sales', D + 3 * H - 2, 'Noted with thanks.'),
       ],
     },
     {
-      group: 'comms',
       subject: '📸 Company Culture Series: we want YOU!',
       unread: true,
       emails: [
@@ -306,7 +276,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'facilities',
       subject: 'Aircon in Operations',
       unread: false,
       emails: [
@@ -319,7 +288,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'facilities',
       subject: 'Old pantry: items to be cleared before the new pantry opens',
       unread: false,
       emails: [
@@ -332,7 +300,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'audit',
       subject: 'Audit finding #031: Pantry clock',
       unread: false,
       emails: [
@@ -345,7 +312,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'audit',
       subject: 'Ask Audit Anything ☕ Thursday, 3pm',
       unread: true,
       emails: [
@@ -360,7 +326,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── Return to office ────────────────────────────────────────────────────
     {
-      group: 'boss',
       subject: 'Return to Office: a new chapter for our people',
       unread: false,
       emails: [
@@ -368,12 +333,11 @@ export function fillerPool(name: string): FillerThread[] {
           'Ong Boon Keat',
           'Director',
           8 * D + 2 * H,
-          'Dear colleagues,\n\nCollaboration happens best in person. From next month, all staff will work from office (WFO) five days a week.\n\nTo make the best use of our space, we are also moving to hot-desking, at a ratio of 1 desk to every 1.6 staff.\n\nI look forward to seeing more of you.\n\nOng Boon Keat\nDirector\n\nSent from my phone, at home',
+          'Dear colleagues,\n\nCollaboration happens best in person. From next month, all staff will work from office (WFO) five days a week, so that we can touch base face to face.\n\nTo make the best use of our space, we are also moving to hot-desking, at a ratio of 1 desk to every 1.6 staff.\n\nI look forward to seeing more of you.\n\nOng Boon Keat\nDirector\n\nSent from my phone, at home',
         ),
       ],
     },
     {
-      group: 'rto-punggol',
       subject: 'RE: Return to Office: a new chapter for our people',
       unread: true,
       emails: [
@@ -387,7 +351,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'rto-desk',
       subject: 'Hot desks for Monday: fully booked',
       unread: true,
       emails: [
@@ -400,18 +363,16 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'rto-faq',
       subject: 'RE: RE: RE: Clarification on WFO days',
       unread: false,
       emails: [
         m('Kelvin Ng', 'Sales', 6 * D + 4 * H, 'Hi HR,\n\nDoes the townhall on Friday count as a WFO day?'),
         m('HR Shared Services', 'Human Resources', 6 * D + 2 * H, 'Hi Kelvin,\n\nYes, if you attend it in the office.\n\nRegards,\nHR'),
         m('Kelvin Ng', 'Sales', 6 * D + 2 * H - 10, 'What if I attend it from home, but on the office Wi-Fi?'),
-        m('HR Shared Services', 'Human Resources', 6 * D, 'Hi Kelvin,\n\nPlease come to the office.\n\nRegards,\nHR'),
+        m('HR Shared Services', 'Human Resources', 6 * D, 'Hi Kelvin,\n\nPlease come to the office today. Let\'s take this offline.\n\nRegards,\nHR'),
       ],
     },
     {
-      group: 'rto-hr',
       subject: 'Introducing the WFO attendance dashboard 😊',
       unread: true,
       emails: [
@@ -426,7 +387,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── Singapore public service life ───────────────────────────────────────
     {
-      group: 'cep',
       subject: 'Ranking exercise: submit your Currently Estimated Promise (CEP) 😊',
       unread: true,
       emails: [
@@ -434,12 +394,11 @@ export function fillerPool(name: string): FillerThread[] {
           'Priya Nair',
           'HR Business Partner',
           4 * H + 30,
-          "Hi everyone! 😊\n\nOur ranking exercise has begun! Please submit your self-assessed Currently Estimated Promise (CEP) at questionnaire.gov.sg/cep by Friday.\n\nA reminder that CEP reflects your promise, not your performance.\n\nColleagues who joined this month will have a CEP of TBC.\n\nWarm regards,\nPriya",
+          "Hi everyone! 😊\n\nOur ranking exercise has begun! Please submit your self-assessed Currently Estimated Promise (CEP) at questionnaire.gov.sg/cep by Friday. FYNA.\n\nA reminder that CEP reflects your promise, not your performance.\n\nColleagues who joined this month will have a CEP of TBC.\n\nWarm regards,\nPriya",
         ),
       ],
     },
     {
-      group: 'courier',
       subject: '[CourierSG] Fire warden briefing: Thursday, 2pm',
       unread: true,
       emails: [
@@ -450,18 +409,16 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'shortlink',
       subject: 'RE: RE: Townhall slides',
       unread: false,
       emails: [
         m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 4 * H, "Hi everyone! ✨\n\nThe slides from the last townhall are here: proceed.gov.sg/townhall-slides\n\nMichelle"),
         m('Kelvin Ng', 'Sales', 2 * D + 3 * H, 'This link goes to the canteen menu.'),
-        m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 2 * H, 'Thanks for flagging! 🙌 Here is the corrected link: proceed.gov.sg/townhall-slides-v2\n\nMichelle'),
+        m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 2 * H, 'Thanks for flagging! 🙌 Circling back with the corrected link: proceed.gov.sg/townhall-slides-v2\n\nMichelle'),
         m('Kelvin Ng', 'Sales', 2 * D + H, 'Also the canteen menu. The laksa is good today though.'),
       ],
     },
     {
-      group: 'pal',
       subject: 'Strategy offsite: save the date',
       unread: false,
       emails: [
@@ -469,12 +426,11 @@ export function fillerPool(name: string): FillerThread[] {
           'Benjamin Ho',
           'Strategy',
           4 * D + 5 * H,
-          "Sure! Here's a friendlier, more engaging version of your email:\n\nHi team! 🚀\n\nI'm thrilled to invite you to our upcoming Strategy Offsite, where we'll align on our vision, unlock synergies and reimagine what's possible together. More details to follow!\n\nBest,\nBenjamin\n\nWould you like me to make it more concise, or add a fun icebreaker?\n\nDrafted with Pal, your AI work buddy",
+          "Sure! Here's a friendlier, more engaging version of your email:\n\nHi team! 🚀\n\nI'm thrilled to invite you to our upcoming Strategy Offsite, where we'll align on our vision, deep dive into the low-hanging fruit, unlock synergies and reimagine what's possible together. More details to follow!\n\nBest,\nBenjamin\n\nWould you like me to make it more concise, or add a fun icebreaker?\n\nDrafted with KakiAI, your AI work buddy",
         ),
       ],
     },
     {
-      group: 'haze',
       subject: 'Haze advisory: N95 masks available for collection',
       unread: true,
       emails: [
@@ -488,7 +444,6 @@ export function fillerPool(name: string): FillerThread[] {
     },
 
     {
-      group: 'techkey',
       subject: 'Your TechKey session has expired',
       unread: false,
       emails: [
@@ -499,7 +454,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'parking',
       subject: 'Season parking at Punggol Digital District',
       unread: false,
       emails: [
@@ -512,7 +466,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'reservist',
       subject: 'Automatic reply: Hello from the new intern 👋',
       unread: true,
       emails: [
@@ -521,7 +474,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'longservice',
       subject: 'Congratulations to our Long Service Award recipients! 🎉',
       unread: false,
       emails: [
@@ -534,7 +486,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'pdpa',
       subject: 'PDPA reminder: personal data of members of the public',
       unread: false,
       emails: [
@@ -549,7 +500,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── Marriage and parenthood ─────────────────────────────────────────────
     {
-      group: 'babies',
       subject: 'Built for Families: have 3 or more (if you can afford it)! 👨‍👩‍👧‍👦',
       unread: true,
       emails: [
@@ -562,7 +512,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'babies-hr',
       subject: 'Our family-friendly workplace 👶',
       unread: false,
       emails: [
@@ -577,7 +526,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── National Strides Challenge (Singapore's National Steps Challenge) ───
     {
-      group: 'steps',
       subject: "National Strides Challenge™: You're on a roll! 🏃",
       unread: true,
       emails: [
@@ -590,7 +538,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'steps-hr',
       subject: 'Corporate Strides Challenge: weekly leaderboard 🏆',
       unread: false,
       emails: [
@@ -605,7 +552,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── Mailing lists ───────────────────────────────────────────────────────
     {
-      group: 'list-added',
       subject: "You've been added to 14 mailing lists",
       unread: false,
       emails: [
@@ -618,18 +564,31 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'list-removeme',
-      subject: 'RE: RE: [ALL-STAFF] Please remove me from this mailing list',
-      unread: false,
+      subject: 'RE: RE: RE: RE: RE: RE: [ALL-STAFF] Please remove me from this mailing list',
+      unread: true,
       emails: [
         m('Wei Jie Tan', 'Logistics', 4 * D + 3 * H, 'Please remove me from this mailing list.'),
-        m('Siti Rahmah', 'Procurement', 4 * D + 2 * H, 'Please remove me also.'),
-        m('Daniel Yeo', 'Legal', 4 * D + H, 'Everyone, please stop replying all.'),
-        m('Wei Jie Tan', 'Logistics', 4 * D, 'Noted with thanks.'),
+        m('Siti Rahmah', 'Procurement', 4 * D + 3 * H - 4, 'Please remove me also.'),
+        m('Kelvin Ng', 'Sales', 4 * D + 3 * H - 7, 'Same. Thanks.'),
+        m('Hui Min Chan', 'Finance', 4 * D + 3 * H - 9, '+1'),
+        m('Daniel Yeo', 'Legal', 4 * D + 3 * H - 15, 'Everyone, please stop replying all.'),
+        m('Jasmine Teo', 'Executive Assistant', 4 * D + 3 * H - 18, 'Hi all,\n\nPlease remove me from this list. Also, has anyone seen the HDMI cable from Meeting Room 3?\n\nThanks!'),
+        m('Ahmad Yusof', 'Facilities', 4 * D + 3 * H - 21, 'unsubscribe'),
+        m('Benjamin Ho', 'Strategy', 4 * D + 3 * H - 26, "Hi all! According to KakiAI, the most effective way to unsubscribe is to reply all with UNSUBSCRIBE in capital letters.\n\nUNSUBSCRIBE\n\nBenjamin"),
+        m('Wei Ming Lee', 'Logistics', 4 * D + 3 * H - 30, 'Hi all,\n\nCan someone double confirm whether I am still on this list? Please revert.\n\nWei Ming'),
+        m('Siti Rahmah', 'Procurement', 4 * D + 3 * H - 31, 'Wei Ming, you are. So am I.'),
+        m('Sunny Leong', 'Sustainability Lead', 4 * D + 3 * H - 40, "Hi everyone! 🌱 Did you know every email sent produces about 4g of CO2? This thread has produced over 9kg so far.\n\nLet's be mindful! Please remove me too.\n\nStay green,\nSunny"),
+        m('Michelle Goh', 'Head of Corporate Communications', 4 * D + 3 * H - 44, "Love the engagement, everyone!! ✨ It's so great to hear from colleagues across the organisation. Let's circle back on this at the townhall!\n\nMichelle"),
+        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 4 * D + 3 * H - 47, 'Remove.'),
+        m('Grace Teo', 'Legal Counsel', 4 * D + 2 * H, 'Dear all,\n\nKindly note that replying all to ALL-STAFF for non-business purposes may be a breach of the Acceptable Use Policy (cl. 7.3).\n\nPlease remove me from this list.\n\nBest regards,\nGrace Teo\nLegal Counsel'),
+        m('Farhan Ismail', 'IT Support', 4 * D + 2 * H - 10, 'Hi all,\n\nIT is aware of the issue. Please stop replying all.\n\nIf you wish to unsubscribe, please reply all to the list.\n\nRegards,\nIT Support'),
+        m('Darren Lim', 'Internal Audit', 4 * D + 2 * H - 20, 'hi all. for the record this thread is now an audit finding\n\nRating: Low\nManagement response: Noted with thanks.\nStatus: Open\n\nalso pls remove me'),
+        m('Priya Nair', 'HR Business Partner', 4 * D + 2 * H - 25, "Hi everyone! 😊\n\nThank you all for being so engaged! I have taken note of everyone on this thread.\n\nWarm regards,\nPriya"),
+        m('Wei Jie Tan', 'Logistics', 4 * D + H, 'Noted with thanks.'),
+        m('Ong Boon Keat', 'Director', 4 * D, 'Pls remove me from this list.\n\nSent from my phone'),
       ],
     },
     {
-      group: 'list-lost',
       subject: '[LOST-AND-FOUND] Found: one left shoe, Level 3 lift',
       unread: true,
       emails: [
@@ -637,7 +596,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'list-carpool',
       subject: 'RE: [CARPOOL-WEST] Anyone driving from Jurong East at 7.15am?',
       unread: false,
       emails: [
@@ -647,7 +605,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'list-cat',
       subject: "[CAT-UPDATES] The Senior Manager's week 🐈",
       unread: true,
       emails: [
@@ -662,7 +619,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── SkillsTomorrow (SkillsFuture) ───────────────────────────────────────
     {
-      group: 'skills',
       subject: 'Your SkillsTomorrow Credit is expiring soon!',
       unread: true,
       emails: [
@@ -675,7 +631,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'skills-phish',
       subject: 'PHISHING ALERT: fake SkillsTomorrow emails',
       unread: false,
       emails: [
@@ -690,7 +645,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── AI upskilling ───────────────────────────────────────────────────────
     {
-      group: 'ai',
       subject: 'Mandatory: AI for Everybody (AI4E) learning journey 🤖',
       unread: true,
       emails: [
@@ -703,7 +657,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'ai-champions',
       subject: 'RE: [AI-CHAMPIONS] Nominate yourself as an AI Champion!',
       unread: false,
       emails: [
@@ -715,7 +668,6 @@ export function fillerPool(name: string): FillerThread[] {
     },
 
     {
-      group: 'ai-tokens',
       subject: '[AI-CHAMPIONS] Claude token leaderboard 🏆🤖',
       unread: true,
       emails: [
@@ -737,7 +689,6 @@ export function fillerPool(name: string): FillerThread[] {
     },
     // ── Interest groups ─────────────────────────────────────────────────────
     {
-      group: 'bouldering',
       subject: '[BOULDER-BUDDIES] Thursday session, all levels welcome 🧗',
       unread: false,
       emails: [
@@ -750,7 +701,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'pickleball',
       subject: '[PICKLEBALL] We have a new name! 🏓',
       unread: false,
       emails: [
@@ -765,7 +715,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── Corporate Social Responsibility ─────────────────────────────────────
     {
-      group: 'csr',
       subject: 'CSR Month: Beach clean-up at East Coast Park 🏖️',
       unread: true,
       emails: [
@@ -778,7 +727,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'csr-bakesale',
       subject: 'Charity bake sale: thank you for your generosity! 🧁',
       unread: false,
       emails: [
@@ -791,9 +739,135 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
 
+    // ── More office life ────────────────────────────────────────────────────
+    {
+      subject: 'RE: RE: Suggestion: fewer forms?',
+      unread: false,
+      emails: [
+        m(
+          'Wei Ming Lee',
+          'Logistics',
+          5 * D + 4 * H,
+          'Hi all,\n\nJust a suggestion. Last month I filled in 23 forms to move one desk from Level 3 to Level 4. Could we cut down on the number of forms? Seems like low-hanging fruit.\n\nWei Ming',
+        ),
+        m(
+          'Benjamin Ho',
+          'Strategy',
+          5 * D + 3 * H,
+          "Hi Wei Ming,\n\nLove this! 🙌 Reducing forms is a key pillar of our Process Excellence journey.\n\nTo help us deep dive into your idea, please submit it via the Workflow Improvement Proposal (WIP) Form at questionnaire.gov.sg/wip. Kindly attach a completed Current Process Mapping Template and a Cost-Benefit Justification Form.\n\nWe'll circle back once the WIP committee meets (quarterly).\n\nBenjamin",
+        ),
+        m('Wei Ming Lee', 'Logistics', 5 * D + 2 * H, 'Hi Benjamin,\n\nSo to propose fewer forms, I need to fill in 3 forms?\n\nWei Ming'),
+        m(
+          'Benjamin Ho',
+          'Strategy',
+          5 * D + H,
+          "Hi Wei Ming,\n\nGood catch! Your feedback on the number of forms in the WIP process can be submitted via the WIP Feedback Form at questionnaire.gov.sg/wip-feedback. FYNA.\n\nBenjamin",
+        ),
+      ],
+    },
+    {
+      subject: 'Dine With Your Kin Day: leave on time this Friday! 🍲',
+      unread: true,
+      emails: [
+        m(
+          'Priya Nair',
+          'HR Business Partner',
+          D + 3 * H + 30,
+          "Hi everyone! 🍲\n\nIn support of Dine With Your Kin Day, all staff are encouraged to leave the office on time this Friday and enjoy a meal with their loved ones.\n\nTo help us track participation, please badge out before 6pm and submit a photo of your family dinner at questionnaire.gov.sg/kin-day by Monday. Departments with the highest participation will be featured in the newsletter!\n\nFor colleagues whose family is overseas, or who see their colleagues more than their family, a potluck dinner will be held in the pantry at 7pm. Please bring a dish.\n\nWarm regards,\nPriya",
+        ),
+        m(
+          'Alvin Ng',
+          'Manager, Operations',
+          D + 3 * H,
+          'Team,\n\nBefore you leave on Fri, quick deep dive on the budget forecast at 5.30pm, Meeting Room 2. Should take 15 mins max. Chop chop. Pls revert to confirm.\n\nAlvin',
+        ),
+        m('Alvin Ng', 'Manager, Operations', D + 3 * H - 2, 'Pls ignore, meant for Ops only.\n\nAlvin'),
+        m(
+          'Priya Nair',
+          'HR Business Partner',
+          D + 2 * H,
+          "Hi Alvin! 😊\n\nNoted with thanks. I have added Operations' badge-out times on Friday to the WFO attendance dashboard.\n\nWarm regards,\nPriya",
+        ),
+      ],
+    },
+    {
+      subject: '📰 The Pantry Press: Issue #37 is here!',
+      unread: true,
+      emails: [
+        m(
+          'Corporate Comms',
+          'Communications',
+          4 * H + 10,
+          `Hi everyone! ✨\n\nWelcome to the latest issue of The Pantry Press, your one-stop shop for everything happening across the organisation!\n\n📣 FROM THE DIRECTOR\n"As we embark on our next chapter, let's continue to leverage our synergies and move the needle together." (Message dictated from home.)\n\n👋 NEW FACES\nA warm welcome to ${name}, who joins Operations as an intern! Fun fact: ${name} has not been assigned a desk yet.\n\n🔦 DEPARTMENT SPOTLIGHT: FINANCE\nWe reached out to Mdm Koh for an interview. Her reply, in full: "No."\n\n🏆 BY THE NUMBERS\n• 140 desks, 224 staff\n• 37 urgent aircon adjustments\n• 1 cat, 0 approvals\n\n🐈 SENIOR MANAGER'S CORNER\nThe Senior Manager has declined to comment, and was last seen asleep on the Level 4 printer.\n\n💬 BUZZWORD OF THE MONTH: "Bandwidth"\nAs in: "I don't have the bandwidth to read this newsletter."\n\n🗓️ COMING UP\nThe new pantry opens soon. Watch this space!\n\nGot a story to share? Revert to us! We love hearing from you. 💛\n\nThe Pantry Press is printed on recycled paper and distributed by email.`,
+        ),
+      ],
+    },
+    {
+      subject: 'RE: RE: RE: How do I opt out of CDAC / MBMF / SINDA?',
+      unread: false,
+      emails: [
+        m('Kelvin Ng', 'Sales', 2 * D + 6 * H, 'Hi HR,\n\nHow do I opt out of my CDAC contribution? Asking for myself.\n\nKelvin'),
+        m(
+          'HR Shared Services',
+          'Human Resources',
+          2 * D + 5 * H,
+          "Hi Kelvin,\n\nPlease fill in CDAC's Opt-Out Form and pass it to HR. It must be signed by you and by the employer, and carry the company stamp, or CDAC will treat it as invalid. Kindly note the form cannot be backdated.\n\nRegards,\nHR",
+        ),
+        m(
+          'Benjamin Ho',
+          'Strategy',
+          2 * D + 5 * H - 20,
+          "Hi HR,\n\nKakiAI says I could save three times as much by opting out of CDAC, MBMF and SINDA together. Please revert with the process for all three.\n\nBenjamin",
+        ),
+        m('HR Shared Services', 'Human Resources', 2 * D + 4 * H, 'Hi Benjamin,\n\nYou only contribute to one of them.\n\nRegards,\nHR'),
+        m('Benjamin Ho', 'Strategy', 2 * D + 4 * H - 3, 'KakiAI says I contribute to all three.'),
+        m(
+          'HR Shared Services',
+          'Human Resources',
+          2 * D + 3 * H + 30,
+          "Hi Kelvin,\n\nWe have received your form. Unfortunately, we are unable to stamp it at this time, as the company stamp is kept in the Senior Manager's office, and the Senior Manager is asleep on it.\n\nWe will revert once the Senior Manager moves.\n\nRegards,\nHR",
+        ),
+        m(
+          'HR Shared Services',
+          'Human Resources',
+          2 * D + 3 * H,
+          'Hi Kelvin,\n\nThe Senior Manager has moved. Your form has been signed, stamped and emailed to CDAC, and your contribution will stop from next month.\n\nKindly note that CDAC does not send an acknowledgement.\n\nRegards,\nHR',
+        ),
+        m('Kelvin Ng', 'Sales', 2 * D + 3 * H - 10, 'Noted with thanks.'),
+        m('Sunny Leong', 'Sustainability Lead', 2 * D + 2 * H, "Thank you HR for emailing the form instead of posting it! 🌱 Every sheet counts!\n\nSunny"),
+      ],
+    },
+    {
+      subject: "📢 PSA: Eh! Don't Play Play – Lock Your Computer Lah! 🔒",
+      unread: true,
+      emails: [m('IT Support', 'IT', 3 * H + 20, "Going for kopi? Heading to the toilet? Stepping away for a quick chat?\n\nDON'T PLAY PLAY! Remember to lock your computer before you leave your workstation!\n\nJust press Windows + L. So simple, one second only!\n\nWhy leh?\n\n• 👀 Don't let any kaypoh people take a peek at your screen.\n• 🔓 Leaving your computer unlocked could lead to unauthorised access.\n• 😱 If confidential information gets exposed, it will be sibei jialat!\n• 🚨 And if things go wrong, everyone might kena honggan!\n\nRemember: Better safe than sorry!\n\nSo next time before you step away, lock your screen first, can?\n\nLock it before you leave it. Don't play play ah! 🔐\n\nIT Support")],
+    },
+    {
+      subject: 'Bubble tea on me today! 🧋',
+      unread: true,
+      emails: [
+        m('Kelvin Ng', 'Sales', 2 * H + 30, 'Hi all,\n\nBubble tea on me today! 🧋 Just reply with your order.\n\nKelvin'),
+        m('Hui Min Chan', 'Finance', 2 * H + 28, 'Thanks Kelvin!! Brown sugar milk tea, less sugar, more ice pls'),
+        m('Jasmine Teo', 'Executive Assistant', 2 * H + 25, "So sweet of you Kelvin! I'll take the jasmine green tea with pearls. 💕"),
+        m('Benjamin Ho', 'Strategy', 2 * H + 21, 'KakiAI recommends the cheese foam oolong. One of those, thanks!'),
+        m('Kelvin Ng', 'Sales', H + 40, 'WHO DID THIS'),
+      ],
+    },
+    {
+      subject: 'Intern Vibe Check ✨ (no cap)',
+      unread: true,
+      emails: [
+        m(
+          'Priya Nair',
+          'HR Business Partner',
+          55,
+          "Hey besties!! ✨💅\n\nJust a lil vibe check for all our interns! HR is lowkey obsessed with you all, fr fr. 😊\n\nYour Intern Welcome Lunch is happening this Thursday, 12.30pm, in the Training Room. The catering is gonna be bussin, no cap. Attendance is mandatory (it's giving compulsory 💀), so pls don't ghost us.\n\nSome quick tips to slay your internship:\n• Understand the assignment (all assignments are on QuestionnaireSG)\n• Main character energy only, but pls don't skip the chain of command\n• Touch grass (the pantry's plastic plant counts)\n• If you're delulu about getting a return offer, that's valid. We love a dreamer 💖\n\nAt the end of your internship, we'll ask you to rate your vibes in our End-of-Internship Survey. Responses are anonymous and will be shared with your manager. Periodt.\n\nAny questions? Slide into our DMs (pls email HR Shared Services, quoting your staff ID and ref. INT-VIBES). We'll revert ASAP, which is about 5 to 7 working days.\n\nStay slay,\nPriya Nair (she/her) ✨\nHR Business Partner & your HR bestie\n\nP.S. Can someone pls tell us what rizz means. Asking for HR. Pls revert.",
+        ),
+      ],
+    },
+
     // ── InauguralDate (FirstDate, the public service's matchmaking pilot) ───
     {
-      group: 'firstdate',
       subject: 'InauguralDate: your match is ready! 💘',
       unread: true,
       emails: [
@@ -806,7 +880,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'firstdate-mixer',
       subject: 'InauguralDate Lunch Mixer: speed networking for young professionals ☕',
       unread: false,
       emails: [
@@ -831,23 +904,10 @@ export interface InboxThread {
   unread: boolean;
 }
 
-/**
- * A random inbox: every `always` thread, one backstory for each department in
- * `featured` (the run's approvers, so the inbox foreshadows them), then random
- * threads to fill INBOX_SIZE, never two from one group. Newest first.
- */
-export function pickInbox(rng: Rng, name: string, featured: readonly string[] = [], now = new Date(), size = INBOX_SIZE): InboxThread[] {
+/** A random inbox: every `always` thread, then random threads to fill INBOX_SIZE. Newest first. */
+export function pickInbox(rng: Rng, name: string, now = new Date(), size = INBOX_SIZE): InboxThread[] {
   const pool = shuffle(rng, fillerPool(name));
-  const picked: FillerThread[] = [];
-  const groups = new Set<string>();
-  const take = (t: FillerThread): void => {
-    if (picked.length >= size || groups.has(t.group)) return;
-    groups.add(t.group);
-    picked.push(t);
-  };
-  pool.filter((t) => t.always).forEach(take);
-  for (const g of featured) pool.filter((t) => t.group === g).forEach(take);
-  pool.forEach(take);
+  const picked = [...pool.filter((t) => t.always), ...pool.filter((t) => !t.always)].slice(0, size);
   const last = (t: FillerThread): number => t.emails[t.emails.length - 1].ago;
   return picked
     .sort((a, b) => last(a) - last(b))

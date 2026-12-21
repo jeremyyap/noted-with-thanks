@@ -86,7 +86,7 @@ export const THREADS: Record<ItemId, DeptThread> = {
           'Thank you for looking out for us. Operations does not keep a formal record, but most of our URGENT stickers go on requests to Facilities, ' +
           'so I counted the ones on this year\'s requests. The results are attached. Most of them seem to have been used by my manager, Alvin.',
         youAttach: [file('URGENT_Sticker_Count_Ops.xlsx', '15 KB')],
-        reply: 'Thank you! It sounds like Alvin is under a lot of pressure. Could you also share a breakdown by month?',
+        reply: 'Thank you! It sounds like Alvin is under a lot of pressure. Could you also share a breakdown by month? We\'d love to do a deep dive. 😊',
       },
       {
         you:
