@@ -101,7 +101,7 @@ export function fillerPool(name: string): FillerThread[] {
       group: 'claims',
       subject: 'FYNA: Updated claims submission deadline',
       unread: false,
-      emails: [m('Finance Ops', 'Finance', 3 * D, 'Hi all,\n\nPlease submit all claims by the 25th, together with the original receipts. Claims without original receipts will be returned for your necessary action.\n\nRegards,\nFinance')],
+      emails: [m('Finance Ops', 'Finance', 3 * D, 'Hi all,\n\nPlease submit all claims by the 25th, together with the original receipts. Claims without original receipts will be returned. FYNA.\n\nRegards,\nFinance')],
     },
     {
       group: 'firedrill',
@@ -434,7 +434,7 @@ export function fillerPool(name: string): FillerThread[] {
           'Priya Nair',
           'HR Business Partner',
           4 * H + 30,
-          "Hi everyone! 😊\n\nOur ranking exercise has begun! Please submit your self-assessed Currently Estimated Promise (CEP) at questionnaire.gov.sg/cep by Friday, for your necessary action.\n\nA reminder that CEP reflects your promise, not your performance.\n\nColleagues who joined this month will have a CEP of TBC.\n\nWarm regards,\nPriya",
+          "Hi everyone! 😊\n\nOur ranking exercise has begun! Please submit your self-assessed Currently Estimated Promise (CEP) at questionnaire.gov.sg/cep by Friday. FYNA.\n\nA reminder that CEP reflects your promise, not your performance.\n\nColleagues who joined this month will have a CEP of TBC.\n\nWarm regards,\nPriya",
         ),
       ],
     },
