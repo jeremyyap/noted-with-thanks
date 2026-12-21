@@ -23,10 +23,10 @@ export interface FillerThread {
   emails: FillerEmail[];
   unread: boolean;
   /**
-   * Threads that share a group are variations on one theme, and at most one of them
-   * is shown in a run. A department's backstory goes by the department's id.
+   * A department's backstory: the department's id ('intro' for Procurement). Every run
+   * shows one backstory for each department on its route, to foreshadow it.
    */
-  group: string;
+  dept?: string;
   /** Shown in every run. */
   always?: boolean;
 }
@@ -43,7 +43,6 @@ export function fillerPool(name: string): FillerThread[] {
   return [
     // ── The intern's first day ──────────────────────────────────────────────
     {
-      group: 'welcome',
       always: true,
       subject: `Please welcome ${name} to Operations!`,
       unread: true,
@@ -59,7 +58,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── Everyday office noise ───────────────────────────────────────────────
     {
-      group: 'hdmi',
       subject: 'RE: RE: RE: Who took the HDMI cable from Meeting Room 3?',
       unread: true,
       emails: [
@@ -70,13 +68,11 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'townhall',
       subject: 'Reminder: Townhall this Friday, 3pm',
       unread: false,
       emails: [m('Corporate Comms', 'Communications', 2 * H, 'Hi all,\n\nA gentle reminder that the quarterly townhall is this Friday at 3pm. Attendance is compulsory. Kindly double confirm your attendance at questionnaire.gov.sg/townhall-rsvp.\n\nThank you.')],
     },
     {
-      group: 'birthday',
       subject: 'Happy Birthday Mei Ling! 🎂 Cake at the pantry at 3pm',
       unread: true,
       emails: [
@@ -84,7 +80,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'lifts',
       subject: 'FYI: Lift lobby B under maintenance this weekend',
       unread: false,
       emails: [
@@ -92,19 +87,16 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'fridge',
       subject: 'Pantry fridge will be cleared on Thursday',
       unread: false,
       emails: [m('Facilities', 'Office Management', D + 2 * H, 'Dear colleagues,\n\nPlease label your food. Unlabelled items will be disposed of on Thursday evening.\n\nThank you for your cooperation.')],
     },
     {
-      group: 'claims',
       subject: 'FYNA: Updated claims submission deadline',
       unread: false,
       emails: [m('Finance Ops', 'Finance', 3 * D, 'Hi all,\n\nPlease submit all claims by the 25th, together with the original receipts. Claims without original receipts will be returned. FYNA.\n\nRegards,\nFinance')],
     },
     {
-      group: 'firedrill',
       subject: 'Fire drill on Wednesday, 10am',
       unread: false,
       emails: [
@@ -117,7 +109,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'lunchlearn',
       subject: 'Lunch & Learn: Excel tips and tricks (pivot tables!)',
       unread: false,
       emails: [
@@ -125,7 +116,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'emergency',
       subject: 'Kindly update your emergency contact details',
       unread: false,
       emails: [
@@ -133,7 +123,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'dnd',
       subject: 'FW: FW: FW: Annual Dinner & Dance – save the date!',
       unread: false,
       emails: [
@@ -141,7 +130,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'downtime',
       subject: 'Scheduled system downtime: Saturday 11pm – Sunday 6am',
       unread: false,
       emails: [
@@ -151,7 +139,7 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── The approvers' backstories ──────────────────────────────────────────
     {
-      group: 'intro',
+      dept: 'intro',
       subject: 'FYI: Urgency Rationalisation Framework (URF)',
       unread: false,
       emails: [
@@ -164,7 +152,7 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'finance',
+      dept: 'finance',
       subject: 'RE: FINAL reminder: FY budget forecast (Operations)',
       unread: true,
       emails: [
@@ -176,7 +164,7 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'finance',
+      dept: 'finance',
       subject: 'Get well soon, Raymond! 💐',
       unread: false,
       emails: [
@@ -189,13 +177,13 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'finance',
+      dept: 'finance',
       subject: 'Forms submitted on QuestionnaireSG',
       unread: false,
       emails: [m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 5 * D, 'Dear all,\n\nFinance does not accept forms on QuestionnaireSG.\n\nHard copies only.\n\nThank you.\n\nMdm Koh Siew Lan\nSenior Manager, Finance')],
     },
     {
-      group: 'sustainability',
+      dept: 'sustainability',
       subject: "We're going paperless! 🌱",
       unread: true,
       emails: [
@@ -208,7 +196,7 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'sustainability',
+      dept: 'sustainability',
       subject: 'Green Tip of the Week #47: switch off your monitor 🌿',
       unread: false,
       emails: [
@@ -221,7 +209,7 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'sustainability',
+      dept: 'sustainability',
       subject: 'Introducing our new bamboo stirrers 🎋',
       unread: false,
       emails: [
@@ -234,7 +222,7 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'legal',
+      dept: 'legal',
       subject: 'Reminder: please check with Legal before naming things',
       unread: false,
       emails: [
@@ -247,7 +235,7 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'legal',
+      dept: 'legal',
       subject: "Clarification: the office cat's employment status",
       unread: true,
       emails: [
@@ -260,13 +248,13 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'hr',
+      dept: 'hr',
       subject: 'Recall: Restructuring shortlist (DRAFT v3) – STRICTLY CONFIDENTIAL',
       unread: false,
       emails: [m('Priya Nair', 'HR Business Partner', 4 * H, 'Priya Nair would like to recall the message, "Restructuring shortlist (DRAFT v3) – STRICTLY CONFIDENTIAL".')],
     },
     {
-      group: 'hr',
+      dept: 'hr',
       subject: 'Engagement Survey: your voice matters! 😊',
       unread: true,
       emails: [
@@ -279,7 +267,7 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'comms',
+      dept: 'comms',
       subject: 'RE: Tone of voice guide (v4): retiring "Noted with thanks"',
       unread: true,
       emails: [
@@ -293,7 +281,7 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'comms',
+      dept: 'comms',
       subject: '📸 Company Culture Series: we want YOU!',
       unread: true,
       emails: [
@@ -306,7 +294,7 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'facilities',
+      dept: 'facilities',
       subject: 'Aircon in Operations',
       unread: false,
       emails: [
@@ -319,7 +307,7 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'facilities',
+      dept: 'facilities',
       subject: 'Old pantry: items to be cleared before the new pantry opens',
       unread: false,
       emails: [
@@ -332,7 +320,7 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'audit',
+      dept: 'audit',
       subject: 'Audit finding #031: Pantry clock',
       unread: false,
       emails: [
@@ -345,7 +333,7 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'audit',
+      dept: 'audit',
       subject: 'Ask Audit Anything ☕ Thursday, 3pm',
       unread: true,
       emails: [
@@ -360,7 +348,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── Return to office ────────────────────────────────────────────────────
     {
-      group: 'boss',
       subject: 'Return to Office: a new chapter for our people',
       unread: false,
       emails: [
@@ -373,7 +360,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'rto-punggol',
       subject: 'RE: Return to Office: a new chapter for our people',
       unread: true,
       emails: [
@@ -387,7 +373,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'rto-desk',
       subject: 'Hot desks for Monday: fully booked',
       unread: true,
       emails: [
@@ -400,7 +385,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'rto-faq',
       subject: 'RE: RE: RE: Clarification on WFO days',
       unread: false,
       emails: [
@@ -411,7 +395,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'rto-hr',
       subject: 'Introducing the WFO attendance dashboard 😊',
       unread: true,
       emails: [
@@ -426,7 +409,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── Singapore public service life ───────────────────────────────────────
     {
-      group: 'cep',
       subject: 'Ranking exercise: submit your Currently Estimated Promise (CEP) 😊',
       unread: true,
       emails: [
@@ -439,7 +421,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'courier',
       subject: '[CourierSG] Fire warden briefing: Thursday, 2pm',
       unread: true,
       emails: [
@@ -450,7 +431,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'shortlink',
       subject: 'RE: RE: Townhall slides',
       unread: false,
       emails: [
@@ -461,7 +441,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'pal',
       subject: 'Strategy offsite: save the date',
       unread: false,
       emails: [
@@ -474,7 +453,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'haze',
       subject: 'Haze advisory: N95 masks available for collection',
       unread: true,
       emails: [
@@ -488,7 +466,6 @@ export function fillerPool(name: string): FillerThread[] {
     },
 
     {
-      group: 'techkey',
       subject: 'Your TechKey session has expired',
       unread: false,
       emails: [
@@ -499,7 +476,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'parking',
       subject: 'Season parking at Punggol Digital District',
       unread: false,
       emails: [
@@ -512,7 +488,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'reservist',
       subject: 'Automatic reply: Hello from the new intern 👋',
       unread: true,
       emails: [
@@ -521,7 +496,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'longservice',
       subject: 'Congratulations to our Long Service Award recipients! 🎉',
       unread: false,
       emails: [
@@ -534,7 +508,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'pdpa',
       subject: 'PDPA reminder: personal data of members of the public',
       unread: false,
       emails: [
@@ -549,7 +522,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── Marriage and parenthood ─────────────────────────────────────────────
     {
-      group: 'babies',
       subject: 'Built for Families: have 3 or more (if you can afford it)! 👨‍👩‍👧‍👦',
       unread: true,
       emails: [
@@ -562,7 +534,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'babies-hr',
       subject: 'Our family-friendly workplace 👶',
       unread: false,
       emails: [
@@ -577,7 +548,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── National Strides Challenge (Singapore's National Steps Challenge) ───
     {
-      group: 'steps',
       subject: "National Strides Challenge™: You're on a roll! 🏃",
       unread: true,
       emails: [
@@ -590,7 +560,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'steps-hr',
       subject: 'Corporate Strides Challenge: weekly leaderboard 🏆',
       unread: false,
       emails: [
@@ -605,7 +574,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── Mailing lists ───────────────────────────────────────────────────────
     {
-      group: 'list-added',
       subject: "You've been added to 14 mailing lists",
       unread: false,
       emails: [
@@ -618,7 +586,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'list-removeme',
       subject: 'RE: RE: RE: RE: RE: RE: [ALL-STAFF] Please remove me from this mailing list',
       unread: true,
       emails: [
@@ -644,7 +611,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'list-lost',
       subject: '[LOST-AND-FOUND] Found: one left shoe, Level 3 lift',
       unread: true,
       emails: [
@@ -652,7 +618,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'list-carpool',
       subject: 'RE: [CARPOOL-WEST] Anyone driving from Jurong East at 7.15am?',
       unread: false,
       emails: [
@@ -662,7 +627,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'list-cat',
       subject: "[CAT-UPDATES] The Senior Manager's week 🐈",
       unread: true,
       emails: [
@@ -677,7 +641,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── SkillsTomorrow (SkillsFuture) ───────────────────────────────────────
     {
-      group: 'skills',
       subject: 'Your SkillsTomorrow Credit is expiring soon!',
       unread: true,
       emails: [
@@ -690,7 +653,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'skills-phish',
       subject: 'PHISHING ALERT: fake SkillsTomorrow emails',
       unread: false,
       emails: [
@@ -705,7 +667,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── AI upskilling ───────────────────────────────────────────────────────
     {
-      group: 'ai',
       subject: 'Mandatory: AI for Everybody (AI4E) learning journey 🤖',
       unread: true,
       emails: [
@@ -718,7 +679,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'ai-champions',
       subject: 'RE: [AI-CHAMPIONS] Nominate yourself as an AI Champion!',
       unread: false,
       emails: [
@@ -730,7 +690,6 @@ export function fillerPool(name: string): FillerThread[] {
     },
 
     {
-      group: 'ai-tokens',
       subject: '[AI-CHAMPIONS] Claude token leaderboard 🏆🤖',
       unread: true,
       emails: [
@@ -752,7 +711,6 @@ export function fillerPool(name: string): FillerThread[] {
     },
     // ── Interest groups ─────────────────────────────────────────────────────
     {
-      group: 'bouldering',
       subject: '[BOULDER-BUDDIES] Thursday session, all levels welcome 🧗',
       unread: false,
       emails: [
@@ -765,7 +723,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'pickleball',
       subject: '[PICKLEBALL] We have a new name! 🏓',
       unread: false,
       emails: [
@@ -780,7 +737,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── Corporate Social Responsibility ─────────────────────────────────────
     {
-      group: 'csr',
       subject: 'CSR Month: Beach clean-up at East Coast Park 🏖️',
       unread: true,
       emails: [
@@ -793,7 +749,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'csr-bakesale',
       subject: 'Charity bake sale: thank you for your generosity! 🧁',
       unread: false,
       emails: [
@@ -808,7 +763,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── More office life ────────────────────────────────────────────────────
     {
-      group: 'fewer-forms',
       subject: 'RE: RE: Suggestion: fewer forms?',
       unread: false,
       emails: [
@@ -834,7 +788,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'family-day',
       subject: 'Dine With Your Kin Day: leave on time this Friday! 🍲',
       unread: true,
       emails: [
@@ -860,7 +813,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'newsletter',
       subject: '📰 The Pantry Press: Issue #37 is here!',
       unread: true,
       emails: [
@@ -873,7 +825,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'self-help',
       subject: 'RE: RE: RE: How do I opt out of CDAC / MBMF / SINDA?',
       unread: false,
       emails: [
@@ -909,13 +860,11 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'lock-pc',
       subject: "📢 PSA: Eh! Don't Play Play – Lock Your Computer Lah! 🔒",
       unread: true,
       emails: [m('IT Support', 'IT', 3 * H + 20, "Going for kopi? Heading to the toilet? Stepping away for a quick chat?\n\nDON'T PLAY PLAY! Remember to lock your computer before you leave your workstation!\n\nJust press Windows + L. So simple, one second only!\n\nWhy leh?\n\n• 👀 Don't let any kaypoh people take a peek at your screen.\n• 🔓 Leaving your computer unlocked could lead to unauthorised access.\n• 😱 If confidential information gets exposed, it will be sibei jialat!\n• 🚨 And if things go wrong, everyone might kena honggan!\n\nRemember: Better safe than sorry!\n\nSo next time before you step away, lock your screen first, can?\n\nLock it before you leave it. Don't play play ah! 🔐\n\nIT Support")],
     },
     {
-      group: 'bubble-tea',
       subject: 'Bubble tea on me today! 🧋',
       unread: true,
       emails: [
@@ -927,7 +876,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'interns',
       subject: 'Intern Vibe Check ✨ (no cap)',
       unread: true,
       emails: [
@@ -942,7 +890,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── InauguralDate (FirstDate, the public service's matchmaking pilot) ───
     {
-      group: 'firstdate',
       subject: 'InauguralDate: your match is ready! 💘',
       unread: true,
       emails: [
@@ -955,7 +902,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      group: 'firstdate-mixer',
       subject: 'InauguralDate Lunch Mixer: speed networking for young professionals ☕',
       unread: false,
       emails: [
@@ -983,22 +929,19 @@ export interface InboxThread {
 /**
  * A random inbox: every `always` thread, one backstory for each department in
  * `featured` (the run's approvers, so the inbox foreshadows them), then random
- * threads to fill INBOX_SIZE, never two from one group. Newest first.
+ * threads to fill INBOX_SIZE. Newest first.
  */
 export function pickInbox(rng: Rng, name: string, featured: readonly string[] = [], now = new Date(), size = INBOX_SIZE): InboxThread[] {
   const pool = shuffle(rng, fillerPool(name));
-  const picked: FillerThread[] = [];
-  const groups = new Set<string>();
-  const take = (t: FillerThread): void => {
-    if (picked.length >= size || groups.has(t.group)) return;
-    groups.add(t.group);
-    picked.push(t);
+  const picked = new Set<FillerThread>();
+  const take = (t: FillerThread | undefined): void => {
+    if (t && picked.size < size) picked.add(t);
   };
   pool.filter((t) => t.always).forEach(take);
-  for (const g of featured) pool.filter((t) => t.group === g).forEach(take);
+  for (const d of featured) take(pool.find((t) => t.dept === d));
   pool.forEach(take);
   const last = (t: FillerThread): number => t.emails[t.emails.length - 1].ago;
-  return picked
+  return [...picked]
     .sort((a, b) => last(a) - last(b))
     .map((t) => ({
       subject: t.subject,
