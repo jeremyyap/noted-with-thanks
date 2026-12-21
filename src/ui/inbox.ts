@@ -64,7 +64,7 @@ export function fillerPool(name: string): FillerThread[] {
       unread: true,
       emails: [
         m('Jasmine Teo', 'Executive Assistant', 95, 'Hi all,\n\nThe HDMI cable in Meeting Room 3 is missing again. Kindly return it after use. Whoever has it, please revert.\n\nThanks!'),
-        m('Kelvin Ng', 'Sales', 92, 'Not me. I use the USB-C one. Can we take this offline?'),
+        m('Kelvin Ng', 'Sales', 92, 'Not me. I use the USB-C one.'),
         m('Farhan Ismail', 'IT Support', 84, 'Hi all,\n\nIT has ordered 2 more cables. Please do not take them home.\n\nRegards,\nIT Support'),
         m('Kelvin Ng', 'Sales', 78, 'Noted with thanks.'),
       ],
@@ -724,7 +724,7 @@ export function fillerPool(name: string): FillerThread[] {
       emails: [
         m('Benjamin Ho', 'Strategy', 6 * D, "Hi all,\n\nWe're looking for an AI Champion in every department! Champions will attend a monthly sync and share best practices with their teams.\n\nPlease nominate yourselves by Friday.\n\nBenjamin"),
         m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 6 * D - 30, 'Finance does not use AI.'),
-        m('Benjamin Ho', 'Strategy', 6 * D - 45, 'Noted with thanks! Would Finance like a Champion anyway? Happy to touch base offline.'),
+        m('Benjamin Ho', 'Strategy', 6 * D - 45, 'Noted with thanks! Would Finance like a Champion anyway?'),
         m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 6 * D - 46, 'No.'),
       ],
     },
