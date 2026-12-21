@@ -22,11 +22,6 @@ export interface FillerThread {
   /** Oldest first, like the run's chain. */
   emails: FillerEmail[];
   unread: boolean;
-  /**
-   * A department's backstory: the department's id ('intro' for Procurement). Every run
-   * shows one backstory for each department on its route, to foreshadow it.
-   */
-  dept?: string;
   /** Shown in every run. */
   always?: boolean;
 }
@@ -139,7 +134,6 @@ export function fillerPool(name: string): FillerThread[] {
 
     // ── The approvers' backstories ──────────────────────────────────────────
     {
-      dept: 'intro',
       subject: 'FYI: Urgency Rationalisation Framework (URF)',
       unread: false,
       emails: [
@@ -152,7 +146,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      dept: 'finance',
       subject: 'RE: FINAL reminder: FY budget forecast (Operations)',
       unread: true,
       emails: [
@@ -164,7 +157,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      dept: 'finance',
       subject: 'Get well soon, Raymond! 💐',
       unread: false,
       emails: [
@@ -177,13 +169,11 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      dept: 'finance',
       subject: 'Forms submitted on QuestionnaireSG',
       unread: false,
       emails: [m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 5 * D, 'Dear all,\n\nFinance does not accept forms on QuestionnaireSG.\n\nHard copies only.\n\nThank you.\n\nMdm Koh Siew Lan\nSenior Manager, Finance')],
     },
     {
-      dept: 'sustainability',
       subject: "We're going paperless! 🌱",
       unread: true,
       emails: [
@@ -196,7 +186,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      dept: 'sustainability',
       subject: 'Green Tip of the Week #47: switch off your monitor 🌿',
       unread: false,
       emails: [
@@ -209,7 +198,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      dept: 'sustainability',
       subject: 'Introducing our new bamboo stirrers 🎋',
       unread: false,
       emails: [
@@ -222,7 +210,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      dept: 'legal',
       subject: 'Reminder: please check with Legal before naming things',
       unread: false,
       emails: [
@@ -235,7 +222,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      dept: 'legal',
       subject: "Clarification: the office cat's employment status",
       unread: true,
       emails: [
@@ -248,13 +234,11 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      dept: 'hr',
       subject: 'Recall: Restructuring shortlist (DRAFT v3) – STRICTLY CONFIDENTIAL',
       unread: false,
       emails: [m('Priya Nair', 'HR Business Partner', 4 * H, 'Priya Nair would like to recall the message, "Restructuring shortlist (DRAFT v3) – STRICTLY CONFIDENTIAL".')],
     },
     {
-      dept: 'hr',
       subject: 'Engagement Survey: your voice matters! 😊',
       unread: true,
       emails: [
@@ -267,7 +251,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      dept: 'comms',
       subject: 'RE: Tone of voice guide (v4): retiring "Noted with thanks"',
       unread: true,
       emails: [
@@ -281,7 +264,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      dept: 'comms',
       subject: '📸 Company Culture Series: we want YOU!',
       unread: true,
       emails: [
@@ -294,7 +276,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      dept: 'facilities',
       subject: 'Aircon in Operations',
       unread: false,
       emails: [
@@ -307,7 +288,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      dept: 'facilities',
       subject: 'Old pantry: items to be cleared before the new pantry opens',
       unread: false,
       emails: [
@@ -320,7 +300,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      dept: 'audit',
       subject: 'Audit finding #031: Pantry clock',
       unread: false,
       emails: [
@@ -333,7 +312,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      dept: 'audit',
       subject: 'Ask Audit Anything ☕ Thursday, 3pm',
       unread: true,
       emails: [
@@ -926,22 +904,12 @@ export interface InboxThread {
   unread: boolean;
 }
 
-/**
- * A random inbox: every `always` thread, one backstory for each department in
- * `featured` (the run's approvers, so the inbox foreshadows them), then random
- * threads to fill INBOX_SIZE. Newest first.
- */
-export function pickInbox(rng: Rng, name: string, featured: readonly string[] = [], now = new Date(), size = INBOX_SIZE): InboxThread[] {
+/** A random inbox: every `always` thread, then random threads to fill INBOX_SIZE. Newest first. */
+export function pickInbox(rng: Rng, name: string, now = new Date(), size = INBOX_SIZE): InboxThread[] {
   const pool = shuffle(rng, fillerPool(name));
-  const picked = new Set<FillerThread>();
-  const take = (t: FillerThread | undefined): void => {
-    if (t && picked.size < size) picked.add(t);
-  };
-  pool.filter((t) => t.always).forEach(take);
-  for (const d of featured) take(pool.find((t) => t.dept === d));
-  pool.forEach(take);
+  const picked = [...pool.filter((t) => t.always), ...pool.filter((t) => !t.always)].slice(0, size);
   const last = (t: FillerThread): number => t.emails[t.emails.length - 1].ago;
-  return [...picked]
+  return picked
     .sort((a, b) => last(a) - last(b))
     .map((t) => ({
       subject: t.subject,

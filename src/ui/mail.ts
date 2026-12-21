@@ -109,7 +109,7 @@ export class MailClient {
     if (e.type === 'run') {
       this.run = { item: e.item, route: e.route, name: playerName() };
       this.story = writeStory(this.run);
-      this.filler = MailClient.newInbox(this.run.name, e.route);
+      this.filler = MailClient.newInbox(this.run.name);
       this.chain.emails = [];
       this.draft = null;
     }
@@ -217,9 +217,9 @@ export class MailClient {
     this.reader.scrollTop = 0;
   }
 
-  /** A random inbox, with a backstory email from each department in `route`. */
-  private static newInbox(name: string, route: readonly LevelId[] = []): Thread[] {
-    return pickInbox(new Rng((Math.random() * 2 ** 32) >>> 0), name, route);
+  /** A random inbox. */
+  private static newInbox(name: string): Thread[] {
+    return pickInbox(new Rng((Math.random() * 2 ** 32) >>> 0), name);
   }
 
   private threads(): Thread[] {
