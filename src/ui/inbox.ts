@@ -1011,6 +1011,63 @@ export function fillerPool(name: string): FillerThread[] {
         m('Sunny Leong', 'Sustainability Lead', D + 2 * H + 30, "Hi everyone! 🌱 Great news! To boost our recycling efforts, we have ordered 20 more recycling bins, in a brighter shade of blue.\n\nStay green,\nSunny"),
       ],
     },
+    // ── Department vs department ────────────────────────────────────────────
+    {
+      subject: 'RE: RE: RE: RE: For clearance: new pantry announcement ☕',
+      unread: true,
+      emails: [
+        m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 7 * H, 'Hi Grace! ✨ Quick one for your clearance:\n\n"Our new pantry opens next week! Come by for free coffee with your colleagues! ☕"\n\nMichelle'),
+        m('Grace Teo', 'Legal Counsel', 2 * D + 6 * H, 'Dear Michelle,\n\n"Next week" is a commitment, and "free" is a representation. Please add:\n\n"Opening date is indicative only. Coffee is subject to availability."\n\nBest regards,\nGrace'),
+        m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 5 * H + 40, 'Love it, added! Good to go? 🙌\n\nMichelle'),
+        m('Grace Teo', 'Legal Counsel', 2 * D + 5 * H, 'Dear Michelle,\n\nNot yet. "Come by" may be read as an instruction to leave one\'s desk, and "colleagues" excludes the office cat, who is a Senior Manager. Please add:\n\n"Attendance is voluntary. No person or cat shall be prejudiced by not attending. Coffee may be hot."\n\nBest regards,\nGrace'),
+        m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 4 * H + 30, 'Added! It\'s getting a tiny bit long for a poster. 😅 Could we trim something?\n\nMichelle'),
+        m('Grace Teo', 'Legal Counsel', 2 * D + 4 * H, 'Dear Michelle,\n\nCertainly. I have removed the announcement, as that was where most of the risk was.\n\nBest regards,\nGrace'),
+        m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 3 * H, 'Hi everyone! ✨\n\nOpening date is indicative only. Coffee is subject to availability. Attendance is voluntary. No person or cat shall be prejudiced by not attending. Coffee may be hot.\n\nSee you there! (Not a commitment.)\n\nMichelle'),
+      ],
+    },
+    {
+      subject: 'RE: RE: RE: RE: Everyone back in the office on Monday! 😊',
+      unread: true,
+      emails: [
+        m('Priya Nair', 'HR Business Partner', D + 8 * H, "Hi everyone! 😊\n\nWe can't wait to see all 224 of you in the office on Monday! Attendance will be taken.\n\nWarm regards,\nPriya"),
+        m('Nur Aisyah', 'Facilities Manager', D + 7 * H + 30, 'Hi Priya,\n\nWe have 140 desks.\n\nNur Aisyah'),
+        m('Priya Nair', 'HR Business Partner', D + 7 * H, 'Hi everyone! 😊\n\nWe are excited to launch Desk Buddies, our new desk-sharing teambuilding initiative! You will be paired with a colleague from another department, and share one desk, one monitor and many laughs.\n\nWarm regards,\nPriya'),
+        m('Nur Aisyah', 'Facilities Manager', D + 6 * H + 30, 'Hi Priya,\n\nWe also only have 120 chairs.\n\nNur Aisyah'),
+        m('Priya Nair', 'HR Business Partner', D + 6 * H, 'Hi everyone! 😊\n\nDesk Buddies is now also a wellness initiative! Studies show that sitting is bad for you, so one buddy in each pair will enjoy the health benefits of standing. Please swap at lunchtime.\n\nWarm regards,\nPriya'),
+        m('Nur Aisyah', 'Facilities Manager', D + 5 * H + 40, 'Hi Priya,\n\nThe fire safety limit for our floors is 180 people.\n\nNur Aisyah'),
+        m('Priya Nair', 'HR Business Partner', D + 5 * H + 15, 'Hi Nur Aisyah! 😊\n\nThank you for flagging. That is a very helpful number. I will share it with the Restructuring Committee.\n\nWarm regards,\nPriya'),
+      ],
+    },
+    {
+      subject: 'RE: RE: RE: RE: quick one: missing receipt ($2.10)',
+      unread: false,
+      emails: [
+        m('Darren Lim', 'Internal Audit', 3 * D + 6 * H, 'hi mdm koh, doing the petty cash review. all good, just missing one receipt. kopi, $2.10. no rush\n\ndarren'),
+        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 3 * D + 6 * H - 1, 'Darren,\n\nFinance does not have missing receipts.\n\nMdm Koh'),
+        m('Darren Lim', 'Internal Audit', 3 * D + 5 * H + 30, 'haha ok. it\'s just the one. i can put it down as "low"'),
+        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 3 * D + 5 * H, 'Darren,\n\n25 years. 41,306 receipts. 0 missing.\n\nPls do not put it down as anything.\n\nMdm Koh'),
+        m('Hui Min Chan', 'Finance', 3 * D + 2 * H, 'Hi all,\n\nFinance is closed until further notice. We are looking for a receipt.\n\nPls check your pockets.\n\nHui Min'),
+        m('Darren Lim', 'Internal Audit', 2 * D + 8 * H, 'mdm koh it\'s really ok. i can just pay the $2.10'),
+        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 2 * D + 8 * H - 2, 'Darren,\n\nThen there will be $2.10 extra. With no receipt.\n\nMdm Koh'),
+        m('Darren Lim', 'Internal Audit', 2 * D + 6 * H + 20, 'found it. it was under my mug. sorry\n\nfinding closed'),
+        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 2 * D + 6 * H + 19, 'Darren,\n\nFinance would like to raise a finding on Internal Audit.\n\nRating: High.\n\nMdm Koh'),
+      ],
+    },
+    {
+      subject: 'RE: RE: RE: Service disruption: all systems (RESOLVED)',
+      unread: true,
+      emails: [
+        m('Farhan Ismail', 'IT Support', 9 * H, 'Hi all,\n\nEmail, the shared drive and TechKey were down from 7pm yesterday until 8.30am today. We are investigating the cause.\n\nRegards,\nFarhan\nIT Support'),
+        m('Sunny Leong', 'Sustainability Lead', 8 * H + 45, "Oh no, so sorry to hear that, Farhan! On a brighter note, last night was our first Lights Out Night! 🌱 I went round and switched off 63 idle machines.\n\nSunny"),
+        m('Farhan Ismail', 'IT Support', 8 * H + 43, 'Hi Sunny,\n\nWas one of them in the server room?\n\nFarhan'),
+        m('Sunny Leong', 'Sustainability Lead', 8 * H + 30, 'Yes! The big one! It was on all night with nobody using it. 😱\n\nSunny'),
+        m('Farhan Ismail', 'IT Support', 8 * H + 28, 'Hi Sunny,\n\nThat was the server. Everybody was using it.\n\nThere is a sign on it that says DO NOT SWITCH OFF.\n\nFarhan'),
+        m('Sunny Leong', 'Sustainability Lead', 8 * H + 10, "I saw! I took the sign down, as it was laminated. Laminated paper can't be recycled. 💚\n\nSunny"),
+        m('Farhan Ismail', 'IT Support', 8 * H, 'Hi all,\n\nThe server room is now locked.\n\nRegards,\nFarhan\nIT Support'),
+        m('Sunny Leong', 'Sustainability Lead', 7 * H + 20, "Hi everyone! 🌱 Amazing news! Our electricity usage last night was the lowest on record, and nobody printed a single page this morning!\n\nShall we make Lights Out Night a weekly thing?\n\nStay green,\nSunny"),
+      ],
+    },
+    // ── For the interns ─────────────────────────────────────────────────────
     {
       subject: 'Intern Vibe Check ✨ (no cap)',
       unread: true,
