@@ -34,7 +34,7 @@ export type ItemId = (typeof ITEMS)[number];
 export const MAX_WEAPONS = 3;
 export const MAX_LEVEL = 5;
 /** Extra damage per weapon level above 1. */
-export const LEVEL_DAMAGE = 0.2;
+export const LEVEL_DAMAGE = 0.1;
 /** Chance that a choice includes an extra life. */
 export const EXTRA_LIFE_CHANCE = 1 / 6;
 
