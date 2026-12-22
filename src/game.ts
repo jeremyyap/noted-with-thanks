@@ -48,7 +48,7 @@ import { bossGallery, bossGalleryFromUrl } from './stage/bosses';
 import { waveGallery, waveGalleryFromUrl } from './stage/waveGallery';
 import { Sandbox, sandboxFromUrl } from './stage/sandbox';
 import { Wind } from './stage/wind';
-import { savedDrafts, sendDrafts } from './weapons/drafts';
+import { MAX_DRAFTS, savedDrafts, sendDrafts } from './weapons/drafts';
 import { SEND_COOLDOWN, WEAPONS, type WeaponId } from './weapons/weapons';
 import {
   applyCard,
@@ -666,28 +666,28 @@ export class Game implements Arena {
     if (p.fireTimer > 0) p.fireTimer--;
     // Fires while a key is held, or a weapon's touch button.
     p.firing = input.isDown('KeyZ', 'KeyJ', 'Space') || this.touchFire !== null;
-    // Draft: letting go, or switching weapons, sends what you saved.
-    if ((!p.firing || WEAPONS[p.weapon].id !== 'draft') && this.sendDrafts()) p.fireTimer = SEND_COOLDOWN;
+    // Draft: letting go, switching weapons, or having as many as you can save, sends them.
+    const saved = savedDrafts(this.pool).length;
+    if (saved > 0 && (!p.firing || WEAPONS[p.weapon].id !== 'draft' || saved >= MAX_DRAFTS)) {
+      this.sendDrafts();
+      p.fireTimer = SEND_COOLDOWN;
+    }
     if (p.firing && p.fireTimer === 0) {
       const w = WEAPONS[p.weapon];
-      const before = this.pool.count;
       w.fire({ x: p.x, y: p.y, focus: p.focus, pool: this.pool, power: damageScale(this.run, w.id) });
       p.fireTimer = w.fireInterval;
-      // Silent when nothing came out: as many drafts as you can save.
-      if (w.id !== 'draft' || this.pool.count > before) this.sfx.play('shoot', this.tickCount);
+      this.sfx.play('shoot', this.tickCount);
     }
     this.updateBeam(p.firing);
   }
 
-  /** Sends the saved drafts, if there are any. Returns whether there were. */
-  private sendDrafts(): boolean {
-    if (savedDrafts(this.pool).length === 0) return false;
+  /** Sends the saved drafts. */
+  private sendDrafts(): void {
     const targets = this.enemies
       .filter((e) => e.alive && !e.retreating)
       .map((e) => ({ x: e.x, y: e.y, vx: e.vx, vy: e.vy, left: e.shield.value / (e.tethered ? SYNERGY_DAMAGE : 1) }));
     sendDrafts(this.pool, targets);
     this.sfx.play('switch', this.tickCount);
-    return true;
   }
 
   /**
@@ -853,7 +853,7 @@ export class Game implements Arena {
       // Spam echoes burst in mid-air into a ring that flies to the screen edge.
       if (b.fuse > 0 && b.shot) {
         const burst = SHOTS[b.shot].echoBurst;
-        if (burst && tickFuse(b, pool, burst, W, H, this.rng)) continue;
+        if (burst && tickFuse(b, pool, burst, W, H, this.rng, p)) continue;
       }
       if (b.arming > 0) b.arming--;
       if (b.life > 0 && --b.life === 0) {

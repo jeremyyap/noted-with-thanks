@@ -36,11 +36,13 @@ export interface BeamSpec {
 }
 
 /**
- * A Spam echo's mid-air burst: after flying a random distance between minDist and
- * maxDist (px, along its path) it bursts into a ring of `count` fragments that fly
- * on until they leave the screen.
+ * A Spam echo's mid-air burst into a ring of `count` fragments that fly on until they
+ * leave the screen. An echo aimed at the player bursts part of the way there (`near`, the
+ * least and most, as shares of the distance), and one fragment flies straight at them.
+ * One that isn't (Disruption, Blitz rings) bursts after a random minDist to maxDist px.
  */
 export interface EchoBurstSpec {
+  near: { min: number; max: number };
   minDist: number;
   maxDist: number;
   count: number;
@@ -77,12 +79,7 @@ export interface ShotDef {
   impact?: ImpactSpec;
   /** One that reaches the bottom of the screen bursts there, its impact fragments fanned upward (Spam). */
   burstsAtBottom?: boolean;
-  /**
-   * Its echo goes back the way the shot came instead of at the player, and may wrap
-   * once off the top to come in from the bottom (Spam). Disruption still sends it on.
-   */
-  echoBack?: boolean;
-  /** Its echoes burst in mid-air after a random distance into a ring (Spam). */
+  /** Its echoes burst in mid-air into a ring (Spam). */
   echoBurst?: EchoBurstSpec;
   /**
    * How it is drawn, if not as a plain orb. Extras behind the orb: 'comet' = a short
@@ -168,8 +165,8 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     spec: { radius: 3.5, speed: 9, power: 0.8, windFactor: 0.5, motion: 'straight', tint: PLAYER_SHOT },
     echo: { count: 5, gap: (8 * Math.PI) / 180 },
     look: 'ring',
-    // A plain reflection would be 3.6: too fast to slip a 5-wide fan (playtest). 3.0.
-    echoSpeed: 5 / 6,
+    // A plain reflection would be 3.6, and 3.0 was still too fast to slip a 5-wide fan (playtest). 2.5.
+    echoSpeed: 2.5 / 3.6,
   },
   /** Slow, big, weaving widely (30 px either way), carried by the wind. Comes back as single big bullets that weave as widely. */
   payload: {
@@ -187,15 +184,16 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     echo: SINGLE,
     look: 'rim',
   },
-  /** Homes on the nearest enemy: big, slow and easy to aim. Its echo is quicker than a plain one and homes on you, gently. */
+  /** Homes on the nearest enemy: big, slow and easy to aim. Its echo homes on you, gently. */
   chaser: {
     id: 'chaser',
     spec: { radius: 8, speed: 5, power: 2.8, windFactor: 0.2, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     look: 'comet',
     homing: { turnRate: 0.09, ticks: 126 },
-    echoHoming: { turnRate: 0.02, ticks: 60 },
-    echoSpeed: 1.35,
+    // The echo is a plain reflection: 40% of the shot's speed (playtest). These two go with
+    // that speed: slower means turning less a tick, for longer, to fly the same curve.
+    echoHoming: { turnRate: 0.015, ticks: 81 },
   },
   /**
    * Saved in the air while you hold fire, then all sent at once when you let go, each at
@@ -220,8 +218,9 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     echo: SINGLE,
     look: 'mine',
     burstsAtBottom: true,
-    echoBack: true,
-    echoBurst: { minDist: 90, maxDist: 380, count: 6, speed: 2.2, radius: 3.5 },
+    // A plain reflection would be 2.4: too easy to dodge (playtest). 3.2.
+    echoSpeed: 1.35,
+    echoBurst: { near: { min: 0.5, max: 0.8 }, minDist: 90, maxDist: 380, count: 10, speed: 3, radius: 3.5 },
     impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3.5, power: 1.5 },
   },
   /** A continuous beam: easiest to aim. Its echo is a lance, longer the longer you held it on. */
@@ -312,7 +311,8 @@ export function spawnImpact(
 
 /**
  * Counts down a bullet's fuse. When it runs out on screen, the bullet bursts into a
- * ring of plain enemy fragments in its colour (random rotation), which fly on until
+ * ring of plain enemy fragments in its colour (turned at random, or so that one flies at
+ * the player), which fly on until
  * they leave the screen, and is released. Off screen it waits until it is back on
  * (a wrapping echo), so the burst is never wasted. Returns true if it burst.
  */
@@ -323,6 +323,7 @@ export function tickFuse(
   width: number,
   height: number,
   rng: Rng,
+  player: { x: number; y: number },
 ): boolean {
   if (b.fuse <= 0) return false;
   if (b.fuse > 1) {
@@ -332,7 +333,7 @@ export function tickFuse(
   if (b.x < 0 || b.x > width || b.y < 0 || b.y > height) return false;
   b.fuse = 0;
   const { x, y, tint, faction } = b;
-  const rotation = rng.range(0, Math.PI * 2);
+  const rotation = b.burstAimed ? Math.atan2(player.y - y, player.x - x) : rng.range(0, Math.PI * 2);
   pool.release(b);
   for (let i = 0; i < spec.count; i++) {
     const a = rotation + (i / spec.count) * Math.PI * 2;

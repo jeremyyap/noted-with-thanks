@@ -88,6 +88,8 @@ export class Bullet {
   bounces = 0;
   /** Ticks until it bursts into a ring of fragments (Spam echoes); 0 = never. */
   fuse = 0;
+  /** One fragment of that burst flies straight at the player. */
+  burstAimed = false;
   /** A lance still growing to this length (Blitz lances); 0 = done. */
   growTo = 0;
   /** Drains shields but is never reflected (Spam fragments, Broadcast's side pellets). */
@@ -147,6 +149,7 @@ export class Bullet {
     this.wraps = 0;
     this.bounciness = this.bounces = 0;
     this.fuse = 0;
+    this.burstAimed = false;
     this.growTo = 0;
     this.drainOnly = false;
     this.length = 0;

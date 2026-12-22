@@ -386,11 +386,11 @@ describe('new shot type echoes', () => {
     expect(aimError(b, ctx.target)).toBeLessThanOrEqual(REFLECT_SPREAD + 1e-9);
   });
 
-  it('a seeker echo is faster than a plain reflection of the same shot', () => {
+  it('a seeker echo flies at 40% of the shot, a plain reflection', () => {
     const { pool, ctx } = setup();
     const b = shot(pool, CHASER);
     PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
-    expect(b.speed()).toBeCloseTo(reflectSpeed(SHOTS.chaser.spec.speed) * SHOTS.chaser.echoSpeed!);
+    expect(b.speed()).toBeCloseTo(0.4 * SHOTS.chaser.spec.speed);
   });
 
   it('a cluster shell bursts on impact into fragments that fly outward until they leave the screen', () => {
@@ -434,16 +434,14 @@ describe('new shot type echoes', () => {
     expect(pool.count).toBe(1);
   });
 
-  it('a cluster echo goes back the way the shell came, and may wrap off the top once', () => {
-    const { pool, ctx } = setup();
-    // A shell falling from the top (after its wrap) hits the shield from above.
-    const b = shot(pool, SPAM, Math.PI / 2);
-    b.y = CY - 20;
-    PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
-    expect(b.vy).toBeLessThan(0);
-    expect(Math.abs(Math.atan2(b.vy, b.vx) + Math.PI / 2)).toBeLessThan(REFLECT_SPREAD + 1e-9);
-    expect(b.y).toBeLessThan(CY);
-    expect(b.wraps).toBe(1);
+  it('a cluster echo is aimed at you, from the front and from behind', () => {
+    for (const heading of [-1, 1]) {
+      const { pool, ctx } = setup();
+      const b = shot(pool, SPAM, (heading * Math.PI) / 2);
+      PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
+      expect(aimError(b, ctx.target)).toBeLessThanOrEqual(REFLECT_SPREAD + 1e-9);
+      expect(b.wraps).toBe(0);
+    }
   });
 
   it('a Disruption cluster echo goes straight on through, at you, with no wrap', () => {
@@ -757,13 +755,14 @@ describe('cluster echoes burst in mid-air', () => {
     return { pool, b };
   }
 
-  it('each gets a fuse for a random distance in range, different from seed to seed', () => {
+  it('each bursts part of the way to you, at a random distance, different from seed to seed', () => {
     const fuses = new Set<number>();
     for (let seed = 1; seed <= 20; seed++) {
       const { b } = clusterEcho(seed);
-      const dist = b.fuse * b.speed();
-      expect(dist).toBeGreaterThanOrEqual(spec.minDist - b.speed());
-      expect(dist).toBeLessThanOrEqual(spec.maxDist + b.speed());
+      const share = (b.fuse * b.speed()) / Math.hypot(PLAYER_POS.x - b.x, PLAYER_POS.y - b.y);
+      expect(share).toBeGreaterThan(spec.near.min - 0.02);
+      expect(share).toBeLessThan(spec.near.max + 0.02);
+      expect(b.burstAimed).toBe(true);
       fuses.add(b.fuse);
     }
     expect(fuses.size).toBeGreaterThan(5);
@@ -785,7 +784,7 @@ describe('cluster echoes burst in mid-air', () => {
     b.x = 200;
     b.y = 300;
     const rng = new Rng(9);
-    expect(tickFuse(b, pool, spec, 480, 640, rng)).toBe(true);
+    expect(tickFuse(b, pool, spec, 480, 640, rng, PLAYER_POS)).toBe(true);
     const frags = pool.active.slice(0, pool.count);
     expect(frags).toHaveLength(spec.count);
     for (const f of frags) {
@@ -798,6 +797,8 @@ describe('cluster echoes burst in mid-air', () => {
     const sumX = frags.reduce((t, f) => t + f.vx, 0);
     const sumY = frags.reduce((t, f) => t + f.vy, 0);
     expect(Math.hypot(sumX, sumY)).toBeLessThan(1e-9);
+    // One of them flies straight at the player.
+    expect(Math.min(...frags.map((f) => aimError(f, PLAYER_POS)))).toBeLessThan(1e-9);
   });
 
   it('waits until it is back on screen before bursting', () => {
@@ -805,10 +806,10 @@ describe('cluster echoes burst in mid-air', () => {
     b.fuse = 1;
     b.y = -20;
     const rng = new Rng(9);
-    expect(tickFuse(b, pool, spec, 480, 640, rng)).toBe(false);
+    expect(tickFuse(b, pool, spec, 480, 640, rng, PLAYER_POS)).toBe(false);
     expect(b.fuse).toBe(1);
     b.y = 600;
-    expect(tickFuse(b, pool, spec, 480, 640, rng)).toBe(true);
+    expect(tickFuse(b, pool, spec, 480, 640, rng, PLAYER_POS)).toBe(true);
   });
 
   it('a Blitz ring from a shell bursts all at once, at one random distance per ring', () => {
@@ -821,6 +822,7 @@ describe('cluster echoes burst in mid-air', () => {
     expect(ring).toHaveLength(BLITZ_COUNT);
     const fuses = new Set(ring.map((e) => e.fuse));
     expect(fuses.size).toBe(1);
+    expect(ring.every((e) => !e.burstAimed)).toBe(true);
     const [fuse] = fuses;
     const dist = fuse * ring[0].speed();
     expect(dist).toBeGreaterThanOrEqual(spec.minDist - ring[0].speed());
@@ -969,7 +971,7 @@ describe('echo speeds', () => {
   it('Ping and Broadcast echoes are slow enough to dodge (playtest)', () => {
     for (const [w, max] of [
       [PING, 3.5],
-      [BROADCAST, 3.0],
+      [BROADCAST, 2.5],
     ] as const) {
       const { pool, ctx } = setup();
       const b = shot(pool, w);

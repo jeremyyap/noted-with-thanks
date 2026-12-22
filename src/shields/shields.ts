@@ -66,7 +66,7 @@ export interface ShieldCtx {
 /** An echo just sent by a shield, and whether it was aimed at the player. */
 export interface EchoOut {
   b: Bullet;
-  /** False for one sent through (Disruption) or back the way it came (Spam). */
+  /** False for one sent through (Disruption). */
   aimed: boolean;
 }
 
@@ -217,11 +217,6 @@ export interface ReflectOptions {
   through?: boolean;
 }
 
-/** True if this echo goes back the way its shot came (Spam), rather than at the player. */
-function goesBack(b: Bullet, opts: ReflectOptions): boolean {
-  return !opts.through && !!b.shot && !!SHOTS[b.shot].echoBack;
-}
-
 /**
  * A player bullet touching a shield. Usually the shield's own onHit, but a drain-only
  * bullet (Spam fragments, Broadcast's side pellets) just drains it: it is never
@@ -257,13 +252,9 @@ export function reflectAtTarget(
 ): void {
   const { target } = ctx;
   const heading = Math.atan2(b.vy, b.vx);
-  const back = goesBack(b, opts);
   b.faction = 'enemy';
-  // One sent back the way it came
-  // may leave the top once and come in from the bottom, like the shell did the other way.
   // A saved draft that an enemy flew into sets off too.
   b.hold = 0;
-  if (back) b.wraps = 1;
   ctx.pool.markReflected(b);
   b.tint = color;
   // A boomerang shot should keep falling toward the player, not curve back up.
@@ -275,12 +266,12 @@ export function reflectAtTarget(
   timeScale(b, outSpeed > 0 ? speed / outSpeed : 1);
   // Start just outside the shield, on the line from its centre toward the player
   // (or, going through, on the far side), so the bullet can't clip the shield.
-  const toward = opts.through ? heading : back ? heading + Math.PI : Math.atan2(target.y - cy, target.x - cx);
+  const toward = opts.through ? heading : Math.atan2(target.y - cy, target.x - cx);
   const reach = s.radius + b.radius + 1;
   b.x = cx + Math.cos(toward) * reach;
   b.y = cy + Math.sin(toward) * reach;
   const aim =
-    (opts.through ? heading : back ? heading + Math.PI : Math.atan2(target.y - b.y, target.x - b.x)) +
+    (opts.through ? heading : Math.atan2(target.y - b.y, target.x - b.x)) +
     (exact(b.shot) ? 0 : ctx.rng.range(-REFLECT_SPREAD, REFLECT_SPREAD));
 
   const { count, gap } = opts.fan ?? echoOf(b.shot);
@@ -297,10 +288,17 @@ export function reflectAtTarget(
     const off = (i - (count - 1) / 2) * HOME_FAN_SPACING;
     e.homeDX = -Math.sin(aim) * off;
     e.homeDY = Math.cos(aim) * off;
-    // Spam: each echo bursts after its own random distance.
+    // Spam: each echo bursts after its own random distance, near the player if it is aimed.
     const burst = def?.echoBurst;
-    e.fuse = burst && speed > 0 ? Math.max(1, Math.round(ctx.rng.range(burst.minDist, burst.maxDist) / speed)) : 0;
-    ctx.echoes?.push({ b: e, aimed: !opts.through && !back });
+    if (burst && speed > 0) {
+      const dist = Math.hypot(target.x - b.x, target.y - b.y);
+      const fly = opts.through
+        ? ctx.rng.range(burst.minDist, burst.maxDist)
+        : Math.max(burst.minDist, dist * ctx.rng.range(burst.near.min, burst.near.max));
+      e.fuse = Math.max(1, Math.round(fly / speed));
+      e.burstAimed = !opts.through;
+    }
+    ctx.echoes?.push({ b: e, aimed: !opts.through });
   }
 }
 
@@ -310,7 +308,7 @@ export const ALIGNMENT_RANGE = 110;
 /**
  * Alignment: an echo sent from `from` is copied from `to`'s shield (radius `toRadius`).
  * An aimed echo is turned to aim at the player from there (a fan keeps its shape);
- * one sent through or back is copied parallel. The copy keeps the echo's look, and
+ * one sent through is copied parallel. The copy keeps the echo's look, and
  * is never copied again. Returns null if the pool is full.
  */
 export function copyEcho(
@@ -423,6 +421,7 @@ function copyOf(src: Bullet, pool: BulletPool): Bullet | null {
   b.bounciness = src.bounciness;
   b.bounces = src.bounces;
   b.fuse = src.fuse;
+  b.burstAimed = src.burstAimed;
   b.growTo = src.growTo;
   b.length = src.length;
   b.emitTimer = src.emitTimer;
@@ -514,7 +513,7 @@ function chargeBlitz(s: Shield, amount: number, ring: RingSpec, cx: number, cy: 
 function ringFrom(src: Bullet, color: number): RingSpec {
   const spec = src.shot ? SHOTS[src.shot].spec : null;
   const out = spec ? spec.speed : src.speed();
-  // Same speed as the shot type's echo (Ping and Broadcast are slowed, Chaser sped up).
+  // Same speed as the shot type's echo (Ping and Broadcast are slowed, Spam sped up).
   const speed = reflectSpeed(out) * ((src.shot && SHOTS[src.shot].echoSpeed) || 1);
   const k = out > 0 ? speed / out : 1;
   return {
