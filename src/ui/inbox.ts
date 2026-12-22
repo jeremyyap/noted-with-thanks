@@ -911,6 +911,107 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
+      subject: '[IT Helpdesk] Your ticket INC-0051234 has been resolved',
+      unread: true,
+      emails: [
+        m('IT Helpdesk', 'Automated notification', 170, 'Your ticket has been logged.\n\nTicket: INC-0051234\nSummary: Unable to log in to TechKey\nPriority: Low\n\nTo view the progress of your ticket, please log in with TechKey.\n\nThis is a system-generated email. Please do not reply.'),
+        m('Farhan Ismail', 'IT Support', 130, 'Hi,\n\nFollowing up on your ticket. Have you tried restarting your laptop?\n\nPls revert within 30 min, else the ticket will be auto-closed.\n\nRegards,\nFarhan\nIT Support'),
+        m('IT Helpdesk', 'Automated notification', 100, 'Your ticket has been resolved.\n\nTicket: INC-0051234\nResolution: No response from user.\n\nTo reopen your ticket, please log in with TechKey.'),
+        m('IT Helpdesk', 'Automated notification', 99, 'How did we do? Please rate your experience with ticket INC-0051234:\n\n⭐ ⭐ ⭐ ⭐ ⭐\n\nTo submit your rating, please log in with TechKey.'),
+      ],
+    },
+    {
+      subject: 'RE: Fireside Chat with our Director: Real Talk, No Filter 🔥',
+      unread: false,
+      emails: [
+        m(
+          'Michelle Goh',
+          'Head of Corporate Communications',
+          3 * D + 7 * H,
+          "Hi everyone! 🔥\n\nJoin us for a cosy, unscripted fireside chat with our Director, Mr Ong Boon Keat, on leadership, resilience and the power of showing up in person.\n\nAsk him anything! Please submit your questions by Wednesday at questionnaire.gov.sg/fireside, so that we can approve them and prepare the unscripted answers.\n\nMichelle",
+        ),
+        m('Nur Aisyah', 'Facilities Manager', 3 * D + 6 * H, 'Hi Michelle,\n\nPls note that fires are not allowed in the Training Room.\n\nRegards,\nNur Aisyah\nFacilities Manager'),
+        m('Michelle Goh', 'Head of Corporate Communications', 3 * D + 6 * H - 15, "Thanks for flagging! 🙌 We'll play a video of a fireplace instead.\n\nMichelle"),
+        m(
+          'Michelle Goh',
+          'Head of Corporate Communications',
+          D + 8 * H,
+          "Hi everyone! ✨\n\nThank you for your 86 questions! As 85 of them were about working from home, we have merged them into one: \"What is your favourite kopi order?\"\n\nA small update: Mr Ong will be joining us remotely.\n\nMichelle",
+        ),
+      ],
+    },
+    {
+      subject: 'RE: HEAP Developer Conference: registration is now open! 🚀',
+      unread: true,
+      emails: [
+        m(
+          'HEAP Conference',
+          'noreply@heap.gov.sg',
+          6 * D + 5 * H,
+          "Calling all builders, dreamers and digital transformers! 🚀\n\nHEAP is back, with the theme \"Agentic by Design, Human by Default\". Highlights include:\n\n• Keynote: AI Is the New AI\n• Panel: Do We Still Need Panels? (5 panellists)\n• Workshop: Vibe Coding for Policy Officers\n• Case study: How We Replaced One Form with an App (and Three Forms)\n• Exhibition: 60 booths, 59 chatbots\n\nAdmission is free. Tote bags are limited to one per person.\n\nSee you at the top of the HEAP!",
+        ),
+        m('Benjamin Ho', 'Strategy', 6 * D + 4 * H, 'Hi all! Strongly encourage everyone to attend, so that we can leverage the learnings across our verticals. I will be moderating the panel on panels.\n\nBenjamin'),
+        m('Wei Ming Lee', 'Logistics', 6 * D + 3 * H, 'Registration is full already. It opened 4 minutes ago.'),
+        m('Kelvin Ng', 'Sales', 6 * D + 2 * H, 'I got a slot. Does anyone want a tote bag? I still have 6 from last year.'),
+      ],
+    },
+    {
+      subject: 'Love working here? Tell the world on Glasswindow! 😊',
+      unread: true,
+      emails: [
+        m(
+          'Priya Nair',
+          'HR Business Partner',
+          5 * H + 20,
+          "Hi everyone! 😊\n\nDid you know that job seekers read our reviews on Glasswindow before they apply? We are currently rated 2.1 stars, and the words most often used to describe us are \"forms\", \"Punggol\" and \"noted\".\n\nIf you love working here, please take 5 minutes to leave an honest 5-star review! Some honest phrases to get you started:\n\n• \"Great work-life balance\"\n• \"My manager replies to emails\"\n• \"The pantry is opening soon\"\n\nReviews are completely anonymous. Once you have posted yours, please send me a screenshot so that I can thank you personally.\n\nTo the author of \"Run\" (1 star, posted yesterday at 3.42pm from Meeting Room 2): my door is always open. 😊\n\nWarm regards,\nPriya",
+        ),
+      ],
+    },
+    {
+      subject: 'RE: RE: RE: Have you downloaded OfficeMate yet? 📱',
+      unread: true,
+      emails: [
+        m(
+          'OfficeMate Team',
+          'Digital Products',
+          7 * D + 6 * H,
+          "Hi all! 📱\n\nMeet OfficeMate, the all-in-one super app for your workday! With OfficeMate, you can:\n\n• Check whether the pantry light is on\n• View today's date\n• Earn a badge for opening OfficeMate\n\nDownload it today!\n\nOfficeMate Team",
+        ),
+        m('OfficeMate Team', 'Digital Products', 5 * D + 6 * H, "Hi all! 📱\n\nOnly 9 of you have downloaded OfficeMate, and 8 of us are on the OfficeMate team. Don't miss out!\n\nOfficeMate Team"),
+        m('OfficeMate Team', 'Digital Products', 2 * D + 7 * H, 'Hi all! 📱\n\nGreat news! To give everyone a more seamless experience, the pantry door can now only be opened with OfficeMate.\n\nOfficeMate Team'),
+        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 2 * D + 6 * H, 'Finance does not use apps.\n\nPls open the door.'),
+        m('OfficeMate Team', 'Digital Products', D + 7 * H, "Hi all! 🎉\n\nOfficeMate has hit 200 downloads in a single day! Thank you for the overwhelming support. We are now shortlisted for an innovation award.\n\nOfficeMate Team"),
+      ],
+    },
+    {
+      subject: 'Reminder: pantry snacks and empty drink containers',
+      unread: false,
+      emails: [
+        m(
+          'Nur Aisyah',
+          'Facilities Manager',
+          D + 5 * H + 30,
+          'Dear all,\n\nPantry snacks are for consumption in the office only. Please do not bring them home. Last Friday, 48 packets of biscuits were put out at 4pm. By 4.10pm there were none, and nobody was chewing.\n\nThe same applies to empty cans and bottles. Each one carries a 10-cent deposit under the Beverage Container Return Scheme (BCRS), which belongs to the company. Please leave your empties in the marked box in the pantry.\n\nRegards,\nNur Aisyah\nFacilities Manager',
+        ),
+        m('Kelvin Ng', 'Sales', D + 5 * H + 10, 'What if I bought the drink myself?'),
+        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', D + 5 * H, 'Kelvin,\n\nIf it was consumed on company premises, pls leave the can.\n\nBCRS refunds are in the budget forecast. Target is $300. We are at $4.20.\n\nMdm Koh'),
+      ],
+    },
+    {
+      subject: 'RE: RE: RE: Is the recycling actually being recycled?',
+      unread: true,
+      emails: [
+        m('Wei Ming Lee', 'Logistics', D + 4 * H + 40, 'Hi all,\n\nI just saw the cleaner empty the blue recycling bin into the rubbish bin. Is this normal?\n\nWei Ming'),
+        m('Hui Min Chan', 'Finance', D + 4 * H + 35, 'I saw this last week too!'),
+        m('Jasmine Teo', 'Executive Assistant', D + 4 * H + 31, 'Same, at the lift lobby. I have been washing my yoghurt cups for 3 years 😭'),
+        m('Sunny Leong', 'Sustainability Lead', D + 4 * H + 10, "Hi Nur Aisyah! 🌱 Could you help to clarify? Our recycling bins are on the cover of the Sustainability Report!\n\nSunny"),
+        m('Nur Aisyah', 'Facilities Manager', D + 3 * H + 45, 'Hi Sunny,\n\nThe bin was full of half-finished bubble tea. Once the recycling is contaminated, it has to be thrown away.\n\nThe cleaner is doing the right thing. It is everyone else who is not.\n\nNur Aisyah'),
+        m('Sunny Leong', 'Sustainability Lead', D + 3 * H + 20, "Thanks for clarifying! Could the cleaner empty it into the rubbish bin after office hours instead, when nobody is around? It would really help with morale. 💚\n\nSunny"),
+        m('Nur Aisyah', 'Facilities Manager', D + 3 * H + 5, 'Hi Sunny,\n\nThat is not the problem.\n\nNur Aisyah'),
+        m('Sunny Leong', 'Sustainability Lead', D + 2 * H + 30, "Hi everyone! 🌱 Great news! To boost our recycling efforts, we have ordered 20 more recycling bins, in a brighter shade of blue.\n\nStay green,\nSunny"),
+      ],
+    },
+    {
       subject: 'Intern Vibe Check ✨ (no cap)',
       unread: true,
       emails: [
