@@ -3,7 +3,7 @@ import { H, W } from '../src/config';
 import type { Enemy } from '../src/enemies/enemy';
 import { BulletPool } from '../src/bullets/pool';
 import { lookOf } from '../src/bullets/shots';
-import { stepBullet } from '../src/bullets/motion';
+import { steerToward, stepBullet } from '../src/bullets/motion';
 import { Rng } from '../src/core/rng';
 import { FORMATION_IDS, formation, SWARM_RADIUS, SWARM_SHIELD, swarmAttack, type FormationId } from '../src/enemies/formations';
 import { SWARM_FIRE } from '../src/enemies/patterns';
@@ -136,6 +136,21 @@ describe('swarm attacks', () => {
     const straight = shot('wheel');
     straight.homeTicks = 0;
     expect(lookOf(straight)).toBeUndefined();
+  });
+
+  it('homing shots never stop homing, but always leave the screen in the end', () => {
+    for (const [px, py] of [[240, 560], [100, 380], [240, 250], [440, 600]]) {
+      for (const b of [...shotsOf('wheel', 200, 120, px, py), ...shotsOf('wheel', 320, 200, px, py)]) {
+        let t = 0;
+        while (b.x > -46 && b.x < W + 46 && b.y > -46 && b.y < H + 46 && t < 3000) {
+          steerToward(b, px + b.homeDX, py);
+          stepBullet(b, { x: 0, y: 0 });
+          t++;
+        }
+        expect(b.homeTicks).toBe(Infinity);
+        expect(t).toBeLessThan(60 * 15);
+      }
+    }
   });
 
   it('mines stop in the lower part of the screen, then burst', () => {

@@ -47,8 +47,15 @@ const FIRE: Record<FormationId, (a: Arena) => (e: Enemy) => ScriptGen> = {
   // Sine waves.
   ripple: (a) =>
     swarmFire(a, { aim: 'player', speed: 2, every: 130, shot: { radius: 9, motion: 'sine', amp: 2.4, freq: 0.07 } }),
-  // Homing for about a second and a half, then straight on.
-  wheel: (a) => swarmFire(a, { aim: 'player', speed: 1.9, every: 210, shot: { radius: 6, turnRate: 0.018, homeTicks: 100 } }),
+  // Homing for good, but so gently that you can sidestep it, and spread out so they don't bunch up.
+  wheel: (a) =>
+    swarmFire(a, {
+      aim: 'player',
+      speed: 1.9,
+      every: 210,
+      shot: { radius: 6, turnRate: 0.006, homeTicks: Infinity },
+      scatter: { angle: 0.6, speed: 0.15, beside: 50 },
+    }),
   // Mines.
   minelayers: (a) => swarmMines(a, { every: 260, count: 8, speed: 1.6 }),
   // Balls that fall and bounce along the bottom three times, each bounce lower: the top is safer.

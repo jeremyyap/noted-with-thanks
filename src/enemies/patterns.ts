@@ -19,6 +19,8 @@ export interface ShotStyle {
   /** Homing: turns toward the player by up to turnRate a tick, for homeTicks ticks. */
   turnRate?: number;
   homeTicks?: number;
+  /** Homes on a point this far to the side of the player. */
+  homeDX?: number;
   /** Bounces off the sides, and this many times off the bottom, keeping this share of its falling speed. */
   bounciness?: number;
   bounces?: number;
@@ -47,6 +49,7 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
   b.tint = st.tint ?? ENEMY_COLOR;
   b.turnRate = st.turnRate ?? 0;
   b.homeTicks = st.homeTicks ?? 0;
+  b.homeDX = st.homeDX ?? 0;
   b.bounciness = st.bounciness ?? 0;
   b.bounces = st.bounces ?? 0;
   if (st.emit) armEmitter(b, st.emit);
@@ -249,6 +252,11 @@ export interface SwarmFireOptions {
   every: number;
   /** The kind of bullet (a small plain one if left out). */
   shot?: ShotStyle;
+  /**
+   * Keeps the bullets apart: each is off by up to this much, either way, in its angle
+   * (radians), its speed (share), and how far beside the player it homes (px).
+   */
+  scatter?: { angle: number; speed: number; beside: number };
 }
 
 /** Swarm defaults: a shot every ~2 s from each member. */
@@ -276,7 +284,11 @@ export const swarmFire = (a: Arena, o: SwarmFireOptions) =>
           const slant = a.rng.range(-0.5, 0.4);
           angle = e.x < W / 2 ? slant : Math.PI - slant;
         }
-        fire(a, e.x, e.y, angle, o.speed, { radius: 4, ...o.shot });
+        const s = o.scatter;
+        if (s) {
+          const off = (most: number) => a.rng.range(-most, most);
+          fire(a, e.x, e.y, angle + off(s.angle), o.speed * (1 + off(s.speed)), { radius: 4, ...o.shot, homeDX: off(s.beside) });
+        } else fire(a, e.x, e.y, angle, o.speed, { radius: 4, ...o.shot });
       }
       yield Math.round(o.every * a.rng.range(0.8, 1.2));
     }
