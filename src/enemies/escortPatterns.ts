@@ -5,7 +5,7 @@ import { H, W } from '../config';
 import { SHIELDS } from '../shields/shields';
 import type { Arena } from '../stage/arena';
 import type { Enemy } from './enemy';
-import { angleTo, ENEMY_COLOR, fan, fire, inView, ring, startDelay } from './patterns';
+import { angleTo, ENEMY_COLOR, fan, fire, inView, ring, startDelay, type Spot } from './patterns';
 
 /*
  * The escorts' special bullets (see escorts.ts), big ones that each ask something
@@ -17,9 +17,9 @@ import { angleTo, ENEMY_COLOR, fan, fire, inView, ring, startDelay } from './pat
 /** Escorts' bullets: over twice as big as a plain swarm bullet (4), and bigger than any other a swarm fires. */
 export const BIG = 10;
 /** The smaller bullets that come out of a big one: still twice a plain swarm bullet. */
-const PART = 8;
+export const PART = 8;
 /** Confetti and sparks: many at once, so not much bigger than a swarm's. */
-const SMALL = 5.5;
+export const SMALL = 5.5;
 
 const DOWN = Math.PI / 2;
 const TAU = Math.PI * 2;
@@ -41,15 +41,18 @@ export const repeat =
       }
     };
 
+/** Nine shots, 3 by 3, flying as one block. */
+export function squareBlock(a: Arena, e: Spot, ang: number): void {
+  const [c, s] = [Math.cos(ang), Math.sin(ang)];
+  for (let i = -1; i <= 1; i++) {
+    for (let j = -1; j <= 1; j++) fire(a, e.x + (i * c - j * s) * 28, e.y + (i * s + j * c) * 28, ang, 2.2, { radius: BIG, look: 'dollar' });
+  }
+}
+
 /** Finance: three squares of 3 by 3, each flying as one block, the middle one at you. */
 export const squareBlocks = repeat((a, e) => {
   const aim = angleTo(a, e);
-  for (const ang of [aim - 0.5, aim, aim + 0.5]) {
-    const [c, s] = [Math.cos(ang), Math.sin(ang)];
-    for (let i = -1; i <= 1; i++) {
-      for (let j = -1; j <= 1; j++) fire(a, e.x + (i * c - j * s) * 28, e.y + (i * s + j * c) * 28, ang, 2.2, { radius: BIG, look: 'dollar' });
-    }
-  }
+  for (const ang of [aim - 0.5, aim, aim + 0.5]) squareBlock(a, e, ang);
 });
 
 /** Closer than this, a ring would go off in your face, so it waits. */
@@ -61,19 +64,21 @@ const TIDE_TICKS = 540;
 const TIDE_TURN = 0.002;
 
 /** Sustainability: a slowly turning ring that swells out to the edges, eases to a stop, and shrinks back to where it came from. One of its bullets goes through where you are, so no corner is safe. */
-export const returningRing = repeat((a, e) => {
+export function tideRing(a: Arena, e: Spot, reach = TIDE_REACH, ticks = TIDE_TICKS): void {
   const away = Math.hypot(a.player.x - e.x, a.player.y - e.y);
   if (away < RING_CLEARANCE) return;
   const n = 20;
   // One on each side turns each way.
   const turn = e.x < W / 2 ? TIDE_TURN : -TIDE_TURN;
   // Allows for how far the ring turns before it gets to you.
-  const from = angleTo(a, e) - turn * (TIDE_TICKS / Math.PI) * Math.asin(Math.min(1, away / TIDE_REACH));
+  const from = angleTo(a, e) - turn * (ticks / Math.PI) * Math.asin(Math.min(1, away / reach));
   for (let i = 0; i < n; i++) {
     const phase = from + (i / n) * TAU;
-    fire(a, e.x, e.y, phase, 1, { radius: BIG, motion: 'tide', phase, amp: TIDE_REACH, freq: Math.PI / TIDE_TICKS, accel: turn, life: TIDE_TICKS, windFactor: 0, look: 'recycle' });
+    fire(a, e.x, e.y, phase, 1, { radius: BIG, motion: 'tide', phase, amp: reach, freq: Math.PI / ticks, accel: turn, life: ticks, windFactor: 0, look: 'recycle' });
   }
-});
+}
+
+export const returningRing = repeat((a, e) => tideRing(a, e));
 
 /** An attack fired each time an enemy that goes from place to place (see dash) comes to a stop. */
 const onArrival =
@@ -93,8 +98,8 @@ const onArrival =
     };
 
 /** How long the lawyer's lasers show as thin lines, and how long they can then hit you (ticks). */
-const LAWYER_WARNING = 90;
-const LAWYER_BEAM = 48;
+export const LAWYER_WARNING = 90;
+export const LAWYER_BEAM = 48;
 
 /** Where a line from (x, y) at this angle leaves the screen. */
 function screenEdge(x: number, y: number, angle: number): [number, number] {
@@ -107,17 +112,17 @@ function screenEdge(x: number, y: number, angle: number): [number, number] {
  * Legal: thin lines show where the lasers will be, the middle one through you; then all of them fire, and stay a while.
  * Where each one hits the edge of the screen, it throws sparks back, slowly, as they can come from behind you.
  */
-export const lasers = onArrival(function* (a, e) {
-  const aim = angleTo(a, e);
-  const { x, y } = e;
-  const angles = [-0.64, -0.32, 0, 0.32, 0.64].map((off) => aim + off);
+export const lasers = onArrival((a, e) => sparkingLasers(a, e, [-0.64, -0.32, 0, 0.32, 0.64].map((off) => angleTo(a, e) + off)));
+
+/** Lasers at these angles, all at once, each throwing sparks back from where it hits the edge. */
+export function* sparkingLasers(a: Arena, { x, y }: Spot, angles: number[]): ScriptGen {
   for (const ang of angles) fireLaser(a.pool, x, y, ang, ENEMY_COLOR, LAWYER_WARNING, LAWYER_BEAM);
   yield LAWYER_WARNING;
   for (const ang of angles) {
     const [ex, ey] = screenEdge(x, y, ang);
     for (const off of [-0.7, -0.25, 0.25, 0.7]) fire(a, ex, ey, ang + Math.PI + off, 0.4, { radius: SMALL, motion: 'accel', accel: 0.008, maxSpeed: 1.1, windFactor: 0 });
   }
-});
+}
 
 /** One laser at you, then two rings before the next. Its warning is as long as the lawyer's, but the laser is brief: a gentle first one. */
 export const pointer: EscortAttack = (a, every, first) =>
@@ -136,19 +141,22 @@ export const pointer: EscortAttack = (a, every, first) =>
   };
 
 /** HR: two braids, one either side of you, each a pair of waves that weave across each other and leave a gap wherever they part. */
-export const braid = repeat(function* (a, e) {
+export const braid = repeat((a, e) => braidFrom(a, e));
+
+/** `sides`: how far each braid is from you (radians). */
+export function* braidFrom(a: Arena, e: Spot, sides = [-0.32, 0.32]): ScriptGen {
   const ang = angleTo(a, e);
   // All from one place, so the waves keep their shape while it walks on.
   const { x, y } = e;
   for (let i = 0; i < 4; i++) {
-    for (const side of [-0.32, 0.32]) {
+    for (const side of sides) {
       for (const phase of [0, Math.PI]) {
         fire(a, x, y, ang + side, 2.5, { radius: BIG, motion: 'sine', amp: 3.2, freq: 0.05, phase, windFactor: 0 });
       }
     }
     yield 13;
   }
-});
+}
 
 /** Comms: three shots that each split into 3, and then into 3 again, wide enough to cross each other. */
 export const splitter = repeat((a, e) => {

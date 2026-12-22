@@ -4,7 +4,8 @@ import { fire } from './patterns';
 
 /*
  * Attacks whose bullets don't come from the enemy but from the edges of the screen, or
- * right across it. These are for boss fights only; no boss uses them yet.
+ * right across it. These are for boss fights only: the Director's moves are built on them
+ * (see bossMoves.ts).
  */
 
 const DOWN = Math.PI / 2;

@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import { BulletPool } from '../src/bullets/pool';
+import { H, W } from '../src/config';
+import { Rng } from '../src/core/rng';
+import { BOSS_MOVES } from '../src/enemies/bossMoves';
+import type { Enemy } from '../src/enemies/enemy';
+import { DEPARTMENTS, FEATURED, newRun, type LevelId } from '../src/run/run';
+import { SHIELDS } from '../src/shields/shields';
+import type { Arena } from '../src/stage/arena';
+import { bossGalleryFromUrl, MOVES_PER_FIGHT, pickMoves, spawnBoss } from '../src/stage/bosses';
+import { levelScript } from '../src/stage/levels';
+
+const LEVELS = Object.keys(BOSS_MOVES) as LevelId[];
+
+/** An arena that keeps every enemy spawned; `spawned` are those of the current section. */
+function arena(seed = 1) {
+  const log = { spawned: [] as Enemy[], sections: [] as Enemy[][], cleared: false };
+  let building: Enemy[] | null = null;
+  const next = () => {
+    log.sections.push(log.spawned);
+    log.spawned = [];
+  };
+  const a: Arena = {
+    pool: new BulletPool(4000),
+    rng: new Rng(seed),
+    wind: { x: 0, y: 0 } as Arena['wind'],
+    player: { x: W / 2, y: H - 80 },
+    enemyCount: () => 0,
+    spawn: (e) => ((building ?? log.spawned).push(e), e),
+    retreatAll() {},
+    caption() {},
+    build(wave) {
+      const built: Enemy[] = (building = []);
+      wave();
+      building = null;
+      return built;
+    },
+    beginSection() {},
+    sectionClear: next,
+    stageClear() {
+      next();
+      log.cleared = true;
+    },
+  };
+  return { a, log };
+}
+
+describe('boss moves', () => {
+  it('every boss has at least enough for a fight, all with different names', () => {
+    for (const id of LEVELS) expect(BOSS_MOVES[id].length, id).toBeGreaterThanOrEqual(MOVES_PER_FIGHT);
+    const names = LEVELS.flatMap((id) => BOSS_MOVES[id].map((m) => m.name));
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('a fight has three different ones, in an order that varies', () => {
+    const orders = new Set<string>();
+    for (let seed = 1; seed <= 20; seed++) {
+      const names = pickMoves(new Rng(seed), 'legal').map((m) => m.name);
+      expect(new Set(names).size).toBe(MOVES_PER_FIGHT);
+      orders.add(names.join());
+    }
+    expect(orders.size).toBeGreaterThan(2);
+  });
+
+  const moves = LEVELS.filter((id) => id !== 'intro').flatMap((id) => BOSS_MOVES[id].map((m) => ({ id, m, name: m.name })));
+  it.each(moves)("$name: keeps firing, in the colour of the boss's shield, and never on top of you", ({ id, m }) => {
+    const { a, log } = arena();
+    const e = spawnBoss(a, id, ['finance', 'legal', 'audit'], [m]);
+    let last = 0;
+    for (let t = 0; t < 1200; t++) {
+      e.t++;
+      e.move(e);
+      const before = a.pool.count;
+      e.script!.step();
+      for (let i = before; i < a.pool.count; i++) {
+        const b = a.pool.active[i];
+        last = t;
+        expect(b.tint).toBe(SHIELDS[e.shield.type].color);
+        // Lasers show a warning line first.
+        if (b.length > 0) expect(b.arming).toBeGreaterThan(55);
+        else expect(Math.hypot(b.x - a.player.x, b.y - a.player.y)).toBeGreaterThan(70);
+      }
+    }
+    expect(log.spawned).toEqual([e]);
+    expect(last).toBeGreaterThan(800);
+  });
+});
+
+describe('the last section of a level', () => {
+  it.each(DEPARTMENTS)('%s: only its boss, with its own shield on every bar', (dept) => {
+    const { a, log } = arena();
+    const run = { ...newRun(new Rng(1)), route: ['intro', dept, 'boss'] as LevelId[], at: 1 };
+    const script = levelScript(a, run);
+    while (!log.cleared) script.next();
+    expect(log.sections).toHaveLength(4);
+    for (const wave of log.sections.slice(0, 3)) expect(wave.every((e) => e.kind === 'grunt')).toBe(true);
+    const last = log.sections[3];
+    expect(last.map((e) => e.kind)).toEqual(['boss']);
+    expect(last[0].phases.map((p) => p.shield)).toEqual(Array(MOVES_PER_FIGHT).fill(FEATURED[dept]));
+  });
+
+  it("the Director wears the run's departments' shields, Procurement the Plain one", () => {
+    const shields = (id: LevelId) => spawnBoss(arena().a, id, ['hr', 'comms', 'audit']).phases.map((p) => p.shield);
+    expect(shields('boss')).toEqual(['synergy', 'alignment', 'disruption']);
+    expect(shields('intro')).toEqual(['plain', 'plain', 'plain']);
+  });
+});
+
+describe('previewing bosses', () => {
+  it('?boss= shows one boss or all of them, and &move= a single move', () => {
+    expect(bossGalleryFromUrl('?boss=all')!.bosses).toHaveLength(LEVELS.length);
+    expect(bossGalleryFromUrl('?boss=legal')).toEqual({ bosses: ['legal'] });
+    expect(bossGalleryFromUrl('?boss=all&move=fine-print')).toEqual({ bosses: ['legal'], move: 'fine print' });
+    expect(bossGalleryFromUrl('?boss=nobody')).toBeNull();
+    expect(bossGalleryFromUrl('?waves=3')).toBeNull();
+  });
+});
