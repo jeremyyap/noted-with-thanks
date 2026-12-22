@@ -8,7 +8,8 @@ import { angleTo, ENEMY_COLOR, fan, fire, inView, ring, startDelay } from './pat
 
 /*
  * The escorts' special bullets (see escorts.ts), big ones that each ask something
- * different of you. Seven follow the departments' firing themes. Each attack fires once
+ * different of you. All of them leave from the enemy itself; attacks that come from
+ * elsewhere are for bosses (bossPatterns.ts). Seven follow the departments' firing themes. Each attack fires once
  * every `every` ticks while its enemy is in view.
  */
 
@@ -20,9 +21,9 @@ const PART = 8;
 const DOWN = Math.PI / 2;
 const TAU = Math.PI * 2;
 
-type EscortAttack = (a: Arena, every: number) => (e: Enemy) => ScriptGen;
+export type EscortAttack = (a: Arena, every: number) => (e: Enemy) => ScriptGen;
 
-const repeat =
+export const repeat =
   (shoot: (a: Arena, e: Enemy) => ScriptGen | void): EscortAttack =>
   (a, every) =>
     function* (e) {
@@ -145,24 +146,6 @@ export const beachBall = repeat((a, e) =>
   }),
 );
 
-/** Width of the way through a wall, how far from you it can be, and how far apart the wall's shots are (px). */
-const WALL_GAP = 160;
-const WALL_REACH = 150;
-const WALL_STEP = 20;
-
-/** A wall right across the screen with one way through. It sets off slowly. */
-export const wall = repeat((a, e) => {
-  const edge = WALL_GAP / 2 + 20;
-  const gap = Math.max(edge, Math.min(W - edge, a.player.x + a.rng.range(-WALL_REACH, WALL_REACH)));
-  // Edge to edge, with nothing to slip through but the gap.
-  for (let x = 0; x <= W; x += WALL_STEP) {
-    if (Math.abs(x - gap) < WALL_GAP / 2) continue;
-    // Never on top of a player who is up there.
-    if (Math.hypot(a.player.x - x, a.player.y - e.y) < 90) continue;
-    fire(a, x, e.y, DOWN, 0.3, { radius: BIG, motion: 'accel', accel: 0.016, maxSpeed: 1.8, windFactor: 0, look: 'square' });
-  }
-});
-
 /** A spiral of two arms that never stops, turning one way and then the other. `every` is the ticks between shots. */
 export const spiral: EscortAttack = (a, every) =>
   function* (e) {
@@ -177,28 +160,50 @@ export const spiral: EscortAttack = (a, every) =>
     }
   };
 
-/** They come in slowly from just off the screen, so none springs up beside you. */
-const FROM_EDGE = { radius: BIG, motion: 'accel', accel: 0.012, windFactor: 0, look: 'arrow' } as const;
+/** Closer than this, a lift operator holds its fire. */
+const LIFT_CLEARANCE = 90;
 
-/** Rows of shots that rise from below the screen, each row filling the gaps of the one before. */
-export const risers = repeat(function* (a) {
-  const step = 84;
-  const from = a.rng.range(0, step);
-  for (const shift of [0, step / 2]) {
-    for (let x = (from + shift) % step; x < W; x += step) fire(a, x, H + 12, -DOWN, 0.4, { ...FROM_EDGE, maxSpeed: 1.7 });
-    yield 70;
-  }
+/** Level shots across the screen, from an enemy riding up and down one side (see ride). */
+export const levelShots = repeat((a, e) => {
+  if (Math.hypot(a.player.x - e.x, a.player.y - e.y) < LIFT_CLEARANCE) return;
+  fire(a, e.x, e.y, e.x < W / 2 ? 0 : Math.PI, 1.9, { radius: BIG, windFactor: 0, look: 'arrow' });
 });
 
-/** Rows of shots that fly in from the left and then the right, down the whole height, each side between the other's rows. */
-export const crossfire = repeat(function* (a) {
-  const step = 84;
-  const from = 90 + a.rng.range(0, step);
-  const first = a.rng.next() < 0.5 ? -1 : 1;
-  for (const side of [first, -first]) {
-    for (let y = from + (side === first ? 0 : step / 2); y < H; y += step) {
-      fire(a, side < 0 ? -12 : W + 12, y, side < 0 ? 0 : Math.PI, 0.4, { ...FROM_EDGE, maxSpeed: 1.9 });
+/** A hose at one side of the screen: a stream that swings from nearly level down to the floor, and back. `every` is the pause between swings. */
+export const hose: EscortAttack = (a, every) =>
+  function* (e) {
+    const shots = 13;
+    yield 70;
+    for (let down = true; ; down = !down) {
+      for (let i = 0; i <= shots; i++) {
+        const k = down ? i / shots : 1 - i / shots;
+        const ang = 0.2 + k * 1.45;
+        if (inView(e)) fire(a, e.x, e.y, e.x < W / 2 ? ang : Math.PI - ang, 2.3, { radius: BIG });
+        yield 7;
+      }
+      yield every;
     }
-    yield 65;
+  };
+
+/** The way through a guard's arc: how wide it is where you are, and how far from you it can be (px). */
+const ARC_GAP = 190;
+const ARC_REACH = 130;
+/** Between shots (radians): close enough that the arc is still shut when it reaches the bottom corners. */
+const ARC_STEP = 0.05;
+/** Bigger still than the other escorts' bullets. */
+const ARC_RADIUS = 14;
+
+/** A dense arc from one side to the other, with one way through. It sets off slowly. */
+export const arcWall = repeat((a, e) => {
+  if (Math.hypot(a.player.x - e.x, a.player.y - e.y) < 90) return;
+  // The way through is picked at your height, so it is always on the screen.
+  const edge = ARC_GAP / 2 + 10;
+  const dx = Math.max(edge, Math.min(W - edge, a.player.x + a.rng.range(-ARC_REACH, ARC_REACH))) - e.x;
+  const dy = Math.max(150, a.player.y - e.y);
+  const gap = Math.atan2(dy, dx);
+  const half = Math.atan2(ARC_GAP / 2, Math.hypot(dx, dy));
+  for (let ang = 0; ang <= Math.PI; ang += ARC_STEP) {
+    if (Math.abs(ang - gap) < half) continue;
+    fire(a, e.x, e.y, ang, 0.3, { radius: ARC_RADIUS, motion: 'accel', accel: 0.016, maxSpeed: 1.8, windFactor: 0, look: 'square' });
   }
 });

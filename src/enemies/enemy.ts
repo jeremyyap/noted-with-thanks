@@ -144,6 +144,15 @@ export function enterHover(x: number, y: number, swayAmp = 0, swayPeriod = 240, 
   };
 }
 
+/** Come in at the top of column x, then ride down to `bottom` and back up to `top`, over and over, taking `period` ticks. */
+export function ride(x: number, top: number, bottom: number, period: number, enterTicks = 60): Mover {
+  const enter = enterHover(x, top, 0, 1, enterTicks);
+  return (e) => {
+    enter(e);
+    if (e.t > enterTicks) e.y = top + ((bottom - top) * (1 - Math.cos(((e.t - enterTicks) / period) * Math.PI * 2))) / 2;
+  };
+}
+
 /** Leave upward from wherever the enemy is now (used when a wave runs out of time). */
 export function retreat(e: Enemy): void {
   const x0 = e.x;

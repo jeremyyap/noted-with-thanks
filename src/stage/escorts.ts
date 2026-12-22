@@ -1,19 +1,20 @@
 import { H, W } from '../config';
+import { ride } from '../enemies/enemy';
 import {
+  arcWall,
   beachBall,
   BIG,
   braid,
-  crossfire,
+  hose,
   lasers,
+  levelShots,
   returningRing,
-  risers,
   shadower,
   splitter,
   sprinkler,
   spiral,
   squareBlocks,
   turrets,
-  wall,
 } from '../enemies/escortPatterns';
 import { ringPulse, scatter, stack, surgeRing, sweep } from '../enemies/patterns';
 import type { Arena } from './arena';
@@ -86,8 +87,14 @@ export const ESCORTS: Formation[] = [
       k.huddle(240, 55, chair, PAIR, supervisor);
     },
   },
-  // Sends shots up from the ground floor.
-  single('lift operator', 3, risers, 100, 90),
+  // Rides up and down one side, firing across at every floor.
+  {
+    name: 'lift operator',
+    rating: 3,
+    build(k) {
+      k.spawn('main', 38, ride(mx(k.side(), 60), 80, H - 100, 520), (kit) => levelShots(kit.a, kit.every(20)));
+    },
+  },
   {
     name: 'management',
     rating: 3,
@@ -97,8 +104,14 @@ export const ESCORTS: Formation[] = [
       k.hover('main', 30, 400, 70, manager);
     },
   },
-  // Clears the floor from both sides.
-  single('fire warden', 4, crossfire, 45),
+  // Two, hosing down the floor from both sides.
+  {
+    name: 'fire wardens',
+    rating: 4,
+    build(k) {
+      for (const s of [-1, 1]) k.hover('main', 34, mx(s, 45), 190, (kit) => hose(kit.a, kit.every(45)));
+    },
+  },
   // One enemy each, with a special bullet (escortPatterns.ts). The next seven follow the departments' themes.
   single('accountant', 2, squareBlocks, 160, 90),
   single('recycler', 2, returningRing, 300, 0, H * 0.45),
@@ -109,5 +122,5 @@ export const ESCORTS: Formation[] = [
   single('auditor', 2, shadower, 360, 90),
   single('micromanager', 2, turrets, 200, 60),
   single('event organiser', 2, beachBall, 250, 90),
-  single('security guard', 4, wall, 235),
+  single('security guard', 4, arcWall, 235),
 ];
