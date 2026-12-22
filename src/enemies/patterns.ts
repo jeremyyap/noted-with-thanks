@@ -19,7 +19,8 @@ export interface ShotStyle {
   /** Homing: turns toward the player by up to turnRate a tick, for homeTicks ticks. */
   turnRate?: number;
   homeTicks?: number;
-  /** Times it bounces off the sides or bottom of the screen. */
+  /** Bounces off the sides, and this many times off the bottom, keeping this share of its falling speed. */
+  bounciness?: number;
   bounces?: number;
   /** Makes the shot fire bullets of its own. */
   emit?: EmitterSpec;
@@ -46,6 +47,7 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
   b.tint = st.tint ?? ENEMY_COLOR;
   b.turnRate = st.turnRate ?? 0;
   b.homeTicks = st.homeTicks ?? 0;
+  b.bounciness = st.bounciness ?? 0;
   b.bounces = st.bounces ?? 0;
   if (st.emit) armEmitter(b, st.emit);
 }
@@ -240,7 +242,7 @@ export const doubleRing =
 // ------------------------------------------------------------------ swarm patterns
 
 export interface SwarmFireOptions {
-  /** At the player, straight down, or slanting down into the screen from the nearer side. */
+  /** At the player, straight down, or tossed roughly sideways into the screen from the nearer side. */
   aim: 'player' | 'down' | 'inward';
   speed: number;
   /** Average ticks between shots. */
@@ -271,7 +273,7 @@ export const swarmFire = (a: Arena, o: SwarmFireOptions) =>
         let angle = Math.PI / 2;
         if (o.aim === 'player') angle = angleTo(a, e);
         else if (o.aim === 'inward') {
-          const slant = a.rng.range(0.2, 0.9);
+          const slant = a.rng.range(-0.5, 0.4);
           angle = e.x < W / 2 ? slant : Math.PI - slant;
         }
         fire(a, e.x, e.y, angle, o.speed, { radius: 4, ...o.shot });

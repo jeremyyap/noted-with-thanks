@@ -144,11 +144,11 @@ export function wrapTop(b: Bullet, height: number): boolean {
 }
 
 /**
- * Bounces a bullet with bounces left off the left, right or bottom edge of the screen
- * (the top stays open, so it leaves in the end). Returns true if it bounced.
+ * Bounces a bouncing bullet off the left and right edges, and off the bottom while it
+ * has bounces left; then it falls off. Returns true if it bounced.
  */
 export function bounceEdges(b: Bullet, width: number, height: number): boolean {
-  if (b.bounces <= 0) return false;
+  if (b.bounciness <= 0) return false;
   const r = b.radius;
   let hit = false;
   if ((b.x < r && b.vx < 0) || (b.x > width - r && b.vx > 0)) {
@@ -157,13 +157,13 @@ export function bounceEdges(b: Bullet, width: number, height: number): boolean {
     b.dx = -b.dx;
     hit = true;
   }
-  if (b.y > height - r && b.vy > 0) {
+  if (b.bounces > 0 && b.y > height - r && b.vy > 0) {
     b.y = height - r;
-    b.vy = -b.vy;
+    b.vy *= -b.bounciness;
     b.dy = -b.dy;
+    b.bounces--;
     hit = true;
   }
-  if (hit) b.bounces--;
   return hit;
 }
 

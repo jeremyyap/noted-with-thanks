@@ -3,7 +3,7 @@ import type { ScriptGen } from '../core/script';
 import type { ShieldId } from '../shields/shields';
 import type { Arena } from '../stage/arena';
 import { createEnemy, type Enemy, type Mover } from './enemy';
-import { SWARM_FIRE, swarmFire, swarmMines } from './patterns';
+import { SWARM_FIRE, swarmFire, swarmMines, type ShotStyle } from './patterns';
 
 /**
  * Swarm formations: many small, low-shield enemies, packed so wide shots hit
@@ -31,6 +31,9 @@ export const FORMATION_NAMES: Record<FormationId, string> = {
 /** Shield of one swarm enemy: two close-range Broadcast volleys, or 9 Ping shots. */
 export const SWARM_SHIELD = 8;
 
+/** Undertow's bouncing ball ('boomerang' motion is gravity: it gains `accel` downward each tick). */
+const BALL: ShotStyle = { radius: 7, windFactor: 0, motion: 'boomerang', accel: 0.025, bounciness: 0.7, bounces: 3 };
+
 /**
  * How each formation shoots. The simple ones fire small plain shots; the harder ones
  * each have a bullet of their own.
@@ -43,16 +46,16 @@ const FIRE: Record<FormationId, (a: Arena) => (e: Enemy) => ScriptGen> = {
   block: (a) => swarmFire(a, { aim: 'down', ...SWARM_FIRE }),
   // Sine waves.
   ripple: (a) =>
-    swarmFire(a, { aim: 'player', speed: 2, every: 130, shot: { radius: 6, motion: 'sine', amp: 2.4, freq: 0.07 } }),
+    swarmFire(a, { aim: 'player', speed: 2, every: 130, shot: { radius: 9, motion: 'sine', amp: 2.4, freq: 0.07 } }),
   // Homing for about a second and a half, then straight on.
   wheel: (a) => swarmFire(a, { aim: 'player', speed: 1.9, every: 210, shot: { radius: 6, turnRate: 0.018, homeTicks: 100 } }),
   // Mines.
   minelayers: (a) => swarmMines(a, { every: 260, count: 8, speed: 1.6 }),
-  // Shots that bounce off the sides and bottom.
-  undertow: (a) => swarmFire(a, { aim: 'inward', speed: 2.2, every: 190, shot: { radius: 6, windFactor: 0, bounces: 3 } }),
+  // Balls that fall and bounce along the bottom three times, each bounce lower: the top is safer.
+  undertow: (a) => swarmFire(a, { aim: 'inward', speed: 1.9, every: 220, shot: BALL }),
   // Sine waves from all round the screen.
   patrol: (a) =>
-    swarmFire(a, { aim: 'player', speed: 1.8, every: 170, shot: { radius: 6, motion: 'sine', amp: 2, freq: 0.06 } }),
+    swarmFire(a, { aim: 'player', speed: 1.8, every: 170, shot: { radius: 9, motion: 'sine', amp: 2, freq: 0.06 } }),
 };
 
 /** A formation's own attack: a steady trickle of its shots. */

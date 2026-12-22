@@ -11,21 +11,35 @@ function bullet(init: Partial<Bullet>): Bullet {
 }
 
 describe('bouncing off the edges', () => {
-  it('turns back from the sides and bottom, as many times as it has bounces', () => {
-    const b = bullet({ x: 477, y: 300, vx: 2, vy: 1, radius: 5, bounces: 2 });
-    expect(bounceEdges(b, 480, 640)).toBe(true);
-    expect([b.x, b.vx, b.vy]).toEqual([475, -2, 1]);
-    b.y = 638;
-    expect(bounceEdges(b, 480, 640)).toBe(true);
-    expect([b.y, b.vx, b.vy]).toEqual([635, -2, -1]);
-    b.x = 3;
-    expect(bounceEdges(b, 480, 640)).toBe(false);
-    expect(b.vx).toBe(-2);
+  it('off the bottom as many times as it has bounces, lower each time, then falls off', () => {
+    const b = bullet({ x: 240, y: 170, vx: 2, vy: 0, radius: 7, motion: 'boomerang', accel: 0.025, bounciness: 0.7, bounces: 3 });
+    const tops: number[] = [];
+    let top = Infinity;
+    for (let t = 0; t < 2000 && b.y < 640 + 40; t++) {
+      stepBullet(b, still);
+      const before = b.bounces;
+      bounceEdges(b, 480, 640);
+      expect(b.x).toBeGreaterThan(0);
+      expect(b.x).toBeLessThan(480);
+      top = Math.min(top, b.y);
+      if (b.bounces < before) {
+        tops.push(top);
+        top = Infinity;
+      }
+    }
+    tops.push(top);
+    expect(b.bounces).toBe(0);
+    expect(b.y).toBeGreaterThan(640);
+    // Where it started, then the top of each of the three bounces: all in the lower 40%.
+    expect(tops).toHaveLength(4);
+    for (let i = 1; i < 4; i++) expect(tops[i]).toBeGreaterThan(tops[i - 1]);
+    expect(tops[1]).toBeGreaterThan(640 * 0.6);
   });
 
-  it('leaves through the top', () => {
-    const b = bullet({ x: 200, y: 2, vx: 0, vy: -2, radius: 5, bounces: 3 });
+  it('leaves other bullets alone', () => {
+    const b = bullet({ x: 1, y: 639, vx: -2, vy: 2, radius: 5 });
     expect(bounceEdges(b, 480, 640)).toBe(false);
+    expect([b.vx, b.vy]).toEqual([-2, 2]);
   });
 });
 

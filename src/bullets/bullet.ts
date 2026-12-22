@@ -78,7 +78,12 @@ export class Bullet {
   wraps = 0;
   /** Times it may still leave the bottom and come back in at the top (Spam). */
   wrapsBottom = 0;
-  /** Times it can still bounce off the sides or bottom of the screen. */
+  /**
+   * Bouncing: the share of its falling speed it keeps when it bounces off the bottom of
+   * the screen (0 = doesn't bounce), and how many of those bounces it has left. It
+   * bounces off the sides for as long as it lives.
+   */
+  bounciness = 0;
   bounces = 0;
   /** Ticks until it bursts into a ring of fragments (Spam echoes); 0 = never. */
   fuse = 0;
@@ -134,7 +139,7 @@ export class Bullet {
     this.returning = false;
     this.wraps = 0;
     this.wrapsBottom = 0;
-    this.bounces = 0;
+    this.bounciness = this.bounces = 0;
     this.fuse = 0;
     this.growTo = 0;
     this.drainOnly = false;
