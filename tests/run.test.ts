@@ -8,7 +8,10 @@ import {
   DEPARTMENTS_PER_RUN,
   echoFreeChance,
   echoSpeedScale,
-  hitboxScale,
+  filteredChance,
+  hitBonus,
+  shotSize,
+  takesTurns,
   LEVEL_DAMAGE,
   MAX_LEVEL,
   MAX_WEAPONS,
@@ -120,15 +123,81 @@ describe('cards', () => {
   });
 });
 
+describe('Reorg and Multitasking', () => {
+  const offered = (run: Run, upgrade: string) => {
+    const found: Card[] = [];
+    for (let seed = 1; seed <= 200; seed++) found.push(...offerCards(run, new Rng(seed)).filter((c) => key(c) === upgrade));
+    return found;
+  };
+
+  it('Reorg swaps a level 1 weapon, in its place, for a new one at the top level', () => {
+    const run = newRun(new Rng(1));
+    for (const w of ['ping', 'draft', 'stream'] as const) applyCard(run, { kind: 'weapon', weapon: w });
+    run.levels.ping = run.levels.stream = 2;
+    const cards = offered(run, 'reorg');
+    expect(cards.length).toBeGreaterThan(0);
+    const gives = new Set<string>();
+    for (const c of cards) {
+      if (c.kind !== 'upgrade' || !c.swap) throw new Error('no swap');
+      expect(c.swap.from).toBe('draft');
+      expect(run.weapons).not.toContain(c.swap.to);
+      gives.add(c.swap.to);
+      const after = structuredClone(run);
+      applyCard(after, c);
+      expect(after.weapons).toEqual(['ping', c.swap.to, 'stream']);
+      expect(after.levels).toEqual({ ping: 2, [c.swap.to]: MAX_LEVEL, stream: 2 });
+    }
+    expect(gives.size).toBe(4);
+  });
+
+  it('Reorg is not offered without a level 1 weapon', () => {
+    const run = newRun(new Rng(1));
+    applyCard(run, { kind: 'weapon', weapon: 'ping' });
+    applyCard(run, { kind: 'weapon', weapon: 'ping' });
+    expect(offered(run, 'reorg')).toHaveLength(0);
+  });
+
+  it('Multitasking needs two weapons', () => {
+    const run = newRun(new Rng(1));
+    applyCard(run, { kind: 'weapon', weapon: 'ping' });
+    expect(offered(run, 'multitasking')).toHaveLength(0);
+    applyCard(run, { kind: 'weapon', weapon: 'draft' });
+    expect(offered(run, 'multitasking').length).toBeGreaterThan(0);
+  });
+});
+
 describe('upgrade effects', () => {
   it('scale with stacks, and do nothing outside a run', () => {
     const run = newRun(new Rng(1));
-    expect([echoFreeChance(run), echoSpeedScale(run), hitboxScale(run)]).toEqual([0, 1, 1]);
-    run.upgrades = { outOfOffice: 2, slowReply: 1, lowProfile: 1 };
+    expect([echoFreeChance(run), echoSpeedScale(run), filteredChance(run), shotSize(run), takesTurns(run)]).toEqual([0, 1, 0, 1, false]);
+    run.upgrades = { outOfOffice: 2, slowReply: 1, spamFilter: 3 };
     expect(echoFreeChance(run)).toBeCloseTo(0.2);
     expect(echoSpeedScale(run)).toBeCloseTo(0.92);
-    expect(hitboxScale(run)).toBeCloseTo(0.8);
-    expect([echoFreeChance(null), echoSpeedScale(null), hitboxScale(null), damageScale(null, 'ping')]).toEqual([0, 1, 1, 1]);
+    expect(filteredChance(run)).toBeCloseTo(0.3);
+    expect([echoFreeChance(null), echoSpeedScale(null), filteredChance(null), shotSize(null), damageScale(null, 'ping'), hitBonus(null, 0, true)]).toEqual([0, 1, 0, 1, 1, 0]);
+  });
+
+  it('damage bonuses add up: weapon level, staying still or moving, and the trade-offs', () => {
+    const run = newRun(new Rng(1));
+    applyCard(run, { kind: 'weapon', weapon: 'ping' });
+    run.levels.ping = 3;
+    expect(damageScale(run, 'ping')).toBeCloseTo(1.4);
+    run.upgrades = { focusTime: 3, hotDesking: 2 };
+    expect(damageScale(run, 'ping', true)).toBeCloseTo(2);
+    expect(damageScale(run, 'ping', false)).toBeCloseTo(1.7);
+    run.upgrades = { stronglyWorded: 1, workLife: 1, multitasking: 1 };
+    expect(damageScale(run, 'ping')).toBeCloseTo(1.8);
+    expect(shotSize(run)).toBe(1.5);
+    expect(echoSpeedScale(run)).toBeCloseTo(0.75);
+    expect(takesTurns(run)).toBe(true);
+  });
+
+  it('Face to face grows as you get closer; Behind their back needs the enemy below you', () => {
+    const run = newRun(new Rng(1));
+    run.upgrades = { faceToFace: 1 };
+    expect([30, 60, 180, 300, 500].map((d) => hitBonus(run, d, true))).toEqual([0.4, 0.4, 0.2, 0, 0]);
+    run.upgrades = { behindTheirBack: 1 };
+    expect([hitBonus(run, 30, true), hitBonus(run, 30, false)]).toEqual([0.4, 0]);
   });
 });
 

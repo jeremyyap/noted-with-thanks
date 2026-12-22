@@ -60,6 +60,7 @@ export class TouchControls {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'touch-weapon';
+        b.dataset.weapon = String(w);
         b.style.setProperty('--weapon', `#${def.color.toString(16).padStart(6, '0')}`);
         b.innerHTML = `${iconSvg(def.id)}<span></span>${levels[w] > 1 ? `<b>Lv${levels[w]}</b>` : ''}`;
         b.querySelector('span')!.textContent = def.name;
@@ -83,6 +84,14 @@ export class TouchControls {
         return b;
       }),
     );
+  }
+
+  /** Marks the weapon that any button fires while they take turns (Multitasking), or none (null). */
+  setTurn(weapon: number | null): void {
+    this.weapons.querySelectorAll<HTMLElement>('.touch-weapon').forEach((b) => {
+      b.classList.toggle('touch-weapon--turn', weapon !== null && b.dataset.weapon === String(weapon));
+      b.classList.toggle('touch-weapon--waiting', weapon !== null && b.dataset.weapon !== String(weapon));
+    });
   }
 
   /** Lets go of every button (a level ended, the page lost focus). */

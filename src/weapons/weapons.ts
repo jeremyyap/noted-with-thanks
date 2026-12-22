@@ -10,8 +10,10 @@ export interface FireContext {
   y: number;
   focus: boolean;
   pool: BulletPool;
-  /** Multiplies each shot's damage (weapon level). */
+  /** Multiplies each shot's damage (weapon level, upgrades). */
   power?: number;
+  /** Multiplies each shot's size (Strongly worded email). */
+  size?: number;
 }
 
 export interface WeaponDef {
@@ -41,7 +43,9 @@ function shoot(ctx: FireContext, def: WeaponDef, x: number, angle: number, spec 
   // From the nose, or the tail for shots fired backward.
   b.y = ctx.y + (Math.sin(angle) > 0 ? 12 : -12);
   b.faction = 'player';
-  b.power *= ctx.power ?? 1;
+  b.boost = ctx.power ?? 1;
+  b.power *= b.boost;
+  b.radius *= ctx.size ?? 1;
   launchShot(b, SHOTS[def.shot]);
   return b;
 }

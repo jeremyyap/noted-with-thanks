@@ -289,6 +289,8 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
 /* The icons shrink when the strip is short. */
 .touch-weapon svg, .touch-bomb svg { flex: 0 1 32px; width: 32px; height: 0; min-height: 0; }
 .touch-weapon b { position: absolute; top: 4px; right: 6px; font-size: 11px; }
+.touch-weapon--turn { border-color: var(--weapon); box-shadow: 0 0 10px color-mix(in srgb, var(--weapon) 60%, transparent); }
+.touch-weapon--waiting { opacity: 0.5; }
 .touch-weapon--held { background: color-mix(in srgb, var(--weapon) 35%, #0a0c18); border-color: var(--weapon); transform: scale(0.96); }
 .touch-pad {
   flex: 1 0 40px;

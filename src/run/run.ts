@@ -32,11 +32,41 @@ export const ITEMS = ['ribbon', 'stamp', 'stickers', 'poster', 'toner'] as const
 export type ItemId = (typeof ITEMS)[number];
 
 export const MAX_WEAPONS = 3;
-export const MAX_LEVEL = 5;
-/** Extra damage per weapon level above 1. */
-export const LEVEL_DAMAGE = 0.1;
+export const MAX_LEVEL = 3;
+/** Extra damage per weapon level above 1. Every damage bonus is a share of the weapon's base damage, and they add up. */
+export const LEVEL_DAMAGE = 0.2;
 
-export type UpgradeId = 'outOfOffice' | 'slowReply' | 'lowProfile';
+export type UpgradeId =
+  | 'outOfOffice'
+  | 'slowReply'
+  | 'focusTime'
+  | 'hotDesking'
+  | 'spamFilter'
+  | 'faceToFace'
+  | 'behindTheirBack'
+  | 'stronglyWorded'
+  | 'workLife'
+  | 'multitasking'
+  | 'reorg';
+
+/** Focus time: extra damage per stack while you stay still. */
+export const STILL_DAMAGE = 0.2;
+/** Hot-desking: extra damage per stack while you keep moving. */
+export const MOVING_DAMAGE = 0.15;
+/** Ticks without moving before you count as staying still, so a small dodge or a slow finger doesn't flicker between the two. */
+export const STILL_AFTER = 10;
+/** Spam filter: share of pushback bullets that never appear, per stack. */
+export const FILTERED = 0.1;
+/** Face to face: extra damage this close to an enemy's shield (px) or closer, falling to none at `far`. */
+export const FACE_TO_FACE = { damage: 0.4, near: 60, far: 300 };
+/** Behind their back: extra damage to enemies below you. */
+export const BEHIND_DAMAGE = 0.4;
+/** Strongly worded email: extra damage, and how much bigger your shots and their pushback get. */
+export const STRONGLY_WORDED = { damage: 0.2, size: 1.5 };
+/** Work-life balance: slower pushback for less damage. */
+export const WORK_LIFE = { damage: -0.1, echoSpeed: 0.75 };
+/** Multitasking: extra damage, and how long each weapon lasts before the next (ticks). */
+export const MULTITASKING = { damage: 0.3, ticks: 240 };
 
 export interface UpgradeDef {
   name: string;
@@ -44,16 +74,48 @@ export interface UpgradeDef {
   blurb: string;
   /** Most stacks you can hold. */
   max: number;
+  /** For one with a price: shown instead of the blurb. */
+  pros?: string[];
+  cons?: string[];
 }
 
 export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
   outOfOffice: { name: 'Out of office', blurb: '10% of hits drain the shield with no pushback', max: 3 },
   slowReply: { name: 'Slow reply', blurb: 'pushback flies 8% slower', max: 3 },
-  lowProfile: { name: 'Low profile', blurb: 'your hitbox is 20% smaller', max: 2 },
+  focusTime: { name: 'Focus time', blurb: '+20% damage while you stay still', max: 3 },
+  hotDesking: { name: 'Hot-desking', blurb: '+15% damage while you keep moving', max: 3 },
+  spamFilter: { name: 'Spam filter', blurb: '10% of pushback bullets never appear', max: 3 },
+  faceToFace: { name: 'Face to face', blurb: 'up to +40% damage the closer you are to the enemy you hit', max: 1 },
+  behindTheirBack: { name: 'Behind their back', blurb: '+40% damage to enemies below you', max: 1 },
+  stronglyWorded: {
+    name: 'Strongly worded email',
+    blurb: '+20% damage and 50% bigger shots, but 50% bigger pushback',
+    max: 1,
+    pros: ['20% more damage', 'your shots are 50% bigger'],
+    cons: ['their pushback is 50% bigger too'],
+  },
+  workLife: {
+    name: 'Work-life balance',
+    blurb: 'pushback flies 25% slower, but -10% damage',
+    max: 1,
+    pros: ['pushback flies 25% slower'],
+    cons: ['10% less damage'],
+  },
+  multitasking: {
+    name: 'Multitasking',
+    blurb: '+30% damage, but your weapons take turns on their own',
+    max: 1,
+    pros: ['30% more damage'],
+    cons: ["you can't choose your weapon", `they take turns, ${MULTITASKING.ticks / 60} seconds each`],
+  },
+  reorg: { name: 'Reorg', blurb: 'swaps a level 1 weapon for a random one at the top level', max: 1 },
 };
 export const UPGRADE_IDS = Object.keys(UPGRADES) as UpgradeId[];
 
-export type Card = { kind: 'weapon'; weapon: WeaponId } | { kind: 'upgrade'; upgrade: UpgradeId };
+export type Card =
+  | { kind: 'weapon'; weapon: WeaponId }
+  /** `swap` is Reorg's: the level 1 weapon it takes, and the one it gives (a surprise until you take the card). */
+  | { kind: 'upgrade'; upgrade: UpgradeId; swap?: { from: WeaponId; to: WeaponId } };
 
 export interface Run {
   /** Weapons you carry, in key order (1, 2, 3). */
@@ -146,8 +208,20 @@ function weaponChoices(run: Run): WeaponId[] {
   return [...own, ...runWeapons().filter((w) => !run.weapons.includes(w))];
 }
 
-function upgradeChoices(run: Run): UpgradeId[] {
-  return UPGRADE_IDS.filter((u) => (run.upgrades[u] ?? 0) < UPGRADES[u].max);
+function upgradeChoices(run: Run, rng: Rng): Card[] {
+  const cards: Card[] = [];
+  for (const upgrade of UPGRADE_IDS) {
+    if (upgrade === 'reorg') {
+      const from = shuffled(run.weapons.filter((w) => (run.levels[w] ?? 1) === 1), rng)[0];
+      const to = shuffled(runWeapons().filter((w) => !run.weapons.includes(w)), rng)[0];
+      if (from && to) cards.push({ kind: 'upgrade', upgrade, swap: { from, to } });
+      continue;
+    }
+    // With a single weapon there is nothing to take turns with.
+    if (upgrade === 'multitasking' && run.weapons.length < 2) continue;
+    if ((run.upgrades[upgrade] ?? 0) < UPGRADES[upgrade].max) cards.push({ kind: 'upgrade', upgrade });
+  }
+  return cards;
 }
 
 /**
@@ -157,7 +231,7 @@ function upgradeChoices(run: Run): UpgradeId[] {
 export function offerCards(run: Run, rng: Rng): Card[] {
   const cards: Card[] = [];
   const weapons = shuffled(weaponChoices(run), rng).map((weapon): Card => ({ kind: 'weapon', weapon }));
-  const upgrades = shuffled(upgradeChoices(run), rng).map((upgrade): Card => ({ kind: 'upgrade', upgrade }));
+  const upgrades = shuffled(upgradeChoices(run, rng), rng);
   // One of each first, then fill from both at random.
   if (weapons.length) cards.push(weapons.shift()!);
   if (upgrades.length) cards.push(upgrades.shift()!);
@@ -168,6 +242,14 @@ export function offerCards(run: Run, rng: Rng): Card[] {
 
 /** Takes a card. */
 export function applyCard(run: Run, card: Card): void {
+  if (card.kind === 'upgrade' && card.swap) {
+    // Reorg: the new weapon takes the old one's place, so the others keep their keys.
+    const { from, to } = card.swap;
+    run.weapons[run.weapons.indexOf(from)] = to;
+    delete run.levels[from];
+    run.levels[to] = MAX_LEVEL;
+    return;
+  }
   if (card.kind === 'upgrade') {
     run.upgrades[card.upgrade] = Math.min(UPGRADES[card.upgrade].max, (run.upgrades[card.upgrade] ?? 0) + 1);
     return;
@@ -180,10 +262,16 @@ export function applyCard(run: Run, card: Card): void {
   }
 }
 
+export function weaponName(id: WeaponId): string {
+  return WEAPONS.find((w) => w.id === id)!.name;
+}
+
 /** A card's title and a short line saying what it does. */
 export function cardText(run: Run, card: Card): [string, string] {
   if (card.kind === 'upgrade') {
     const u = UPGRADES[card.upgrade];
+    if (card.swap) return [u.name, `swap ${weaponName(card.swap.from)} (Lv 1) for a random new weapon at Lv ${MAX_LEVEL}`];
+    if (u.max === 1) return [u.name, u.blurb];
     const n = run.upgrades[card.upgrade] ?? 0;
     return [`${u.name} (${n + 1}/${u.max})`, u.blurb];
   }
@@ -195,10 +283,29 @@ export function cardText(run: Run, card: Card): [string, string] {
   return [run.weapons.length ? `New weapon: ${def.name}` : def.name, def.blurb];
 }
 
-/** Damage multiplier for a weapon at its current level. */
-export function damageScale(run: Run | null, w: WeaponId): number {
+/** Damage multiplier for a shot as it is fired: the weapon's level, and upgrades that don't depend on what it hits. */
+export function damageScale(run: Run | null, w: WeaponId, still = false): number {
   if (!run) return 1;
-  return 1 + LEVEL_DAMAGE * ((run.levels[w] ?? 1) - 1);
+  const u = run.upgrades;
+  return (
+    1 +
+    LEVEL_DAMAGE * ((run.levels[w] ?? 1) - 1) +
+    (still ? STILL_DAMAGE * (u.focusTime ?? 0) : MOVING_DAMAGE * (u.hotDesking ?? 0)) +
+    (u.stronglyWorded ? STRONGLY_WORDED.damage : 0) +
+    (u.workLife ? WORK_LIFE.damage : 0) +
+    (u.multitasking ? MULTITASKING.damage : 0)
+  );
+}
+
+/**
+ * Added to damageScale when a shot lands: for how close you are to the shield it hit (px
+ * from its edge), and whether that enemy is below you.
+ */
+export function hitBonus(run: Run | null, distance: number, below: boolean): number {
+  if (!run) return 0;
+  const { damage, near, far } = FACE_TO_FACE;
+  const closeness = Math.min(1, Math.max(0, (far - distance) / (far - near)));
+  return (run.upgrades.faceToFace ? damage * closeness : 0) + (run.upgrades.behindTheirBack && below ? BEHIND_DAMAGE : 0);
 }
 
 /** Chance that a hit drains without an echo (Out of office). */
@@ -206,14 +313,24 @@ export function echoFreeChance(run: Run | null): number {
   return run ? 0.1 * (run.upgrades.outOfOffice ?? 0) : 0;
 }
 
-/** Multiplies every echo's speed (Slow reply). */
+/** Multiplies every echo's speed (Slow reply, Work-life balance). */
 export function echoSpeedScale(run: Run | null): number {
-  return run ? 0.92 ** (run.upgrades.slowReply ?? 0) : 1;
+  return run ? 0.92 ** (run.upgrades.slowReply ?? 0) * (run.upgrades.workLife ? WORK_LIFE.echoSpeed : 1) : 1;
 }
 
-/** Multiplies the player's hitbox (Low profile). */
-export function hitboxScale(run: Run | null): number {
-  return run ? 0.8 ** (run.upgrades.lowProfile ?? 0) : 1;
+/** Chance that a pushback bullet never appears (Spam filter). */
+export function filteredChance(run: Run | null): number {
+  return run ? FILTERED * (run.upgrades.spamFilter ?? 0) : 0;
+}
+
+/** Multiplies the size of your shots, and so of their echoes (Strongly worded email). */
+export function shotSize(run: Run | null): number {
+  return run?.upgrades.stronglyWorded ? STRONGLY_WORDED.size : 1;
+}
+
+/** Whether your weapons take turns on their own (Multitasking). */
+export function takesTurns(run: Run | null): boolean {
+  return !!run?.upgrades.multitasking;
 }
 
 const DEPARTMENT_NAMES: Record<Department, string> = {
@@ -246,14 +363,17 @@ export interface CardView {
   detail: string;
   /** For a weapon you carry: the level it would go up to. */
   level?: number;
-  /** For a weapon you don't carry yet: what it is good and bad at. */
+  /** For a weapon you don't carry yet, or an upgrade with a price: what is good and bad about it. */
   pros?: string[];
   cons?: string[];
 }
 
 export function cardView(run: Run, card: Card): CardView {
   const [title, detail] = cardText(run, card);
-  if (card.kind === 'upgrade') return { kind: 'upgrade', icon: card.upgrade, title, detail };
+  if (card.kind === 'upgrade') {
+    const { pros, cons } = UPGRADES[card.upgrade];
+    return { kind: 'upgrade', icon: card.upgrade, title, detail, pros, cons };
+  }
   const owned = run.weapons.includes(card.weapon);
   return {
     kind: 'weapon',

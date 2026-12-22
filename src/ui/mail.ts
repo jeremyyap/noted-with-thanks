@@ -24,6 +24,8 @@ export type GameEvent =
   | { type: 'picked' }
   /** A bomb was used. */
   | { type: 'bomb' }
+  /** Multitasking moved on to your next weapon. */
+  | { type: 'turn' }
   | { type: 'clear' }
   | { type: 'gameover'; id: LevelId | null };
 

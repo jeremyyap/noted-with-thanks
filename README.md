@@ -67,8 +67,23 @@ of the seven departments (random each run) and the final boss. Waves are random:
 place in the run (one higher in its later sections; the top of the 1–7 scale is for harder modes), and its waves use only shields introduced so far. A run is paced for 20 to 25 minutes: every wave of a section has the same total shield, whatever enemies it draws (but Resilience and Synergy shields are 15% smaller, for the healing and the protection), and leftovers fly off after 30 to 45 seconds (`PACE` in `src/stage/levels.ts`; the bosses' bars are in `src/stage/bosses.ts`). Each level ends in a boss, on its own: a department's wears
 its featured shield, and each fight draws three of its signature moves at random, one for each shield bar. After each section (not in the boss), choose one
 of three cards: a weapon (a new one, up to 3, or a level up,
-+10% damage, for one you carry), or a game upgrade (Out of office: 10% of hits make no
-echo; Slow reply: echoes 8% slower; Low profile: hitbox 20% smaller).
++20% damage, up to level 3, for one you carry), or a game upgrade:
+
+| Upgrade | Levels | What it does |
+|---|---|---|
+| Out of office | 3 | 10% of hits make no echo |
+| Slow reply | 3 | echoes 8% slower |
+| Focus time | 3 | +20% damage while you stay still (after a sixth of a second) |
+| Hot-desking | 3 | +15% damage while you keep moving |
+| Spam filter | 3 | 10% of echo bullets never appear |
+| Face to face | 1 | +40% damage within 60 px of the shield you hit, fading to nothing at 300 px |
+| Behind their back | 1 | +40% damage to enemies below you |
+| Strongly worded email | 1 | +20% damage and shots 50% bigger, but so are their echoes |
+| Work-life balance | 1 | echoes 25% slower, but -10% damage |
+| Multitasking | 1 | +30% damage, but you can't choose your weapon: they take turns, 4 seconds each (offered once you carry two) |
+| Reorg | - | swaps a level 1 weapon for a random one you don't carry, at level 3 (offered only while you have a level 1 weapon) |
+
+Damage bonuses add up, each a share of the weapon's base damage.
 
 Practice against a single shield type, with no enemy attacks (only your own shots come back):
 `http://localhost:5173/?practice=blitz` (or any shield id: `plain`, `alignment`, `leverage`,

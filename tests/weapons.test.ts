@@ -181,6 +181,20 @@ describe('Spam at the top and bottom of the screen', () => {
 });
 
 describe('weapon levels', () => {
+  it("reach Spam's fragments too, on a shield and at the edge of the screen, and so does its size", () => {
+    const pool = new BulletPool(64);
+    SPAM.fire({ x: 240, y: 600, focus: false, pool, power: 1.4, size: 1.5 });
+    const [up] = pool.active;
+    expect(up.radius).toBe(SHOTS.spam.spec.radius * 1.5);
+    up.y = 8;
+    expect(tickEdgeBurst(up, pool, 640)).toBe(true);
+    const impact = SHOTS.spam.impact!;
+    spawnImpact(pool, impact, 100, 100, 20, 100, 120, 1.4, 1.5);
+    const frags = pool.active.slice(0, pool.count).filter((b) => b.drainOnly);
+    expect(frags).toHaveLength(impact.count * 2);
+    for (const f of frags) expect([f.power, f.boost, f.radius]).toEqual([impact.power * 1.4, 1.4, impact.radius * 1.5]);
+  });
+
   it('scale every shot a weapon fires by the power multiplier', () => {
     for (const w of [PING, BROADCAST, SPAM]) {
       const a = new BulletPool(64);

@@ -1066,3 +1066,44 @@ describe('a Blitz shield always ends in a burst', () => {
     expect(finalBurst(s)).toBeNull();
   });
 });
+
+describe('upgrades that change pushback', () => {
+  const echoes = (pool: BulletPool) => pool.active.slice(0, pool.count);
+
+  it('the Spam filter stops about that share of bullets, singles, fans and rings alike', () => {
+    for (const [shield, w, all] of [[PLAIN, PING, 1], [PLAIN, BROADCAST, 5], [GRANULARITY, PING, GRANULARITY_COUNT], [BLITZ, PING, BLITZ_COUNT]] as const) {
+      const { pool, ctx } = setup();
+      ctx.filtered = 0.3;
+      ctx.echoes = [];
+      let came = 0;
+      for (let i = 0; i < 500; i++) {
+        const b = shot(pool, w);
+        // Enough for one burst, whose first ring fires at once.
+        if (shield === BLITZ) b.power = BLITZ_THRESHOLD;
+        ctx.echoes.length = 0;
+        shield.onHit(makeShield(shield.id, 1e6, 22), b, CX, CY, ctx);
+        if (shield !== BLITZ) expect(ctx.echoes).toHaveLength(pool.count);
+        expect(echoes(pool).every((e) => e.faction === 'enemy')).toBe(true);
+        came += pool.count;
+        pool.clear();
+      }
+      expect(came / (500 * all)).toBeGreaterThan(0.63);
+      expect(came / (500 * all)).toBeLessThan(0.77);
+      expect(pool.reflectedCount).toBe(0);
+    }
+  });
+
+  it('slower pushback and bigger shots reach Blitz rings too', () => {
+    const { pool, ctx } = setup();
+    ctx.echoScale = 0.75;
+    ctx.shotSize = 1.5;
+    const b = shot(pool, PING);
+    b.power = BLITZ_THRESHOLD;
+    BLITZ.onHit(makeShield('blitz', 1e6, 22), b, CX, CY, ctx);
+    expect(pool.count).toBe(BLITZ_COUNT);
+    for (const e of echoes(pool)) {
+      expect(e.speed()).toBeCloseTo(echoSpeed('ping') * 0.75);
+      expect(e.radius).toBe(SHOTS.ping.spec.radius * 1.5);
+    }
+  });
+});
