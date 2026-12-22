@@ -1,197 +1,133 @@
 import { FORMATION_NAMES, type FormationId } from '../enemies/formations';
 import type { ShieldId } from '../shields/shields';
-import { centreOnly, INSIDE_OUT, Kit, SPECIALS, split, type Formation, type Pair, type Special } from './formation';
-import { ESCORTS } from './squads';
 
 /**
- * The swarms, and which escorts each may have. The shapes, how they move and what they
- * fire are in formations.ts; here each gets a rating from 1 to 4, the shields its groups
- * may wear (inside first), and a list of escorts chosen to leave the player room.
+ * The swarms waves are made of. Each entry is one deliberate enemy: a formation, the
+ * shield each of its groups wears (inside first), and a rating from 1 to 4. The
+ * formation's movement and bullets are defined once, in formations.ts.
  *
- * Synergy and Alignment only go in a swarm's centre. Disruption, whose echoes come back
- * from the bottom, isn't used where the bottom is dangerous already (minelayers, undertow
- * and patrol).
- *
- * Every swarm rated 2 or more has a simple version with each shield it takes (that
- * shield and Plain), so a shield can be introduced on its own.
+ * Every formation rated 2 or more has a simple version with each shield it takes
+ * (that shield and Plain), so a shield can be introduced on its own.
  */
-interface Swarm {
+export interface Swarm {
+  /** Such as "block (synergy / blitz)". */
+  name: string;
   shape: FormationId;
   rating: number;
-  shields: ShieldId[][];
-  /** Names of escorts, each with how far down it is moved to keep clear of the swarm (px). */
-  escorts: Record<string, number>;
+  shields: readonly ShieldId[];
 }
 
-/** Shields for a swarm of two groups: a simple version for each shield, then the pairs. */
-const inOut = (simple: Special[], pairs: Pair[]): ShieldId[][] => [
-  ...simple.map((s): ShieldId[] => [s, 'plain']),
-  ...pairs.map(split),
+type Special = Exclude<ShieldId, 'plain'>;
+/** Inside / outside. */
+type Pair = `${Special}/${Special}`;
+type Triple = `${ShieldId}/${ShieldId}/${ShieldId}`;
+
+const ALL: Special[] = ['leverage', 'resilience', 'granularity', 'synergy', 'alignment', 'blitz', 'disruption'];
+
+/** For a formation with an inside and an outside (block, wheel, and cloud with Plain between them). */
+const INSIDE_OUT: Pair[] = [
+  // Synergy guards everyone outside it: break in to the middle first.
+  'synergy/leverage',
+  'synergy/resilience',
+  'synergy/granularity',
+  'synergy/alignment',
+  'synergy/blitz',
+  'synergy/disruption',
+  // Alignment repeats what its neighbours send back. (Not with Granularity: 25 bullets a hit.)
+  'alignment/leverage',
+  'alignment/disruption',
+  'alignment/resilience',
+  'alignment/blitz',
+  // The dangerous one in the middle, behind something you can shoot more freely.
+  'leverage/resilience',
+  'leverage/granularity',
+  'leverage/disruption',
+  'blitz/leverage',
+  'blitz/resilience',
+  'blitz/granularity',
+  'blitz/disruption',
+  'granularity/resilience',
+  'granularity/disruption',
+  'disruption/resilience',
 ];
 
-/** The same for a swarm with a small centre: the other shields go round it, where there are more to show them. */
-const roundCentre = (simple: Special[], pairs: Pair[]): ShieldId[][] =>
-  inOut(simple, pairs).map(([centre, rest]) => (rest === 'plain' && !centreOnly(centre) ? [rest, centre] : [centre, rest]));
-
-/** Every special shield but Disruption. */
-const NOT_DISRUPTION = SPECIALS.filter((s) => s !== 'disruption');
-
-const PLAIN: ShieldId[][] = [['plain', 'plain']];
-
-const SWARMS: Swarm[] = [
-  // 1: always Plain.
-  {
-    shape: 'v',
-    rating: 1,
-    shields: PLAIN,
-    escorts: { supervisor: 0, messengers: 0, manager: 0, couriers: 0, managers: 0, meeting: 0, management: 0, 'meeting and couriers': 0 },
-  },
-  {
-    shape: 'conga',
-    rating: 1,
-    shields: PLAIN,
-    escorts: { supervisor: 0, messengers: 0, supervisors: 0, manager: 0, managers: 0, meeting: 0, management: 0 },
-  },
-  {
-    shape: 'pincer',
-    rating: 1,
-    shields: PLAIN,
-    escorts: { supervisor: 0, messengers: 0, manager: 0, couriers: 0, managers: 0, meeting: 0, management: 0, 'meeting and couriers': 0 },
-  },
-
-  // 2: small plain shots, but special shields.
-  {
-    shape: 'block',
-    rating: 2,
-    shields: inOut(SPECIALS, INSIDE_OUT),
-    escorts: { supervisor: 0, supervisors: 0, manager: 0, couriers: 0, managers: 0, meeting: 0 },
-  },
-  {
-    // A different shield on every ring. Its top ring swings through the top middle, so no escort waits there.
-    shape: 'cloud',
-    rating: 2,
-    shields: [
-      ...INSIDE_OUT.map((p): ShieldId[] => {
-        const [inside, outside] = split(p);
-        return [inside, 'plain', outside];
-      }),
-      ...[
-        'synergy/leverage/resilience',
-        'synergy/blitz/granularity',
-        'synergy/disruption/leverage',
-        'alignment/leverage/disruption',
-        'alignment/blitz/resilience',
-        'leverage/resilience/granularity',
-        'blitz/granularity/disruption',
-        'blitz/leverage/resilience',
-        'disruption/leverage/granularity',
-      ].map(split),
-    ],
-    escorts: { supervisor: 0, messengers: 0, supervisors: 0, couriers: 0, managers: 0 },
-  },
-
-  // 3: a more dangerous bullet each.
-  {
-    // Middle column / the rest. Hovering escorts wait below it.
-    shape: 'ripple',
-    rating: 3,
-    shields: roundCentre(SPECIALS, [
-      'synergy/leverage',
-      'synergy/blitz',
-      'alignment/leverage',
-      'alignment/disruption',
-      'leverage/resilience',
-      'blitz/granularity',
-      'disruption/resilience',
-    ]),
-    escorts: { messengers: 0, couriers: 0, manager: 155, managers: 155 },
-  },
-  {
-    shape: 'wheel',
-    rating: 3,
-    shields: inOut(SPECIALS, INSIDE_OUT),
-    escorts: { supervisor: 0, messengers: 0, manager: 0, couriers: 0, managers: 0, meeting: 0, management: 0 },
-  },
-  {
-    // Upper file / lower file, so it has no centre.
-    shape: 'minelayers',
-    rating: 3,
-    shields: inOut(
-      ['leverage', 'resilience', 'granularity', 'blitz'],
-      ['leverage/resilience', 'blitz/leverage', 'granularity/resilience', 'blitz/granularity'],
-    ),
-    escorts: { supervisor: 125, couriers: 0, manager: 125, managers: 125, management: 125 },
-  },
-
-  // 4: these also come through the bottom of the screen, so they get few escorts.
-  {
-    // The middle of each column / the rest.
-    shape: 'undertow',
-    rating: 4,
-    shields: roundCentre(NOT_DISRUPTION, [
-      'synergy/resilience',
-      'synergy/leverage',
-      'alignment/leverage',
-      'alignment/blitz',
-      'blitz/leverage',
-      'granularity/resilience',
-    ]),
-    escorts: { messengers: 0, couriers: 0, manager: 0 },
-  },
-  {
-    // The middle two of each file / the rest.
-    shape: 'patrol',
-    rating: 4,
-    shields: roundCentre(NOT_DISRUPTION, [
-      'synergy/resilience',
-      'synergy/leverage',
-      'alignment/leverage',
-      'alignment/resilience',
-      'leverage/resilience',
-      'blitz/granularity',
-    ]),
-    escorts: { messengers: 60, couriers: 0, manager: 60 },
-  },
-];
-
-/**
- * What an escort's main enemies may wear with a swarm in these shields (its others are
- * Plain). With a Plain swarm, anything it can; otherwise the swarm's outermost special
- * shield, so a wave keeps to its theme.
- */
-function escortShields(swarm: ShieldId[], core = false): ShieldId[] {
-  if (swarm.every((s) => s === 'plain')) return ['plain', ...SPECIALS.filter((s) => core || !centreOnly(s))];
-  return [[...swarm].reverse().find((s) => s !== 'plain' && !centreOnly(s)) ?? 'plain'];
-}
-
-const alone = (sw: Swarm): Formation => ({
-  name: FORMATION_NAMES[sw.shape],
-  kind: 'swarm',
-  lead: sw.shape,
-  difficulty: sw.rating,
-  shields: sw.shields,
-  spawn: (a, shields) => new Kit(a, sw.rating, ['plain', 'plain']).swarm(sw.shape, shields),
+const swarm = (shape: FormationId, rating: number, shields: ShieldId[]): Swarm => ({
+  name: `${FORMATION_NAMES[shape]}${shields.every((s) => s === 'plain') ? '' : ` (${shields.join(' / ')})`}`,
+  shape,
+  rating,
+  shields,
 });
 
-/** A swarm with an escort: its shields are the swarm's, then the escort's. */
-function escorted(sw: Swarm, name: string, drop: number): Formation {
-  const escort = ESCORTS.find((e) => e.name === name)!;
-  const difficulty = sw.rating + escort.rating;
-  return {
-    name: `${FORMATION_NAMES[sw.shape]} + ${name}`,
-    kind: 'swarm',
-    lead: sw.shape,
-    difficulty,
-    shields: sw.shields.flatMap((s) => escortShields(s, escort.core).map((e) => [...s, e])),
-    spawn(a, shields) {
-      const k = new Kit(a, difficulty, [shields[shields.length - 1], 'plain'], drop);
-      k.swarm(sw.shape, shields);
-      escort.build(k);
-    },
-  };
-}
+/** A formation with two groups: a simple version for each shield, then the pairs. */
+const twoGroups = (shape: FormationId, rating: number, simple: Special[], pairs: Pair[]): Swarm[] => [
+  ...simple.map((s) => swarm(shape, rating, [s, 'plain'])),
+  ...pairs.map((p) => swarm(shape, rating, p.split('/') as ShieldId[])),
+];
 
-export const SWARM_FORMATIONS: Formation[] = SWARMS.flatMap((sw) => [
-  alone(sw),
-  ...Object.entries(sw.escorts).map(([name, drop]) => escorted(sw, name, drop)),
-]);
+/** Cloud: every ring different. */
+const CLOUD: Triple[] = [
+  'synergy/leverage/resilience',
+  'synergy/blitz/granularity',
+  'synergy/disruption/leverage',
+  'alignment/leverage/disruption',
+  'alignment/blitz/resilience',
+  'leverage/resilience/granularity',
+  'blitz/granularity/disruption',
+  'blitz/leverage/resilience',
+  'disruption/leverage/granularity',
+];
+
+export const SWARMS: Swarm[] = [
+  // 1: always Plain.
+  swarm('v', 1, ['plain', 'plain']),
+  swarm('conga', 1, ['plain', 'plain']),
+  swarm('pincer', 1, ['plain', 'plain']),
+
+  // 2: small plain shots, but special shields.
+  ...twoGroups('block', 2, ALL, INSIDE_OUT),
+  ...INSIDE_OUT.map((p) => {
+    const [inside, outside] = p.split('/') as ShieldId[];
+    return swarm('cloud', 2, [inside, 'plain', outside]);
+  }),
+  ...CLOUD.map((t) => swarm('cloud', 2, t.split('/') as ShieldId[])),
+
+  // 3: a more dangerous bullet each.
+  ...twoGroups('ripple', 3, ALL, [
+    // Upper row / lower row.
+    'synergy/leverage',
+    'synergy/blitz',
+    'alignment/leverage',
+    'alignment/disruption',
+    'leverage/resilience',
+    'blitz/granularity',
+    'disruption/resilience',
+  ]),
+  ...twoGroups('wheel', 3, ALL, INSIDE_OUT),
+  // The files pass each other, so no Synergy or Alignment: they need neighbours that stay put.
+  ...twoGroups('minelayers', 3, ['leverage', 'resilience', 'granularity', 'blitz', 'disruption'], [
+    'leverage/resilience',
+    'blitz/leverage',
+    'granularity/disruption',
+    'blitz/disruption',
+  ]),
+
+  // 4: these also come through the bottom of the screen.
+  ...twoGroups('undertow', 4, ALL, [
+    // Alternating up each column.
+    'synergy/resilience',
+    'synergy/leverage',
+    'alignment/leverage',
+    'alignment/disruption',
+    'blitz/leverage',
+    'granularity/resilience',
+  ]),
+  ...twoGroups('patrol', 4, ALL, [
+    // 2 of each file of 6 / the rest.
+    'synergy/resilience',
+    'synergy/disruption',
+    'alignment/leverage',
+    'leverage/resilience',
+    'blitz/disruption',
+    'disruption/granularity',
+  ]),
+];

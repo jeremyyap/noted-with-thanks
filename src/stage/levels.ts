@@ -42,7 +42,7 @@ function* section(a: Arena, waves: ((a: Arena) => void)[]): ScriptGen {
   }
 }
 
-/** A section of random waves (see waves.ts), one for each request, all led by different swarms or squads. */
+/** A section of random waves (see waves.ts), one for each request, all led by different formations. */
 const randomSection = (a: Arena, reqs: WaveRequest[]) =>
   section(
     a,
@@ -58,8 +58,8 @@ function* intro(a: Arena, difficulty: number): ScriptGen {
   a.caption(stageTitle(1, 'intro'), 200);
   yield 120;
   // Every enemy wears the Plain shield: no shields are introduced yet.
-  const three = (difficulty: number, kind: WaveRequest['kind']): WaveRequest[] =>
-    Array.from({ length: 3 }, () => ({ difficulty, kind, shields: [] }));
+  const three = (difficulty: number, lead: WaveRequest['lead']): WaveRequest[] =>
+    Array.from({ length: 3 }, () => ({ difficulty, lead, shields: [] }));
   // 1. A few Plain shields.
   yield* randomSection(a, three(difficulty, 'squad'));
   a.sectionClear();

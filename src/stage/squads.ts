@@ -1,4 +1,6 @@
 import { W } from '../config';
+import { createEnemy, crossing, enterHover, swoop, type Mover, type Phase } from '../enemies/enemy';
+import { spawnFormation, SWARM_SHIELD, swarmAttack } from '../enemies/formations';
 import {
   aimedVolley,
   burst,
@@ -11,21 +13,128 @@ import {
   surgeRing,
   sweep,
 } from '../enemies/patterns';
-import type { ShieldId } from '../shields/shields';
-import { centreOnly, INSIDE_OUT, Kit, SPECIALS, split, type Attack, type Formation } from './formation';
+import { BLITZ_THRESHOLD, type ShieldId } from '../shields/shields';
+import type { Arena } from './arena';
+import type { Swarm } from './swarms';
 
 /**
  * Groups of single enemies: squads, which make a whole wave, and escorts, which join a
- * swarm (swarms.ts says which escorts each swarm may have).
+ * swarm. They don't name shields, only roles (see Role); the wave fills them in from the
+ * shields it was given. To add one, add it to SQUADS or ESCORTS with a rating.
  */
-export interface Group {
-  name: string;
-  rating: number;
-  /** Has a 'core' enemy, so it can be built around Synergy or Alignment. */
-  core?: boolean;
-  /** Every enemy wears the main shield. */
-  uniform?: boolean;
-  build(k: Kit): void;
+
+/**
+ * What a formation asks an enemy to wear:
+ * - core: the wave's main shield, in the middle of a tight group (the only place for
+ *   Synergy, which is no use on its own);
+ * - main: the wave's main shield (a stand-in if that is Synergy);
+ * - other: Plain, or any shield the wave may use except Synergy.
+ */
+type Role = 'core' | 'main' | 'other';
+type Pattern = NonNullable<Phase['pattern']>;
+type Attack = (k: Kit) => Pattern;
+
+/** Chance that an 'other' enemy is Plain. */
+const PLAIN_CHANCE = 0.4;
+/** Attacks get this much quicker, and shields this much bigger, per difficulty above 2. */
+const TEMPO_STEP = 0.06;
+const SHIELD_STEP = 0.1;
+
+// ------------------------------------------------------------------ building blocks
+
+/** What a wave is built with: the arena, and the wave's shields and scaling. */
+export class Kit {
+  constructor(
+    readonly a: Arena,
+    private readonly difficulty: number,
+    private readonly main: ShieldId,
+    private readonly shields: readonly ShieldId[],
+  ) {}
+
+  /** Ticks between attacks, shorter in harder waves. */
+  every(ticks: number): number {
+    return Math.round(ticks / (1 + TEMPO_STEP * Math.max(0, this.difficulty - 2)));
+  }
+
+  private max(shield: number): number {
+    return Math.round(shield * (1 + SHIELD_STEP * Math.max(0, this.difficulty - 2)));
+  }
+
+  /** A random special shield other than Synergy (Plain if there is none). */
+  private special(): ShieldId {
+    const xs = this.shields.filter((s) => s !== 'synergy');
+    return xs.length ? xs[this.a.rng.int(0, xs.length - 1)] : 'plain';
+  }
+
+  private wear(role: Role): ShieldId {
+    if (role === 'core' || (role === 'main' && this.main !== 'synergy')) return this.main;
+    return role === 'other' && this.a.rng.next() < PLAIN_CHANCE ? 'plain' : this.special();
+  }
+
+  spawn(role: Role, max: number, move: Mover, attack: Attack, leaves = false, radius?: number): void {
+    const shield = this.wear(role);
+    const m = this.max(max);
+    this.a.spawn(
+      createEnemy({
+        phases: [{ shield, max: m, burstThreshold: blitzThreshold(m), pattern: attack(this) }],
+        move,
+        leaves,
+        radius,
+        score: leaves ? 250 : 500,
+      }),
+    );
+  }
+
+  /** A grunt gliding in to about (x, y), nudged a little at random, then swaying. */
+  hover(role: Role, max: number, x: number, y: number, attack: Attack): void {
+    const jx = x + this.a.rng.range(-18, 18);
+    const jy = y + this.a.rng.range(-12, 12);
+    this.spawn(role, max, enterHover(jx, jy, 24, 200 + this.a.rng.int(0, 120)), attack);
+  }
+
+  /**
+   * A tight group round (x, y): a core with guards at the given offsets. They sway
+   * together, so the guards stay in reach of a Synergy or Alignment core.
+   */
+  huddle(x: number, y: number, core: Attack, guards: readonly (readonly [number, number])[], guard: Attack): void {
+    const period = 220 + this.a.rng.int(0, 100);
+    this.spawn('core', 30, enterHover(x, y, 24, period), core);
+    for (const [dx, dy] of guards) this.spawn('other', 24, enterHover(x + dx, y + dy, 24, period), guard);
+  }
+
+  /** Passers: `n` small grunts in single file across the screen at height y, from the left (dir 1) or right. */
+  passers(role: Role, n: number, y: number, dir: 1 | -1, attack: Attack, speed = 1.5): void {
+    for (let i = 0; i < n; i++) {
+      // Each starts further out, so they arrive one after another.
+      const x0 = dir > 0 ? -40 - i * 50 : W + 40 + i * 50;
+      this.spawn(role, 10, crossing(x0, y, dir * speed, 0), attack, true, 16);
+    }
+  }
+
+  /** Swoopers: `n` small grunts diving in a curve from one top corner to the other, one after another. */
+  swoopers(role: Role, n: number, side: -1 | 1, depth: number, attack: Attack): void {
+    for (let i = 0; i < n; i++) this.spawn(role, 12, swoop(side, depth, 300, i * 40), attack, true, 16);
+  }
+
+  swarm(sw: Swarm): void {
+    const max = this.max(SWARM_SHIELD);
+    spawnFormation(this.a, sw.shape, {
+      shieldFor: (m) => sw.shields[m.group],
+      max,
+      burstThreshold: blitzThreshold(max),
+      pattern: swarmAttack(this.a, sw.shape),
+    });
+  }
+
+  /** -1 or 1 at random: which way round a lopsided formation goes. */
+  side(): -1 | 1 {
+    return this.a.rng.next() < 0.5 ? -1 : 1;
+  }
+}
+
+/** A Blitz shield too small for the usual threshold would die before its first burst, so it bursts at half. */
+function blitzThreshold(max: number): number {
+  return Math.min(BLITZ_THRESHOLD, Math.ceil(max / 2));
 }
 
 /** x, or its mirror image when s is -1. */
@@ -58,16 +167,23 @@ const heavy = anyOf([ring, wiper, pellets, surge, twoRings, stack3]);
 
 // ------------------------------------------------------------------ squads and escorts
 
+export interface Formation {
+  name: string;
+  rating: number;
+  /** Has a 'core' enemy, so it can be built around Synergy. */
+  core?: boolean;
+  build(k: Kit): void;
+}
+
 const PAIR = [[-75, 10], [75, 10]] as const;
 const DIAMOND = [[-62, -44], [62, -44], [-62, 44], [62, 44]] as const;
 
-/** Squads. Ratings 1 and 2 are Procurement's. */
-const GROUPS: Group[] = [
+/** Single enemies that make a whole wave. Ratings 1 and 2 are Procurement's. */
+export const SQUADS: Formation[] = [
   // 1: two or three enemies, one kind of attack each.
   {
     name: 'aiming pair',
     rating: 1,
-    uniform: true,
     build(k) {
       k.hover('main', 24, 140, 140, aim);
       k.hover('main', 24, 340, 140, aim);
@@ -76,7 +192,6 @@ const GROUPS: Group[] = [
   {
     name: 'aiming trio',
     rating: 1,
-    uniform: true,
     build(k) {
       k.hover('main', 24, 100, 150, aim);
       k.hover('main', 24, 240, 110, aim);
@@ -86,7 +201,6 @@ const GROUPS: Group[] = [
   {
     name: 'burst pair',
     rating: 1,
-    uniform: true,
     build(k) {
       k.hover('main', 24, 150, 130, bursts);
       k.hover('main', 24, 330, 130, bursts);
@@ -104,7 +218,6 @@ const GROUPS: Group[] = [
   {
     name: 'stack pair',
     rating: 1,
-    uniform: true,
     build(k) {
       k.hover('main', 26, 130, 120, stacks);
       k.hover('main', 26, 350, 120, stacks);
@@ -308,9 +421,9 @@ const GROUPS: Group[] = [
     rating: 6,
     core: true,
     build(k) {
-      k.passers('other', 3, 60, k.side(), drop);
+      k.passers('other', 5, 60, k.side(), drop);
       k.huddle(125, 140, heavy, [[-62, 25], [62, 25]], light);
-      k.huddle(355, 140, light, [[-62, 25], [62, 25]], light);
+      k.huddle(355, 140, heavy, [[-62, 25], [62, 25]], light);
     },
   },
   {
@@ -361,7 +474,7 @@ const GROUPS: Group[] = [
 ];
 
 /** Single enemies that join a swarm. They stay near the top, above the swarm, or fly through. */
-export const ESCORTS: Group[] = [
+export const ESCORTS: Formation[] = [
   {
     name: 'supervisor',
     rating: 1,
@@ -442,16 +555,3 @@ export const ESCORTS: Group[] = [
     },
   },
 ];
-
-/** Every squad, all Plain, with one shield and Plain, or with a pair (the first is the main one). */
-export const SQUADS: Formation[] = GROUPS.map((g) => ({
-  name: g.name,
-  kind: 'squad',
-  lead: g.name,
-  difficulty: g.rating,
-  shields: [
-    ...(['plain', ...SPECIALS] as const).map((s): ShieldId[] => [s, 'plain']),
-    ...(g.uniform ? [] : INSIDE_OUT.map(split)),
-  ].filter(([main]) => g.core || !centreOnly(main)),
-  spawn: (a, [main, other]) => g.build(new Kit(a, g.rating, [main, other])),
-}));

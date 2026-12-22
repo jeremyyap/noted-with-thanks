@@ -72,7 +72,7 @@ Practice against a single shield type, with no enemy attacks (only your own shot
 
 To preview random waves, open `http://localhost:5173/?waves=4&shields=leverage,synergy`: the
 difficulty (1–7) and the special shields allowed (none = all Plain). Either can be `random`. `?swarm=patrol` shows a single swarm
-(`v`, `conga`, `pincer`, `cloud`, `block`, `ripple`, `wheel`, `minelayers`, `undertow`, `patrol`), with an escort if you add `&escort=managers` (or `random`). `N` skips to the next wave (with F3 on).
+(`v`, `conga`, `pincer`, `cloud`, `block`, `ripple`, `wheel`, `minelayers`, `undertow`, `patrol`). `N` skips to the next wave (with F3 on).
 
 To see bullets that fire bullets (sprinklers, mines, cluster shells), open
 http://localhost:5173/?demo=emitters.
@@ -106,9 +106,8 @@ per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
 - `src/ui/`: the desktop around the game (`desktop.css`), the mail client (`mail.ts`), which follows the run through game events, and the choice dialog (`choice.ts`, icons in `icons.ts`)
 - `src/run/run.ts`: the run: route, cards, weapon levels and upgrades (pure logic)
 - `src/stage/`: wind, the run's levels (`levels.ts`), the random wave picker
-  (`waves.ts`) and the formations it draws from (`formation.ts`): swarms, alone or with one of the escorts
-  each may have (`swarms.ts`), and squads (`squads.ts`), each with a difficulty and the shields it may wear.
-  `tests/safeSpace.test.ts` plays every formation against a bot that only dodges, to check there is always room
+  (`waves.ts`) and what it draws from: rated squads and escorts (`squads.ts`) and the designed swarms with their
+  shield pairings (`swarms.ts`)
 - `src/render/`: Pixi views (batched particle bullets, enemies, HUD, wind streaks, effects)
 - `src/audio/sfx.ts`: sound effects synthesised at startup (no audio files)
 

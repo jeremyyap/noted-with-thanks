@@ -76,7 +76,7 @@ export interface Member {
   move: Mover;
   /** Leaves the screen on its own (the game removes it once it's gone). */
   leaves: boolean;
-  /** Which part of the formation it is in: 0 is the centre (the only place for Synergy and Alignment), then outward. */
+  /** Which part of the formation it is in: 0 is the inside (where a Synergy enemy goes), then outward. */
   group: number;
 }
 
@@ -236,14 +236,14 @@ function pincer(): Member[] {
   return members;
 }
 
-/** Ripple: two rows of 5 across the top, rising and falling in a wave that runs along them. The middle column is the centre. */
+/** Ripple: two rows of 5 across the top, rising and falling in a wave that runs along them. */
 function ripple(): Member[] {
   const members: Member[] = [];
   for (let row = 0; row < 2; row++) {
     for (let col = 0; col < 5; col++) {
       members.push({
         leaves: false,
-        group: col === 2 ? 0 : 1,
+        group: row,
         move: (e) => {
           const enter = ease(Math.min(1, e.t / 90));
           e.x = W / 2 + (col - 2) * 72 + 24 * Math.sin((e.t / 300) * TAU);
@@ -302,7 +302,7 @@ function minelayers(): Member[] {
 
 /**
  * Undertow: two columns of 5 rise from below the screen along its side edges, up past
- * the player to the upper half, and hold there, bobbing. The middle of each column is the centre.
+ * the player to the upper half, and hold there, bobbing. The groups alternate.
  */
 function undertow(): Member[] {
   const members: Member[] = [];
@@ -310,7 +310,7 @@ function undertow(): Member[] {
     for (let j = 0; j < 5; j++) {
       members.push({
         leaves: false,
-        group: j === 2 ? 0 : 1,
+        group: j % 2 === 1 ? 0 : 1,
         move: (e) => {
           const rise = Math.min(1, e.t / 260);
           const k = rise * rise * (3 - 2 * rise);
@@ -331,7 +331,7 @@ const PATROL_SPEED = 2.2;
 
 /**
  * Patrol: two files of 6, on opposite sides, going round and round the edge of the
- * screen, along the bottom too. The middle two of each file are the centre.
+ * screen, along the bottom too. In each file, 2 and 5 are the first group.
  */
 function patrol(): Member[] {
   const w = W - 2 * PATROL_INSET;
@@ -342,7 +342,7 @@ function patrol(): Member[] {
     for (let i = 0; i < 6; i++) {
       members.push({
         leaves: false,
-        group: i === 2 || i === 3 ? 0 : 1,
+        group: i % 3 === 1 ? 0 : 1,
         move: (e) => {
           // One file enters at the top left heading right, the other at the bottom right heading left.
           const d = PATROL_SPEED * e.t - 40 - i * 42;
