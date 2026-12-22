@@ -28,8 +28,6 @@ export interface ShotStyle {
   bounces?: number;
   /** Ticks before it is removed (left out: it lasts until it leaves the screen). */
   life?: number;
-  /** A line this long instead of a round shot: it grows out of where it was fired (a laser). */
-  length?: number;
   /** Makes the shot fire bullets of its own. */
   emit?: EmitterSpec;
 }
@@ -60,10 +58,6 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
   b.bounciness = st.bounciness ?? 0;
   b.bounces = st.bounces ?? 0;
   b.life = st.life ?? 0;
-  if (st.length) {
-    b.length = 1;
-    b.growTo = st.length;
-  }
   // A shot that returns flies back to where it was fired.
   if (b.motion === 'return') {
     b.anchor = 'point';
@@ -106,12 +100,12 @@ export const aimedVolley =
 
 /** Every `every` ticks, a ring with a drifting offset. */
 export const ringPulse =
-  (a: Arena, o: { every: number; n: number; speed: number; delay?: number }) =>
+  (a: Arena, o: { every: number; n: number; speed: number; delay?: number; radius?: number }) =>
   function* (e: Enemy): ScriptGen {
     yield o.delay ?? 60 + a.rng.int(0, 40);
     let off = a.rng.range(0, TAU);
     for (;;) {
-      if (inView(e)) ring(a, e, o.n, o.speed, off);
+      if (inView(e)) ring(a, e, o.n, o.speed, off, { radius: o.radius });
       off += 0.21;
       yield o.every;
     }

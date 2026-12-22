@@ -95,13 +95,13 @@ export class Bullet {
   burstY = 0;
 
   /**
-   * Lances (laser echoes): a line this long trailing behind (x, y) against the
+   * Lances (laser echoes) and lasers: a line this long trailing behind (x, y) against the
    * direction of travel, `radius` thick. 0 for ordinary round bullets.
    */
   length = 0;
 
-  /** Can't hurt anyone: the line that warns of a laser. */
-  harmless = false;
+  /** An enemy laser (see laser.ts): ticks left as a thin warning line that can't hurt you. */
+  arming = 0;
 
   /** Ticks left before it is removed; 0 = lasts until it leaves the screen. */
   life = 0;
@@ -148,7 +148,7 @@ export class Bullet {
     this.drainOnly = false;
     this.burstY = 0;
     this.length = 0;
-    this.harmless = false;
+    this.arming = 0;
     this.life = 0;
     this.trailN = this.trailI = 0;
     this.emitTimer = this.emitLeft = this.emitAngle = 0;

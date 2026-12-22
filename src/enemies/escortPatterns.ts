@@ -1,8 +1,10 @@
+import type { ChildStyle, EmitterSpec } from '../bullets/emitter';
+import { fireLaser, LASER_WARNING } from '../bullets/laser';
 import type { ScriptGen } from '../core/script';
 import { W } from '../config';
 import type { Arena } from '../stage/arena';
 import type { Enemy } from './enemy';
-import { angleTo, ENEMY_COLOR, fan, fire, inView, startDelay } from './patterns';
+import { angleTo, ENEMY_COLOR, fan, fire, inView, ring, startDelay } from './patterns';
 
 /*
  * The escorts' special bullets (see escorts.ts), big ones that each ask something
@@ -16,6 +18,7 @@ export const BIG = 10;
 const PART = 8;
 
 const DOWN = Math.PI / 2;
+const TAU = Math.PI * 2;
 
 type EscortAttack = (a: Arena, every: number) => (e: Enemy) => ScriptGen;
 
@@ -33,49 +36,31 @@ const repeat =
       }
     };
 
-/** Finance: a square of 3 by 3, flying at you as one block. */
-export const squareBlock = repeat((a, e) => {
-  const ang = angleTo(a, e);
-  const [c, s] = [Math.cos(ang), Math.sin(ang)];
-  for (let i = -1; i <= 1; i++) {
-    for (let j = -1; j <= 1; j++) fire(a, e.x + (i * c - j * s) * 28, e.y + (i * s + j * c) * 28, ang, 2, { radius: BIG });
+/** Finance: three squares of 3 by 3, each flying as one block, the middle one at you. */
+export const squareBlocks = repeat((a, e) => {
+  const aim = angleTo(a, e);
+  for (const ang of [aim - 0.5, aim, aim + 0.5]) {
+    const [c, s] = [Math.cos(ang), Math.sin(ang)];
+    for (let i = -1; i <= 1; i++) {
+      for (let j = -1; j <= 1; j++) fire(a, e.x + (i * c - j * s) * 28, e.y + (i * s + j * c) * 28, ang, 2.2, { radius: BIG });
+    }
   }
 });
 
-/** Sustainability: an arc that flies out, slows to a stop low on the screen, and returns to where it came from. */
-export const returningRing = repeat((a, e) =>
-  fan(a, e, DOWN + a.rng.range(-0.1, 0.1), 11, 2, 3.2, { radius: BIG, motion: 'return', accel: 0.0105, maxSpeed: 2.6, windFactor: 0 }),
-);
+/** Closer than this, a ring would go off in your face, so it waits. */
+const RING_CLEARANCE = 80;
 
-/** Ticks between the warning and the laser. */
-const LASER_WARNING = 60;
-/** Enough to cross the whole screen. */
-const LASER_LENGTH = 800;
-
-/** Legal: thin lines show where the lasers will be, one of them through you; then the lasers fire. */
-export const lasers = repeat(function* (a, e) {
-  const { x, y } = e;
-  const aim = angleTo(a, e);
-  const angles = [aim - 0.38, aim, aim + 0.38];
-  for (const ang of angles) warn(a, x, y, ang);
-  yield LASER_WARNING;
-  for (const ang of angles) fire(a, x, y, ang, 18, { radius: 7, length: LASER_LENGTH, windFactor: 0 });
+/** Sustainability: a ring that flies out to the edges, slows to a stop, and returns to where it came from. */
+export const returningRing = repeat((a, e) => {
+  if (Math.hypot(a.player.x - e.x, a.player.y - e.y) < RING_CLEARANCE) return;
+  ring(a, e, 16, 3, a.rng.range(0, TAU), { radius: BIG, motion: 'return', accel: 0.0125, maxSpeed: 2.4, windFactor: 0 });
 });
 
-function warn(a: Arena, x: number, y: number, ang: number): void {
-  const b = a.pool.alloc();
-  if (!b) return;
-  // A line that stays put: its far end hardly moves, only so that it has a direction.
-  b.vx = Math.cos(ang) * 1e-4;
-  b.vy = Math.sin(ang) * 1e-4;
-  b.x = x + Math.cos(ang) * LASER_LENGTH;
-  b.y = y + Math.sin(ang) * LASER_LENGTH;
-  b.length = LASER_LENGTH;
-  b.radius = 1;
-  b.tint = ENEMY_COLOR;
-  b.harmless = true;
-  b.life = LASER_WARNING;
-}
+/** Legal: thin lines show where the lasers will be, the middle one through you; then all of them fire. */
+export const lasers = repeat((a, e) => {
+  const aim = angleTo(a, e);
+  for (const off of [-0.38, 0, 0.38]) fireLaser(a.pool, e.x, e.y, aim + off, ENEMY_COLOR);
+});
 
 /** HR: pairs of waves that weave across each other, leaving a gap wherever they part. */
 export const braid = repeat(function* (a, e) {
@@ -89,25 +74,22 @@ export const braid = repeat(function* (a, e) {
   }
 });
 
-/** Comms: a shot that splits into 3, each of which splits into 2. */
-export const splitter = repeat((a, e) =>
-  fire(a, e.x, e.y, angleTo(a, e), 2, {
+/** Comms: three shots that each split into 3, and then into 3 again, wide enough to cross each other. */
+export const splitter = repeat((a, e) => {
+  const split = (every: number, child: ChildStyle): EmitterSpec => ({
+    shape: 'forward',
+    count: 3,
+    spread: 1.5,
+    every,
+    times: 1,
+    popAfter: true,
+    child,
+  });
+  fan(a, e, angleTo(a, e), 3, 0.9, 2, {
     radius: 13,
-    emit: {
-      shape: 'forward',
-      count: 3,
-      spread: 1.1,
-      every: 70,
-      times: 1,
-      popAfter: true,
-      child: {
-        speed: 2,
-        radius: BIG,
-        emit: { shape: 'forward', count: 2, spread: 0.45, every: 60, times: 1, popAfter: true, child: { speed: 2.2, radius: PART } },
-      },
-    },
-  }),
-);
+    emit: split(70, { speed: 1.9, radius: BIG, emit: split(60, { speed: 1.9, radius: PART }) }),
+  });
+});
 
 /** Facilities: a slow ball that gives off six-way rings as it falls, each turned a little. */
 export const sprinkler = repeat((a, e) =>
@@ -118,26 +100,29 @@ export const sprinkler = repeat((a, e) =>
   }),
 );
 
-/** Internal Audit: a shot that follows you for as long as it lives, leaving smaller ones in its wake. */
+/** Internal Audit: a shot that follows you for nine seconds, then flies on, leaving smaller ones that drift away. */
 export const shadower = repeat((a, e) =>
   fire(a, e.x, e.y, angleTo(a, e), 1.7, {
     radius: 12,
     windFactor: 0,
     turnRate: 0.011,
-    homeTicks: Infinity,
-    life: 540,
-    emit: { shape: 'ring', count: 1, every: 32, times: 0, turn: 2.4, child: { speed: 0.12, radius: PART, life: 200 } },
+    homeTicks: 540,
+    emit: { shape: 'ring', count: 1, every: 36, times: 15, turn: 2.4, child: { speed: 0.55, radius: PART } },
   }),
 );
 
-/** Shots that glide to a stop in mid-air, then dart at wherever you are. */
-export const darters = repeat((a, e) =>
+/** Ticks for a turret to glide nearly to a stop. */
+const TURRET_GLIDE = 100;
+
+/** Shots that glide to a stop in mid-air, and then each fire a laser at you. */
+export const turrets = repeat((a, e) =>
   fan(a, e, angleTo(a, e) + a.rng.range(-0.2, 0.2), 3, 1.5, 5.5, {
     radius: BIG,
     motion: 'brake',
     accel: 0.03,
     windFactor: 0,
-    emit: { shape: 'aimed', count: 1, every: 110, times: 1, popAfter: true, child: { speed: 3.8, radius: BIG } },
+    life: TURRET_GLIDE + LASER_WARNING + 20,
+    emit: { shape: 'laser', count: 1, every: TURRET_GLIDE, times: 1, child: { speed: 0 } },
   }),
 );
 
@@ -157,16 +142,29 @@ export const beachBall = repeat((a, e) =>
 /** Width of the way through a wall, how far from you it can be, and how far apart the wall's shots are (px). */
 const WALL_GAP = 160;
 const WALL_REACH = 150;
-const WALL_STEP = 26;
+const WALL_STEP = 20;
 
 /** A wall right across the screen with one way through. It sets off slowly. */
 export const wall = repeat((a, e) => {
   const edge = WALL_GAP / 2 + 20;
   const gap = Math.max(edge, Math.min(W - edge, a.player.x + a.rng.range(-WALL_REACH, WALL_REACH)));
-  for (let x = WALL_STEP / 2; x < W; x += WALL_STEP) {
+  // Edge to edge, with nothing to slip through but the gap.
+  for (let x = 0; x <= W; x += WALL_STEP) {
     if (Math.abs(x - gap) < WALL_GAP / 2) continue;
     // Never on top of a player who is up there.
     if (Math.hypot(a.player.x - x, a.player.y - e.y) < 90) continue;
     fire(a, x, e.y, DOWN, 0.3, { radius: BIG, motion: 'accel', accel: 0.012, maxSpeed: 1.5, windFactor: 0 });
+  }
+});
+
+/** A spiral of two arms that turns one way, pauses, then turns back the other. */
+export const spiral = repeat(function* (a, e) {
+  let angle = a.rng.range(0, TAU);
+  const dir = a.rng.next() < 0.5 ? -1 : 1;
+  for (let i = 0; i < 40; i++) {
+    // Turns back halfway.
+    angle += (i < 20 ? dir : -dir) * 0.27;
+    if (inView(e)) ring(a, e, 2, 1.8, angle, { radius: BIG });
+    yield 9;
   }
 });

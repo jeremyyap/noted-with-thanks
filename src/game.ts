@@ -725,6 +725,7 @@ export class Game implements Arena {
         const burst = SHOTS[b.shot].echoBurst;
         if (burst && tickFuse(b, pool, burst, W, H, this.rng)) continue;
       }
+      if (b.arming > 0) b.arming--;
       if (b.life > 0 && --b.life === 0) {
         pool.release(b);
         continue;
@@ -742,7 +743,7 @@ export class Game implements Arena {
       }
       if (b.faction === 'player') {
         this.hitShields(b);
-      } else if (p.invuln === 0 && !this.god && !b.harmless) {
+      } else if (p.invuln === 0 && !this.god && b.arming === 0) {
         const r = b.radius + hitR;
         if (distSqToBullet(b, p.x, p.y) < r * r) {
           this.playerHit();

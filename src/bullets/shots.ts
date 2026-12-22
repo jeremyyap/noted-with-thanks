@@ -112,12 +112,12 @@ export const MINE_MIN_RADIUS = 5;
 
 /**
  * How an enemy's own bullet is drawn: like the weapon that behaves the same way.
- * Exploding or splitting = Spam's mine, bouncing = Bounce's spin, homing (or stopping to dart at
- * you) = Chaser's comet, wobbling = Payload's rim. One that has finished homing is plain.
+ * Exploding or splitting = Spam's mine, bouncing = Bounce's spin, homing = Chaser's
+ * comet, wobbling = Payload's rim. One that has finished homing is plain.
  */
 function behaviourLook(b: Bullet): ShotLook | undefined {
   if (b.faction !== 'enemy') return undefined;
-  if (b.emit?.popAfter) return b.emit.shape === 'aimed' ? 'comet' : 'mine';
+  if (b.emit?.popAfter) return 'mine';
   if (b.bounciness > 0) return 'spin';
   if (b.homeTicks > 0) return 'comet';
   if (b.motion === 'sine') return 'rim';

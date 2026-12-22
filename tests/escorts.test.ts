@@ -34,6 +34,7 @@ function watch(name: string, ticks: number, look: (b: Bullet, t: number) => void
       bounceEdges(b, W, H);
       growLance(b);
       const gone = b.y > H + 40 + b.length || b.y < -200 - b.length;
+      if (b.arming > 0) b.arming--;
       if (back || gone || (b.life > 0 && --b.life === 0) || stepEmitter(b, pool, player)) pool.release(b);
     }
   }
@@ -43,7 +44,7 @@ describe('escorts', () => {
   it.each(ESCORTS.map((e) => e.name))('%s: fires, with bullets at least twice the size of a plain swarm bullet', (name) => {
     let seen = 0;
     watch(name, 900, (b) => {
-      if (b.harmless) return;
+      if (b.arming > 0) return;
       seen++;
       // A laser is as wide as it is thick, and very long.
       if (b.length === 0) expect(b.radius).toBeGreaterThanOrEqual(2 * PLAIN_SWARM_BULLET);
@@ -51,31 +52,41 @@ describe('escorts', () => {
     expect(seen).toBeGreaterThan(0);
   });
 
-  it("the lawyer's lasers come a second after harmless lines that show where", () => {
-    let warned = -1;
-    let fired = -1;
-    let line = 0;
-    let laser = 0;
-    watch('lawyer', 220, (b, t) => {
+  it.each(['lawyer', 'micromanager'])('%s: a thin line shows for a second where each laser will be, then all of it fires at once', (name) => {
+    const ends = new Map<Bullet, { angle: number; from: number }>();
+    let fired = 0;
+    watch(name, 330, (b, t) => {
+      if (b.length === 0) return;
       const angle = Math.atan2(b.vy, b.vx);
-      if (b.harmless && warned < 0) [warned, line] = [t, angle];
-      if (!b.harmless && fired < 0) [fired, laser] = [t, angle];
+      const line = b.age > 0 ? ends.get(b) : undefined;
+      if (!line) {
+        expect(b.arming).toBeGreaterThan(55);
+        ends.set(b, { angle, from: t });
+      } else if (b.arming === 0) {
+        fired++;
+        expect(t - line.from).toBeGreaterThan(55);
+        expect(angle).toBeCloseTo(line.angle, 5);
+        // Longer than the screen from the first moment.
+        expect(b.length).toBeGreaterThanOrEqual(Math.hypot(W, H) - 1);
+      }
     });
-    expect(warned).toBeGreaterThanOrEqual(0);
-    expect(fired - warned).toBe(60);
-    expect(laser).toBeCloseTo(line, 5);
+    expect(ends.size).toBeGreaterThanOrEqual(3);
+    expect(fired).toBeGreaterThan(0);
   });
 
-  it("the recycler's shots turn round low on the screen and go back up", () => {
+  it("the recycler's rings reach the bottom of the screen, then come back", () => {
     let lowest = 0;
     let returned = false;
     watch('recycler', 700, (b) => {
       lowest = Math.max(lowest, b.y);
-      if (b.returning && b.y < 150) returned = true;
+      if (b.returning && Math.hypot(b.x - b.anchorX, b.y - b.anchorY) < 60) returned = true;
     });
-    expect(lowest).toBeGreaterThan(H * 0.75);
-    expect(lowest).toBeLessThan(H);
+    expect(lowest).toBeGreaterThan(H - 40);
     expect(returned).toBe(true);
+  });
+
+  it("none of the auditor's bullets vanish: they all fly off the screen", () => {
+    watch('auditor', 900, (b) => expect(b.life).toBe(0));
   });
 
   it("the security guard's wall always leaves a way through", () => {
@@ -85,8 +96,13 @@ describe('escorts', () => {
     });
     expect(rows.size).toBeGreaterThan(1);
     for (const xs of rows.values()) {
-      const edges = [0, ...xs.sort((x, y) => x - y), W];
-      expect(Math.max(...edges.slice(1).map((x, i) => x - edges[i]))).toBeGreaterThan(120);
+      xs.sort((x, y) => x - y);
+      // Flush with both edges, and closed but for the one gap.
+      expect(xs[0]).toBeLessThanOrEqual(10);
+      expect(xs[xs.length - 1]).toBeGreaterThanOrEqual(W - 10);
+      const gaps = xs.slice(1).map((x, i) => x - xs[i]).filter((d) => d > 20);
+      expect(gaps).toHaveLength(1);
+      expect(gaps[0]).toBeGreaterThan(140);
     }
   });
 });
