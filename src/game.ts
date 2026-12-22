@@ -569,7 +569,7 @@ export class Game implements Arena {
 
   // ---------------------------------------------------------------- update
 
-  /** Enemies pull the background grid in; the ship pushes it away. */
+  /** Enemies pull the background grid in. The ship leaves it alone: bending it as you move was distracting (playtest). */
   private stepGrid(): void {
     const pulls: Pull[] = this.enemies.map((e) => ({
       x: e.x,
@@ -578,7 +578,6 @@ export class Game implements Arena {
       force: e.kind === 'boss' ? 1.7 : 0.75,
       color: SHIELDS[e.shield.type].color,
     }));
-    if (this.state !== 'title') pulls.push({ x: this.player.x, y: this.player.y, reach: 82, force: -0.7, color: 0x7fd8ff });
     this.grid.step(pulls);
   }
 

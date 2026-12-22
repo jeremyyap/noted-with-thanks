@@ -14,14 +14,11 @@ describe('GridField', () => {
     expect(biggest(f)).toBe(0);
   });
 
-  it('bends toward an enemy and away from the ship', () => {
+  it('bends toward an enemy', () => {
     const side = at(280, 320);
     const enemy = new GridField();
     run(enemy, 60, [{ x: 240, y: 320, reach: 90, force: 0.75, color: 0xff0000 }]);
     expect(enemy.ox[side]).toBeLessThan(-1);
-    const ship = new GridField();
-    run(ship, 60, [{ x: 240, y: 320, reach: 90, force: -0.7, color: 0xff0000 }]);
-    expect(ship.ox[side]).toBeGreaterThan(1);
   });
 
   it('takes the colour of what is near, and only near', () => {

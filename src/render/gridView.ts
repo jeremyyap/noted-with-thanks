@@ -13,6 +13,9 @@ const LAST_ROW = 29;
 
 const LABEL = 0x8296f5;
 const SELECTED = 0x7fd8ff;
+/** Faint: it moves with the ship, and shouldn't draw the eye from the bullets (playtest). */
+const CELL_ALPHA = 0.22;
+const SELECTED_LABEL_ALPHA = 0.8;
 
 /** What a destroyed enemy leaves in its cell, and for how many ticks. */
 const ERRORS = ['#REF!', '#N/A', '#VALUE!', '#NAME?'];
@@ -114,16 +117,16 @@ export class GridView {
     if (selected) {
       const n = row * GRID_COLS + col * 2;
       const m = n + GRID_COLS;
-      g.poly([n, n + 1, n + 2, m + 2, m + 1, m].flatMap((k) => [px(k), py(k)])).stroke({ width: 1.5, color: SELECTED, alpha: 0.6 });
+      g.poly([n, n + 1, n + 2, m + 2, m + 1, m].flatMap((k) => [px(k), py(k)])).stroke({ width: 1, color: SELECTED, alpha: CELL_ALPHA });
     }
     this.letters.forEach((t, i) => {
       t.tint = i === col ? SELECTED : LABEL;
-      t.alpha = i === col ? 1 : 0.8;
+      t.alpha = SELECTED_LABEL_ALPHA;
     });
     this.numbers.forEach((t, i) => {
       const on = i + FIRST_ROW === row;
       t.tint = on ? SELECTED : LABEL;
-      t.alpha = on ? 1 : 0.5;
+      t.alpha = on ? SELECTED_LABEL_ALPHA : 0.5;
     });
     for (const e of this.errors) {
       e.text.visible = e.left > 0;

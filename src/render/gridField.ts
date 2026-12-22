@@ -28,7 +28,7 @@ export interface Pull {
   y: number;
   /** How far it reaches (px). */
   reach: number;
-  /** Above 0 pulls the grid in, below 0 pushes it away. */
+  /** How hard it pulls the grid in. */
   force: number;
   color: number;
 }
@@ -42,8 +42,8 @@ interface Wave {
 }
 
 /**
- * The background's points on springs: enemies pull them in, the ship and shockwaves
- * push them away. Only for show; it never affects play.
+ * The background's points on springs: enemies pull them in and
+ * shockwaves push them away. Only for show; it never affects play.
  */
 export class GridField {
   /** Each point's offset from where it rests (px). */
