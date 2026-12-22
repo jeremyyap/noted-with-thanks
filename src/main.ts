@@ -5,7 +5,7 @@ import { Touch } from './core/touch';
 import { TouchControls } from './ui/touchControls';
 
 /** Height of the touch control strip under the playfield (CSS px). */
-const TOUCH_STRIP = 108;
+const TOUCH_STRIP = 116;
 import { DEMO, recipientOf } from './run/run';
 import { MANAGER } from './run/story';
 import { MailClient, type GameEvent } from './ui/mail';

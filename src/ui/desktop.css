@@ -229,6 +229,7 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
 #game-host.has-touch-controls { flex-direction: column; justify-content: flex-start; }
 .touch-controls {
   flex: 1;
+  min-height: 0;
   width: 100%;
   display: flex;
   gap: 8px;
@@ -237,11 +238,20 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
   background: #11142a;
   border-top: 1px solid #262b48;
 }
-/* With 3 weapons on a narrow phone, the weapon buttons shrink to leave room for the pad. */
-.touch-weapons { display: flex; gap: 8px; min-width: 0; }
+/* A 2 x 2 square: three weapons and the bomb, which keeps its corner whatever you carry. */
+.touch-buttons {
+  flex: none;
+  min-height: 0;
+  display: grid;
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, 78px);
+  gap: 6px;
+}
+.touch-buttons[hidden] { display: none; }
+.touch-weapons { display: contents; }
 .touch-weapon {
-  width: 88px;
+  position: relative;
   min-width: 0;
+  min-height: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -259,8 +269,8 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
   -webkit-touch-callout: none;
 }
 .touch-bomb {
-  flex: none;
-  width: 48px;
+  grid-area: 2 / 2;
+  min-height: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -277,8 +287,9 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
 .touch-bomb[hidden] { display: none; }
 .touch-bomb:disabled { opacity: 0.35; }
 .touch-bomb:active:enabled { background: #5a4c28; transform: scale(0.96); }
-.touch-bomb svg { width: 30px; height: 30px; }
-.touch-weapon svg { width: 34px; height: 34px; }
+/* The icons shrink when the strip is short. */
+.touch-weapon svg, .touch-bomb svg { flex: 0 1 32px; width: 32px; height: 0; min-height: 0; }
+.touch-weapon b { position: absolute; top: 4px; right: 6px; font-size: 11px; }
 .touch-weapon--held { background: color-mix(in srgb, var(--weapon) 35%, #0a0c18); border-color: var(--weapon); transform: scale(0.96); }
 .touch-pad {
   flex: 1 0 40px;
