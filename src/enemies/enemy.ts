@@ -64,14 +64,22 @@ export function totalShield(e: Enemy): number {
 }
 
 /**
+ * How big a wave's shields are next to the others in it, by type: smaller where the shield
+ * takes longer to drain than its size says. Resilience heals, and Synergy keeps damage off
+ * the enemies around it.
+ */
+export const WAVE_SHARE: Partial<Record<ShieldId, number>> = { resilience: 0.85, synergy: 0.85 };
+
+/**
  * Resizes the shields of a wave that hasn't started yet, all by the same factor, so that
  * together they come to about `total` (rounding, and Blitz's whole bursts, move it a little).
+ * WAVE_SHARE then comes off, so a wave with those shields has less than `total`.
  */
 export function fitShields(enemies: readonly Enemy[], total: number): void {
   const scale = total / enemies.reduce((t, e) => t + totalShield(e), 0);
   for (const e of enemies) {
     for (const p of e.phases) {
-      const max = Math.max(1, Math.round(p.max * scale));
+      const max = Math.max(1, Math.round(p.max * scale * (WAVE_SHARE[p.shield] ?? 1)));
       p.burstThreshold = blitzThreshold(max);
       p.max = shieldSize(p.shield, max, p.burstThreshold);
     }

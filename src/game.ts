@@ -336,7 +336,7 @@ export class Game implements Arena {
     if (!run || !card || this.state !== 'pick' || !this.formOpen) return;
     this.onEvent({ type: 'picked' });
     const first = run.weapons.length === 0;
-    this.player.lives += applyCard(run, card);
+    applyCard(run, card);
     if (first && card.kind === 'weapon') {
       this.player.weapon = weaponIndex(card.weapon);
       markPlayed();

@@ -464,7 +464,6 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
   border-radius: 12px; background: var(--icon-bg); color: var(--accent);
 }
 .choice--upgrade .choice-icon { --icon-bg: #e7f4ee; color: #2e8b6e; }
-.choice--life .choice-icon { --icon-bg: #fbe9ee; color: #b03a5b; }
 .choice-icon svg { width: 100%; height: 100%; display: block; }
 .choice-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .choice-text b { font-size: 14px; }

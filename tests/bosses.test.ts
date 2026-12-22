@@ -3,7 +3,7 @@ import { BulletPool } from '../src/bullets/pool';
 import { H, W } from '../src/config';
 import { Rng } from '../src/core/rng';
 import { BOSS_MOVES } from '../src/enemies/bossMoves';
-import { totalShield, type Enemy } from '../src/enemies/enemy';
+import { totalShield, WAVE_SHARE, type Enemy } from '../src/enemies/enemy';
 import { DEPARTMENTS, FEATURED, newRun, type LevelId } from '../src/run/run';
 import { SHIELDS } from '../src/shields/shields';
 import type { Arena } from '../src/stage/arena';
@@ -123,7 +123,8 @@ describe('how long a run lasts', () => {
       while (!log.cleared) script.next();
       expect(waves).toHaveLength(10);
       waves.slice(0, 9).forEach((wave, i) => {
-        const total = wave.reduce((t, e) => t + totalShield(e), 0);
+        // Without the cut that Resilience and Synergy shields get.
+        const total = wave.reduce((t, e) => t + totalShield(e) / (WAVE_SHARE[e.shield.type] ?? 1), 0);
         const target = PACE[at].shield[Math.floor(i / 3)];
         // Rounding, and Blitz shields rounded up to whole bursts.
         expect(total).toBeGreaterThan(target * 0.9);
