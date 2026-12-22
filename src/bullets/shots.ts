@@ -75,14 +75,8 @@ export interface ShotDef {
   beam?: BeamSpec;
   /** Bursts into fragments when it hits a shield. */
   impact?: ImpactSpec;
-  /**
-   * Once it has wrapped and is falling back in from the top, it bursts into its
-   * impact fragments (in a full ring) on reaching this height, if it hasn't hit
-   * anything (Spam), give or take AIRBURST_JITTER, picked per shell.
-   */
-  airburstY?: number;
-  /** Times the shot may leave the bottom and come back in at the top (Spam). */
-  wrapsBottom?: number;
+  /** One that reaches the bottom of the screen bursts there, its impact fragments fanned upward (Spam). */
+  burstsAtBottom?: boolean;
   /**
    * Its echo goes back the way the shot came instead of at the player, and may wrap
    * once off the top to come in from the bottom (Spam). Disruption still sends it on.
@@ -216,7 +210,8 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     echoSpeed: 0.7,
   },
   /**
-   * A big shell the wind carries. When it hits a shield it bursts into 6 fragments
+   * Big shells the wind carries, one forward and one backward. The backward one bursts at the
+   * bottom of the screen if it hits nothing. When it hits a shield it bursts into 6 fragments
    * that fly on to the edge of the screen, hitting enemies on the way: for groups.
    */
   spam: {
@@ -224,12 +219,10 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     spec: { radius: 10, speed: 6, power: 4, windFactor: 0.9, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     look: 'mine',
-    wrapsBottom: 1,
+    burstsAtBottom: true,
     echoBack: true,
     echoBurst: { minDist: 90, maxDist: 380, count: 6, speed: 2.2, radius: 3.5 },
     impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3.5, power: 1.5 },
-    // About where enemies hover, so a shell that missed still splashes them.
-    airburstY: 200,
   },
   /** A continuous beam: easiest to aim. Its echo is a lance, longer the longer you held it on. */
   stream: {
@@ -247,7 +240,6 @@ export function echoOf(shot: ShotType | null): EchoFan {
 
 /** Gives a freshly fired player shot its type's flight behaviour (homing, splitting). */
 export function launchShot(b: Bullet, def: ShotDef): void {
-  b.wrapsBottom = def.wrapsBottom ?? 0;
   b.shot = def.id;
   if (def.homing) {
     b.turnRate = def.homing.turnRate;
@@ -256,29 +248,22 @@ export function launchShot(b: Bullet, def: ShotDef): void {
   if (def.emit) armEmitter(b, def.emit);
 }
 
-/** How far a shell's airburst height may be from its shot's airburstY, either way (px). */
-export const AIRBURST_JITTER = 60;
+/** Angle covered by the fragments of a shell that bursts at the bottom of the screen, centred on straight up (radians). */
+export const BOTTOM_BURST_ARC = (Math.PI * 7) / 9;
 
 /**
- * A player shell with an airburst height that has wrapped and fallen to it bursts
- * there into its impact fragments, in a full ring. Returns true if it burst (the
- * shell is released).
+ * A player shell that has reached the bottom of the screen without hitting anything
+ * bursts there, its impact fragments fanned upward. Returns true if it burst (the shell
+ * is released).
  */
-export function tickAirburst(b: Bullet, pool: BulletPool, rng: Rng): boolean {
-  if (b.faction !== 'player' || !b.shot) return false;
-  const def = SHOTS[b.shot];
-  if (def.airburstY === undefined || !def.impact) return false;
-  // Still on its way out: it hasn't wrapped yet.
-  if (b.wrapsBottom > 0) return false;
-  // Each shell gets its own burst height, so a stream of them doesn't burst in a line.
-  if (b.burstY === 0) b.burstY = def.airburstY + rng.range(-AIRBURST_JITTER, AIRBURST_JITTER);
-  if (b.vy <= 0 || b.y < b.burstY) return false;
+export function tickBottomBurst(b: Bullet, pool: BulletPool, height: number): boolean {
+  if (b.faction !== 'player' || !b.shot || b.vy <= 0 || b.y < height - b.radius) return false;
+  const { burstsAtBottom, impact } = SHOTS[b.shot];
+  if (!burstsAtBottom || !impact) return false;
   const { x, y } = b;
   pool.release(b);
-  const n = def.impact.count;
-  for (let i = 0; i < n; i++) {
-    const a = Math.PI / 2 + ((i + 0.5) / n) * Math.PI * 2;
-    fragment(pool, def.impact, x + Math.cos(a) * 2, y + Math.sin(a) * 2, a);
+  for (let i = 0; i < impact.count; i++) {
+    fragment(pool, impact, x, y, -Math.PI / 2 + (i / (impact.count - 1) - 0.5) * BOTTOM_BURST_ARC);
   }
   return true;
 }

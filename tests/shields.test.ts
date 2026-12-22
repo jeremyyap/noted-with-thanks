@@ -439,13 +439,11 @@ describe('new shot type echoes', () => {
     // A shell falling from the top (after its wrap) hits the shield from above.
     const b = shot(pool, SPAM, Math.PI / 2);
     b.y = CY - 20;
-    b.wrapsBottom = 0;
     PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
     expect(b.vy).toBeLessThan(0);
     expect(Math.abs(Math.atan2(b.vy, b.vx) + Math.PI / 2)).toBeLessThan(REFLECT_SPREAD + 1e-9);
     expect(b.y).toBeLessThan(CY);
     expect(b.wraps).toBe(1);
-    expect(b.wrapsBottom).toBe(0);
   });
 
   it('a Disruption cluster echo goes straight on through, at you, with no wrap', () => {
@@ -456,7 +454,6 @@ describe('new shot type echoes', () => {
     expect(b.vy).toBeGreaterThan(0);
     expect(b.y).toBeGreaterThan(CY);
     // Disruption's top wrap never fires on a falling bullet, and the bottom wrap is gone.
-    expect(b.wrapsBottom).toBe(0);
   });
 });
 

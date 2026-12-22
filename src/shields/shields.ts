@@ -259,9 +259,8 @@ export function reflectAtTarget(
   const heading = Math.atan2(b.vy, b.vx);
   const back = goesBack(b, opts);
   b.faction = 'enemy';
-  // An echo never inherits the shell's bottom wrap. One sent back the way it came
+  // One sent back the way it came
   // may leave the top once and come in from the bottom, like the shell did the other way.
-  b.wrapsBottom = 0;
   // A saved draft that an enemy flew into sets off too.
   b.hold = 0;
   if (back) b.wraps = 1;
@@ -421,7 +420,6 @@ function copyOf(src: Bullet, pool: BulletPool): Bullet | null {
   b.anchorY = src.anchorY;
   b.returning = src.returning;
   b.wraps = src.wraps;
-  b.wrapsBottom = src.wrapsBottom;
   b.bounciness = src.bounciness;
   b.bounces = src.bounces;
   b.fuse = src.fuse;

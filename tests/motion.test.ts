@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Bullet, TRAIL_LEN } from '../src/bullets/bullet';
-import { bounceEdges, distSqToBullet, pushTrail, wrapBottom, RETURN_CATCH, steerToward, stepBullet, stepReturn, wrapTop } from '../src/bullets/motion';
+import { bounceEdges, distSqToBullet, pushTrail, RETURN_CATCH, steerToward, stepBullet, stepReturn, wrapTop } from '../src/bullets/motion';
 import { Rng } from '../src/core/rng';
 import { Wind } from '../src/stage/wind';
 
@@ -234,16 +234,5 @@ describe('wrapping a returning bullet', () => {
     wrapTop(b, 640);
     expect(b.y).toBe(645);
     expect(b.anchorY).toBe(150 + 655);
-  });
-});
-
-describe('wrapping off the bottom', () => {
-  it('brings a bullet with bottom wraps back in at the top, once', () => {
-    const b = bullet({ y: 650, radius: 5, wrapsBottom: 1 });
-    expect(wrapBottom(b, 640)).toBe(true);
-    expect(b.y).toBe(-5);
-    expect(b.wrapsBottom).toBe(0);
-    b.y = 650;
-    expect(wrapBottom(b, 640)).toBe(false);
   });
 });

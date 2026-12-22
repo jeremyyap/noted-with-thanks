@@ -141,17 +141,18 @@ export const DRAFT: WeaponDef = {
   },
 };
 
-/** A big shell that rides the wind and bursts on impact into fragments that cross the screen: for groups. */
+/** Two big shells that ride the wind, one each way, and burst on impact into fragments that cross the screen: for groups. */
 export const SPAM: WeaponDef = {
   id: 'spam',
   name: 'Spam',
   shot: 'spam',
   fireInterval: 24,
   color: 0xff8fd0,
-  blurb: 'fires backward · wraps · bursts on impact',
+  blurb: 'fires both ways · bursts on impact',
   bullet: SHOTS.spam.spec,
   fire(ctx) {
-    // Backward: it hits what's behind you, then leaves the bottom and falls from the top.
+    shoot(ctx, this, ctx.x, UP);
+    // The backward one bursts at the bottom of the screen if it hits nothing.
     shoot(ctx, this, ctx.x, DOWN);
   },
 };
@@ -194,7 +195,7 @@ export const PROS_CONS: Record<WeaponId, { pros: string[]; cons: string[] }> = {
   },
   spam: {
     pros: ['bursts into shots that cross the screen', 'burst fragments never get pushback'],
-    cons: ['fires backward', 'slow to land a hit'],
+    cons: ['slow to fire', 'its pushback bursts too'],
   },
   stream: {
     pros: ['continuous beam', 'easiest to aim'],

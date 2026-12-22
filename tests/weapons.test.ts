@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BulletPool } from '../src/bullets/pool';
-import { AIRBURST_JITTER, lookOf, MINE_MIN_RADIUS, SHOTS, spawnImpact, tickAirburst } from '../src/bullets/shots';
+import { lookOf, MINE_MIN_RADIUS, SHOTS, spawnImpact, tickBottomBurst } from '../src/bullets/shots';
 import { stepBullet } from '../src/bullets/motion';
 import { Rng } from '../src/core/rng';
 import { MAX_DRAFTS, savedDrafts, sendDrafts, type DraftTarget } from '../src/weapons/drafts';
@@ -13,15 +13,14 @@ function fire(w: typeof PING, focus = false) {
 }
 
 describe('weapons', () => {
-  it('fire upward as player bullets tagged with their shot type (Spam: backward)', () => {
+  it('fire upward as player bullets tagged with their shot type (Spam: both ways)', () => {
     for (const w of WEAPONS.filter((x) => x !== STREAM)) {
       const shots = fire(w);
       expect(shots.length).toBeGreaterThan(0);
       for (const b of shots) {
         expect(b.faction).toBe('player');
         expect(b.shot).toBe(w.shot);
-        if (w === SPAM) expect(b.vy).toBeGreaterThan(0);
-        else expect(b.vy).toBeLessThan(0);
+        if (w !== SPAM) expect(b.vy).toBeLessThan(0);
         expect(b.speed()).toBeCloseTo(w.bullet.speed);
       }
     }
@@ -83,11 +82,12 @@ describe('weapons', () => {
     expect(SHOTS.stream.beam).toBeDefined();
   });
 
-  it('cluster fires backward from the tail, and may wrap once off the bottom', () => {
-    const [b] = fire(SPAM);
-    expect(b.y).toBeGreaterThan(500);
-    expect(b.wrapsBottom).toBe(1);
-    expect(b.wraps).toBe(0);
+  it('cluster fires one shell forward and one backward', () => {
+    const [up, down] = fire(SPAM);
+    expect(up.vy).toBeLessThan(0);
+    expect(up.y).toBeLessThan(500);
+    expect(down.vy).toBeGreaterThan(0);
+    expect(down.y).toBeGreaterThan(500);
   });
 });
 
@@ -135,59 +135,37 @@ describe('size tells you what echoes', () => {
   });
 });
 
-describe('Spam airburst', () => {
-  function shell() {
+describe('Spam at the bottom of the screen', () => {
+  function shells() {
     const pool = new BulletPool(64);
     SPAM.fire({ x: 240, y: 560, focus: false, pool });
-    return { pool, b: pool.active[0], rng: new Rng(3) };
+    const [up, down] = pool.active;
+    return { pool, up, down };
   }
-  const Y = SHOTS.spam.airburstY!;
 
-  it('does not burst on the way out, before it has wrapped', () => {
-    const { pool, b, rng } = shell();
-    b.y = Y + AIRBURST_JITTER + 10;
-    expect(tickAirburst(b, pool, rng)).toBe(false);
-    expect(pool.count).toBe(1);
-    expect(b.burstY).toBe(0);
-  });
-
-  it('after wrapping, picks its own height within the jitter and bursts there into a full ring', () => {
-    const { pool, b, rng } = shell();
-    b.wrapsBottom = 0;
-    b.y = 0;
-    expect(tickAirburst(b, pool, rng)).toBe(false);
-    expect(Math.abs(b.burstY - Y)).toBeLessThanOrEqual(AIRBURST_JITTER);
-    b.y = b.burstY - 1;
-    expect(tickAirburst(b, pool, rng)).toBe(false);
-    b.y = b.burstY;
-    expect(tickAirburst(b, pool, rng)).toBe(true);
-    const frags = pool.active.slice(0, pool.count);
+  it('the backward shell bursts there, its fragments all going up', () => {
+    const { pool, down } = shells();
+    down.y = 600;
+    expect(tickBottomBurst(down, pool, 640)).toBe(false);
+    down.y = 632;
+    expect(tickBottomBurst(down, pool, 640)).toBe(true);
+    const frags = pool.active.slice(0, pool.count).filter((b) => b.drainOnly);
     expect(frags).toHaveLength(SHOTS.spam.impact!.count);
-    expect(frags.every((f) => f.drainOnly && f.faction === 'player')).toBe(true);
-    expect(frags.some((f) => f.vy < 0) && frags.some((f) => f.vy > 0)).toBe(true);
+    expect(frags.every((f) => f.vy < 0 && f.faction === 'player')).toBe(true);
+    // Evenly to either side.
+    expect(frags.reduce((t, f) => t + f.vx, 0)).toBeCloseTo(0);
   });
 
-  it('different shells burst at different heights', () => {
-    const rng = new Rng(5);
-    const heights = new Set<number>();
-    for (let i = 0; i < 6; i++) {
-      const pool = new BulletPool(64);
-      SPAM.fire({ x: 240, y: 560, focus: false, pool });
-      const b = pool.active[0];
-      b.wrapsBottom = 0;
-      b.y = 0;
-      tickAirburst(b, pool, rng);
-      heights.add(Math.round(b.burstY));
-    }
-    expect(heights.size).toBeGreaterThan(3);
-  });
-
-  it('echoes never airburst', () => {
-    const { pool, b, rng } = shell();
-    b.wrapsBottom = 0;
-    b.faction = 'enemy';
-    b.y = Y + AIRBURST_JITTER + 10;
-    expect(tickAirburst(b, pool, rng)).toBe(false);
+  it('the forward shell, an echo and other shots do not', () => {
+    const { pool, up, down } = shells();
+    up.y = 632;
+    expect(tickBottomBurst(up, pool, 640)).toBe(false);
+    down.y = 632;
+    down.faction = 'enemy';
+    expect(tickBottomBurst(down, pool, 640)).toBe(false);
+    down.faction = 'player';
+    down.shot = 'ping';
+    expect(tickBottomBurst(down, pool, 640)).toBe(false);
   });
 });
 
