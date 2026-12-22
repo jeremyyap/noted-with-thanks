@@ -470,13 +470,16 @@ export const SQUADS: Formation[] = [
   },
 ];
 
+/** Escorts' bullets: over twice as big as a plain swarm bullet (4), and bigger than any other a swarm fires. */
+const BIG = 10;
+
 // Each kind of escort always has the same heavy attack, so you learn what each one does.
-const supervisor = wiper;
-const manager = twoRings;
-const messenger = pellets;
-const courier = stack3;
+const supervisor: Attack = (k) => sweep(k.a, { width: 1.9, steps: 7, gap: 8, speed: 2.0, rest: k.every(70), radius: BIG });
+const manager: Attack = (k) => doubleRing(k.a, { every: k.every(180), n: 8, speed: 1.6, gap: 20, radius: BIG });
+const messenger: Attack = (k) => scatter(k.a, { every: k.every(140), n: 4, spread: 0.75, speed: [1.6, 2.8], radius: BIG });
+const courier: Attack = (k) => stack(k.a, { every: k.every(180), n: 2, lanes: 3, spread: 0.8, speed: [1.7, 2.9], radius: BIG });
 /** The one in the middle of a meeting; supervisors sit either side. */
-const chair = surge;
+const chair: Attack = (k) => surgeRing(k.a, { every: k.every(140), n: 9, speed: 0.6, maxSpeed: 2.8, radius: BIG });
 
 /** Single enemies that join a swarm. They stay near the top, above the swarm, or fly through. */
 export const ESCORTS: Formation[] = [

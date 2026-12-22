@@ -138,13 +138,13 @@ export const burst =
 
 /** A windscreen wiper: single shots sweeping across the arc below it, one way and then back. */
 export const sweep =
-  (a: Arena, o: { width: number; steps: number; gap: number; speed: number; rest: number; delay?: number }) =>
+  (a: Arena, o: { width: number; steps: number; gap: number; speed: number; rest: number; delay?: number; radius?: number }) =>
   function* (e: Enemy): ScriptGen {
     yield startDelay(a, o.delay);
     let dir = a.rng.next() < 0.5 ? 1 : -1;
     for (;;) {
       for (let i = 0; i <= o.steps; i++) {
-        if (inView(e)) fire(a, e.x, e.y, Math.PI / 2 + dir * (i / o.steps - 0.5) * o.width, o.speed);
+        if (inView(e)) fire(a, e.x, e.y, Math.PI / 2 + dir * (i / o.steps - 0.5) * o.width, o.speed, { radius: o.radius });
         yield o.gap;
       }
       dir = -dir;
@@ -154,14 +154,16 @@ export const sweep =
 
 /** A loose cone of pellets at you, each at its own angle and speed, so they arrive as a scatter. */
 export const scatter =
-  (a: Arena, o: { every: number; n: number; spread: number; speed: [number, number]; delay?: number }) =>
+  (a: Arena, o: { every: number; n: number; spread: number; speed: [number, number]; delay?: number; radius?: number }) =>
   function* (e: Enemy): ScriptGen {
     yield startDelay(a, o.delay);
     for (;;) {
       if (inView(e)) {
         const aim = angleTo(a, e);
         for (let i = 0; i < o.n; i++) {
-          fire(a, e.x, e.y, aim + a.rng.range(-0.5, 0.5) * o.spread, a.rng.range(o.speed[0], o.speed[1]), { radius: 4 });
+          fire(a, e.x, e.y, aim + a.rng.range(-0.5, 0.5) * o.spread, a.rng.range(o.speed[0], o.speed[1]), {
+            radius: o.radius ?? 4,
+          });
         }
       }
       yield o.every;
@@ -173,7 +175,7 @@ export const scatter =
  * into a column coming at you. With `lanes` > 1, that many columns fanned `spread` wide.
  */
 export const stack =
-  (a: Arena, o: { every: number; n: number; lanes: number; spread: number; speed: [number, number]; delay?: number }) =>
+  (a: Arena, o: { every: number; n: number; lanes: number; spread: number; speed: [number, number]; delay?: number; radius?: number }) =>
   function* (e: Enemy): ScriptGen {
     yield startDelay(a, o.delay);
     for (;;) {
@@ -182,7 +184,9 @@ export const stack =
         for (let l = 0; l < o.lanes; l++) {
           const ang = aim + (o.lanes === 1 ? 0 : (l / (o.lanes - 1) - 0.5) * o.spread);
           for (let i = 0; i < o.n; i++) {
-            fire(a, e.x, e.y, ang, o.speed[0] + ((o.speed[1] - o.speed[0]) * i) / Math.max(1, o.n - 1));
+            fire(a, e.x, e.y, ang, o.speed[0] + ((o.speed[1] - o.speed[0]) * i) / Math.max(1, o.n - 1), {
+              radius: o.radius,
+            });
           }
         }
       }
@@ -203,25 +207,30 @@ export const rain =
 
 /** A ring that sets off slowly and picks up speed: easy to read, then quick to close. */
 export const surgeRing =
-  (a: Arena, o: { every: number; n: number; speed: number; maxSpeed: number; delay?: number }) =>
+  (a: Arena, o: { every: number; n: number; speed: number; maxSpeed: number; delay?: number; radius?: number }) =>
   function* (e: Enemy): ScriptGen {
     yield startDelay(a, o.delay);
     for (;;) {
-      if (inView(e)) ring(a, e, o.n, o.speed, a.rng.range(0, TAU), { motion: 'accel', accel: 0.025, maxSpeed: o.maxSpeed });
+      if (inView(e)) ring(a, e, o.n, o.speed, a.rng.range(0, TAU), {
+          motion: 'accel',
+          accel: 0.025,
+          maxSpeed: o.maxSpeed,
+          radius: o.radius,
+        });
       yield o.every;
     }
   };
 
 /** Two rings close together, the second turned half a step, so each gap of the first is filled by the second. */
 export const doubleRing =
-  (a: Arena, o: { every: number; n: number; speed: number; gap: number; delay?: number }) =>
+  (a: Arena, o: { every: number; n: number; speed: number; gap: number; delay?: number; radius?: number }) =>
   function* (e: Enemy): ScriptGen {
     yield startDelay(a, o.delay);
     for (;;) {
       const off = a.rng.range(0, TAU);
-      if (inView(e)) ring(a, e, o.n, o.speed, off);
+      if (inView(e)) ring(a, e, o.n, o.speed, off, { radius: o.radius });
       yield o.gap;
-      if (inView(e)) ring(a, e, o.n, o.speed, off + Math.PI / o.n);
+      if (inView(e)) ring(a, e, o.n, o.speed, off + Math.PI / o.n, { radius: o.radius });
       yield o.every;
     }
   };
