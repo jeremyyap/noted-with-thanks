@@ -36,7 +36,7 @@ import {
 } from './shields/shields';
 import type { Arena } from './stage/arena';
 import { demoFromUrl, emitterDemo, practice, practiceShieldFromUrl } from './stage/practice';
-import { waveGallery, waveGalleryFromUrl } from './stage/procurement';
+import { waveGallery, waveGalleryFromUrl } from './stage/waves';
 import { Sandbox, sandboxFromUrl } from './stage/sandbox';
 import { stage1 } from './stage/stage1';
 import { Wind } from './stage/wind';
@@ -242,15 +242,16 @@ export class Game implements Arena {
     }
     const search = window.location.search;
     const practiceShield = practiceShieldFromUrl(search);
+    const waves = waveGalleryFromUrl(search);
     this.run = null;
-    if (demoFromUrl(search) || practiceShield || waveGalleryFromUrl(search) || new URLSearchParams(search).has('stage1')) {
+    if (demoFromUrl(search) || practiceShield || waves || new URLSearchParams(search).has('stage1')) {
       this.stage = new Script(
         demoFromUrl(search)
           ? emitterDemo(this)
           : practiceShield
             ? practice(this, practiceShield)
-            : waveGalleryFromUrl(search)
-              ? waveGallery(this, Number(new URLSearchParams(search).get('wave')) || 1)
+            : waves
+              ? waveGallery(this, waves)
               : stage1(this),
       );
       this.state = 'playing';
@@ -353,7 +354,7 @@ export class Game implements Arena {
     p.y = PLAYER.startY;
     p.invuln = 60;
     this.applyRunStats();
-    this.stage = new Script(levelScript(this, run.route[run.at], run.route));
+    this.stage = new Script(levelScript(this, run));
     this.state = 'playing';
     this.sectionShield = 0;
     this.spawnedShield = 0;

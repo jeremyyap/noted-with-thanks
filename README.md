@@ -56,15 +56,18 @@ So far only Procurement (the tutorial) has its final story text.
 sections, then a boss), ending on an END OF DEMO screen. Set it to `false` for the full run.
 
 Opening the page starts a **run**: choose 1 of 3 weapons (Ping, Broadcast and Chaser on your first run, random after), then play the intro, three
-of the seven departments (random each run) and the final boss. After each section (not in the boss), choose one
+of the seven departments (random each run) and the final boss. Waves are random: each level's difficulty is its
+place in the run (one higher in its later sections; the top of the 1–7 scale is for harder modes), and its waves use only shields introduced so far. After each section (not in the boss), choose one
 of three cards: an extra life (rare), a weapon (a new one, up to 3, or a level up,
 +20% damage, for one you carry), or a game upgrade (Out of office: 10% of hits make no
-echo; Slow reply: echoes 8% slower; Low profile: hitbox 20% smaller). The levels are
-placeholders for now. The old tutorial stage is at `?stage1`.
+echo; Slow reply: echoes 8% slower; Low profile: hitbox 20% smaller). The old tutorial stage is at `?stage1`.
 
 Practice against a single shield type, with no enemy attacks (only your own shots come back):
 `http://localhost:5173/?practice=blitz` (or any shield id: `plain`, `alignment`, `leverage`,
 `granularity`, `resilience`, `disruption`, `synergy`).
+
+To preview random waves, open `http://localhost:5173/?waves=4&shields=leverage,synergy`: the
+difficulty (1–7) and the special shields allowed (none = all Plain). `N` skips to the next wave (with F3 on).
 
 To see bullets that fire bullets (sprinklers, mines, cluster shells), open
 http://localhost:5173/?demo=emitters.
@@ -97,9 +100,10 @@ per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
 - `src/enemies/`: enemies, movers, boss phases (`enemy.ts`); attack patterns as generator scripts (`patterns.ts`)
 - `src/ui/`: the desktop around the game (`desktop.css`), the mail client (`mail.ts`), which follows the run through game events, and the choice dialog (`choice.ts`, icons in `icons.ts`)
 - `src/run/run.ts`: the run: route, cards, weapon levels and upgrades (pure logic)
-- `src/stage/`: wind, the run's placeholder levels (`levels.ts`) and the old stage 1 timeline (`stage1.ts`), all generator scripts
+- `src/stage/`: wind, the run's levels (`levels.ts`), the random wave picker
+  and its rated formations (`waves.ts`) and the old stage 1 timeline (`stage1.ts`), all generator scripts
 - `src/render/`: Pixi views (batched particle bullets, enemies, HUD, wind streaks, effects)
 - `src/audio/sfx.ts`: sound effects synthesised at startup (no audio files)
 
 Tuning lives in the data: shot types in `shots.ts`, shield constants (`AMPLIFY_*`, `BURST_*`,
-`REFLECT_*`), and the waves in `stage1.ts`.
+`REFLECT_*`), and the formations in `waves.ts`.
