@@ -105,11 +105,17 @@ export interface ShotDef {
 export type ShotLook =
   | 'comet' | 'ring' | 'rim' | 'mine' | 'spin'
   // Escorts' own (see escortPatterns.ts).
-  | 'square' | 'hexagon' | 'target' | 'ball' | 'arrow';
+  | 'square' | 'hexagon' | RoundMark | SquareMark;
+
+/** Escorts' round and square bullets with a mark that suits them (see bulletMarks.ts). */
+export type RoundMark = 'eye' | 'pie' | 'screw' | 'recycle' | 'biscuit' | 'bubble' | 'target' | 'ball' | 'arrow';
+export type SquareMark = 'letter' | 'parcel' | 'dollar' | 'brick';
 
 /** Looks drawn instead of the orb (the rest are drawn behind it). */
 export const ORB_LOOKS: ReadonlySet<ShotLook> = new Set<ShotLook>([
-  'ring', 'rim', 'mine', 'spin', 'square', 'hexagon', 'target', 'ball', 'arrow',
+  'ring', 'rim', 'mine', 'spin', 'square', 'hexagon',
+  'eye', 'pie', 'screw', 'recycle', 'biscuit', 'bubble', 'target', 'ball', 'arrow',
+  'letter', 'parcel', 'dollar', 'brick',
 ]);
 
 /** Mines smaller than this are drawn as plain orbs (studs would be invisible). */

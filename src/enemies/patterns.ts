@@ -154,13 +154,13 @@ export const burst =
 
 /** A windscreen wiper: single shots sweeping across the arc below it, one way and then back. */
 export const sweep =
-  (a: Arena, o: { width: number; steps: number; gap: number; speed: number; rest: number; delay?: number; radius?: number }) =>
+  (a: Arena, o: { width: number; steps: number; gap: number; speed: number; rest: number; delay?: number; radius?: number; look?: ShotLook }) =>
   function* (e: Enemy): ScriptGen {
     yield startDelay(a, o.delay);
     let dir = a.rng.next() < 0.5 ? 1 : -1;
     for (;;) {
       for (let i = 0; i <= o.steps; i++) {
-        if (inView(e)) fire(a, e.x, e.y, Math.PI / 2 + dir * (i / o.steps - 0.5) * o.width, o.speed, { radius: o.radius });
+        if (inView(e)) fire(a, e.x, e.y, Math.PI / 2 + dir * (i / o.steps - 0.5) * o.width, o.speed, { radius: o.radius, look: o.look });
         yield o.gap;
       }
       dir = -dir;
@@ -170,7 +170,7 @@ export const sweep =
 
 /** A loose cone of pellets at you, each at its own angle and speed, so they arrive as a scatter. */
 export const scatter =
-  (a: Arena, o: { every: number; n: number; spread: number; speed: [number, number]; delay?: number; radius?: number }) =>
+  (a: Arena, o: { every: number; n: number; spread: number; speed: [number, number]; delay?: number; radius?: number; look?: ShotLook }) =>
   function* (e: Enemy): ScriptGen {
     yield startDelay(a, o.delay);
     for (;;) {
@@ -179,6 +179,7 @@ export const scatter =
         for (let i = 0; i < o.n; i++) {
           fire(a, e.x, e.y, aim + a.rng.range(-0.5, 0.5) * o.spread, a.rng.range(o.speed[0], o.speed[1]), {
             radius: o.radius ?? 4,
+            look: o.look,
           });
         }
       }
@@ -191,7 +192,7 @@ export const scatter =
  * into a column coming at you. With `lanes` > 1, that many columns fanned `spread` wide.
  */
 export const stack =
-  (a: Arena, o: { every: number; n: number; lanes: number; spread: number; speed: [number, number]; delay?: number; radius?: number; clearance?: number }) =>
+  (a: Arena, o: { every: number; n: number; lanes: number; spread: number; speed: [number, number]; delay?: number; radius?: number; look?: ShotLook; clearance?: number }) =>
   function* (e: Enemy): ScriptGen {
     yield startDelay(a, o.delay);
     for (;;) {
@@ -203,6 +204,7 @@ export const stack =
           for (let i = 0; i < o.n; i++) {
             fire(a, e.x, e.y, ang, o.speed[0] + ((o.speed[1] - o.speed[0]) * i) / Math.max(1, o.n - 1), {
               radius: o.radius,
+              look: o.look,
             });
           }
         }

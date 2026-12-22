@@ -28,14 +28,14 @@ import { mx, type Attack, type Formation, type Kit } from './squads';
 const TOP = 105;
 
 // Each kind of escort always has the same heavy attack, so you learn what each one does.
-const supervisor: Attack = (k) => sweep(k.a, { width: 1.9, steps: 7, gap: 8, speed: 2.0, rest: k.every(70), radius: BIG });
+const supervisor: Attack = (k) => sweep(k.a, { width: 1.9, steps: 7, gap: 8, speed: 2.0, rest: k.every(70), radius: BIG, look: 'eye' });
 /** Two rings, the second in the gaps of the first. */
 const manager: Attack = (k) => doubleRing(k.a, { every: k.every(130), n: 11, speed: 1.7, gap: 22, radius: BIG });
-const messenger: Attack = (k) => scatter(k.a, { every: k.every(140), n: 4, spread: 0.75, speed: [1.6, 2.8], radius: BIG });
+const messenger: Attack = (k) => scatter(k.a, { every: k.every(140), n: 4, spread: 0.75, speed: [1.6, 2.8], radius: BIG, look: 'letter' });
 /** Three couriers take turns to fire. */
 const courier = (k: Kit, i: number) => {
   const every = k.every(200);
-  return stack(k.a, { every, delay: 70 + Math.round((i * every) / 3), n: 1, lanes: 3, spread: 0.8, speed: [2.2, 2.2], radius: BIG, clearance: 150 });
+  return stack(k.a, { every, delay: 70 + Math.round((i * every) / 3), n: 1, lanes: 3, spread: 0.8, speed: [2.2, 2.2], radius: BIG, look: 'parcel', clearance: 150 });
 };
 
 /** One enemy, moving its own way, with an attack fired every so many ticks. */

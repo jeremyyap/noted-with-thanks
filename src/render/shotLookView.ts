@@ -1,7 +1,8 @@
 import { Graphics } from 'pixi.js';
 import { TRAIL_LEN, type Bullet } from '../bullets/bullet';
 import type { BulletPool } from '../bullets/pool';
-import { lookOf, type ShotLook } from '../bullets/shots';
+import { lookOf, type ShotLook, type SquareMark } from '../bullets/shots';
+import { ROUND_MARKS, SQUARE_MARKS, type Mark } from './bulletMarks';
 import { PLAYER_SHOT_ALPHA } from './bulletView';
 
 /** Length of a comet tail, in multiples of the bullet's radius. */
@@ -29,6 +30,8 @@ const EDGE_WIDTH = 0.2;
 const SQUARE_SIDE = 0.9;
 /** How dark the marks on escorts' bullets are. */
 const MARK_SHADE = 0.3;
+/** How fast marks that roll do so (radians a tick). */
+const MARK_ROLL = 0.05;
 
 /** The colour `c` darkened: each channel times k. */
 function shade(c: number, k: number): number {
@@ -46,6 +49,10 @@ function square(g: Graphics, b: Bullet, half: number, color: number, alpha: numb
   g.poly([x + c - n, y + n + c, x - c - n, y - n + c, x - c + n, y - n - c, x + c + n, y + n - c]).fill({ color, alpha });
 }
 
+const isSquareMark = (look: ShotLook): look is SquareMark => look in SQUARE_MARKS;
+
+const markOf = (g: Graphics, b: Bullet): Mark => ({ g, x: b.x, y: b.y, r: b.radius, tint: b.tint, dark: shade(b.tint, MARK_SHADE), roll: b.age * MARK_ROLL, heading: Math.atan2(b.vy, b.vx) });
+
 function hexagon(g: Graphics, b: Bullet, r: number, color: number, alpha: number): void {
   const pts: number[] = [];
   for (let k = 0; k < 6; k++) {
@@ -61,7 +68,7 @@ function hexagon(g: Graphics, b: Bullet, r: number, color: number, alpha: number
  * the path it really flew, so you can see it turn). In place of the orb, each a
  * circle the size of the hitbox: Broadcast's centre pellet a hollow ring, Payload a
  * thick dark rim, Spam a studded mine, Bounce a spinning spot. The escorts' own looks are
- * solid shapes of the same size with dark marks on them.
+ * solid shapes of the same size with marks on them (see bulletMarks.ts).
  */
 export class ShotLookView {
   readonly view = new Graphics();
@@ -80,6 +87,14 @@ export class ShotLookView {
       // Drawn in place of the orb, so as bright as an orb would be.
       const solid = own ? PLAYER_SHOT_ALPHA : 1;
       const r = b.radius;
+      if (isSquareMark(look)) {
+        // Upright whichever way it flies, so its mark can be read.
+        const [half, edge] = [r * SQUARE_SIDE, r * (SQUARE_SIDE + EDGE_WIDTH)];
+        g.rect(b.x - edge, b.y - edge, edge * 2, edge * 2).fill(EDGE);
+        g.rect(b.x - half, b.y - half, half * 2, half * 2).fill(b.tint);
+        SQUARE_MARKS[look](markOf(g, b));
+        continue;
+      }
       if (look !== 'comet' && !own) {
         // Broadcast's ring stays see-through in the middle.
         if (look === 'ring') g.circle(b.x, b.y, r * (1 - RING_WIDTH / 2)).stroke({ width: r * (RING_WIDTH + 2 * EDGE_WIDTH), color: EDGE });
@@ -114,42 +129,8 @@ export class ShotLookView {
         hexagon(g, b, r * 0.5, shade(b.tint, MARK_SHADE), solid);
       } else {
         g.circle(b.x, b.y, r).fill({ color: b.tint, alpha: solid });
-        this.marks(g, b, look, { color: shade(b.tint, MARK_SHADE), alpha: solid });
+        ROUND_MARKS[look](markOf(g, b));
       }
-    }
-  }
-
-  /** The dark marks on a round escort bullet. */
-  private marks(g: Graphics, b: Bullet, look: ShotLook, fill: { color: number; alpha: number }): void {
-    const { x, y, radius: r } = b;
-    const line = { width: r * 0.24, ...fill };
-    if (look === 'target') {
-      g.circle(x, y, r * 0.62).stroke({ width: r * 0.2, ...fill });
-      g.circle(x, y, r * 0.24).fill(fill);
-    } else if (look === 'arrow') {
-      // A chevron pointing the way it flies.
-      const s = Math.hypot(b.vx, b.vy) || 1;
-      const [c, n] = [b.vx / s, b.vy / s];
-      const at = (f: number, w: number) => [x + (c * f - n * w) * r, y + (n * f + c * w) * r] as const;
-      g.moveTo(...at(-0.2, -0.55)).lineTo(...at(0.45, 0)).lineTo(...at(-0.2, 0.55)).stroke(line);
-    } else if (look === 'ball') {
-      // A beach ball, rolling: white panels between coloured ones, meeting at a cap that is off to one side.
-      const roll = b.age * 0.05;
-      const [px, py] = [x + Math.cos(roll) * r * 0.3, y + Math.sin(roll) * r * 0.3];
-      const rim = r * 0.94;
-      const n = 6;
-      for (let k = 0; k < n; k += 2) {
-        const from = roll + (k / n) * Math.PI * 2;
-        const to = roll + ((k + 1) / n) * Math.PI * 2;
-        // Seams bulge the way the ball does.
-        const seam = (t: number) => [(px + x) / 2 + Math.cos(t - 0.5) * r * 0.55, (py + y) / 2 + Math.sin(t - 0.5) * r * 0.55] as const;
-        g.moveTo(px, py)
-          .quadraticCurveTo(...seam(from), x + Math.cos(from) * rim, y + Math.sin(from) * rim)
-          .arc(x, y, rim, from, to)
-          .quadraticCurveTo(...seam(to), px, py)
-          .fill({ color: 0xffffff, alpha: fill.alpha });
-      }
-      g.circle(px, py, r * 0.17).fill({ color: b.tint, alpha: fill.alpha }).stroke({ width: 1, ...fill });
     }
   }
 
