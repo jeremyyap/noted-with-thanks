@@ -26,6 +26,7 @@ function arena(seed = 1) {
     wind: { x: 0, y: 0 } as Arena['wind'],
     player: { x: W / 2, y: H - 80 },
     enemyCount: () => 0,
+    finalBursting: () => false,
     spawn: (e) => ((building ?? log.spawned).push(e), e),
     retreatAll() {},
     caption() {},

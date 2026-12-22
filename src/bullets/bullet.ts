@@ -10,7 +10,7 @@ export type Faction = 'player' | 'enemy';
 export const TRAIL_LEN = 16;
 export type Motion = 'straight' | 'sine' | 'accel' | 'boomerang' | 'brake' | 'return' | 'tide';
 /** Kinds of player shot; each carries its own stats and reflection rules (see shots.ts). */
-export type ShotType = 'ping' | 'broadcast' | 'payload' | 'chaser' | 'bounce' | 'spam' | 'stream';
+export type ShotType = 'ping' | 'broadcast' | 'payload' | 'chaser' | 'draft' | 'spam' | 'stream';
 
 /**
  * One bullet slot. Player shots, enemy shots and reflected shots all share this shape,
@@ -69,18 +69,18 @@ export class Bullet {
   homeDY = 0;
 
   /**
-   * Return flight (motion 'return'): slows down, then flies back to its anchor and is
-   * removed on arrival. 'player' = the player's ship; 'point' = anchorX/anchorY.
+   * Return flight (motion 'return'): slows down, then flies back to its anchor (the
+   * point anchorX/anchorY) and is removed on arrival.
    */
-  anchor: 'player' | 'point' | null = null;
+  anchor: 'point' | null = null;
   anchorX = 0;
   anchorY = 0;
   returning = false;
 
   /** Times it can still leave the top of the screen and come back in from the bottom. */
   wraps = 0;
-  /** Times it may still leave the bottom and come back in at the top (Spam). */
-  wrapsBottom = 0;
+  /** Times it can still leave one side and come back in from the other, until it has used up its wraps off the top (Disruption). */
+  sideWraps = 0;
   /**
    * Bouncing: the share of its falling speed it keeps when it bounces off the bottom of
    * the screen (0 = doesn't bounce), and how many of those bounces it has left. It
@@ -94,8 +94,6 @@ export class Bullet {
   growTo = 0;
   /** Drains shields but is never reflected (Spam fragments, Broadcast's side pellets). */
   drainOnly = false;
-  /** Height at which a Spam shell that missed bursts, picked once it has wrapped; 0 = not yet. */
-  burstY = 0;
 
   /**
    * Lances (laser echoes) and lasers: a line this long trailing behind (x, y) against the
@@ -106,7 +104,7 @@ export class Bullet {
   /** An enemy laser (see laser.ts): ticks left as a thin warning line that can't hurt you. */
   arming = 0;
 
-  /** Ticks it stays where it is before it starts to move. */
+  /** Ticks it stays where it is before it starts to move; Infinity for a saved draft (Draft), until it is sent. */
   hold = 0;
   /** An enemy bullet drawn some other way than its behaviour says (see lookOf). */
   look: ShotLook | null = null;
@@ -148,13 +146,11 @@ export class Bullet {
     this.anchor = null;
     this.anchorX = this.anchorY = 0;
     this.returning = false;
-    this.wraps = 0;
-    this.wrapsBottom = 0;
+    this.wraps = this.sideWraps = 0;
     this.bounciness = this.bounces = 0;
     this.fuse = 0;
     this.growTo = 0;
     this.drainOnly = false;
-    this.burstY = 0;
     this.length = 0;
     this.arming = this.hold = 0;
     this.look = null;

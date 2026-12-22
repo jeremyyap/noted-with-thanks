@@ -16,7 +16,7 @@ const RIM_SHADE = 0.4;
 const MINE_STUDS = 8;
 const STUD_R = 0.2;
 const STUD_AT = 0.86;
-/** Bounce: body shade, the spot's size and distance from the centre (radii), its alpha, and spin (radians a tick). */
+/** Bouncing bullets: body shade, the spot's size and distance from the centre (radii), its alpha, and spin (radians a tick). */
 const SPIN_BODY = 0.45;
 const SPOT_R = 0.52;
 const SPOT_AT = 0.4;
@@ -25,6 +25,9 @@ const SPIN_RATE = 0.12;
 /** A dark edge outside the hitbox, as orbs have, so the shape stands clear of the glow behind. */
 const EDGE = 0x05060c;
 const EDGE_WIDTH = 0.2;
+
+/** How bright a saved draft is. */
+const SAVED_ALPHA = 0.6;
 
 /** Half the side of a square bullet, in radii: as big as its hitbox, give or take the corners. */
 const SQUARE_SIDE = 0.9;
@@ -70,7 +73,7 @@ function hexagon(g: Graphics, b: Bullet, r: number, color: number, alpha: number
  * bullets that behave like one). Behind the orb: Chaser's comet tail (along
  * the path it really flew, so you can see it turn). In place of the orb, each a
  * circle the size of the hitbox: Broadcast's centre pellet a hollow ring, Payload a
- * thick dark rim, Spam a studded mine, Bounce a spinning spot. The escorts' own looks are
+ * thick dark rim, Spam a studded mine, Draft an envelope, bouncing bullets a spinning spot. The escorts' own looks are
  * solid shapes of the same size with marks on them (see bulletMarks.ts).
  */
 export class ShotLookView {
@@ -91,9 +94,13 @@ export class ShotLookView {
       const solid = own ? PLAYER_SHOT_ALPHA : 1;
       const r = b.radius;
       if (isSquareMark(look)) {
-        square(g, b, r * (SQUARE_SIDE + EDGE_WIDTH), EDGE, 1);
-        square(g, b, r * SQUARE_SIDE, b.tint, 1);
-        SQUARE_MARKS[look](markOf(g, b, facing(b)));
+        if (!own) square(g, b, r * (SQUARE_SIDE + EDGE_WIDTH), EDGE, 1);
+        // A saved draft is brighter, so you can see how many you have.
+        square(g, b, r * SQUARE_SIDE, b.tint, b.hold > 0 && own ? SAVED_ALPHA : solid);
+        const mark = markOf(g, b, facing(b));
+        // The player's own are see-through, so they need a darker mark for it to show.
+        if (own) mark.dark = shade(b.tint, RIM_SHADE);
+        SQUARE_MARKS[look](mark);
         continue;
       }
       if (look !== 'comet' && !own) {
@@ -115,7 +122,7 @@ export class ShotLookView {
       } else if (look === 'mine') {
         this.mine(g, b, solid);
       } else if (look === 'spin') {
-        // A dark body with a lighter spot going round it: Bounce spins as it flies.
+        // A dark body with a lighter spot going round it: a bouncing bullet spins as it flies.
         g.circle(b.x, b.y, r).fill({ color: shade(b.tint, SPIN_BODY), alpha: solid });
         const a = b.age * SPIN_RATE;
         g.circle(b.x + Math.cos(a) * r * SPOT_AT, b.y + Math.sin(a) * r * SPOT_AT, r * SPOT_R).fill({

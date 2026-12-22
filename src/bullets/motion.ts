@@ -124,20 +124,6 @@ export function stepReturn(b: Bullet, ax: number, ay: number): boolean {
 }
 
 /**
- * The other way: a bullet with bottom wraps left that has gone fully off the bottom
- * comes back in just above the top edge, same x, same velocity (Spam shells).
- */
-export function wrapBottom(b: Bullet, height: number): boolean {
-  if (b.wrapsBottom <= 0 || b.y <= height + b.radius) return false;
-  b.wrapsBottom--;
-  const shift = -(b.y + b.radius);
-  b.y += shift;
-  if (b.anchor === 'point') b.anchorY += shift;
-  b.trailN = 0;
-  return true;
-}
-
-/**
  * Screen wrap: a bullet with wraps left that has gone fully off the top comes back
  * in just below the bottom edge, same x, same velocity. Returns true if it wrapped.
  */
@@ -146,10 +132,25 @@ export function wrapTop(b: Bullet, height: number): boolean {
   b.wraps--;
   const shift = height + b.radius - b.y;
   b.y += shift;
-  // A returning bullet's anchor moves with the wrap, so a Disruption boomerang echo
-  // turns round and heads back down the way it came, off the bottom.
+  // A returning bullet's anchor moves with the wrap, so it still comes back the way it went.
   if (b.anchor === 'point') b.anchorY += shift;
   // Don't draw a tail across the whole screen.
+  b.trailN = 0;
+  return true;
+}
+
+/**
+ * Side wrap: a bullet that still has to wrap off the top, and has gone fully off one side,
+ * comes back in from the other at the same height and velocity. Returns true if it wrapped.
+ */
+export function wrapSides(b: Bullet, width: number): boolean {
+  if (b.sideWraps <= 0 || b.wraps <= 0) return false;
+  const left = b.x < -b.radius;
+  if (!left && b.x <= width + b.radius) return false;
+  b.sideWraps--;
+  const shift = (left ? 1 : -1) * (width + 2 * b.radius);
+  b.x += shift;
+  if (b.anchor === 'point') b.anchorX += shift;
   b.trailN = 0;
   return true;
 }
@@ -196,7 +197,7 @@ export function distSqToBullet(b: Bullet, px: number, py: number): number {
 }
 
 /**
- * A lance still growing (Blitz lances): lengthens by its own speed each tick, so its
+ * A lance still growing (Blitz lances, and echo lances cut off short): lengthens by its own speed each tick, so its
  * tail stays where it started, until it reaches its full length.
  */
 export function growLance(b: Bullet): void {

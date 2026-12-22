@@ -13,8 +13,8 @@ const PATHS: Record<CardView['icon'], string> = {
   payload: '<path d="M30 14v20a8 8 0 0 1-16 0V12a5 5 0 0 1 10 0v21a2 2 0 0 1-4 0V16"/>',
   // Chaser: an arrow curving onto a target.
   chaser: '<circle cx="36" cy="14" r="7"/><circle cx="36" cy="14" r="2" fill="currentColor"/><path d="M8 40c0-16 8-22 20-24"/><path d="M22 11l7 5-6 6"/>',
-  // Bounce: an envelope's path bouncing off a wall.
-  bounce: '<path d="M38 6v36"/><path d="M6 12l32 12L6 36"/><path d="M12 31l-6 5 8 1"/>',
+  // Draft: an envelope and a pencil.
+  draft: '<path d="M26 36H6V12h34v10"/><path d="M6 13l17 13 17-13"/><path d="M28 40l2-7 11-11 5 5-11 11z"/>',
   // Spam: a stack of envelopes.
   spam: '<rect x="12" y="8" width="28" height="18" rx="2"/><path d="M12 10l14 9 14-9"/><rect x="6" y="20" width="28" height="18" rx="2" fill="var(--icon-bg, #fff)"/><path d="M6 22l14 9 14-9"/>',
   // Stream: a beam of wavy lines.

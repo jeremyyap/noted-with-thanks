@@ -1,9 +1,9 @@
 import { Application, Container, Graphics } from 'pixi.js';
 import { applySpec, type Bullet } from './bullets/bullet';
 import { stepEmitter } from './bullets/emitter';
-import { bounceEdges, distSqToBullet, growLance, pushTrail, steerToward, wrapBottom, stepBullet, stepReturn, wrapTop } from './bullets/motion';
+import { bounceEdges, distSqToBullet, growLance, pushTrail, steerToward, stepBullet, stepReturn, wrapSides, wrapTop } from './bullets/motion';
 import { canHit } from './bullets/laser';
-import { lookOf, PLAYER_SHOT, SHOTS, spawnImpact, tickAirburst, tickFuse } from './bullets/shots';
+import { lookOf, PLAYER_SHOT, SHOTS, spawnImpact, tickEdgeBurst, tickFuse } from './bullets/shots';
 import { BulletPool } from './bullets/pool';
 import { H, PLAYER, W } from './config';
 import { Input } from './core/input';
@@ -11,7 +11,7 @@ import { FixedLoop } from './core/loop';
 import { Rng } from './core/rng';
 import { Script } from './core/script';
 import { DebugOverlay } from './debug';
-import { advancePhase, SYNERGY_RANGE, retreat, totalShield, touches, updateImmunity, type Enemy } from './enemies/enemy';
+import { advancePhase, SYNERGY_DAMAGE, SYNERGY_RANGE, retreat, totalShield, touches, updateTethers, type Enemy } from './enemies/enemy';
 import { ENEMY_COLOR } from './enemies/patterns';
 import { createPlayer, movePlayer, spendBomb, type Player } from './player';
 import type { Touch } from './core/touch';
@@ -34,10 +34,12 @@ import {
   ALIGNMENT_RANGE,
   beamHit,
   copyEcho,
+  finalBurst,
   hitShield,
   SHIELDS,
   tickShield,
   type HitResult,
+  type Shield,
   type ShieldCtx,
 } from './shields/shields';
 import type { Arena } from './stage/arena';
@@ -46,7 +48,8 @@ import { bossGallery, bossGalleryFromUrl } from './stage/bosses';
 import { waveGallery, waveGalleryFromUrl } from './stage/waveGallery';
 import { Sandbox, sandboxFromUrl } from './stage/sandbox';
 import { Wind } from './stage/wind';
-import { WEAPONS, type WeaponId } from './weapons/weapons';
+import { MAX_DRAFTS, savedDrafts, sendDrafts } from './weapons/drafts';
+import { SEND_COOLDOWN, WEAPONS, type WeaponId } from './weapons/weapons';
 import {
   applyCard,
   cardView,
@@ -119,6 +122,9 @@ const TOUCH_CONTROLS = [
   .map(([k, what]) => `${k.padEnd(15)}${what}`.padEnd(19, '\u00a0'))
   .join('\n');
 
+/** Ticks a Blitz shield's final burst gets to play out before a section may end: its rings, and time to dodge them. */
+const FINAL_BURST = 100;
+
 type State = 'title' | 'pick' | 'mail' | 'playing' | 'paused' | 'gameover' | 'clear';
 
 /** After a level: ticks until the reply arrives, and until the choice appears. */
@@ -139,6 +145,8 @@ export class Game implements Arena {
   readonly wind = new Wind();
   player: Player = createPlayer();
   private enemies: Enemy[] = [];
+  /** Final bursts of emptied Blitz shields, firing their rings where the enemy was; each is kept for FINAL_BURST ticks. */
+  private finalBursts: { shield: Shield; x: number; y: number; t: number }[] = [];
   private stage: Script | null = null;
   private shieldCtx: ShieldCtx = {
     pool: this.pool,
@@ -248,6 +256,7 @@ export class Game implements Arena {
     this.rng = new Rng(SEED);
     this.shieldCtx.rng = this.rng;
     this.pool.clear();
+    this.finalBursts = [];
     this.enemies = [];
     this.wind.reset();
     this.player = createPlayer();
@@ -374,6 +383,7 @@ export class Game implements Arena {
   private beginLevel(): void {
     const run = this.run!;
     this.pool.clear();
+    this.finalBursts = [];
     this.enemies = [];
     this.fx.clear();
     this.wind.reset();
@@ -456,6 +466,7 @@ export class Game implements Arena {
   private restartSandbox(): void {
     if (!this.sandbox) return;
     this.pool.clear();
+    this.finalBursts = [];
     this.enemies = [];
     this.fx.clear();
     this.player.bombs = PLAYER.bombs;
@@ -481,6 +492,10 @@ export class Game implements Arena {
   // Arena: what the stage script and patterns can do.
   enemyCount(): number {
     return this.enemies.length;
+  }
+
+  finalBursting(): boolean {
+    return this.finalBursts.length > 0;
   }
 
   spawn(e: Enemy): Enemy {
@@ -524,6 +539,7 @@ export class Game implements Arena {
     const run = this.run;
     if (!run) return;
     // Like the end of a level: send this section's email, wait for the reply, then a choice.
+    this.finalBursts = [];
     this.pool.clear((b) => b.faction === 'enemy');
     this.midLevel = true;
     this.state = 'mail';
@@ -582,6 +598,7 @@ export class Game implements Arena {
     if (this.captionTicks > 0) this.captionTicks--;
     this.trackProgress();
     if (this.clearIn > 0 && --this.clearIn === 0) {
+      this.finalBursts = [];
       this.pool.clear((b) => b.faction === 'enemy');
       const run = this.run;
       if (run) {
@@ -627,6 +644,7 @@ export class Game implements Arena {
   }
 
   private clearEnemyBullets(): void {
+    this.finalBursts = [];
     this.pool.clear((b) => b.faction === 'enemy');
     // The laser's growing lances are gone too: the beam starts new ones.
     for (const e of this.enemies) this.endLance(e);
@@ -648,6 +666,12 @@ export class Game implements Arena {
     if (p.fireTimer > 0) p.fireTimer--;
     // Fires while a key is held, or a weapon's touch button.
     p.firing = input.isDown('KeyZ', 'KeyJ', 'Space') || this.touchFire !== null;
+    // Draft: letting go, switching weapons, or having as many as you can save, sends them.
+    const saved = savedDrafts(this.pool).length;
+    if (saved > 0 && (!p.firing || WEAPONS[p.weapon].id !== 'draft' || saved >= MAX_DRAFTS)) {
+      this.sendDrafts();
+      p.fireTimer = SEND_COOLDOWN;
+    }
     if (p.firing && p.fireTimer === 0) {
       const w = WEAPONS[p.weapon];
       w.fire({ x: p.x, y: p.y, focus: p.focus, pool: this.pool, power: damageScale(this.run, w.id) });
@@ -655,6 +679,15 @@ export class Game implements Arena {
       this.sfx.play('shoot', this.tickCount);
     }
     this.updateBeam(p.firing);
+  }
+
+  /** Sends the saved drafts. */
+  private sendDrafts(): void {
+    const targets = this.enemies
+      .filter((e) => e.alive && !e.retreating)
+      .map((e) => ({ x: e.x, y: e.y, vx: e.vx, vy: e.vy, left: e.shield.value / (e.tethered ? SYNERGY_DAMAGE : 1) }));
+    sendDrafts(this.pool, targets);
+    this.sfx.play('switch', this.tickCount);
   }
 
   /**
@@ -691,7 +724,7 @@ export class Game implements Arena {
     const s = target.shield;
     const before = s.value;
     const dmg = beam.damagePerTick * damageScale(this.run, WEAPONS[p.weapon].id);
-    const result = beamHit(s, target.immune ? 0 : dmg, target.x, target.y, this.shieldCtx);
+    const result = beamHit(s, target.tethered ? dmg * SYNERGY_DAMAGE : dmg, target.x, target.y, this.shieldCtx);
     if (result !== 'locked') {
       if (target.beamTicks === 0) this.startLance(target);
       else this.growLances(target, beam.echoMax);
@@ -711,7 +744,7 @@ export class Game implements Arena {
 
   /**
    * Contact has just begun: sends the shield a short lance, which it reflects like any
-   * shot (Granularity makes several, Disruption sends it upward, Synergy swallows it…). Whatever
+   * shot (Granularity makes several, Disruption sends it upward…). Whatever
    * lances come out are remembered so they can keep growing.
    */
   private startLance(e: Enemy): void {
@@ -750,8 +783,10 @@ export class Game implements Arena {
     if (full) this.startLance(e);
   }
 
-  /** Contact has ended: the growing lances fly on at their current length. */
+  /** Contact has ended: the growing lances fly on at their current length, once they reach the shortest allowed. */
   private endLance(e: Enemy): void {
+    const { echoMin } = SHOTS.stream.beam!;
+    for (const l of e.lances) if (l.alive && l.shot === 'stream' && l.faction === 'enemy' && l.length < echoMin) l.growTo = echoMin;
     e.lances = [];
     e.beamTicks = 0;
   }
@@ -759,7 +794,10 @@ export class Game implements Arena {
   private updateEnemies(): void {
     for (const e of this.enemies) {
       e.t++;
+      const { x, y } = e;
       e.move(e);
+      e.vx = e.x - x;
+      e.vy = e.y - y;
       e.script?.step();
       tickShield(e.shield, e.x, e.y, this.shieldCtx);
       if (e.flash > 0) e.flash--;
@@ -767,7 +805,12 @@ export class Game implements Arena {
       if (e.leaves && e.t > 60 && (e.y > H + 60 || e.x < -60 || e.x > W + 60 || (e.retreating && e.y < -60))) e.alive = false;
     }
     this.enemies = this.enemies.filter((e) => e.alive);
-    updateImmunity(this.enemies);
+    updateTethers(this.enemies);
+    for (const f of this.finalBursts) {
+      f.t++;
+      tickShield(f.shield, f.x, f.y, this.shieldCtx);
+    }
+    this.finalBursts = this.finalBursts.filter((f) => f.t < FINAL_BURST);
   }
 
   /** Flying into an enemy costs a life, as a bullet does. */
@@ -795,19 +838,18 @@ export class Game implements Arena {
         }
       }
       if (b.motion === 'return' && b.anchor) {
-        const home = b.anchor === 'player';
-        if (stepReturn(b, home ? p.x : b.anchorX, home ? p.y : b.anchorY)) {
+        if (stepReturn(b, b.anchorX, b.anchorY)) {
           pool.release(b);
           continue;
         }
       }
       stepBullet(b, wind);
+      wrapSides(b, W);
       wrapTop(b, H);
-      wrapBottom(b, H);
       bounceEdges(b, W, H);
       growLance(b);
-      // A Spam shell that missed everything bursts anyway, falling back in from the top.
-      if (tickAirburst(b, pool, this.rng)) continue;
+      // A Spam shell that hit nothing bursts at the top or bottom.
+      if (tickEdgeBurst(b, pool, H)) continue;
       if (lookOf(b) === 'comet') pushTrail(b);
       // Spam echoes burst in mid-air into a ring that flies to the screen edge.
       if (b.fuse > 0 && b.shot) {
@@ -868,8 +910,8 @@ export class Game implements Arena {
       const before = s.value;
       const hx = b.x;
       const hy = b.y;
-      // Protected by a Synergy shield: the hit still reflects, but does no damage.
-      if (e.immune) b.power = 0;
+      // Protected by a Synergy shield: the hit still reflects, but does little damage.
+      if (e.tethered) b.power *= SYNERGY_DAMAGE;
       const impact = b.shot ? SHOTS[b.shot].impact : undefined;
       // Out of office: now and then a hit just drains the shield.
       if (!b.drainOnly && this.run && this.rng.next() < echoFreeChance(this.run)) b.drainOnly = true;
@@ -926,6 +968,8 @@ export class Game implements Arena {
       this.fx.ring(e.x, e.y, 4, e.shield.radius * 1.6, 22, 0xffffff, 2);
       this.fx.shatter(e.x, e.y, color);
       this.grid.field.push(e.x, e.y, e.kind === 'boss' ? 4 : 2.5);
+      const last = finalBurst(e.shield);
+      if (last) this.finalBursts.push({ shield: last, x: e.x, y: e.y, t: 0 });
       if (advancePhase(e)) {
         this.sfx.play('phase', this.tickCount);
         if (e.kind === 'boss') {
@@ -1018,7 +1062,7 @@ export class Game implements Arena {
       if (!l.alive || l.shield.type !== 'synergy') continue;
       g.circle(l.x, l.y, SYNERGY_RANGE).stroke({ width: 1, color, alpha: 0.12 });
       for (const e of this.enemies) {
-        if (!e.immune || Math.hypot(e.x - l.x, e.y - l.y) > SYNERGY_RANGE) continue;
+        if (!e.tethered || Math.hypot(e.x - l.x, e.y - l.y) > SYNERGY_RANGE) continue;
         g.moveTo(l.x, l.y).lineTo(e.x, e.y).stroke({ width: 1.5, color, alpha: 0.4 + 0.15 * Math.sin(this.tickCount * 0.15) });
       }
     }

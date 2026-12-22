@@ -38,6 +38,8 @@ function* section(a: Arena, waves: ((a: Arena) => void)[]): ScriptGen {
     for (const e of built[i]) a.spawn(e);
     yield* waitClear(a);
   }
+  // The end of a section clears the screen: let the last Blitz shield's burst play out first.
+  while (a.finalBursting()) yield 1;
 }
 
 /** A section of random waves (see waves.ts), one for each request, all led by different formations. */

@@ -1,6 +1,7 @@
 import { applySpec, type Bullet, type BulletSpec, type ShotType } from '../bullets/bullet';
 import type { BulletPool } from '../bullets/pool';
 import { launchShot, SHOTS } from '../bullets/shots';
+import { MAX_DRAFTS, savedDrafts } from './drafts';
 
 export type WeaponId = ShotType;
 
@@ -83,13 +84,13 @@ export const BROADCAST: WeaponDef = {
   },
 };
 
-/** One orb shot at a time: big and slow, so its echoes are big but easy to read. */
+/** One orb shot at a time: big, slow and weaving, so its echoes are big but easy to read. */
 export const PAYLOAD: WeaponDef = {
   id: 'payload',
   name: 'Payload',
   fireInterval: 16,
   color: 0xd59bff,
-  blurb: 'slow · heavy · rides the wind',
+  blurb: 'big · heavy · weaves · rides the wind',
   shot: 'payload',
   bullet: SHOTS.payload.spec,
   fire(ctx) {
@@ -97,7 +98,7 @@ export const PAYLOAD: WeaponDef = {
   },
 };
 
-/** Two homing shots angled outward: they find their own way to the nearest enemy. */
+/** One big, slow homing shot: it finds its own way to the nearest enemy. */
 export const CHASER: WeaponDef = {
   id: 'chaser',
   name: 'Chaser',
@@ -107,37 +108,52 @@ export const CHASER: WeaponDef = {
   blurb: 'homing · easy to aim · pushback chases you',
   bullet: SHOTS.chaser.spec,
   fire(ctx) {
-    const out = (ctx.focus ? 12 : 26) * DEG;
-    shoot(ctx, this, ctx.x - 6, UP - out);
-    shoot(ctx, this, ctx.x + 6, UP + out);
-  },
-};
-
-/** One heavy boomerang at a time-ish: it comes back to you, and so does its echo. */
-export const BOUNCE: WeaponDef = {
-  id: 'bounce',
-  name: 'Bounce',
-  shot: 'bounce',
-  fireInterval: 28,
-  color: 0xffc46b,
-  blurb: 'heavy · comes back · pushback passes you twice',
-  bullet: SHOTS.bounce.spec,
-  fire(ctx) {
     shoot(ctx, this, ctx.x, UP);
   },
 };
 
-/** A shell that rides the wind and bursts on impact, splashing the enemies around: for groups. */
+/** Ticks after sending before you can save again, so tapping isn't as good as saving up. */
+export const SEND_COOLDOWN = 20;
+
+/**
+ * Hold fire to save emails in the air around you. Let go, or save MAX_DRAFTS, and they are
+ * all sent, each at the enemy nearest to it (the game calls sendDrafts).
+ */
+export const DRAFT: WeaponDef = {
+  id: 'draft',
+  name: 'Draft',
+  shot: 'draft',
+  fireInterval: 8,
+  color: 0xffc46b,
+  blurb: 'hold to save up · let go to send them all',
+  bullet: SHOTS.draft.spec,
+  fire(ctx) {
+    const n = savedDrafts(ctx.pool).length;
+    // The game sends a full batch before the next shot.
+    if (n >= MAX_DRAFTS) return;
+    const b = shoot(ctx, this, ctx.x, UP);
+    if (!b) return;
+    b.hold = Infinity;
+    // Each at a different angle round the ship, so they don't pile up if it stays still.
+    const a = n * 2.4;
+    const r = 16 + n * 1.5;
+    b.x += Math.cos(a) * r;
+    b.y = ctx.y + Math.sin(a) * r;
+  },
+};
+
+/** Two big shells that ride the wind, one each way, and burst on impact into fragments that cross the screen: for groups. */
 export const SPAM: WeaponDef = {
   id: 'spam',
   name: 'Spam',
   shot: 'spam',
   fireInterval: 24,
   color: 0xff8fd0,
-  blurb: 'fires backward · wraps · bursts on impact',
+  blurb: 'fires both ways · bursts on impact',
   bullet: SHOTS.spam.spec,
   fire(ctx) {
-    // Backward: it hits what's behind you, then leaves the bottom and falls from the top.
+    shoot(ctx, this, ctx.x, UP);
+    // Each bursts at the top or bottom of the screen if it hits nothing.
     shoot(ctx, this, ctx.x, DOWN);
   },
 };
@@ -154,7 +170,7 @@ export const STREAM: WeaponDef = {
   fire() {},
 };
 
-export const WEAPONS: WeaponDef[] = [PING, BROADCAST, PAYLOAD, CHASER, BOUNCE, SPAM, STREAM];
+export const WEAPONS: WeaponDef[] = [PING, BROADCAST, PAYLOAD, CHASER, DRAFT, SPAM, STREAM];
 
 /** Shown when a weapon is offered: what it is good and bad at, a few words each. */
 export const PROS_CONS: Record<WeaponId, { pros: string[]; cons: string[] }> = {
@@ -167,20 +183,20 @@ export const PROS_CONS: Record<WeaponId, { pros: string[]; cons: string[] }> = {
     cons: ['centre pellet comes back as a fan', 'drifts in the wind'],
   },
   payload: {
-    pros: ['heavy hits drain shields fast', 'the wind carries it further'],
-    cons: ['slow to fire', 'hard to aim in strong wind'],
+    pros: ['heavy hits drain shields fast', 'big, and sweeps from side to side'],
+    cons: ['its pushback weaves widely too', 'hard to aim in strong wind'],
   },
   chaser: {
     pros: ['homes in on enemies', 'easy to aim'],
-    cons: ['its pushback chases you too', 'slow to fire'],
+    cons: ['its pushback chases you too', 'slow to arrive'],
   },
-  bounce: {
-    pros: ['heavy hits', 'comes back and can hit again'],
-    cons: ['slow to fire', 'its pushback passes you twice'],
+  draft: {
+    pros: ['aims itself, even behind you', 'you choose when to send'],
+    cons: ['no damage while you save up', 'pushback comes all at once'],
   },
   spam: {
-    pros: ['hits from above', 'burst fragments never get pushback'],
-    cons: ['fires backward', 'slow to land a hit'],
+    pros: ['bursts into shots that cross the screen', 'burst fragments never get pushback'],
+    cons: ['slow to fire', 'its pushback bursts too'],
   },
   stream: {
     pros: ['continuous beam', 'easiest to aim'],

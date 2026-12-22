@@ -106,8 +106,9 @@ export const BLITZ_RINGS = burstRings(BLITZ_THRESHOLD);
  */
 export function burstLanceLength(threshold: number): number {
   const beam = SHOTS.stream.beam!;
-  // Capped like an echo lance, so a high threshold means more rings, not longer lances.
-  return Math.min(beam.echoMax, (threshold / beam.damagePerTick) * reflectSpeed(SHOTS.stream.spec.speed));
+  // Kept in an echo lance's limits, so a high threshold means more rings, not longer lances.
+  const length = (threshold / beam.damagePerTick) * reflectSpeed(SHOTS.stream.spec.speed);
+  return Math.max(beam.echoMin, Math.min(beam.echoMax, length));
 }
 export const BLITZ_RING_GAP = 14;
 /** Random turn of each Blitz wave after the first, either way (radians): a quarter spoke. */
@@ -120,8 +121,8 @@ export const REFLECT_MAX_SPEED = 5;
 /**
  * Echoes replay the original shot's flight at a slower pace: when an echo moves at
  * k times the shot's speed, its wobble frequency and speed scale by k and its
- * acceleration by k², so it traces the same path, just slower. A boomerang echo
- * therefore turns round as far out as the boomerang itself would have.
+ * acceleration by k², so it traces the same path, just slower. A Payload echo
+ * therefore weaves as widely as the Payload itself.
  */
 export function timeScale(b: Bullet, k: number): void {
   b.amp *= k;
@@ -179,14 +180,31 @@ export function tickShield(s: Shield, cx: number, cy: number, ctx: ShieldCtx): v
   }
 }
 
+/** Damage this close to emptying a shield, or to setting off a burst, does it: sums of many small hits aren't exact. */
+const ROUNDING = 1e-6;
+
+/** Takes `amount` off a shield. */
+function damage(s: Shield, amount: number): void {
+  s.value -= amount;
+  if (s.value < ROUNDING) s.value = 0;
+  s.sinceHit = 0;
+}
+
+/**
+ * The size a shield really gets: a Blitz one is rounded up to a whole number of bursts,
+ * so that the hit that empties it also sets one off.
+ */
+export function shieldSize(type: ShieldId, max: number, burstThreshold = BLITZ_THRESHOLD): number {
+  return type === 'blitz' ? Math.ceil(max / burstThreshold - ROUNDING) * burstThreshold : max;
+}
+
 /** Shared start of every hit: locked shields swallow the shot, otherwise take damage. */
 function drain(s: Shield, b: Bullet, ctx: ShieldCtx): boolean {
   if (s.locked > 0) {
     ctx.pool.release(b);
     return false;
   }
-  s.value = Math.max(0, s.value - b.power);
-  s.sinceHit = 0;
+  damage(s, b.power);
   return true;
 }
 
@@ -207,13 +225,15 @@ function goesBack(b: Bullet, opts: ReflectOptions): boolean {
 /**
  * A player bullet touching a shield. Usually the shield's own onHit, but a drain-only
  * bullet (Spam fragments, Broadcast's side pellets) just drains it: it is never
- * reflected and charges no Blitz burst.
+ * reflected and charges no Blitz burst, though it can still set off the final one.
  */
 export function hitShield(s: Shield, b: Bullet, cx: number, cy: number, ctx: ShieldCtx): HitResult {
   if (b.drainOnly) {
     if (!drain(s, b, ctx)) return 'locked';
+    const last = s.type === 'blitz' && s.value === 0;
+    if (last) startBurst(ringFrom(b, BLITZ.color), cx, cy, s, ctx);
     ctx.pool.release(b);
-    return 'absorb';
+    return last ? 'burst' : 'absorb';
   }
   return SHIELDS[s.type].onHit(s, b, cx, cy, ctx);
 }
@@ -239,26 +259,17 @@ export function reflectAtTarget(
   const heading = Math.atan2(b.vy, b.vx);
   const back = goesBack(b, opts);
   b.faction = 'enemy';
-  // An echo never inherits the shell's bottom wrap. One sent back the way it came
-  // may leave the top once and come in from the bottom, like the shell did the other way.
-  b.wrapsBottom = 0;
+  // A saved draft that an enemy flew into sets off too.
+  b.hold = 0;
+  // One sent back the way it came may leave the top once and come in from the bottom.
   if (back) b.wraps = 1;
-  // A fading fragment's echo lasts until it leaves the screen, like any other.
-  b.life = 0;
   ctx.pool.markReflected(b);
   b.tint = color;
   // A boomerang shot should keep falling toward the player, not curve back up.
   if (b.motion === 'boomerang') b.accel = Math.abs(b.accel);
   const def = b.shot ? SHOTS[b.shot] : null;
-  // A returning shot has slowed on its way out; its echo replays it from launch, so
-  // it starts from the launch speed and the shot's own acceleration.
-  const returning = b.motion === 'return' && def;
-  const outSpeed = returning ? def.spec.speed : b.speed();
-  if (returning) {
-    b.accel = def.spec.accel ?? 0;
-    b.maxSpeed = def.spec.maxSpeed ?? 0;
-  }
-  const speed = reflectSpeed(outSpeed) * (opts.speedScale ?? 1) * (def?.echoSpeed ?? 1) * (ctx.echoScale ?? 1);
+  const outSpeed = b.speed();
+  const speed = reflectSpeed(outSpeed) * (opts.speedScale ?? 1) * (ctx.echoScale ?? 1);
   // Same path as the shot, played slower. Done before the fan copies are made.
   timeScale(b, outSpeed > 0 ? speed / outSpeed : 1);
   // Start just outside the shield, on the line from its centre toward the player
@@ -267,9 +278,10 @@ export function reflectAtTarget(
   const reach = s.radius + b.radius + 1;
   b.x = cx + Math.cos(toward) * reach;
   b.y = cy + Math.sin(toward) * reach;
+  const spread = exact(b.shot) ? 0 : (def?.echoSpread ?? REFLECT_SPREAD);
   const aim =
     (opts.through ? heading : back ? heading + Math.PI : Math.atan2(target.y - b.y, target.x - b.x)) +
-    (exact(b.shot) ? 0 : ctx.rng.range(-REFLECT_SPREAD, REFLECT_SPREAD));
+    (spread > 0 ? ctx.rng.range(-spread, spread) : 0);
 
   const { count, gap } = opts.fan ?? echoOf(b.shot);
   for (let i = 0; i < count; i++) {
@@ -279,7 +291,7 @@ export function reflectAtTarget(
     const a = aim + (i - (count - 1) / 2) * gap;
     e.vx = Math.cos(a) * speed;
     e.vy = Math.sin(a) * speed;
-    armEcho(e, cx, cy);
+    armEcho(e);
     // A homing fan member homes on its own point beside the player, spread across
     // the direction it was sent, so the fan arrives as a line rather than a clump.
     const off = (i - (count - 1) / 2) * HOME_FAN_SPACING;
@@ -326,21 +338,14 @@ export function copyEcho(
   [c.vx, c.vy] = rot(o.b.vx, o.b.vy);
   [c.dx, c.dy] = rot(o.b.dx, o.b.dy);
   [c.homeDX, c.homeDY] = rot(o.b.homeDX, o.b.homeDY);
-  // A returning echo flies back to the shield it left: this one.
-  if (c.anchor === 'point') {
-    c.anchorX = to.x;
-    c.anchorY = to.y;
-  }
   return c;
 }
 
 /**
  * Gives a bullet that just became an echo its shot type's echo behaviour:
- * - player homing stops; a type with echoHoming homes on the player instead;
- * - a returning (boomerang) bullet flies back to the shield at (cx, cy), not the ship.
- *   (Its slowing and speed cap were already time-scaled from the shot's.)
+ * player homing stops; a type with echoHoming homes on the player instead.
  */
-function armEcho(e: Bullet, cx: number, cy: number): void {
+function armEcho(e: Bullet): void {
   const def = e.shot ? SHOTS[e.shot] : null;
   const h = def?.echoHoming;
   e.homeDX = e.homeDY = 0;
@@ -348,19 +353,13 @@ function armEcho(e: Bullet, cx: number, cy: number): void {
     // echoHoming is tuned for a plain echo. A slower or faster echo turns in
     // proportion to its speed, so it curves the same way (and homes over the same
     // distance), just slower or faster: the replay rule applied to homing.
-    const plain = reflectSpeed(def.spec.speed) * (def.echoSpeed ?? 1);
+    const plain = reflectSpeed(def.spec.speed);
     const k = plain > 0 ? Math.hypot(e.vx, e.vy) / plain : 1;
     e.turnRate = h.turnRate * k;
     e.homeTicks = k > 0 ? Math.round(h.ticks / k) : h.ticks;
   } else {
     e.turnRate = 0;
     e.homeTicks = 0;
-  }
-  if (e.motion === 'return') {
-    e.anchor = 'point';
-    e.anchorX = cx;
-    e.anchorY = cy;
-    e.returning = false;
   }
 }
 
@@ -371,37 +370,24 @@ function armEcho(e: Bullet, cx: number, cy: number): void {
  */
 export function beamHit(s: Shield, amount: number, cx: number, cy: number, ctx: ShieldCtx): HitResult {
   if (s.locked > 0) return 'locked';
-  s.value = Math.max(0, s.value - amount);
-  s.sinceHit = 0;
+  damage(s, amount);
   if (s.type !== 'blitz') return 'absorb';
-  s.charge += amount;
-  let fired = false;
-  while (s.charge >= s.burstThreshold) {
-    s.charge -= s.burstThreshold;
-    const spec = SHOTS.stream.spec;
-    startBurst(
-      {
-        radius: spec.radius,
-        speed: reflectSpeed(spec.speed),
-        power: 0,
-        windFactor: 0,
-        motion: 'straight',
-        amp: 0,
-        freq: 0,
-        accel: 0,
-        maxSpeed: 0,
-        shot: 'stream',
-        color: BLITZ.color,
-        length: burstLanceLength(s.burstThreshold),
-      },
-      cx,
-      cy,
-      s,
-      ctx,
-    );
-    fired = true;
-  }
-  return fired ? 'burst' : 'absorb';
+  const spec = SHOTS.stream.spec;
+  const ring: RingSpec = {
+    radius: spec.radius,
+    speed: reflectSpeed(spec.speed),
+    power: 0,
+    windFactor: 0,
+    motion: 'straight',
+    amp: 0,
+    freq: 0,
+    accel: 0,
+    maxSpeed: 0,
+    shot: 'stream',
+    color: BLITZ.color,
+    length: burstLanceLength(s.burstThreshold),
+  };
+  return chargeBlitz(s, amount, ring, cx, cy, ctx) ? 'burst' : 'absorb';
 }
 
 /** A new live bullet with the same state as `src` (null if the pool is full). */
@@ -434,7 +420,7 @@ function copyOf(src: Bullet, pool: BulletPool): Bullet | null {
   b.anchorY = src.anchorY;
   b.returning = src.returning;
   b.wraps = src.wraps;
-  b.wrapsBottom = src.wrapsBottom;
+  b.sideWraps = src.sideWraps;
   b.bounciness = src.bounciness;
   b.bounces = src.bounces;
   b.fuse = src.fuse;
@@ -495,6 +481,7 @@ export const LEVERAGE: ShieldDef = {
  * it bursts: BLITZ_RINGS rings in quick succession, built from the shot that tipped it
  * over. Payload makes slow rings of big wobbling bullets, Ping fast rings of thin ones,
  * and Broadcast rings whose every bullet is a small fan (its shot type's echo rule).
+ * The hit that empties it always sets off a final burst, which outlives the shield.
  */
 export const BLITZ: ShieldDef = {
   id: 'blitz',
@@ -502,24 +489,34 @@ export const BLITZ: ShieldDef = {
   color: 0x38a8ff,
   onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
-    s.charge += b.power;
-    let fired = false;
-    while (s.charge >= s.burstThreshold) {
-      s.charge -= s.burstThreshold;
-      startBurst(ringFrom(b, this.color), cx, cy, s, ctx);
-      fired = true;
-    }
+    const fired = chargeBlitz(s, b.power, ringFrom(b, this.color), cx, cy, ctx);
     ctx.pool.release(b);
     return fired ? 'burst' : 'absorb';
   },
 };
 
+/**
+ * Stores damage just done to a Blitz shield and fires a burst for each threshold's worth.
+ * If that emptied the shield there is always one, even if drain-only hits, which charge
+ * nothing, left the store short. Returns true if it burst.
+ */
+function chargeBlitz(s: Shield, amount: number, ring: RingSpec, cx: number, cy: number, ctx: ShieldCtx): boolean {
+  s.charge += amount;
+  let fired = false;
+  while (s.charge >= s.burstThreshold - ROUNDING || (s.value === 0 && !fired)) {
+    s.charge = Math.max(0, s.charge - s.burstThreshold);
+    startBurst(ring, cx, cy, s, ctx);
+    fired = true;
+  }
+  return fired;
+}
+
 /** A burst ring built from the shot that set it off: its size and flight, played slower. */
 function ringFrom(src: Bullet, color: number): RingSpec {
   const spec = src.shot ? SHOTS[src.shot].spec : null;
   const out = spec ? spec.speed : src.speed();
-  // Same speed as the shot type's echo (Ping and Broadcast are slowed, Chaser sped up).
-  const speed = reflectSpeed(out) * ((src.shot && SHOTS[src.shot].echoSpeed) || 1);
+  // Same speed as the shot type's echo.
+  const speed = reflectSpeed(out);
   const k = out > 0 ? speed / out : 1;
   return {
     radius: spec ? spec.radius : src.radius,
@@ -536,14 +533,30 @@ function ringFrom(src: Bullet, color: number): RingSpec {
   };
 }
 
-/** Fires the first ring now and queues the rest, which tickShield releases. */
+/**
+ * Fires the first ring now and queues the rest, which tickShield releases. The burst of
+ * a shield that has just been emptied is queued whole, for finalBurst to take over.
+ */
 function startBurst(ring: RingSpec, cx: number, cy: number, s: Shield, ctx: ShieldCtx): void {
   const angle = ctx.rng.range(0, Math.PI * 2);
-  fireRing(ring, angle, cx, cy, s, ctx);
   const rings = burstRings(s.burstThreshold);
+  if (s.value === 0) {
+    s.bursts.push({ ring, ringsLeft: rings, timer: 1, angle });
+    return;
+  }
+  fireRing(ring, angle, cx, cy, s, ctx);
   if (rings > 1) {
     s.bursts.push({ ring, ringsLeft: rings - 1, timer: BLITZ_RING_GAP, angle: angle + Math.PI / BLITZ_COUNT });
   }
+}
+
+/**
+ * The rings a shield that has just been emptied still has to fire, as a shield of their
+ * own: its enemy is gone, or on to its next one. Null if there are none. Tick it with
+ * tickShield, where the enemy was, until its bursts run out.
+ */
+export function finalBurst(s: Shield): Shield | null {
+  return s.bursts.length ? { ...s, bursts: s.bursts.splice(0) } : null;
 }
 
 /** One ring: BLITZ_COUNT spokes, each a single bullet or a fan per the shot type's echo rule. */
@@ -577,7 +590,7 @@ function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield,
       b.faction = 'enemy';
       b.tint = r.color;
       ctx.pool.markReflected(b);
-      armEcho(b, cx, cy);
+      armEcho(b);
       b.fuse = fuse;
       if (r.length) {
         // Starts as a stub at the shield's edge and grows out to full length.
@@ -628,7 +641,8 @@ export const RESILIENCE: ShieldDef = {
 
 /**
  * Disruption: sends the shot on the way it was going, out the far side, slowed. It
- * leaves the top of the screen and comes back in from the bottom, behind you.
+ * leaves the top of the screen and comes back in from the bottom, behind you. Before
+ * that, one that leaves by a side comes back in from the other, once.
  */
 export const DISRUPTION: ShieldDef = {
   id: 'disruption',
@@ -637,20 +651,21 @@ export const DISRUPTION: ShieldDef = {
   onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
     b.wraps = 1;
+    b.sideWraps = 1;
     reflectAtTarget(b, cx, cy, s, this.color, ctx, { through: true });
     return 'reflect';
   },
 };
 
-/** Synergy: swallows every shot, and nearby enemies can't be damaged while it lives. */
+/** Synergy: a mirror, and nearby enemies take little damage while it lives (see SYNERGY_DAMAGE). */
 export const SYNERGY: ShieldDef = {
   id: 'synergy',
   name: 'Synergy',
   color: 0xe46bff,
-  onHit(s, b, _cx, _cy, ctx) {
+  onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
-    ctx.pool.release(b);
-    return 'absorb';
+    reflectAtTarget(b, cx, cy, s, this.color, ctx);
+    return 'reflect';
   },
 };
 
