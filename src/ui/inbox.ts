@@ -1011,6 +1011,63 @@ export function fillerPool(name: string): FillerThread[] {
         m('Sunny Leong', 'Sustainability Lead', D + 2 * H + 30, "Hi everyone! 🌱 Great news! To boost our recycling efforts, we have ordered 20 more recycling bins, in a brighter shade of blue.\n\nStay green,\nSunny"),
       ],
     },
+    {
+      subject: 'RE: RE: RE: Goodbye and thank you! (Desmond) 👋',
+      unread: false,
+      emails: [
+        m('Desmond Chua', 'Strategy', 5 * D + 2 * H, "Dear all,\n\nAfter 11 wonderful years, today is my last day. I came here for a job, and I leave with a family.\n\nThank you for the laughs, the lessons and the laksa. This is not goodbye, but see you again!\n\nDesmond"),
+        m('Desmond Chua', 'Strategy', 4 * D + 2 * H, "Dear all,\n\nSee you again! My Exit Clearance Form needs 9 signatures, and I have 2. I am back at my desk until it is done.\n\nThank you for the farewell lunch yesterday.\n\nDesmond"),
+        m('Jasmine Teo', 'Executive Assistant', 3 * D + 2 * H, "Dear all,\n\nThis is Desmond. My account has been deactivated, so I am using Jasmine's. I have 8 signatures. The last one is from Patrick, who left in March. His own form is still pending, so he should be around.\n\nHas anyone seen Patrick?\n\nDesmond"),
+        m('Social Committee', 'Staff Recreation Club', D + 2 * H, "Hi all,\n\nDesmond's farewell lunch will now be held every Friday, until further notice.\n\nDesmond, we would also like to borrow back your farewell gift, as Mei Ling is leaving this week.\n\nCheers,\nSocial Committee"),
+      ],
+    },
+    {
+      subject: 'RE: RE: RE: Unveiling our bold new logo! 🎨',
+      unread: true,
+      emails: [
+        m('Michelle Goh', 'Head of Corporate Communications', 6 * H + 50, "Hi everyone! 🎨\n\nThe wait is over! After 14 months, 3 agencies and 212 sticky notes, we are thrilled to unveil our bold new logo, side by side with the old one so that you can feel the transformation.\n\nIt's still blue, but a braver blue.\n\nMichelle"),
+        m('Kelvin Ng', 'Sales', 6 * H + 44, 'Which one is the new one?'),
+        m('Michelle Goh', 'Head of Corporate Communications', 6 * H + 40, "The one on the left! You can really feel the momentum. ✨\n\nMichelle"),
+        m('Wei Ming Lee', 'Logistics', 6 * H + 31, 'I prefer the old one. The new one looks dated.'),
+        m('Michelle Goh', 'Head of Corporate Communications', 6 * H + 15, 'So sorry everyone, the new one is on the right! 🙈\n\nMichelle'),
+        m('Wei Ming Lee', 'Logistics', 6 * H + 12, 'Then I like the new one.'),
+      ],
+    },
+    {
+      subject: 'RE: RE: RE: Meeting rooms: please do not chope with tissue packets',
+      unread: false,
+      emails: [
+        m('Nur Aisyah', 'Facilities Manager', 4 * D + 7 * H, 'Dear all,\n\nA packet of tissue on the table is not a meeting room booking. Neither is an umbrella, a lanyard or an intern.\n\nPlease book rooms through the system.\n\nRegards,\nNur Aisyah\nFacilities Manager'),
+        m('Wei Ming Lee', 'Logistics', 4 * D + 6 * H + 40, 'Hi Nur Aisyah,\n\nI tried. Meeting Room 2 is booked every day until 2041 for something called "Sync (TBC)".\n\nWei Ming'),
+        m('Nur Aisyah', 'Facilities Manager', 4 * D + 6 * H, 'Hi Wei Ming,\n\nI have checked. The organiser left the company in 2019.\n\nFacilities will hold a meeting to figure out how to remove the meeting series, once we can find a meeting room.\n\nNur Aisyah'),
+        m('Benjamin Ho', 'Strategy', 4 * D + 5 * H, "Hi all! Sounds like we need to get the right people in a room. I have set up a workshop to deep dive into the meeting room shortage.\n\nBenjamin"),
+        m('Benjamin Ho', 'Strategy', 4 * D + 3 * H, 'Hi all! The workshop on the meeting room shortage has been cancelled, as we could not get a room.\n\nBenjamin'),
+        m('Kelvin Ng', 'Sales', 4 * D + 2 * H + 50, 'I can lend you my tissue packet.'),
+      ],
+    },
+    {
+      subject: 'RE: RE: Action required: new password policy 🔑',
+      unread: true,
+      emails: [
+        m('Farhan Ismail', 'IT Support', 2 * D + 8 * H, 'Hi all,\n\nPlease change your password by tomorrow. For your security, your new password must:\n\n• have at least 20 characters\n• have uppercase and lowercase letters, numbers, symbols and 1 emoji\n• not contain any word, name, date or pattern\n• not resemble your last 24 passwords, or anyone else\'s\n• be easy to remember\n• not be written down\n\nRegards,\nFarhan\nIT Support'),
+        m('Kelvin Ng', 'Sales', 2 * D + 7 * H, 'I have tried 31 times. It says my password is too similar to Hui Min\'s. How does it know??'),
+        m('Hui Min Chan', 'Finance', 2 * D + 7 * H - 5, 'KELVIN'),
+        m('Farhan Ismail', 'IT Support', D + 7 * H + 30, 'Hi all,\n\nIT has received a large number of password reset requests since yesterday. The new password policy has been reverted with immediate effect.\n\nRegards,\nFarhan\nIT Support'),
+      ],
+    },
+    {
+      subject: 'RE: RE: RE: Durian in the pantry fridge',
+      unread: true,
+      emails: [
+        m('Nur Aisyah', 'Facilities Manager', 7 * H + 40, 'Dear all,\n\nThis morning, Level 3 was evacuated because of a suspected gas leak. It was a durian.\n\nWill the owner please remove it from the pantry fridge immediately. Durian is strictly prohibited in the office.\n\nRegards,\nNur Aisyah\nFacilities Manager'),
+        m('Jasmine Teo', 'Executive Assistant', 7 * H + 30, 'Hi all,\n\nIt has reached the aircon. 😷 Please own up!'),
+        m('Kelvin Ng', 'Sales', 7 * H + 22, 'Not me. But is it Mao Shan Wang?'),
+        m('Nur Aisyah', 'Facilities Manager', 7 * H, 'Dear all,\n\nNobody has come forward. I will be checking the CCTV, and strict action will be taken against whoever is responsible.\n\nRegards,\nNur Aisyah\nFacilities Manager'),
+        m('Ong Boon Keat', 'Director', 6 * H + 35, 'Mine. Pls keep it chilled.\n\nOng Boon Keat\nDirector\n\nSent from my phone'),
+        m('Nur Aisyah', 'Facilities Manager', 6 * H + 34, 'Dear all,\n\nPlease be careful when opening the pantry fridge, so as not to disturb the durian.\n\nThank you for your cooperation.\n\nRegards,\nNur Aisyah\nFacilities Manager'),
+      ],
+    },
+
     // ── Department vs department ────────────────────────────────────────────
     {
       subject: 'CORRECTION (3): [subject removed on the advice of Legal]',
@@ -1106,8 +1163,11 @@ export interface InboxThread {
 
 /** A random inbox: every `always` thread, then random threads to fill INBOX_SIZE. Newest first. */
 export function pickInbox(rng: Rng, name: string, now = new Date(), size = INBOX_SIZE): InboxThread[] {
-  const pool = shuffle(rng, fillerPool(name));
-  const picked = [...pool.filter((t) => t.always), ...pool.filter((t) => !t.always)].slice(0, size);
+  const pool = fillerPool(name);
+  const picked = pool.filter((t) => t.always);
+  const rest = pool.filter((t) => !t.always);
+  // Taking each pick out of `rest` means no thread shows twice.
+  while (picked.length < size && rest.length) picked.push(...rest.splice(rng.int(0, rest.length - 1), 1));
   const last = (t: FillerThread): number => t.emails[t.emails.length - 1].ago;
   return picked
     .sort((a, b) => last(a) - last(b))
@@ -1116,15 +1176,6 @@ export function pickInbox(rng: Rng, name: string, now = new Date(), size = INBOX
       unread: t.unread,
       emails: t.emails.map((e) => ({ from: e.from, role: e.role, body: e.body, time: when(new Date(now.getTime() - e.ago * 60_000), now) })),
     }));
-}
-
-function shuffle<T>(rng: Rng, items: T[]): T[] {
-  const a = items.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = rng.int(0, i);
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
 }
 
 const TZ = 'Asia/Singapore';
