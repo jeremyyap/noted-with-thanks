@@ -1,7 +1,7 @@
 import type { ChildStyle, EmitterSpec } from '../bullets/emitter';
 import { fireLaser, LASER_WARNING } from '../bullets/laser';
 import type { ScriptGen } from '../core/script';
-import { W } from '../config';
+import { H, W } from '../config';
 import { SHIELDS } from '../shields/shields';
 import type { Arena } from '../stage/arena';
 import type { Enemy } from './enemy';
@@ -55,28 +55,49 @@ const RING_CLEARANCE = 80;
 /** Sustainability: a ring that flies out to the edges, slows to a stop, and returns to where it came from. */
 export const returningRing = repeat((a, e) => {
   if (Math.hypot(a.player.x - e.x, a.player.y - e.y) < RING_CLEARANCE) return;
-  ring(a, e, 16, 3, a.rng.range(0, TAU), { radius: BIG, motion: 'return', accel: 0.0125, maxSpeed: 2.4, windFactor: 0, look: 'spin' });
+  ring(a, e, 14, 3, a.rng.range(0, TAU), { radius: BIG, motion: 'return', accel: 0.0125, maxSpeed: 2.4, windFactor: 0, look: 'spin' });
 });
+
+/** An attack fired each time an enemy that goes from place to place (see dash) comes to a stop. */
+const onArrival =
+  (shoot: (a: Arena, e: Enemy) => void): EscortAttack =>
+  (a) =>
+    function* (e) {
+      let [x, y] = [e.x, e.y];
+      let moving = true;
+      for (;;) {
+        yield 1;
+        const still = e.x === x && e.y === y;
+        [x, y] = [e.x, e.y];
+        if (still && moving && inView(e)) shoot(a, e);
+        moving = !still;
+      }
+    };
+
+/** How long the lawyer's lasers show as thin lines, and how long they can then hit you (ticks). */
+const LAWYER_WARNING = 90;
+const LAWYER_BEAM = 48;
 
 /** Legal: thin lines show where the lasers will be, the middle one through you; then all of them fire, and stay a while. */
-export const lasers = repeat((a, e) => {
+export const lasers = onArrival((a, e) => {
   const aim = angleTo(a, e);
-  for (const off of [-0.38, 0, 0.38]) fireLaser(a.pool, e.x, e.y, aim + off, ENEMY_COLOR, 90, 48);
+  for (const off of [-0.64, -0.32, 0, 0.32, 0.64]) fireLaser(a.pool, e.x, e.y, aim + off, ENEMY_COLOR, LAWYER_WARNING, LAWYER_BEAM);
 });
 
-/** HR: pairs of waves that weave across each other, leaving a gap wherever they part. */
+/** HR: two braids, one either side of you, each a pair of waves that weave across each other and leave a gap wherever they part. */
 export const braid = repeat(function* (a, e) {
   const ang = angleTo(a, e);
-  const { x, y } = e;
   for (let i = 0; i < 4; i++) {
-    for (const phase of [0, Math.PI]) {
-      fire(a, x, y, ang, 2.5, { radius: BIG, motion: 'sine', amp: 3.2, freq: 0.05, phase, windFactor: 0 });
+    for (const side of [-0.32, 0.32]) {
+      for (const phase of [0, Math.PI]) {
+        fire(a, e.x, e.y, ang + side, 2.5, { radius: BIG, motion: 'sine', amp: 3.2, freq: 0.05, phase, windFactor: 0 });
+      }
     }
     yield 13;
   }
 });
 
-/** Comms: three shots that each split into 3, and then into 3 again, wide enough to cross each other. */
+/** Comms: five shots that each split into 3, and then into 3 again, wide enough to cross each other. */
 export const splitter = repeat((a, e) => {
   const split = (every: number, child: ChildStyle): EmitterSpec => ({
     shape: 'forward',
@@ -87,15 +108,15 @@ export const splitter = repeat((a, e) => {
     popAfter: true,
     child,
   });
-  fan(a, e, angleTo(a, e), 3, 0.9, 2, {
+  fan(a, e, angleTo(a, e), 5, 1.5, 2, {
     radius: 13,
-    emit: split(70, { speed: 1.9, radius: BIG, emit: split(60, { speed: 1.9, radius: PART }) }),
+    emit: split(105, { speed: 1.9, radius: BIG, emit: split(60, { speed: 1.9, radius: PART }) }),
   });
 });
 
-/** Facilities: a big nut that drifts down the screen, giving off six-way rings until it leaves at the bottom. */
+/** Facilities: two big nuts that drift down the screen, one on each side, giving off six-way rings until they leave at the bottom. */
 export const sprinkler = repeat((a, e) =>
-  fire(a, e.x, e.y, DOWN + a.rng.range(-0.25, 0.25), 1, {
+  fan(a, e, DOWN + a.rng.range(-0.05, 0.05), 2, 0.56, 1, {
     radius: 15,
     windFactor: 0,
     look: 'hexagon',
@@ -103,46 +124,65 @@ export const sprinkler = repeat((a, e) =>
   }),
 );
 
-/** Internal Audit: a shot that follows you for nine seconds, then flies on, leaving hollow ones that wait, then slowly drift away. */
+/** Internal Audit: two shots that come round either side and follow you for nine seconds, then fly on, leaving hollow ones that wait, then slowly drift away. */
 export const shadower = repeat((a, e) =>
-  fire(a, e.x, e.y, angleTo(a, e), 1.7, {
+  fan(a, e, angleTo(a, e), 2, 2.2, 1.8, {
     radius: 12,
     windFactor: 0,
     turnRate: 0.011,
     homeTicks: 540,
-    emit: { shape: 'ring', count: 1, every: 36, times: 15, turn: 2.4, child: { speed: 0.05, motion: 'accel', accel: 0.01, maxSpeed: 1.2, hold: 180, radius: PART, look: 'ring' } },
+    emit: { shape: 'ring', count: 1, every: 24, times: 22, turn: 2.4, child: { speed: 0.05, motion: 'accel', accel: 0.01, maxSpeed: 1.2, hold: 180, radius: PART, look: 'ring' } },
   }),
 );
 
-/** Ticks for a turret to glide nearly to a stop. */
-const TURRET_GLIDE = 100;
+/** Ticks for a turret to glide nearly to a stop, and how quickly it slows. */
+const TURRET_GLIDE = 140;
+const TURRET_BRAKE = 0.02;
 
-/** Shots that glide to a stop in mid-air, and then each fire a laser at you. */
-export const turrets = repeat((a, e) =>
-  fan(a, e, angleTo(a, e) + a.rng.range(-0.2, 0.2), 3, 1.5, 5.5, {
-    radius: BIG,
-    motion: 'brake',
-    accel: 0.03,
-    windFactor: 0,
-    look: 'target',
-    life: TURRET_GLIDE + LASER_WARNING + 24,
-    emit: { shape: 'laser', count: 1, every: TURRET_GLIDE, times: 1, child: { speed: 0 } },
-  }),
-);
+/** Shots that glide to a stop along both sides of the lower half, and then each fire a laser at you. */
+export const turrets = repeat((a, e) => {
+  for (const [from, to] of [[0.5, 0.64], [0.74, 0.9]]) {
+    const y = H * a.rng.range(from, to);
+    for (const x of [35, W - 35]) {
+      // Braking, it covers its first tick's distance over TURRET_BRAKE.
+      fire(a, e.x, e.y, Math.atan2(y - e.y, x - e.x), Math.hypot(x - e.x, y - e.y) * TURRET_BRAKE, {
+        radius: BIG,
+        motion: 'brake',
+        accel: TURRET_BRAKE,
+        windFactor: 0,
+        look: 'target',
+        life: TURRET_GLIDE + LASER_WARNING + 24,
+        emit: { shape: 'laser', count: 1, every: TURRET_GLIDE, times: 1, child: { speed: 0 } },
+      });
+    }
+  }
+});
 
-/** A big ball that bounces off the sides and the floor, and bursts as it lands the second time. */
-export const beachBall = repeat((a, e) =>
-  fire(a, e.x, e.y, DOWN + (e.x < a.player.x ? -1 : 1) * a.rng.range(1.1, 1.5), 1.9, {
-    radius: 15,
-    windFactor: 0,
-    motion: 'boomerang',
-    accel: 0.025,
-    bounciness: 0.75,
-    bounces: 3,
-    look: 'ball',
-    emit: { shape: 'ring', count: 12, every: 520, times: 1, popAfter: true, child: { speed: 1.9, radius: PART } },
-  }),
-);
+const BALL_RADIUS = 15;
+const BALL_GRAVITY = 0.025;
+const BALL_BOUNCE = 0.6;
+
+/** Two big balls, one to each side, that bounce low along the floor and burst as they land the second time. */
+export const beachBall = repeat((a, e) => {
+  for (const side of [-1, 1]) {
+    const ang = DOWN + side * a.rng.range(1.0, 1.5);
+    const speed = 1.9;
+    const down = Math.sin(ang) * speed;
+    // How fast it lands, how long that takes, and then the length of a bounce.
+    const landing = Math.sqrt(down * down + 2 * BALL_GRAVITY * (H - BALL_RADIUS - e.y));
+    const second = (landing - down) / BALL_GRAVITY + (2 * landing * BALL_BOUNCE) / BALL_GRAVITY;
+    fire(a, e.x, e.y, ang, speed, {
+      radius: BALL_RADIUS,
+      windFactor: 0,
+      motion: 'boomerang',
+      accel: BALL_GRAVITY,
+      bounciness: BALL_BOUNCE,
+      bounces: 3,
+      look: 'ball',
+      emit: { shape: 'ring', count: 16, every: Math.round(second), times: 1, popAfter: true, child: { speed: 1.9, radius: PART } },
+    });
+  }
+});
 
 /** A spiral of two arms that never stops, turning one way and then the other. `every` is the ticks between shots. */
 export const spiral: EscortAttack = (a, every) =>
@@ -161,10 +201,10 @@ export const spiral: EscortAttack = (a, every) =>
 /** Closer than this, a lift operator holds its fire. */
 const LIFT_CLEARANCE = 90;
 
-/** Level shots across the screen, from an enemy riding up and down one side (see ride). */
+/** Pairs of nearly level shots across the screen, from an enemy riding up and down one side (see ride). */
 export const levelShots = repeat((a, e) => {
   if (Math.hypot(a.player.x - e.x, a.player.y - e.y) < LIFT_CLEARANCE) return;
-  fire(a, e.x, e.y, e.x < W / 2 ? 0 : Math.PI, 1.9, { radius: BIG, windFactor: 0 });
+  fan(a, e, e.x < W / 2 ? 0 : Math.PI, 2, 0.16, 1.9, { radius: BIG, windFactor: 0 });
 });
 
 /** Shots in one swing of a hose, and the ticks between them. */
@@ -213,24 +253,26 @@ export const arcWall = repeat((a, e) => {
   }
 });
 
-/** Two rings, a quick one and a slow one in its gaps, each time an enemy that dashes about (see dash) comes to a stop. */
-export const arrivalRings: EscortAttack = (a) =>
-  function* (e) {
-    let [x, y] = [e.x, e.y];
-    let moving = true;
-    for (;;) {
-      yield 1;
-      const still = e.x === x && e.y === y;
-      [x, y] = [e.x, e.y];
-      if (still && moving && inView(e) && Math.hypot(a.player.x - x, a.player.y - y) > RING_CLEARANCE) {
-        const n = 13;
-        const from = a.rng.range(0, TAU);
-        ring(a, e, n, 2.6, from, { radius: BIG });
-        ring(a, e, n, 1.7, from + Math.PI / n, { radius: BIG });
-      }
-      moving = !still;
-    }
-  };
+/** Two rings, a quick one and a slow one in its gaps. */
+export const arrivalRings = onArrival((a, e) => {
+  if (Math.hypot(a.player.x - e.x, a.player.y - e.y) < RING_CLEARANCE) return;
+  const n = 13;
+  const from = a.rng.range(0, TAU);
+  ring(a, e, n, 2.6, from, { radius: BIG });
+  ring(a, e, n, 1.7, from + Math.PI / n, { radius: BIG });
+});
+
+/** A pair of shots up and a pair down at a time, from an enemy crossing the middle of the screen. */
+export const bothWays = repeat((a, e) => {
+  if (Math.hypot(a.player.x - e.x, a.player.y - e.y) < RING_CLEARANCE) return;
+  for (const way of [-DOWN, DOWN]) fan(a, e, way, 2, 0.5, 2, { radius: BIG, windFactor: 0 });
+});
+
+/** Slow shots left drifting up, two at a time, from an enemy sweeping the floor. */
+export const dust = repeat((a, e) => {
+  if (Math.hypot(a.player.x - e.x, a.player.y - e.y) < RING_CLEARANCE) return;
+  fan(a, e, -DOWN + a.rng.range(-0.25, 0.25), 2, 0.5, 0.3, { radius: BIG, motion: 'accel', accel: 0.01, maxSpeed: 1.3, windFactor: 0 });
+});
 
 /** An attack whose bullets, and any they fire in turn, are the colour of its enemy's shield. */
 export const inShieldColour = (a: Arena, pattern: (e: Enemy) => ScriptGen) =>

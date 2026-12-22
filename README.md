@@ -72,7 +72,7 @@ Practice against a single shield type, with no enemy attacks (only your own shot
 
 To preview random waves, open `http://localhost:5173/?waves=4&shields=leverage,synergy`: the
 difficulty (1–7) and the special shields allowed (none = all Plain). Either can be `random`. `?swarm=patrol` shows a single swarm
-(`v`, `conga`, `pincer`, `cloud`, `block`, `ripple`, `wheel`, `minelayers`, `undertow`, `patrol`). `?escort=all` shows every escort in turn, `?escort=lawyer` only one; add `&swarm=v` to see it with a swarm. `N` skips to the next wave (with F3 on).
+(`v`, `conga`, `pincer`, `cloud`, `block`, `ripple`, `wheel`, `minelayers`, `undertow`, `patrol`). `?escort=all` shows every escort in turn, easiest first, `?escort=lawyer` only one; add `&swarm=v` to see it with a swarm. `N` skips to the next wave (with F3 on).
 
 To see bullets that fire bullets (sprinklers, mines, cluster shells), open
 http://localhost:5173/?demo=emitters.

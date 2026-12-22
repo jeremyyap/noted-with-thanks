@@ -50,6 +50,10 @@ function watch(formation: string | Formation, ticks: number, look: (b: Bullet, t
 }
 
 describe('escorts', () => {
+  it('are listed easiest first: 2 rated 1, 4 rated 2, and 5 each of 3 to 5', () => {
+    expect(ESCORTS.map((e) => e.rating)).toEqual([1, 1, 2, 2, 2, 2, ...Array(5).fill(3), ...Array(5).fill(4), ...Array(5).fill(5)]);
+  });
+
   it.each(ESCORTS.map((e) => e.name))('%s: fires, with bullets at least twice the size of a plain swarm bullet', (name) => {
     let seen = 0;
     watch(name, 900, (b) => {
@@ -203,7 +207,7 @@ describe('escorts', () => {
   it("the recycler's rings reach the bottom of the screen, then come back", () => {
     let lowest = 0;
     let returned = false;
-    watch('recycler', 700, (b) => {
+    watch('recyclers', 700, (b) => {
       lowest = Math.max(lowest, b.y);
       if (b.returning && Math.hypot(b.x - b.anchorX, b.y - b.anchorY) < 60) returned = true;
     });

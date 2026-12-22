@@ -144,32 +144,69 @@ export function enterHover(x: number, y: number, swayAmp = 0, swayPeriod = 240, 
   };
 }
 
-/** Come in at the top of column x, then ride down to `bottom` and back up to `top`, over and over, taking `period` ticks. */
-export function ride(x: number, top: number, bottom: number, period: number, enterTicks = 60): Mover {
-  const enter = enterHover(x, top, 0, 1, enterTicks);
+/** How far from its place an enemy is, `t` ticks after it got there. */
+export type Path = (t: number) => readonly [number, number];
+
+/** Come in from above to the start of a path round (x, y), then follow it. */
+export function roam(x: number, y: number, path: Path, enterTicks = 60): Mover {
+  const [dx, dy] = path(0);
+  const enter = enterHover(x + dx, y + dy, 0, 1, enterTicks);
   return (e) => {
     enter(e);
-    if (e.t > enterTicks) e.y = top + ((bottom - top) * (1 - Math.cos(((e.t - enterTicks) / period) * Math.PI * 2))) / 2;
+    if (e.t <= enterTicks) return;
+    const [px, py] = path(e.t - enterTicks);
+    e.x = x + px;
+    e.y = y + py;
   };
 }
 
-/** Come in above the first spot, then dash from each to the next, waiting `rest` ticks at every one, over and over. */
-export function dash(spots: readonly (readonly [number, number])[], rest: number, enterTicks = 60): Mover {
+const turn = (t: number, period: number) => (t / period) * Math.PI * 2;
+
+/** Round an oval, rx by ry px. `at` is where it starts (radians); a negative period goes the other way. */
+export const oval = (rx: number, ry: number, period: number, at = 0): Path => (t) => [rx * Math.cos(at + turn(t, period)), ry * Math.sin(at + turn(t, period))];
+
+/** Down `depth` px and back up, over and over. */
+export const bob = (depth: number, period: number): Path => (t) => [0, (depth * (1 - Math.cos(turn(t, period)))) / 2];
+
+/** From side to side, `width` px either way, in `hops` hops each way. */
+export const hop = (width: number, height: number, period: number, hops: number): Path => (t) => [
+  width * Math.sin(turn(t, period)),
+  -height * Math.abs(Math.sin(hops * turn(t, period))),
+];
+
+/** Slide in from the side it is on (-1 = the left) at height y, then sweep right across and back, taking `period` ticks. */
+export function sweepAcross(side: -1 | 1, y: number, period: number): Mover {
+  return (e) => {
+    e.x = W / 2 + side * (W / 2 + 40) * Math.cos(turn(e.t, period));
+    if (e.t > period / 4) e.x = W / 2 + side * (W / 2 - 30) * Math.cos(turn(e.t, period));
+    e.y = y;
+  };
+}
+
+/** Come in above (x, y), then keep level with whoever `target` is, `speed` px a tick at most. */
+export function shadow(target: { x: number }, x: number, y: number, speed: number, enterTicks = 60): Mover {
+  const enter = enterHover(x, y, 0, 1, enterTicks);
+  return (e) => {
+    if (e.t <= enterTicks) enter(e);
+    else e.x += Math.max(-speed, Math.min(speed, target.x - e.x));
+  };
+}
+
+/** Come in above the first spot, then dash from each to the next in `ticks`, waiting `rest` ticks at every one, over and over. */
+export function dash(spots: readonly (readonly [number, number])[], rest: number, ticks = 35, enterTicks = 60): Mover {
   const enter = enterHover(spots[0][0], spots[0][1], 0, 1, enterTicks);
   return (e) => {
     enter(e);
     const t = e.t - enterTicks - rest;
     if (t < 0) return;
-    const n = Math.floor(t / (DASH_TICKS + rest));
+    const n = Math.floor(t / (ticks + rest));
     const [x, y] = spots[n % spots.length];
     const [tx, ty] = spots[(n + 1) % spots.length];
-    const k = ease(Math.min(1, (t % (DASH_TICKS + rest)) / DASH_TICKS));
+    const k = ease(Math.min(1, (t % (ticks + rest)) / ticks));
     e.x = x + (tx - x) * k;
     e.y = y + (ty - y) * k;
   };
 }
-const DASH_TICKS = 35;
-
 /** Leave upward from wherever the enemy is now (used when a wave runs out of time). */
 export function retreat(e: Enemy): void {
   const x0 = e.x;
