@@ -159,25 +159,48 @@ export function retreat(e: Enemy): void {
   };
 }
 
-/** Fly a straight line at constant velocity (used for passing waves). */
-export function crossing(x0: number, y0: number, vx: number, vy: number): Mover {
+/**
+ * How many times an enemy that flies through crosses the screen before it leaves: one
+ * pass gives little time to shoot it. It turns round just out of sight.
+ */
+const PASSES = 3;
+/** How far outside the side edges it turns (the game removes it beyond 60). */
+const TURN = 40;
+
+/** Where it is along its passes: x, which pass (from 0), and how far through that pass (0-1). */
+function passing(side: -1 | 1, ticks: number, t: number): { x: number; pass: number; k: number } {
+  const pass = Math.min(PASSES - 1, Math.floor(Math.max(0, t) / ticks));
+  // On the last pass this runs past 1, and off the screen for good.
+  const k = Math.max(0, t) / ticks - pass;
+  const from = pass % 2 === 0 ? side : -side;
+  return { x: W / 2 + from * (W / 2 + TURN) * (1 - 2 * k), pass, k };
+}
+
+/** Distance between the lanes an enemy crosses in, so a file doesn't fly through itself. */
+const LANE = 40;
+
+/**
+ * Crossing: wait `wait` ticks out of sight, then fly across the screen and back, from
+ * the side given (-1 = the left), at `speed` px a tick. It flies out at height y and
+ * back a lane lower. Give it `leaves` so the game removes it once it's gone.
+ */
+export function crossing(side: -1 | 1, y: number, speed: number, wait = 0): Mover {
   return (e) => {
-    e.x = x0 + vx * e.t;
-    e.y = y0 + vy * e.t;
+    const { x, pass } = passing(side, (W + 2 * TURN) / speed, e.t - wait);
+    e.x = x;
+    e.y = y + (pass % 2) * LANE;
   };
 }
 
 /**
  * Swoop: wait `wait` ticks just off a top corner (side -1 = the left), then dive in a
- * curve `depth` px down and back up across the screen, and out past the other side,
- * taking `ticks`. Give it `leaves` so the game removes it once it's gone.
+ * curve `depth` px down and back up across the screen, taking `ticks`, and the same
+ * way back. Give it `leaves` so the game removes it once it's gone.
  */
 export function swoop(side: -1 | 1, depth: number, ticks: number, wait = 0): Mover {
-  const start = side < 0 ? -40 : W + 40;
-  const end = side < 0 ? W + 80 : -80;
   return (e) => {
-    const k = Math.max(0, e.t - wait) / ticks;
-    e.x = start + (end - start) * k;
+    const { x, k } = passing(side, ticks, e.t - wait);
+    e.x = x;
     e.y = -40 + (depth + 40) * Math.sin(Math.PI * Math.min(1, k));
   };
 }

@@ -102,16 +102,13 @@ export class Kit {
     for (const [dx, dy] of guards) this.spawn('other', 24, enterHover(x + dx, y + dy, 24, period), guard);
   }
 
-  /** Passers: `n` small grunts in single file across the screen at height y, from the left (dir 1) or right. */
+  /** Passers: `n` small grunts in single file across the screen at height y and back, starting from the left (dir 1) or right. */
   passers(role: Role, n: number, y: number, dir: 1 | -1, attack: Attack, speed = 1.5): void {
-    for (let i = 0; i < n; i++) {
-      // Each starts further out, so they arrive one after another.
-      const x0 = dir > 0 ? -40 - i * 50 : W + 40 + i * 50;
-      this.spawn(role, 10, crossing(x0, y, dir * speed, 0), attack, true, 16);
-    }
+    // 50 px apart. The side they come from is opposite to where they head.
+    for (let i = 0; i < n; i++) this.spawn(role, 10, crossing(dir > 0 ? -1 : 1, y, speed, (i * 50) / speed), attack, true, 16);
   }
 
-  /** Swoopers: `n` small grunts diving in a curve from one top corner to the other, one after another. */
+  /** Swoopers: `n` small grunts diving in a curve from one top corner to the other and back, one after another. */
   swoopers(role: Role, n: number, side: -1 | 1, depth: number, attack: Attack): void {
     for (let i = 0; i < n; i++) this.spawn(role, 12, swoop(side, depth, 300, i * 40), attack, true, 16);
   }
@@ -516,7 +513,7 @@ export const ESCORTS: Formation[] = [
     name: 'couriers',
     rating: 2,
     build(k) {
-      k.swoopers('main', 4, k.side(), 230, courier);
+      k.swoopers('main', 3, k.side(), 230, courier);
     },
   },
   {

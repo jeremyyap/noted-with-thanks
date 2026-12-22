@@ -55,7 +55,8 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
   if (st.emit) armEmitter(b, st.emit);
 }
 
-const onScreen = (e: Enemy) => e.alive && e.y > 0 && e.y < 600;
+/** On screen and far enough in from the sides to be worth firing from. */
+const inView = (e: Enemy) => e.alive && e.x > 0 && e.x < W && e.y > 0 && e.y < 600;
 
 function angleTo(a: Arena, e: Enemy): number {
   return Math.atan2(a.player.y - e.y, a.player.x - e.x);
@@ -80,7 +81,7 @@ export const aimedVolley =
   function* (e: Enemy): ScriptGen {
     yield o.delay ?? 50 + a.rng.int(0, 40);
     for (;;) {
-      if (onScreen(e)) fan(a, e, angleTo(a, e), o.n, o.spread, o.speed);
+      if (inView(e)) fan(a, e, angleTo(a, e), o.n, o.spread, o.speed);
       yield o.every;
     }
   };
@@ -92,7 +93,7 @@ export const ringPulse =
     yield o.delay ?? 60 + a.rng.int(0, 40);
     let off = a.rng.range(0, TAU);
     for (;;) {
-      if (onScreen(e)) ring(a, e, o.n, o.speed, off);
+      if (inView(e)) ring(a, e, o.n, o.speed, off);
       off += 0.21;
       yield o.every;
     }
@@ -104,7 +105,7 @@ export const dropper =
   function* (e: Enemy): ScriptGen {
     yield 20 + a.rng.int(0, 30);
     for (;;) {
-      if (onScreen(e)) fire(a, e.x, e.y, Math.PI / 2, o.speed);
+      if (inView(e)) fire(a, e.x, e.y, Math.PI / 2, o.speed);
       yield o.every;
     }
   };
@@ -115,9 +116,6 @@ export const dropper =
  * Attacks for single enemies (see squads.ts). They stay off the departments' themes: no
  * 4- or 6-way symmetry, no bullets that return, wave, split or home, no lasers.
  */
-
-/** On screen and far enough in from the sides to be worth firing from. */
-const inView = (e: Enemy) => e.alive && e.x > 0 && e.x < W && e.y > 0 && e.y < 600;
 
 const startDelay = (a: Arena, delay?: number) => delay ?? 50 + a.rng.int(0, 40);
 

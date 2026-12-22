@@ -8,7 +8,7 @@ import { SHIELDS, type ShieldId } from '../src/shields/shields';
 import type { Arena } from '../src/stage/arena';
 import { FORMATION_IDS, formation, groupCount } from '../src/enemies/formations';
 import { SWARMS } from '../src/stage/swarms';
-import { ESCORTS, SQUADS } from '../src/stage/squads';
+import { ESCORTS, Kit, SQUADS } from '../src/stage/squads';
 import { galleryWave, waveGalleryFromUrl } from '../src/stage/waveGallery';
 import { leadOf, MAX_DIFFICULTY, pickWave, pickWaves, type Wave } from '../src/stage/waves';
 
@@ -221,6 +221,24 @@ describe('waves in play', () => {
       return all.reduce((x, y) => x + y) / all.length;
     });
     for (let i = 1; i < rate.length; i++) expect(rate[i]).toBeGreaterThan(rate[i - 1]);
+  });
+
+  it('enemies that fly through stay in sight for at least 12 seconds, and none is removed before that', () => {
+    for (const f of [...SQUADS, ...ESCORTS]) {
+      const { a, enemies } = arena(1);
+      f.build(new Kit(a, f.rating, 'leverage', ['leverage']));
+      for (const e of enemies.filter((x) => x.leaves)) {
+        let seen = 0;
+        for (e.t = 1; e.t < 60 * 60; e.t++) {
+          e.move(e);
+          // The game's rule for removing them.
+          if (e.t > 60 && (e.x < -60 || e.x > W + 60)) break;
+          if (e.x > 0 && e.x < W && e.y > 0) seen++;
+        }
+        expect(seen, f.name).toBeGreaterThan(60 * 12);
+        expect(e.t, f.name).toBeLessThan(60 * 30);
+      }
+    }
   });
 
   it('every enemy comes on screen, and those that fly through leave on their own', () => {
