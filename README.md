@@ -33,12 +33,12 @@ So the weapon you pick decides what you'll have to dodge:
 
 | Weapon | Shot | Echo |
 |---|---|---|
-| 1 Ping | fast, ignores wind; reliable but lowest damage | single fast bullets, the quickest echoes (3.5) |
+| 1 Ping | the fastest bullet, ignores wind; reliable but lowest damage | single bullets, the quickest echoes (3.5) |
 | 2 Broadcast | 5-way fan, some drift, with a bigger, stronger centre pellet drawn as a hollow ring; up close all 5 land | only the centre pellet echoes, as a 5-way fan like its own (8° apart); the side pellets just drain shields (and charge no Blitz burst); burst-ring spokes are 5-way fans |
 | 3 Payload | slow, very big (thick dark rim), weaves 30 px either way, rides the wind | as big, weaving as widely, but slow and readable; drifts in wind |
 | 4 Chaser | one big, slow homing shot with a comet tail; easy to aim | as big, homes on you gently for about 1.3 s |
-| 5 Draft | hold fire to save emails in the air around you (one every 8 ticks, up to 12); let go, or save the twelfth, and they are all sent, each straight at the enemy nearest to it, in front or behind, skipping any that the others will finish off | single bullets aimed at you, all in one wave |
-| 6 Spam | two big studded mines, one forward and one backward; ride the wind and burst on impact into 6 fragments that fly on to the edge of the screen, draining shields without ever being reflected; the backward one bursts at the bottom of the screen if it hits nothing, its fragments fanned upward; for groups | a shell aimed at you that bursts half to four fifths of the way there into a ring of 10 that flies to the screen edge, one of them straight at you; Disruption's and Blitz's burst after a random 90–380 px, in any direction (a Blitz ring bursts all at once) |
+| 5 Draft | hold fire to save emails in the air around you (one every 8 ticks, up to 12); let go, or save the twelfth, and they are all sent, each straight at the enemy nearest to it, in front or behind, skipping any that the others will finish off | single bullets aimed loosely at you (up to 20° off), all in one wave too wide for one sidestep |
+| 6 Spam | two big studded mines, one forward and one backward; ride the wind and burst on impact into 6 fragments that fly on to the edge of the screen, draining shields without ever being reflected; the backward one bursts at the bottom of the screen if it hits nothing, its fragments fanned upward; for groups | echoes go back the way the shell came (at you from the front; from behind, up past you and maybe off the top and in from the bottom; Disruption sends them straight on), and each bursts after a random 90–380 px into a ring of 6 that flies to the screen edge (a Blitz ring bursts all at once) |
 | 7 Stream | continuous beam to the first shield in line | a lance that leaves as soon as the beam does damage and keeps growing while you hold it on, from 80 px at the shortest up to 200; Blitz fires rings of lances whose length scales with its threshold, within the same limits |
 
 ## Run

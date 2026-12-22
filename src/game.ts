@@ -853,7 +853,7 @@ export class Game implements Arena {
       // Spam echoes burst in mid-air into a ring that flies to the screen edge.
       if (b.fuse > 0 && b.shot) {
         const burst = SHOTS[b.shot].echoBurst;
-        if (burst && tickFuse(b, pool, burst, W, H, this.rng, p)) continue;
+        if (burst && tickFuse(b, pool, burst, W, H, this.rng)) continue;
       }
       if (b.arming > 0) b.arming--;
       if (b.life > 0 && --b.life === 0) {

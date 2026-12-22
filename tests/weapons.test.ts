@@ -61,7 +61,7 @@ describe('weapons', () => {
     expect(b.vx).toBeCloseTo(0);
     expect(b.turnRate).toBe(SHOTS.chaser.homing!.turnRate);
     expect(b.homeTicks).toBe(SHOTS.chaser.homing!.ticks);
-    expect(b.speed()).toBeLessThan(PING.bullet.speed / 2);
+    expect(b.speed()).toBeLessThan(PING.bullet.speed);
   });
 
   it('seeker shots are fewer and bigger than needle shots, with a comet tail', () => {
