@@ -6,7 +6,9 @@ import { SYNERGY_RANGE, type Enemy } from '../src/enemies/enemy';
 import { newRun, shieldsForWave } from '../src/run/run';
 import { SHIELDS, type ShieldId } from '../src/shields/shields';
 import type { Arena } from '../src/stage/arena';
-import { ESCORTS, galleryWave, MAX_DIFFICULTY, pickWave, pickWaves, SQUADS, waveGalleryFromUrl, type Wave } from '../src/stage/waves';
+import { FORMATION_IDS, formation, groupCount } from '../src/enemies/formations';
+import { SWARMS } from '../src/stage/swarms';
+import { ESCORTS, galleryWave, leadOf, MAX_DIFFICULTY, pickWave, pickWaves, SQUADS, waveGalleryFromUrl, type Wave } from '../src/stage/waves';
 
 const LEVELS = Array.from({ length: MAX_DIFFICULTY }, (_, i) => i + 1);
 const SPECIAL = (Object.keys(SHIELDS) as ShieldId[]).filter((s) => s !== 'plain');
@@ -69,8 +71,7 @@ describe('picking a wave', () => {
   });
 
   it('is mostly swarms, but not only', () => {
-    const swarms = seeds(200).filter((s) => pickWave(new Rng(s), { difficulty: 4, shields: ['blitz'] }).parts.length > 1 ||
-      !SQUADS.some((f) => f.name === pickWave(new Rng(s), { difficulty: 4, shields: ['blitz'] }).parts[0].name));
+    const swarms = seeds(200).filter((s) => pickWave(new Rng(s), { difficulty: 4, shields: ['blitz'] }).parts[0].shape);
     expect(swarms.length).toBeGreaterThan(110);
     expect(swarms.length).toBeLessThan(180);
   });
@@ -80,9 +81,9 @@ describe('picking a wave', () => {
       for (const difficulty of LEVELS) {
         for (const lead of ['swarm', 'squad', undefined] as const) {
           const reqs = [1, 2, 3].map(() => ({ difficulty, lead, shields: [] }));
-          const names = pickWaves(new Rng(seed), reqs).map((w) => w.parts[0].name);
+          const names = pickWaves(new Rng(seed), reqs).map(leadOf);
           expect(new Set(names).size).toBe(3);
-          expect(pickWaves(new Rng(seed), reqs).map((w) => w.parts[0].name)).toEqual(names);
+          expect(pickWaves(new Rng(seed), reqs).map(leadOf)).toEqual(names);
         }
       }
     }
@@ -101,7 +102,8 @@ describe('shields in a wave', () => {
         const worn = shieldsOf(enemies);
         for (const s of worn) expect(['plain', ...shields]).toContain(s);
         expect(worn).toContain(wave.main);
-        if (shields.length) expect(shields).toContain(wave.main);
+        // Only a Plain swarm on its own (difficulty 1) leaves the special shields out.
+        if (shields.length && !(difficulty === 1 && wave.parts[0].shape)) expect(shields).toContain(wave.main);
       }
     }
   });
@@ -126,6 +128,46 @@ describe('shields in a wave', () => {
         for (const e of enemies) if (e.shield.type === 'blitz') expect(e.shield.max).toBeGreaterThan(e.shield.burstThreshold);
       }
     }
+  });
+});
+
+describe('designed swarms', () => {
+  it('have distinct names, a shield for each group, and one rating per formation', () => {
+    expect(new Set(SWARMS.map((s) => s.name)).size).toBe(SWARMS.length);
+    for (const s of SWARMS) expect(s.shields, s.name).toHaveLength(groupCount(s.shape));
+    for (const id of FORMATION_IDS) expect(new Set(SWARMS.filter((s) => s.shape === id).map((s) => s.rating)).size).toBe(1);
+  });
+
+  it('V, pincer and conga are level 1 and always Plain; nothing else is', () => {
+    const plain = SWARMS.filter((s) => s.shields.every((x) => x === 'plain'));
+    expect(plain.map((s) => s.shape).sort()).toEqual(['conga', 'pincer', 'v']);
+    expect(SWARMS.filter((s) => s.rating === 1)).toEqual(plain);
+    for (const s of SWARMS) if (['v', 'pincer', 'conga'].includes(s.shape)) expect(plain).toContain(s);
+  });
+
+  it('cloud wears a different shield on every ring; Synergy is only ever on the inside', () => {
+    for (const s of SWARMS) {
+      if (s.shape === 'cloud') expect(new Set(s.shields).size).toBe(3);
+      expect(s.shields.slice(1)).not.toContain('synergy');
+    }
+  });
+
+  it('there is always one for a newly introduced shield, alone or with any other', () => {
+    for (const a of SPECIAL) {
+      const alone = pickWave(new Rng(1), { difficulty: 2, shields: [a], lead: 'swarm' });
+      expect(alone.main).toBe(a);
+      expect(alone.parts[0].shape).toBeDefined();
+      for (const b of SPECIAL) {
+        if (a === b || [a, b].sort().join() === 'alignment,granularity') continue;
+        expect(SWARMS.some((s) => s.shape === 'block' && s.shields.includes(a) && s.shields.includes(b)), `${a}, ${b}`).toBe(true);
+      }
+    }
+  });
+
+  it('the block has 12 members, 4 of them inside', () => {
+    const groups = formation('block').map((m) => m.group);
+    expect(groups).toHaveLength(12);
+    expect(groups.filter((g) => g === 0)).toHaveLength(4);
   });
 });
 
@@ -205,13 +247,24 @@ describe('the preview URL', () => {
     expect(waveGalleryFromUrl('?waves=3&shields=leverage,nope,blitz')).toEqual({ difficulty: 3, shields: ['leverage', 'blitz'] });
     expect(waveGalleryFromUrl('?waves')).toEqual({ difficulty: 1, shields: [] });
     expect(waveGalleryFromUrl('?waves=random&shields=random')).toEqual({ difficulty: 'random', shields: 'random' });
+    expect(waveGalleryFromUrl('?swarm=patrol')).toEqual({ difficulty: 1, shields: 'random', swarm: 'patrol' });
+    expect(waveGalleryFromUrl('?swarm=nope')).toBeNull();
     expect(waveGalleryFromUrl('?sandbox')).toBeNull();
+  });
+
+  it.each(FORMATION_IDS)('can show only the %s', (swarm) => {
+    const r = new Rng(3);
+    for (let i = 0; i < 20; i++) {
+      const w = galleryWave(r, { difficulty: 1, shields: 'random', swarm });
+      expect(w.parts).toHaveLength(1);
+      expect(w.parts[0].shape).toBe(swarm);
+    }
   });
 
   it('random draws every difficulty and every special shield', () => {
     const r = new Rng(1);
     const waves = seeds(200).map(() => galleryWave(r, { difficulty: 'random', shields: 'random' }));
     expect(new Set(waves.map((w) => w.difficulty)).size).toBe(MAX_DIFFICULTY);
-    expect(new Set(waves.map((w) => w.main))).toEqual(new Set(SPECIAL));
+    for (const s of SPECIAL) expect(waves.map((w) => w.main)).toContain(s);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Bullet, TRAIL_LEN } from '../src/bullets/bullet';
-import { distSqToBullet, pushTrail, wrapBottom, RETURN_CATCH, steerToward, stepBullet, stepReturn, wrapTop } from '../src/bullets/motion';
+import { bounceEdges, distSqToBullet, pushTrail, wrapBottom, RETURN_CATCH, steerToward, stepBullet, stepReturn, wrapTop } from '../src/bullets/motion';
 import { Rng } from '../src/core/rng';
 import { Wind } from '../src/stage/wind';
 
@@ -9,6 +9,25 @@ const still = { x: 0, y: 0 };
 function bullet(init: Partial<Bullet>): Bullet {
   return Object.assign(new Bullet(0), init);
 }
+
+describe('bouncing off the edges', () => {
+  it('turns back from the sides and bottom, as many times as it has bounces', () => {
+    const b = bullet({ x: 477, y: 300, vx: 2, vy: 1, radius: 5, bounces: 2 });
+    expect(bounceEdges(b, 480, 640)).toBe(true);
+    expect([b.x, b.vx, b.vy]).toEqual([475, -2, 1]);
+    b.y = 638;
+    expect(bounceEdges(b, 480, 640)).toBe(true);
+    expect([b.y, b.vx, b.vy]).toEqual([635, -2, -1]);
+    b.x = 3;
+    expect(bounceEdges(b, 480, 640)).toBe(false);
+    expect(b.vx).toBe(-2);
+  });
+
+  it('leaves through the top', () => {
+    const b = bullet({ x: 200, y: 2, vx: 0, vy: -2, radius: 5, bounces: 3 });
+    expect(bounceEdges(b, 480, 640)).toBe(false);
+  });
+});
 
 describe('wind', () => {
   it('pushes bullets in proportion to windFactor, up to the wind speed', () => {

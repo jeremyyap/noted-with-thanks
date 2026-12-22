@@ -17,18 +17,21 @@ import {
 } from '../enemies/patterns';
 import { BLITZ_THRESHOLD, SHIELDS, type ShieldId } from '../shields/shields';
 import type { Arena } from './arena';
+import { SWARMS, type Swarm } from './swarms';
 
 /**
  * Random waves. pickWave draws one for a difficulty (1-7) and the shields it may use.
  *
  * Every formation has a difficulty rating, and a wave's formations add up to exactly
  * the wave's difficulty. A wave is either
- * - a swarm (rated 1-4: the higher, the more of its members wear a special shield),
- *   with an escort of single enemies (rated 1-4) making up the rest; or
+ * - a swarm (rated 1-4), with an escort of single enemies (rated 1-4) making up the
+ *   rest; or
  * - a squad of single enemies, rated for the whole wave.
  *
- * Formations don't name shields, only roles (see Role); the wave fills them in from the
- * shields it was given. To add a formation, add it to SQUADS or ESCORTS with a rating.
+ * Swarms are designed with their shields (swarms.ts); only those whose shields are all
+ * allowed are drawn. Squads and escorts don't name shields, only roles (see Role); the
+ * wave fills them in from the shields it was given. To add one, add it to SQUADS or
+ * ESCORTS with a rating.
  */
 
 export const MAX_DIFFICULTY = 7;
@@ -40,7 +43,7 @@ export interface WaveRequest {
   shields: readonly ShieldId[];
   /** Only swarm waves, or only squads. Left out: mostly swarms. */
   lead?: 'swarm' | 'squad';
-  /** Formations not to lead with (names), so a section's waves differ. */
+  /** Formations not to lead with (squad names or swarm shapes), so a section's waves differ. */
   avoid?: readonly string[];
 }
 
@@ -48,8 +51,8 @@ export interface Wave {
   difficulty: number;
   /** The special shield it is built around ('plain' if none was given). */
   main: ShieldId;
-  /** Its formations and their ratings, the leading one first. */
-  parts: { name: string; rating: number }[];
+  /** Its formations and their ratings, the leading one first. A swarm names its shape too. */
+  parts: { name: string; rating: number; shape?: FormationId }[];
   /** Spawns its enemies; positions shift a little each time (drawn from a.rng). */
   spawn(a: Arena): void;
 }
@@ -69,13 +72,9 @@ type Attack = (k: Kit) => Pattern;
 const SWARM_CHANCE = 0.7;
 /** Chance that an 'other' enemy is Plain. */
 const PLAIN_CHANCE = 0.4;
-/** For each rating above 1, how many more of a swarm's outer members wear a special shield. */
-const SWARM_SPECIAL = 0.15;
 /** Attacks get this much quicker, and shields this much bigger, per difficulty above 2. */
 const TEMPO_STEP = 0.06;
 const SHIELD_STEP = 0.1;
-/** Highest rating of a swarm and of an escort. */
-const MAX_PART = 4;
 
 // ------------------------------------------------------------------ building blocks
 
@@ -153,14 +152,13 @@ class Kit {
     for (let i = 0; i < n; i++) this.spawn(role, 12, swoop(side, depth, 300, i * 40), attack, true, 16);
   }
 
-  swarm(id: FormationId, rating: number): void {
+  swarm(sw: Swarm): void {
     const max = this.max(SWARM_SHIELD);
-    spawnFormation(this.a, id, {
-      shieldFor: (m) =>
-        m.core ? this.main : this.a.rng.next() < SWARM_SPECIAL * (rating - 1) ? this.special() : 'plain',
+    spawnFormation(this.a, sw.shape, {
+      shieldFor: (m) => sw.shields[m.group],
       max,
       burstThreshold: blitzThreshold(max),
-      pattern: swarmAttack(this.a, id),
+      pattern: swarmAttack(this.a, sw.shape),
     });
   }
 
@@ -524,7 +522,7 @@ export const ESCORTS: Formation[] = [
     name: 'messengers',
     rating: 1,
     build(k) {
-      k.passers('other', 3, 50, k.side(), drop);
+      k.passers('main', 3, 50, k.side(), drop);
     },
   },
   {
@@ -546,7 +544,7 @@ export const ESCORTS: Formation[] = [
     name: 'couriers',
     rating: 2,
     build(k) {
-      k.swoopers('other', 4, k.side(), 230, light);
+      k.swoopers('main', 4, k.side(), 230, light);
     },
   },
   {
@@ -598,41 +596,64 @@ export const ESCORTS: Formation[] = [
 
 const one = <T>(r: Rng, xs: readonly T[]): T => xs[r.int(0, xs.length - 1)];
 
+/** What a wave is led by, for telling waves apart: a swarm's shape (whatever its shields) or a squad's name. */
+export const leadOf = (w: Wave): string => w.parts[0].shape ?? w.parts[0].name;
+
 /** xs without the avoided ones, unless that leaves none. */
-function fresh<T extends { name: string }>(xs: T[], avoid: readonly string[]): T[] {
-  const left = xs.filter((x) => !avoid.includes(x.name));
+function fresh<T extends string>(xs: T[], avoid: readonly string[]): T[] {
+  const left = xs.filter((x) => !avoid.includes(x));
   return left.length ? left : xs;
 }
 
-const SWARMS = FORMATION_IDS.map((id) => ({ id, name: id as string }));
+/** An escort that makes up the rest of a swarm's wave and shows the main shield. */
+const escortsFor = (rating: number, main: ShieldId) =>
+  ESCORTS.filter((f) => f.rating === rating && (main !== 'synergy' || f.core));
+
+/**
+ * The swarms a wave of this difficulty can have. A Plain swarm needs an escort to bring
+ * the main shield; any other must wear it itself, and nothing that isn't allowed.
+ */
+function swarmsFor(difficulty: number, main: ShieldId, shields: readonly ShieldId[]): Swarm[] {
+  return SWARMS.filter((sw) => {
+    const rest = difficulty - sw.rating;
+    if (rest < 0 || (rest > 0 && !ESCORTS.some((f) => f.rating === rest))) return false;
+    if (sw.shields.every((s) => s === 'plain')) return rest === 0 || escortsFor(rest, main).length > 0;
+    return sw.shields.includes(main) && sw.shields.every((s) => s === 'plain' || shields.includes(s));
+  });
+}
 
 /** Draws a random wave whose formations add up to the difficulty, using only the shields given (and Plain). */
 export function pickWave(r: Rng, req: WaveRequest): Wave {
   const difficulty = Math.max(1, Math.min(MAX_DIFFICULTY, Math.round(req.difficulty)));
   const avoid = req.avoid ?? [];
   const shields = req.shields.filter((s) => s !== 'plain');
-  const main: ShieldId = shields.length ? one(r, shields) : 'plain';
+  let main: ShieldId = shields.length ? one(r, shields) : 'plain';
 
-  // Synergy needs a group to sit in the middle of; every swarm has a middle, not every squad.
+  // Synergy needs a group to sit in the middle of, which not every squad has.
   const squads = SQUADS.filter((f) => f.rating === difficulty && (main !== 'synergy' || f.core));
-  const lead = req.lead ?? (r.next() < SWARM_CHANCE ? 'swarm' : 'squad');
+  const swarms = swarmsFor(difficulty, main, shields);
+  const wantSwarm = (req.lead ?? (r.next() < SWARM_CHANCE ? 'swarm' : 'squad')) === 'swarm';
 
   const parts: Wave['parts'] = [];
   const builds: ((k: Kit) => void)[] = [];
-  if (lead === 'squad' && squads.length) {
-    const squad = one(r, fresh(squads, avoid));
-    parts.push({ name: squad.name, rating: squad.rating });
-    builds.push((k) => squad.build(k));
-  } else {
-    const swarm = one(r, fresh(SWARMS, avoid));
-    const rating = r.int(Math.max(1, difficulty - MAX_PART), Math.min(MAX_PART, difficulty));
-    parts.push({ name: swarm.name, rating });
-    builds.push((k) => k.swarm(swarm.id, rating));
-    if (rating < difficulty) {
-      const escort = one(r, ESCORTS.filter((f) => f.rating === difficulty - rating));
+  if (swarms.length && (wantSwarm || !squads.length)) {
+    // The shape first, then one of its versions, so shapes with many versions don't crowd out the rest.
+    const shape = one(r, fresh([...new Set(swarms.map((sw) => sw.shape))], avoid));
+    const swarm = one(r, swarms.filter((sw) => sw.shape === shape));
+    parts.push({ name: swarm.name, rating: swarm.rating, shape });
+    builds.push((k) => k.swarm(swarm));
+    const rest = difficulty - swarm.rating;
+    if (rest > 0) {
+      const fitting = escortsFor(rest, main);
+      const escort = one(r, fitting.length ? fitting : ESCORTS.filter((f) => f.rating === rest));
       parts.push({ name: escort.name, rating: escort.rating });
       builds.push((k) => escort.build(k));
-    }
+    } else if (swarm.shields.every((s) => s === 'plain')) main = 'plain';
+  } else {
+    const name = one(r, fresh(squads.map((f) => f.name), avoid));
+    const squad = squads.find((f) => f.name === name)!;
+    parts.push({ name, rating: squad.rating });
+    builds.push((k) => squad.build(k));
   }
   return {
     difficulty,
@@ -648,7 +669,7 @@ export function pickWave(r: Rng, req: WaveRequest): Wave {
 /** One wave for each request, each led by a different formation. */
 export function pickWaves(r: Rng, reqs: readonly WaveRequest[]): Wave[] {
   const waves: Wave[] = [];
-  for (const req of reqs) waves.push(pickWave(r, { ...req, avoid: [...(req.avoid ?? []), ...waves.map((w) => w.parts[0].name)] }));
+  for (const req of reqs) waves.push(pickWave(r, { ...req, avoid: [...(req.avoid ?? []), ...waves.map(leadOf)] }));
   return waves;
 }
 
@@ -658,17 +679,24 @@ export function pickWaves(r: Rng, reqs: readonly WaveRequest[]): Wave[] {
 export interface WaveGallery {
   difficulty: number | 'random';
   shields: ShieldId[] | 'random';
+  /** Only this swarm; the difficulty is then at least its rating. */
+  swarm?: FormationId;
 }
 
-/** Reads `?waves=3&shields=leverage,blitz` from the page URL (null without `waves`). Either can be `random`. */
+/**
+ * Reads `?waves=3&shields=leverage,blitz` from the page URL. Either can be `random`.
+ * `?swarm=patrol` shows one swarm, with random shields unless given. Null without either.
+ */
 export function waveGalleryFromUrl(search: string): WaveGallery | null {
   const q = new URLSearchParams(search);
   const waves = q.get('waves');
-  if (waves === null) return null;
-  const shields = q.get('shields') ?? '';
+  const swarm = FORMATION_IDS.find((id) => id === q.get('swarm'));
+  if (waves === null && !swarm) return null;
+  const shields = q.get('shields') ?? (swarm ? 'random' : '');
   return {
     difficulty: waves === 'random' ? 'random' : Number(waves) || 1,
     shields: shields === 'random' ? 'random' : shields.split(',').filter((s): s is ShieldId => Object.hasOwn(SHIELDS, s)),
+    ...(swarm && { swarm }),
   };
 }
 
@@ -680,11 +708,18 @@ function randomShields(r: Rng): ShieldId[] {
 
 /** The next wave of a preview. */
 export function galleryWave(r: Rng, g: WaveGallery, avoid: readonly string[] = []): Wave {
-  return pickWave(r, {
-    difficulty: g.difficulty === 'random' ? r.int(1, MAX_DIFFICULTY) : g.difficulty,
-    shields: g.shields === 'random' ? randomShields(r) : g.shields,
-    avoid,
-  });
+  const least = g.swarm ? SWARMS.find((sw) => sw.shape === g.swarm)!.rating : 1;
+  const draw = () =>
+    pickWave(r, {
+      difficulty: g.difficulty === 'random' ? r.int(least, MAX_DIFFICULTY) : Math.max(least, g.difficulty),
+      shields: g.shields === 'random' ? randomShields(r) : g.shields,
+      lead: g.swarm && 'swarm',
+      avoid,
+    });
+  let wave = draw();
+  // Draw again until it is the swarm asked for (it may not fit every set of shields).
+  for (let i = 0; g.swarm && wave.parts[0].shape !== g.swarm && i < 500; i++) wave = draw();
+  return wave;
 }
 
 /** Preview: random waves, one after another, each until cleared or 20 seconds. */
@@ -692,7 +727,7 @@ export function* waveGallery(a: Arena, g: WaveGallery): ScriptGen {
   let last: string[] = [];
   for (;;) {
     const wave = galleryWave(a.rng, g, last);
-    last = [wave.parts[0].name];
+    last = g.swarm ? [] : [leadOf(wave)];
     a.caption(
       `DIFFICULTY ${wave.difficulty} · ${SHIELDS[wave.main].name.toUpperCase()}\n${wave.parts.map((p) => `${p.name} (${p.rating})`).join('\n+ ')}`,
       120,

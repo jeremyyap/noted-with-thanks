@@ -1,5 +1,5 @@
 import type { Motion } from '../bullets/bullet';
-import { W } from '../config';
+import { H, W } from '../config';
 import { armEmitter, type EmitterSpec } from '../bullets/emitter';
 import type { ScriptGen } from '../core/script';
 import type { Arena } from '../stage/arena';
@@ -16,6 +16,11 @@ export interface ShotStyle {
   amp?: number;
   freq?: number;
   tint?: number;
+  /** Homing: turns toward the player by up to turnRate a tick, for homeTicks ticks. */
+  turnRate?: number;
+  homeTicks?: number;
+  /** Times it bounces off the sides or bottom of the screen. */
+  bounces?: number;
   /** Makes the shot fire bullets of its own. */
   emit?: EmitterSpec;
 }
@@ -39,6 +44,9 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
   b.freq = st.freq ?? 0;
   b.faction = 'enemy';
   b.tint = st.tint ?? ENEMY_COLOR;
+  b.turnRate = st.turnRate ?? 0;
+  b.homeTicks = st.homeTicks ?? 0;
+  b.bounces = st.bounces ?? 0;
   if (st.emit) armEmitter(b, st.emit);
 }
 
@@ -232,26 +240,77 @@ export const doubleRing =
 // ------------------------------------------------------------------ swarm patterns
 
 export interface SwarmFireOptions {
-  /** Aimed at the player, or dropped straight down. */
-  aimed: boolean;
+  /** At the player, straight down, or slanting down into the screen from the nearer side. */
+  aim: 'player' | 'down' | 'inward';
   speed: number;
   /** Average ticks between shots. */
   every: number;
+  /** The kind of bullet (a small plain one if left out). */
+  shot?: ShotStyle;
 }
 
 /** Swarm defaults: a shot every ~2 s from each member. */
 export const SWARM_FIRE = { speed: 2.2, every: 120 };
 
+/** A swarm member this close to the player holds its fire, so none fires point-blank as it passes. */
+export const SWARM_HOLD_FIRE = 140;
+
+const canFire = (a: Arena, e: Enemy) =>
+  inView(e) && Math.hypot(a.player.x - e.x, a.player.y - e.y) > SWARM_HOLD_FIRE;
+
 /**
- * A swarm member's attack: one small shot every so often, at a steady rate, so the
- * longer a swarm lives the more it fires. Each gap is varied ±20% so a formation
- * doesn't fire in lockstep.
+ * A swarm member's attack: one shot every so often, at a steady rate, so the longer a
+ * swarm lives the more it fires. Each gap is varied ±20% so a formation doesn't fire
+ * in lockstep.
  */
 export const swarmFire = (a: Arena, o: SwarmFireOptions) =>
   function* (e: Enemy): ScriptGen {
     yield 60 + a.rng.int(0, o.every);
     for (;;) {
-      if (onScreen(e)) fire(a, e.x, e.y, o.aimed ? angleTo(a, e) : Math.PI / 2, o.speed, { radius: 4 });
+      if (canFire(a, e)) {
+        let angle = Math.PI / 2;
+        if (o.aim === 'player') angle = angleTo(a, e);
+        else if (o.aim === 'inward') {
+          const slant = a.rng.range(0.2, 0.9);
+          angle = e.x < W / 2 ? slant : Math.PI - slant;
+        }
+        fire(a, e.x, e.y, angle, o.speed, { radius: 4, ...o.shot });
+      }
+      yield Math.round(o.every * a.rng.range(0.8, 1.2));
+    }
+  };
+
+/** Ticks before a dropped mine bursts, and the share of its speed it loses each tick. */
+const MINE_FUSE = 200;
+const MINE_BRAKE = 0.01;
+
+/**
+ * Drops a mine now and then: it falls, slows almost to a stop somewhere in the lower
+ * part of the screen, then bursts into a ring. The bottom fills up if you stay there.
+ */
+export const swarmMines = (a: Arena, o: { every: number; count: number; speed: number }) =>
+  function* (e: Enemy): ScriptGen {
+    yield 60 + a.rng.int(0, o.every);
+    for (;;) {
+      if (canFire(a, e)) {
+        const fall = Math.max(60, a.rng.range(H * 0.62, H - 50) - e.y);
+        // The speed that covers `fall` by the time the fuse runs out, slowing all the way.
+        const speed = (fall * MINE_BRAKE) / (1 - (1 - MINE_BRAKE) ** MINE_FUSE);
+        fire(a, e.x, e.y, Math.PI / 2, speed, {
+          radius: 9,
+          windFactor: 0,
+          motion: 'brake',
+          accel: MINE_BRAKE,
+          emit: {
+            shape: 'ring',
+            count: o.count,
+            every: MINE_FUSE,
+            times: 1,
+            popAfter: true,
+            child: { speed: o.speed, radius: 4 },
+          },
+        });
+      }
       yield Math.round(o.every * a.rng.range(0.8, 1.2));
     }
   };

@@ -78,6 +78,8 @@ export class Bullet {
   wraps = 0;
   /** Times it may still leave the bottom and come back in at the top (Spam). */
   wrapsBottom = 0;
+  /** Times it can still bounce off the sides or bottom of the screen. */
+  bounces = 0;
   /** Ticks until it bursts into a ring of fragments (Spam echoes); 0 = never. */
   fuse = 0;
   /** A lance still growing to this length (Blitz lances); 0 = done. */
@@ -132,6 +134,7 @@ export class Bullet {
     this.returning = false;
     this.wraps = 0;
     this.wrapsBottom = 0;
+    this.bounces = 0;
     this.fuse = 0;
     this.growTo = 0;
     this.drainOnly = false;

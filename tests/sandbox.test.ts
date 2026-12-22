@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { FORMATION_IDS } from '../src/enemies/formations';
 import { Sandbox, sandboxFromUrl } from '../src/stage/sandbox';
 
 describe('sandbox', () => {
@@ -19,8 +20,8 @@ describe('sandbox', () => {
   it('cycles formation and wind', () => {
     const sb = new Sandbox();
     const shapes = [sb.formation];
-    for (let i = 0; i < 6; i++) (sb.toggleFormation(), shapes.push(sb.formation));
-    expect(shapes).toEqual(['single', 'v', 'conga', 'block', 'cloud', 'pincer', 'single']);
+    for (let i = 0; i < 11; i++) (sb.toggleFormation(), shapes.push(sb.formation));
+    expect(shapes).toEqual(['single', ...FORMATION_IDS, 'single']);
     const seen = [sb.wind];
     for (let i = 0; i < 4; i++) (sb.cycleWind(), seen.push(sb.wind));
     expect(seen).toEqual(['off', 'left', 'right', 'gusting', 'off']);

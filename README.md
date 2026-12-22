@@ -67,7 +67,8 @@ Practice against a single shield type, with no enemy attacks (only your own shot
 `granularity`, `resilience`, `disruption`, `synergy`).
 
 To preview random waves, open `http://localhost:5173/?waves=4&shields=leverage,synergy`: the
-difficulty (1–7) and the special shields allowed (none = all Plain). Either can be `random`. `N` skips to the next wave (with F3 on).
+difficulty (1–7) and the special shields allowed (none = all Plain). Either can be `random`. `?swarm=patrol` shows a single swarm
+(`v`, `conga`, `pincer`, `cloud`, `block`, `ripple`, `wheel`, `minelayers`, `undertow`, `patrol`). `N` skips to the next wave (with F3 on).
 
 To see bullets that fire bullets (sprinklers, mines, cluster shells), open
 http://localhost:5173/?demo=emitters.
@@ -86,7 +87,7 @@ window is hidden and the emails pop up over the game instead: yours, then the re
 
 Debug overlay keys: `[` `]` wind · `B` spawn 5,000 bullets · `G` god mode · `N` kill current wave
 
-Sandbox (`?sandbox`): `,` `.` shield · `F` formation (single, V, conga, block, cloud, pincer) · `V` wind · `-` `=` Blitz threshold (2–24; one ring
+Sandbox (`?sandbox`): `,` `.` shield · `F` formation (single, then each swarm) · `V` wind · `-` `=` Blitz threshold (2–24; one ring
 per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
 
 ## Code map
@@ -101,7 +102,7 @@ per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
 - `src/ui/`: the desktop around the game (`desktop.css`), the mail client (`mail.ts`), which follows the run through game events, and the choice dialog (`choice.ts`, icons in `icons.ts`)
 - `src/run/run.ts`: the run: route, cards, weapon levels and upgrades (pure logic)
 - `src/stage/`: wind, the run's levels (`levels.ts`), the random wave picker
-  and its rated formations (`waves.ts`) and the old stage 1 timeline (`stage1.ts`), all generator scripts
+  and its rated squads and escorts (`waves.ts`), the designed swarms with their shield pairings (`swarms.ts`) and the old stage 1 timeline (`stage1.ts`), all generator scripts
 - `src/render/`: Pixi views (batched particle bullets, enemies, HUD, wind streaks, effects)
 - `src/audio/sfx.ts`: sound effects synthesised at startup (no audio files)
 
