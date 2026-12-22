@@ -461,7 +461,7 @@ export const PLAIN: ShieldDef = {
 export const ALIGNMENT: ShieldDef = {
   id: 'alignment',
   name: 'Alignment',
-  color: 0x7d8bff,
+  color: 0xe46bff,
   onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
     reflectAtTarget(b, cx, cy, s, this.color, ctx);
@@ -493,7 +493,7 @@ export const LEVERAGE: ShieldDef = {
 export const BLITZ: ShieldDef = {
   id: 'blitz',
   name: 'Blitz',
-  color: 0xe46bff,
+  color: 0x7d8bff,
   onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
     s.charge += b.power;
@@ -596,7 +596,7 @@ export const GRANULARITY_SPEED = 0.5;
 export const GRANULARITY: ShieldDef = {
   id: 'granularity',
   name: 'Granularity',
-  color: 0x7fd18b,
+  color: 0xffd447,
   onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
     reflectAtTarget(b, cx, cy, s, this.color, ctx, {
@@ -611,7 +611,7 @@ export const GRANULARITY: ShieldDef = {
 export const RESILIENCE: ShieldDef = {
   id: 'resilience',
   name: 'Resilience',
-  color: 0xffd447,
+  color: 0x7fd18b,
   regen: { delay: 60, perSecond: 0.15 },
   onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
@@ -627,7 +627,7 @@ export const RESILIENCE: ShieldDef = {
 export const DISRUPTION: ShieldDef = {
   id: 'disruption',
   name: 'Disruption',
-  color: 0xf5ecd0,
+  color: 0xff9a3c,
   onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
     b.wraps = 1;

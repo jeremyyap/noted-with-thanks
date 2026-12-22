@@ -20,8 +20,8 @@ export interface ShotStyle {
   emit?: EmitterSpec;
 }
 
-/** Enemies' own bullets are orange; reflected ones take their shield's colour instead. */
-export const ENEMY_COLOR = 0xff9a3c;
+/** Enemies' own bullets are white; reflected ones take their shield's colour instead. */
+export const ENEMY_COLOR = 0xffffff;
 
 export function fire(a: Arena, x: number, y: number, angle: number, speed: number, st: ShotStyle = {}): void {
   const b = a.pool.alloc();
