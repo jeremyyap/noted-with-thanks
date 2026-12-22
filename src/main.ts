@@ -103,7 +103,10 @@ async function boot(): Promise<void> {
     if (e.type === 'level') {
       pause.hidden = false;
       controls?.setWeapons(game.loadout(), game.weaponLevels());
+      controls?.setTurn(game.turnWeapon());
       controls?.setBombs(game.player.bombs);
+    } else if (e.type === 'turn') {
+      controls?.setTurn(game.turnWeapon());
     } else if (e.type === 'bomb') {
       controls?.setBombs(game.player.bombs);
     } else if (e.type === 'sent' || e.type === 'gameover' || e.type === 'clear' || e.type === 'run') {

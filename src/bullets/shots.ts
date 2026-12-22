@@ -262,25 +262,32 @@ export function tickEdgeBurst(b: Bullet, pool: BulletPool, height: number): bool
   if (!top && !(b.vy > 0 && b.y >= height - b.radius)) return false;
   const { burstsAtEdge, impact } = SHOTS[b.shot];
   if (!burstsAtEdge || !impact) return false;
-  const { x, y } = b;
+  const { x, y, boost } = b;
+  const size = sizeOf(b);
   pool.release(b);
   const inward = top ? Math.PI / 2 : -Math.PI / 2;
   for (let i = 0; i < impact.count; i++) {
-    fragment(pool, impact, x, y, inward + (i / (impact.count - 1) - 0.5) * EDGE_BURST_ARC);
+    fragment(pool, impact, x, y, inward + (i / (impact.count - 1) - 0.5) * EDGE_BURST_ARC, boost, size);
   }
   return true;
 }
 
+/** How much bigger than usual a player shot was fired (Strongly worded email). */
+export function sizeOf(b: Bullet): number {
+  return b.shot ? b.radius / SHOTS[b.shot].spec.radius : 1;
+}
+
 /** One impact fragment at (x, y), flying at angle a: a drain-only player shot that lasts until it leaves the screen. */
-function fragment(pool: BulletPool, impact: ImpactSpec, x: number, y: number, a: number): void {
+function fragment(pool: BulletPool, impact: ImpactSpec, x: number, y: number, a: number, boost: number, size: number): void {
   const b = pool.alloc();
   if (!b) return;
   b.x = x;
   b.y = y;
   b.vx = Math.cos(a) * impact.speed;
   b.vy = Math.sin(a) * impact.speed;
-  b.radius = impact.radius;
-  b.power = impact.power;
+  b.radius = impact.radius * size;
+  b.boost = boost;
+  b.power = impact.power * boost;
   b.windFactor = 0;
   b.motion = 'straight';
   b.tint = PLAYER_SHOT;
@@ -293,7 +300,7 @@ function fragment(pool: BulletPool, impact: ImpactSpec, x: number, y: number, a:
 /**
  * A Spam shell has hit the shield centred on (cx, cy) with radius `shieldR` at
  * (hx, hy): spawns its fragments just outside the shield, fanned around the
- * outward direction, as player shots.
+ * outward direction, as player shots with the shell's own damage and size multipliers.
  */
 export function spawnImpact(
   pool: BulletPool,
@@ -303,13 +310,15 @@ export function spawnImpact(
   shieldR: number,
   hx: number,
   hy: number,
+  boost = 1,
+  size = 1,
 ): void {
   const out = Math.atan2(hy - cy, hx - cx);
-  const reach = shieldR + impact.radius + 2;
+  const reach = shieldR + impact.radius * size + 2;
   for (let i = 0; i < impact.count; i++) {
     const t = impact.count === 1 ? 0 : i / (impact.count - 1) - 0.5;
     const a = out + t * impact.arc;
-    fragment(pool, impact, cx + Math.cos(a) * reach, cy + Math.sin(a) * reach, a);
+    fragment(pool, impact, cx + Math.cos(a) * reach, cy + Math.sin(a) * reach, a, boost, size);
   }
 }
 
@@ -317,7 +326,8 @@ export function spawnImpact(
  * Counts down a bullet's fuse. When it runs out on screen, the bullet bursts into a
  * ring of plain enemy fragments in its colour (random rotation), which fly on until
  * they leave the screen, and is released. Off screen it waits until it is back on
- * (a wrapping echo), so the burst is never wasted. Returns true if it burst.
+ * (a wrapping echo), so the burst is never wasted. `size` and `pace` multiply the
+ * fragments' size and speed (upgrades). Returns true if it burst.
  */
 export function tickFuse(
   b: Bullet,
@@ -326,6 +336,8 @@ export function tickFuse(
   width: number,
   height: number,
   rng: Rng,
+  size = 1,
+  pace = 1,
 ): boolean {
   if (b.fuse <= 0) return false;
   if (b.fuse > 1) {
@@ -343,9 +355,9 @@ export function tickFuse(
     if (!f) return true;
     f.x = x;
     f.y = y;
-    f.vx = Math.cos(a) * spec.speed;
-    f.vy = Math.sin(a) * spec.speed;
-    f.radius = spec.radius;
+    f.vx = Math.cos(a) * spec.speed * pace;
+    f.vy = Math.sin(a) * spec.speed * pace;
+    f.radius = spec.radius * size;
     f.power = 1;
     f.windFactor = 0;
     f.motion = 'straight';

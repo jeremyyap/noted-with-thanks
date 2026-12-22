@@ -23,6 +23,8 @@ export interface HudState {
   loadout: number[];
   /** Level of each weapon, by index (1 = base). */
   levels: number[];
+  /** Multitasking: how much of the current weapon's turn is left (0–1); 0 without it. */
+  turnLeft: number;
   windX: number;
   windY: number;
   banner: string;
@@ -54,6 +56,8 @@ export class Hud {
   private lives = new Graphics();
   private bombs = new Graphics();
   private slots: { box: Graphics; label: Text }[] = [];
+  /** A bar along the bottom of the current weapon's slot, running out with its turn (Multitasking). */
+  private turn = new Graphics();
   private wind = new Graphics();
   private windLabel = new Text({ text: 'WIND', style: { fontFamily: FONT, fontSize: 10, fill: 0x8fa0c8 } });
   private banner = new Text({
@@ -97,6 +101,7 @@ export class Hud {
       this.slots.push({ box, label });
       this.view.addChild(box, label);
     });
+    this.view.addChild(this.turn);
   }
 
   /** Shows the loadout's slots, numbered by key; none with touch controls, whose buttons name the weapons. */
@@ -176,12 +181,21 @@ export class Hud {
         label.alpha = on ? 1 : 0.65;
       });
     }
+    if (l.turnLeft !== s.turnLeft || l.weapon !== s.weapon || relayout) this.drawTurn(s);
     if (l.windX !== s.windX || l.windY !== s.windY) this.drawWind(s.windX, s.windY);
     if (l.banner !== s.banner) this.banner.text = s.banner;
     if (l.caption !== s.caption) this.caption.text = s.caption;
     if (l.banner !== s.banner || l.caption !== s.caption) this.drawPanel();
     if (l.status !== s.status) this.status.text = s.status;
     Object.assign(this.last, s);
+  }
+
+  private drawTurn(s: HudState): void {
+    const g = this.turn.clear();
+    const { box } = this.slots[s.weapon];
+    if (!s.turnLeft || !box.visible) return;
+    const { w } = slotRow(s.loadout.length, this.large);
+    g.rect(box.x + 4, box.y + SLOT_H - 3, (w - 8) * s.turnLeft, 2).fill(0xffffff);
   }
 
   /** A dark panel behind the banner or the caption, whichever is showing. */

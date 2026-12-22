@@ -18,7 +18,8 @@ const HARDER = 1;
 
 /**
  * How long each level's waves last. These, and the bosses' bars (bosses.ts), are set for a
- * run of 20 to 25 minutes: waves of about 16 seconds in Procurement, growing to 26.
+ * run of 20 to 25 minutes: waves of about 16 seconds in Procurement, growing to 26. The
+ * shields grow faster than that, since your cards add damage as you go.
  */
 interface Pace {
   /** The whole shield of each wave in sections 1, 2 and 3, whatever enemies it draws. */
@@ -30,9 +31,9 @@ interface Pace {
 /** By place in the run: Procurement, then the three departments. */
 export const PACE: readonly Pace[] = [
   { shield: [105, 120, 145], limit: 30 },
-  { shield: [145, 160, 185], limit: 35 },
-  { shield: [170, 185, 215], limit: 40 },
-  { shield: [195, 215, 245], limit: 45 },
+  { shield: [165, 185, 215], limit: 35 },
+  { shield: [220, 240, 280], limit: 40 },
+  { shield: [300, 335, 380], limit: 45 },
 ];
 
 /** Waits until every enemy is gone; after `limit` ticks the survivors fly off. */

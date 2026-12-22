@@ -59,8 +59,12 @@ export interface ShieldCtx {
   rng: Rng;
   /** Where reflected shots are aimed: the player. */
   target: { x: number; y: number };
-  /** Multiplies every echo's speed (the Slow reply upgrade); 1 if unset. */
+  /** Multiplies every echo's speed (upgrades: Slow reply, Work-life balance); 1 if unset. */
   echoScale?: number;
+  /** How much bigger than usual your shots are (Strongly worded email), which a burst's rings copy; 1 if unset. */
+  shotSize?: number;
+  /** Chance that an echo bullet never appears (Spam filter); 0 if unset. */
+  filtered?: number;
   /** If set, every echo a reflection makes is listed here (for Alignment to copy). */
   echoes?: EchoOut[];
 }
@@ -246,6 +250,11 @@ export function hitShield(s: Shield, b: Bullet, cx: number, cy: number, ctx: Shi
   return SHIELDS[s.type].onHit(s, b, cx, cy, ctx);
 }
 
+/** Whether the Spam filter stops the next echo bullet. */
+function isFiltered(ctx: ShieldCtx): boolean {
+  return !!ctx.filtered && ctx.rng.next() < ctx.filtered;
+}
+
 /**
  * Turns a player bullet into an enemy bullet sent back at the player: it leaves the
  * shield's edge on the side facing the player, aimed at them with a small random
@@ -292,6 +301,8 @@ export function reflectAtTarget(
     (spread > 0 ? ctx.rng.range(-spread, spread) : 0);
 
   const { count, gap } = opts.fan ?? echoOf(b.shot);
+  /** Those the Spam filter stops. Released last, since the rest are copied from the first. */
+  const stopped: Bullet[] = [];
   for (let i = 0; i < count; i++) {
     // The original bullet takes the first slot; the rest are copies of it.
     const e = i === 0 ? b : copyOf(b, ctx.pool);
@@ -308,8 +319,10 @@ export function reflectAtTarget(
     // Spam: each echo bursts after its own random distance.
     const burst = def?.echoBurst;
     e.fuse = burst && speed > 0 ? Math.max(1, Math.round(ctx.rng.range(burst.minDist, burst.maxDist) / speed)) : 0;
-    ctx.echoes?.push({ b: e, aimed: !opts.through && !back });
+    if (isFiltered(ctx)) stopped.push(e);
+    else ctx.echoes?.push({ b: e, aimed: !opts.through && !back });
   }
+  for (const e of stopped) ctx.pool.release(e);
 }
 
 /** Alignment shields copy the echoes of enemies (any shield, Alignment too) this close. */
@@ -319,7 +332,7 @@ export const ALIGNMENT_RANGE = 110;
  * Alignment: an echo sent from `from` is copied from `to`'s shield (radius `toRadius`).
  * An aimed echo is turned to aim at the player from there (a fan keeps its shape);
  * one sent through or back is copied parallel. The copy keeps the echo's look, and
- * is never copied again. Returns null if the pool is full.
+ * is never copied again. Returns null if the pool is full or the Spam filter stops it.
  */
 export function copyEcho(
   o: EchoOut,
@@ -328,6 +341,7 @@ export function copyEcho(
   toRadius: number,
   ctx: ShieldCtx,
 ): Bullet | null {
+  if (isFiltered(ctx)) return null;
   const c = copyOf(o.b, ctx.pool);
   if (!c) return null;
   const { target } = ctx;
@@ -570,23 +584,27 @@ export function finalBurst(s: Shield): Shield | null {
 /** One ring: BLITZ_COUNT spokes, each a single bullet or a fan per the shot type's echo rule. */
 function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield, ctx: ShieldCtx): void {
   const { count, gap } = echoOf(r.shot);
+  // Slowed like any echo: the same flight, played slower.
+  const k = ctx.echoScale ?? 1;
+  const speed = r.speed * k;
   // Spam: the whole ring bursts at once, after one random distance.
   const burst = r.shot ? SHOTS[r.shot].echoBurst : undefined;
   const fuse =
-    burst && r.speed > 0 ? Math.max(1, Math.round(ctx.rng.range(burst.minDist, burst.maxDist) / r.speed)) : 0;
+    burst && speed > 0 ? Math.max(1, Math.round(ctx.rng.range(burst.minDist, burst.maxDist) / speed)) : 0;
   for (let i = 0; i < BLITZ_COUNT; i++) {
     const spoke = angle + (i / BLITZ_COUNT) * Math.PI * 2;
     const x = cx + Math.cos(spoke) * (s.radius + 2);
     const y = cy + Math.sin(spoke) * (s.radius + 2);
-    for (let k = 0; k < count; k++) {
+    for (let j = 0; j < count; j++) {
+      if (isFiltered(ctx)) continue;
       const b = ctx.pool.alloc();
       if (!b) return;
-      const a = spoke + (k - (count - 1) / 2) * gap;
+      const a = spoke + (j - (count - 1) / 2) * gap;
       b.x = x;
       b.y = y;
-      b.vx = Math.cos(a) * r.speed;
-      b.vy = Math.sin(a) * r.speed;
-      b.radius = r.radius;
+      b.vx = Math.cos(a) * speed;
+      b.vy = Math.sin(a) * speed;
+      b.radius = r.radius * (ctx.shotSize ?? 1);
       b.power = r.power;
       b.windFactor = r.windFactor;
       b.motion = r.motion;
@@ -594,6 +612,7 @@ function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield,
       b.freq = r.freq;
       b.accel = r.accel;
       b.maxSpeed = r.maxSpeed;
+      timeScale(b, k);
       b.shot = r.shot;
       b.faction = 'enemy';
       b.tint = r.color;

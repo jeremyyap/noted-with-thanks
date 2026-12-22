@@ -32,6 +32,8 @@ export class Bullet {
   dy = 0;
   radius = 4;
   power = 1;
+  /** Player shots: the damage multiplier it was fired with, already in `power` (its fragments get it too). */
+  boost = 1;
   windFactor = 0;
 
   motion: Motion = 'straight';
@@ -131,6 +133,7 @@ export class Bullet {
     this.x = this.y = this.vx = this.vy = this.dx = this.dy = 0;
     this.radius = 4;
     this.power = 1;
+    this.boost = 1;
     this.windFactor = 0;
     this.motion = 'straight';
     this.amp = this.freq = this.phase = this.accel = this.maxSpeed = 0;

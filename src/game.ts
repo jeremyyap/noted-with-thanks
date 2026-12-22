@@ -3,7 +3,7 @@ import { applySpec, type Bullet } from './bullets/bullet';
 import { stepEmitter } from './bullets/emitter';
 import { bounceEdges, distSqToBullet, growLance, pushTrail, steerToward, stepBullet, stepReturn, wrapSides, wrapTop } from './bullets/motion';
 import { canHit } from './bullets/laser';
-import { lookOf, PLAYER_SHOT, SHOTS, spawnImpact, tickEdgeBurst, tickFuse } from './bullets/shots';
+import { lookOf, PLAYER_SHOT, SHOTS, sizeOf, spawnImpact, tickEdgeBurst, tickFuse } from './bullets/shots';
 import { BulletPool } from './bullets/pool';
 import { H, PLAYER, W } from './config';
 import { Input } from './core/input';
@@ -36,6 +36,7 @@ import {
   copyEcho,
   finalBurst,
   hitShield,
+  reflectSpeed,
   SHIELDS,
   tickShield,
   type HitResult,
@@ -56,11 +57,18 @@ import {
   damageScale,
   echoFreeChance,
   echoSpeedScale,
-  hitboxScale,
+  filteredChance,
+  hitBonus,
   levelName,
+  MAX_LEVEL,
+  MULTITASKING,
   newRun,
   offerCards,
+  shotSize,
   startingOffer,
+  STILL_AFTER,
+  takesTurns,
+  weaponName,
   DEMO,
   levelsToPlay,
   type Card,
@@ -170,6 +178,10 @@ export class Game implements Arena {
   private clearIn = -1;
   /** The run in progress (the normal game); null in the sandbox, practice and demos. */
   private run: Run | null = null;
+  /** Ticks since the ship last moved. */
+  private stillFor = 0;
+  /** Ticks left of the current weapon's turn (Multitasking). */
+  private turnTicks = MULTITASKING.ticks;
   /** While state is 'pick': whether the request form is open (it waits until you press Reply). */
   private formOpen = false;
   /** The cards on offer while state is 'pick'. */
@@ -340,17 +352,24 @@ export class Game implements Arena {
     this.onEvent({ type: 'picked' });
     const first = run.weapons.length === 0;
     applyCard(run, card);
+    // Reorg may have taken the weapon in hand: its replacement takes over.
+    const swap = card.kind === 'upgrade' ? card.swap : undefined;
+    if (swap && this.player.weapon === weaponIndex(swap.from)) this.player.weapon = weaponIndex(swap.to);
+    this.turnTicks = MULTITASKING.ticks;
     if (first && card.kind === 'weapon') {
       this.player.weapon = weaponIndex(card.weapon);
       markPlayed();
     }
     this.sfx.play('switch', this.tickCount);
+    const news = () => swap && this.caption(`Reorg: ${weaponName(swap.from)} is now ${weaponName(swap.to)} Lv ${MAX_LEVEL}`);
     if (!this.midLevel) {
       this.beginLevel();
+      news();
       return;
     }
     // Back to the level's next section, with the new card in effect.
     this.midLevel = false;
+    news();
     this.applyRunStats();
     this.player.invuln = 60;
     this.state = 'playing';
@@ -375,11 +394,12 @@ export class Game implements Arena {
     this.onEvent({ type: 'typing', progress: p });
   }
 
-  /** Echo speed and hitbox, which depend on the run's upgrades. */
+  /** What the run's upgrades do to pushback. */
   private applyRunStats(): void {
     const run = this.run!;
     this.shieldCtx.echoScale = echoSpeedScale(run);
-    drawHitbox(this.playerHitbox, PLAYER.hitbox * hitboxScale(run));
+    this.shieldCtx.shotSize = shotSize(run);
+    this.shieldCtx.filtered = filteredChance(run);
   }
 
   /** Starts the level at run.at with a clean screen; lives, score and loadout carry over. */
@@ -420,6 +440,11 @@ export class Game implements Arena {
   /** Level of each weapon, by index into WEAPONS (1 = base). */
   weaponLevels(): number[] {
     return WEAPONS.map((w) => this.run?.levels[w.id] ?? 1);
+  }
+
+  /** While weapons take turns (Multitasking): the one whose turn it is, an index into WEAPONS. Else null. */
+  turnWeapon(): number | null {
+    return takesTurns(this.run) ? this.player.weapon : null;
   }
 
   /** Pauses or resumes play (P, Escape, or the pause button on touch screens). */
@@ -591,7 +616,9 @@ export class Game implements Arena {
     this.stage?.step();
     this.wind.step();
     const t = this.touch;
+    const { x, y } = this.player;
     movePlayer(this.player, input, t ? { x: t.moveX, y: t.moveY } : undefined);
+    this.stillFor = this.player.x === x && this.player.y === y ? this.stillFor + 1 : 0;
     if (bomb) this.useBomb();
     this.updateWeapon();
     this.updateEnemies();
@@ -658,12 +685,21 @@ export class Game implements Arena {
     const input = this.input;
     const before = p.weapon;
     const own = this.loadout();
-    for (let i = 0; i < own.length; i++) if (input.wasPressed(`Digit${i + 1}`)) p.weapon = own[i];
     const at = Math.max(0, own.indexOf(p.weapon));
-    if (input.wasPressed('KeyQ')) p.weapon = own[(at + own.length - 1) % own.length];
-    if (input.wasPressed('KeyE')) p.weapon = own[(at + 1) % own.length];
-    // Holding a weapon's touch button switches to it (and fires, below).
-    if (this.touchFire !== null && own.includes(this.touchFire)) p.weapon = this.touchFire;
+    if (takesTurns(this.run)) {
+      // Multitasking: no choosing. Every touch button fires whichever weapon's turn it is.
+      if (--this.turnTicks <= 0) {
+        this.turnTicks = MULTITASKING.ticks;
+        p.weapon = own[(at + 1) % own.length];
+        this.onEvent({ type: 'turn' });
+      }
+    } else {
+      for (let i = 0; i < own.length; i++) if (input.wasPressed(`Digit${i + 1}`)) p.weapon = own[i];
+      if (input.wasPressed('KeyQ')) p.weapon = own[(at + own.length - 1) % own.length];
+      if (input.wasPressed('KeyE')) p.weapon = own[(at + 1) % own.length];
+      // Holding a weapon's touch button switches to it (and fires, below).
+      if (this.touchFire !== null && own.includes(this.touchFire)) p.weapon = this.touchFire;
+    }
     if (p.weapon !== before) this.sfx.play('switch', this.tickCount);
 
     if (p.fireTimer > 0) p.fireTimer--;
@@ -677,11 +713,22 @@ export class Game implements Arena {
     }
     if (p.firing && p.fireTimer === 0) {
       const w = WEAPONS[p.weapon];
-      w.fire({ x: p.x, y: p.y, focus: p.focus, pool: this.pool, power: damageScale(this.run, w.id) });
+      w.fire({ x: p.x, y: p.y, focus: p.focus, pool: this.pool, power: this.firePower(w.id), size: shotSize(this.run) });
       p.fireTimer = w.fireInterval;
       this.sfx.play('shoot', this.tickCount);
     }
     this.updateBeam(p.firing);
+  }
+
+  /** Damage multiplier of a shot fired now. */
+  private firePower(w: WeaponId): number {
+    return damageScale(this.run, w, this.stillFor >= STILL_AFTER);
+  }
+
+  /** Extra damage for hitting this enemy from where you are now. */
+  private bonusOn(e: Enemy): number {
+    const p = this.player;
+    return hitBonus(this.run, Math.hypot(e.x - p.x, e.y - p.y) - e.shield.radius, e.y > p.y);
   }
 
   /** Sends the saved drafts. */
@@ -703,13 +750,14 @@ export class Game implements Arena {
   private updateBeam(firing: boolean): void {
     const p = this.player;
     const beam = SHOTS[WEAPONS[p.weapon].shot].beam;
+    const halfWidth = beam ? beam.halfWidth * shotSize(this.run) : 0;
     let target: Enemy | null = null;
     this.beamOn = !!beam && firing;
     if (beam && firing) {
       let bestY = -Infinity;
       for (const e of this.enemies) {
         if (!e.alive || e.y >= p.y || e.y <= bestY) continue;
-        if (Math.abs(e.x - p.x) <= e.shield.radius + beam.halfWidth) {
+        if (Math.abs(e.x - p.x) <= e.shield.radius + halfWidth) {
           target = e;
           bestY = e.y;
         }
@@ -726,7 +774,7 @@ export class Game implements Arena {
 
     const s = target.shield;
     const before = s.value;
-    const dmg = beam.damagePerTick * damageScale(this.run, WEAPONS[p.weapon].id);
+    const dmg = beam.damagePerTick * (this.firePower(WEAPONS[p.weapon].id) + this.bonusOn(target));
     const result = beamHit(s, target.tethered ? dmg * SYNERGY_DAMAGE : dmg, target.x, target.y, this.shieldCtx);
     if (result !== 'locked') {
       if (target.beamTicks === 0) this.startLance(target);
@@ -759,6 +807,7 @@ export class Game implements Arena {
     b.y = e.y;
     b.faction = 'player';
     b.shot = 'stream';
+    b.radius *= shotSize(this.run);
     b.length = 1;
     this.shieldCtx.echoes!.length = 0;
     const result = SHIELDS[e.shield.type].onHit(e.shield, b, e.x, e.y, this.shieldCtx);
@@ -783,7 +832,11 @@ export class Game implements Arena {
     }
     // A full-length lance breaks off and flies on; a new one starts at once, since
     // the beam is still on.
-    if (full) this.startLance(e);
+    // So it does if the Spam filter stopped them all, once they would have broken off.
+    const { echoMax } = SHOTS.stream.beam!;
+    const life = Math.ceil(echoMax / (reflectSpeed(SHOTS.stream.spec.speed) * echoSpeedScale(this.run)));
+    const stopped = !e.lances.length && !!this.shieldCtx.filtered && e.shield.type !== 'blitz' && e.beamTicks % life === 0;
+    if (full || stopped) this.startLance(e);
   }
 
   /** Contact has ended: the growing lances fly on at their current length, once they reach the shortest allowed. */
@@ -820,13 +873,13 @@ export class Game implements Arena {
   private touchEnemies(): void {
     const p = this.player;
     if (p.invuln > 0 || this.god) return;
-    const hitR = PLAYER.hitbox * hitboxScale(this.run);
+    const hitR = PLAYER.hitbox;
     if (this.enemies.some((e) => touches(e, p.x, p.y, hitR))) this.playerHit();
   }
 
   private updateBullets(): void {
     const { pool, wind, player: p } = this;
-    const hitR = PLAYER.hitbox * hitboxScale(this.run);
+    const hitR = PLAYER.hitbox;
     for (let i = pool.count - 1; i >= 0; i--) {
       const b = pool.active[i];
       // A Disruption echo holds its homing until it has wrapped, so it flies off the top first.
@@ -857,7 +910,7 @@ export class Game implements Arena {
       // Spam echoes burst in mid-air into a ring that flies to the screen edge.
       if (b.fuse > 0 && b.shot) {
         const burst = SHOTS[b.shot].echoBurst;
-        if (burst && tickFuse(b, pool, burst, W, H, this.rng)) continue;
+        if (burst && tickFuse(b, pool, burst, W, H, this.rng, shotSize(this.run), echoSpeedScale(this.run))) continue;
       }
       if (b.arming > 0) b.arming--;
       if (b.life > 0 && --b.life === 0) {
@@ -913,6 +966,10 @@ export class Game implements Arena {
       const before = s.value;
       const hx = b.x;
       const hy = b.y;
+      const { boost } = b;
+      const size = sizeOf(b);
+      // Bonuses add up, so this one is a share of the base damage too.
+      b.power *= 1 + this.bonusOn(e) / boost;
       // Protected by a Synergy shield: the hit still reflects, but does little damage.
       if (e.tethered) b.power *= SYNERGY_DAMAGE;
       const impact = b.shot ? SHOTS[b.shot].impact : undefined;
@@ -922,7 +979,7 @@ export class Game implements Arena {
       const result = hitShield(s, b, e.x, e.y, this.shieldCtx);
       this.copyEchoes(e);
       // A Spam shell bursts where it hit, splashing the enemies around.
-      if (impact) spawnImpact(this.pool, impact, e.x, e.y, s.radius, hx, hy);
+      if (impact) spawnImpact(this.pool, impact, e.x, e.y, s.radius, hx, hy, boost, size);
       this.onShieldHit(e, result, before - s.value, hx, hy);
       return;
     }
@@ -1086,7 +1143,7 @@ export class Game implements Arena {
     const top = this.beamTop;
     const bottom = p.y - 12;
     if (bottom <= top) return;
-    neon(g, (b) => b.moveTo(p.x, bottom).lineTo(p.x, top), PLAYER_SHOT, 0.4, 4);
+    neon(g, (b) => b.moveTo(p.x, bottom).lineTo(p.x, top), PLAYER_SHOT, 0.4, 4 * shotSize(this.run));
     if (top > 0) g.circle(p.x, top, 5 + (this.tickCount % 4)).fill({ color: 0xffffff, alpha: 0.5 });
   }
 
@@ -1116,6 +1173,7 @@ export class Game implements Arena {
       weapon: p.weapon,
       loadout: this.loadout(),
       levels: this.weaponLevels(),
+      turnLeft: this.state !== 'title' && takesTurns(this.run) ? Math.ceil((this.turnTicks / MULTITASKING.ticks) * 60) / 60 : 0,
       windX: Math.round(this.wind.x * 20) / 20,
       windY: Math.round(this.wind.y * 20) / 20,
       banner: this.banner(),
