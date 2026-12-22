@@ -58,18 +58,19 @@ function* intro(a: Arena, difficulty: number): ScriptGen {
   a.caption(stageTitle(1, 'intro'), 200);
   yield 120;
   // Every enemy wears the Plain shield: no shields are introduced yet.
-  const three = (difficulty: number, lead: WaveRequest['lead']): WaveRequest[] =>
-    Array.from({ length: 3 }, () => ({ difficulty, lead, shields: [] }));
+  const waves = (lead: WaveRequest['lead'], ...difficulties: number[]): WaveRequest[] =>
+    difficulties.map((d) => ({ difficulty: d, lead, shields: [] }));
+  const harder = difficulty + HARDER;
   // 1. A few Plain shields.
-  yield* randomSection(a, three(difficulty, 'squad'));
+  yield* randomSection(a, waves('squad', difficulty, difficulty, difficulty));
   a.sectionClear();
   yield 60;
-  // 2. Swarms: three different formations.
-  yield* randomSection(a, three(difficulty, 'swarm'));
+  // 2. Swarms: three different formations, the last one harder.
+  yield* randomSection(a, waves('swarm', difficulty, difficulty, harder));
   a.sectionClear();
   yield 60;
-  // 3. A harder mix.
-  yield* randomSection(a, three(difficulty + HARDER, 'squad'));
+  // 3. A harder mix: swarms, some with an escort, and squads.
+  yield* randomSection(a, waves(undefined, harder, harder, harder));
   a.sectionClear();
   yield 60;
   // 4. Procurement's sign-off: a boss with three Plain phases.
