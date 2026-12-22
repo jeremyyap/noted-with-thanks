@@ -21,7 +21,7 @@ In the game's text, echoes are called **pushback**; these notes and the code sti
 Every echo replays your shot's flight, just slower: the same path, curve and wobble at
 the echo's speed (a boomerang echo turns round as far out as the boomerang would have).
 
-Enemies' own bullets are white (an escort's are the colour of its shield), and drawn like the weapon that behaves the same way: studded
+Enemies' own bullets are white (those of escorts and bosses, except Procurement's, are the colour of their shield), and drawn like the weapon that behaves the same way: studded
 like Spam if they explode, spinning like Bounce if they bounce, with Chaser's tail
 while they home, and with Payload's dark rim if they wobble.
 
@@ -61,7 +61,8 @@ sections, then a boss), ending on an END OF DEMO screen. Set it to `false` for t
 
 Opening the page starts a **run**: choose 1 of 3 weapons (Ping, Broadcast and Chaser on your first run, random after), then play the intro, three
 of the seven departments (random each run) and the final boss. Waves are random: each level's difficulty is its
-place in the run (one higher in its later sections; the top of the 1–7 scale is for harder modes), and its waves use only shields introduced so far. After each section (not in the boss), choose one
+place in the run (one higher in its later sections; the top of the 1–7 scale is for harder modes), and its waves use only shields introduced so far. Each level ends in a boss, on its own: a department's wears
+its featured shield, and each fight draws three of its signature moves at random, one for each shield bar. After each section (not in the boss), choose one
 of three cards: an extra life (rare), a weapon (a new one, up to 3, or a level up,
 +20% damage, for one you carry), or a game upgrade (Out of office: 10% of hits make no
 echo; Slow reply: echoes 8% slower; Low profile: hitbox 20% smaller).
@@ -73,6 +74,9 @@ Practice against a single shield type, with no enemy attacks (only your own shot
 To preview random waves, open `http://localhost:5173/?waves=4&shields=leverage,synergy`: the
 difficulty (1–7) and the special shields allowed (none = all Plain). Either can be `random`. `?swarm=patrol` shows a single swarm
 (`v`, `conga`, `pincer`, `cloud`, `block`, `ripple`, `wheel`, `minelayers`, `undertow`, `patrol`). `?escort=all` shows every escort in turn, easiest first, `?escort=lawyer` only one; add `&swarm=v` to see it with a swarm. `N` skips to the next wave (with F3 on).
+
+To preview bosses, open `?boss=all` (every one in turn) or `?boss=legal` (a department, `intro` for Procurement or `boss` for the
+Director); add a move, `?boss=legal&move=fine-print`, to see only that one.
 
 To see bullets that fire bullets (sprinklers, mines, cluster shells), open
 http://localhost:5173/?demo=emitters.
@@ -105,10 +109,10 @@ per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
   shot types (`shots.ts`), which hold each player shot's stats and how it comes back (single or fan)
 - `src/weapons/weapons.ts`: weapon data and fire functions
 - `src/shields/shields.ts`: shield types; each `onHit` turns a player bullet into what comes back
-- `src/enemies/`: enemies, movers, boss phases (`enemy.ts`); attack patterns as generator scripts (`patterns.ts`)
+- `src/enemies/`: enemies, movers, boss phases (`enemy.ts`); attack patterns as generator scripts (`patterns.ts`); each boss's pool of signature moves (`bossMoves.ts`)
 - `src/ui/`: the desktop around the game (`desktop.css`), the mail client (`mail.ts`), which follows the run through game events, and the choice dialog (`choice.ts`, icons in `icons.ts`)
 - `src/run/run.ts`: the run: route, cards, weapon levels and upgrades (pure logic)
-- `src/stage/`: wind, the run's levels (`levels.ts`), the random wave picker
+- `src/stage/`: wind, the run's levels (`levels.ts`), their bosses (`bosses.ts`), the random wave picker
   (`waves.ts`) and what it draws from: rated squads (`squads.ts`) and escorts (`escorts.ts`), and the swarms (`swarms.ts`)
 - `src/render/`: Pixi views (batched particle bullets, enemies, HUD, wind streaks, effects). The neon look:
   `gridField.ts` (the spreadsheet background's springs) and `gridView.ts` (its drawing), `trails.ts` (the faint light trails), `bloom.ts` (the glow under

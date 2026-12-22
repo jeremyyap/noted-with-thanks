@@ -27,6 +27,8 @@ export interface ShotStyle {
   /** Bounces off the sides, and this many times off the bottom, keeping this share of its falling speed. */
   bounciness?: number;
   bounces?: number;
+  /** Ticks it stays put before it sets off. */
+  hold?: number;
   /** Ticks before it is removed (left out: it lasts until it leaves the screen). */
   life?: number;
   /** Drawn some other way than its behaviour says. */
@@ -60,6 +62,7 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
   b.homeDX = st.homeDX ?? 0;
   b.bounciness = st.bounciness ?? 0;
   b.bounces = st.bounces ?? 0;
+  b.hold = st.hold ?? 0;
   b.life = st.life ?? 0;
   b.look = st.look ?? null;
   // A shot that returns flies back to where it was fired.
@@ -74,15 +77,21 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
 /** On screen and far enough in from the sides to be worth firing from. */
 export const inView = (e: Enemy) => e.alive && e.x > 0 && e.x < W && e.y > 0 && e.y < 600;
 
-export function angleTo(a: Arena, e: Enemy): number {
+/** Where shots come from: an enemy, or for a boss's moves anywhere. */
+export interface Spot {
+  x: number;
+  y: number;
+}
+
+export function angleTo(a: Arena, e: Spot): number {
   return Math.atan2(a.player.y - e.y, a.player.x - e.x);
 }
 
-export function ring(a: Arena, e: Enemy, n: number, speed: number, offset = 0, st?: ShotStyle): void {
+export function ring(a: Arena, e: Spot, n: number, speed: number, offset = 0, st?: ShotStyle): void {
   for (let i = 0; i < n; i++) fire(a, e.x, e.y, offset + (i / n) * TAU, speed, st);
 }
 
-export function fan(a: Arena, e: Enemy, center: number, n: number, spread: number, speed: number, st?: ShotStyle): void {
+export function fan(a: Arena, e: Spot, center: number, n: number, spread: number, speed: number, st?: ShotStyle): void {
   for (let i = 0; i < n; i++) {
     const t = n === 1 ? 0 : i / (n - 1) - 0.5;
     fire(a, e.x, e.y, center + t * spread, speed, st);

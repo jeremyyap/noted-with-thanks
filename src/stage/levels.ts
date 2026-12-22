@@ -1,16 +1,14 @@
-import { W } from '../config';
 import type { ScriptGen } from '../core/script';
-import { createEnemy, enterHover, totalShield, type Phase } from '../enemies/enemy';
-import { bossAmplify, bossBurst, bossMirror } from '../enemies/patterns';
-import { difficultyOf, FEATURED, levelName, shieldsForWave, type Department, type LevelId, type Run } from '../run/run';
-import type { ShieldId } from '../shields/shields';
+import { totalShield } from '../enemies/enemy';
+import { difficultyOf, levelName, shieldsForWave, type Department, type LevelId, type Run } from '../run/run';
 import type { Arena } from './arena';
+import { spawnBoss } from './bosses';
 import { pickWaves, type WaveRequest } from './waves';
 
 /**
- * The run's levels: a short intro, one template for the seven departments, both made of
- * random waves (waves.ts), and a boss whose phases are the shields of the departments
- * you went through. Each ends with a.stageClear(). In the intro and
+ * The run's levels: a short intro and one template for the seven departments, both made of
+ * random waves (waves.ts) and ending in a boss (bosses.ts), then the Director, a boss
+ * whose phases are the shields of the departments you went through. Each ends with a.stageClear(). In the intro and
  * the departments, each section but the last ends with a.sectionClear(): in a run,
  * that section's email goes out, the reply comes, then a choice of cards.
  */
@@ -49,12 +47,16 @@ const randomSection = (a: Arena, reqs: WaveRequest[]) =>
     pickWaves(a.rng, reqs).map((w) => (arena) => w.spawn(arena)),
   );
 
+/** The departments of the run, in order. */
+const departmentsOf = (run: Run) => run.route.filter((l): l is Department => l !== 'intro' && l !== 'boss');
+
 /** A level's opening caption: "STAGE n" and its name, nothing more. */
 function stageTitle(n: number, id: LevelId): string {
   return `STAGE ${n}\n${levelName(id).toUpperCase()}`;
 }
 
-function* intro(a: Arena, difficulty: number): ScriptGen {
+function* intro(a: Arena, run: Run): ScriptGen {
+  const difficulty = difficultyOf(run);
   a.caption(stageTitle(1, 'intro'), 200);
   yield 120;
   // Every enemy wears the Plain shield: no shields are introduced yet.
@@ -73,33 +75,23 @@ function* intro(a: Arena, difficulty: number): ScriptGen {
   yield* randomSection(a, waves(undefined, harder, harder, harder));
   a.sectionClear();
   yield 60;
-  // 4. Procurement's sign-off: a boss with three Plain phases.
-  a.caption('PROCUREMENT SIGN-OFF', 200);
-  yield 120;
-  yield* section(a, [
-    () =>
-      void a.spawn(
-        createEnemy({
-          kind: 'boss',
-          radius: 46,
-          score: 5000,
-          move: enterHover(W / 2, 130, 110, 420, 120),
-          phases: [
-            { shield: 'plain', max: 80, pattern: bossMirror(a) },
-            { shield: 'plain', max: 100, pattern: bossBurst(a) },
-            { shield: 'plain', max: 120, pattern: bossAmplify(a) },
-          ],
-        }),
-      ),
-  ]);
+  // 4. Procurement's sign-off: its boss.
+  yield* bossSection(a, run, 'PROCUREMENT SIGN-OFF');
 }
 
-/** Waves in each of a department's sections. */
-const DEPARTMENT_WAVES = [3, 3, 3, 2];
+/** A level's last section: its boss, on its own. */
+function* bossSection(a: Arena, run: Run, title: string): ScriptGen {
+  a.caption(title, 200);
+  yield 120;
+  yield* section(a, [() => void spawnBoss(a, run.route[run.at], departmentsOf(run))]);
+}
+
+/** Waves in each of a department's sections before its boss. */
+const DEPARTMENT_WAVES = [3, 3, 3];
 
 /**
  * A department: section 1 introduces its featured shield, section 2 a secondary one
- * (see shieldsForWave), section 3 is harder, and so is section 4, the approval.
+ * (see shieldsForWave), section 3 is harder, and section 4, the approval, is the boss.
  */
 function* department(a: Arena, run: Run, dept: Department): ScriptGen {
   a.caption(stageTitle(run.at + 1, dept), 200);
@@ -115,22 +107,15 @@ function* department(a: Arena, run: Run, dept: Department): ScriptGen {
       Array.from({ length: DEPARTMENT_WAVES[s - 1] }, (_, i) => ({ difficulty, shields: shieldsForWave(run, s, i + 1) })),
     );
   }
+  a.sectionClear();
+  yield 60;
+  yield* bossSection(a, run, `${levelName(dept).toUpperCase()}\nAPPROVAL`);
 }
 
-const BOSS_PATTERN: Partial<Record<ShieldId, (a: Arena) => Phase['pattern']>> = {
-  leverage: bossAmplify,
-  blitz: bossBurst,
-};
-
-function* boss(a: Arena, departments: Department[], n: number): ScriptGen {
-  a.caption(stageTitle(n, 'boss'), 200);
+function* boss(a: Arena, run: Run): ScriptGen {
+  a.caption(stageTitle(run.at + 1, 'boss'), 200);
   yield 120;
-  const phases: Phase[] = (['plain', ...departments.map((d) => FEATURED[d])] as ShieldId[]).map((shield) => ({
-    shield,
-    max: 120,
-    pattern: (BOSS_PATTERN[shield] ?? bossMirror)(a),
-  }));
-  a.spawn(createEnemy({ kind: 'boss', radius: 46, score: 10000, move: enterHover(W / 2, 130, 110, 420, 120), phases }));
+  spawnBoss(a, 'boss', departmentsOf(run));
   yield* waitClear(a, Infinity);
 }
 
@@ -138,8 +123,8 @@ function* boss(a: Arena, departments: Department[], n: number): ScriptGen {
 export function* levelScript(a: Arena, run: Run): ScriptGen {
   yield 60;
   const id = run.route[run.at];
-  if (id === 'intro') yield* intro(a, difficultyOf(run));
-  else if (id === 'boss') yield* boss(a, run.route.filter((l): l is Department => l !== 'intro' && l !== 'boss'), run.at + 1);
+  if (id === 'intro') yield* intro(a, run);
+  else if (id === 'boss') yield* boss(a, run);
   else yield* department(a, run, id);
   yield 60;
   a.stageClear();

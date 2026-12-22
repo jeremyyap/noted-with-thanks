@@ -42,6 +42,7 @@ import {
 } from './shields/shields';
 import type { Arena } from './stage/arena';
 import { demoFromUrl, emitterDemo, practice, practiceShieldFromUrl } from './stage/practice';
+import { bossGallery, bossGalleryFromUrl } from './stage/bosses';
 import { waveGallery, waveGalleryFromUrl } from './stage/waveGallery';
 import { Sandbox, sandboxFromUrl } from './stage/sandbox';
 import { Wind } from './stage/wind';
@@ -267,8 +268,9 @@ export class Game implements Arena {
     const search = window.location.search;
     const practiceShield = practiceShieldFromUrl(search);
     const waves = waveGalleryFromUrl(search);
-    if (waves) {
-      // Different waves on every load.
+    const bosses = bossGalleryFromUrl(search);
+    if (waves || bosses) {
+      // Different ones on every load.
       this.rng = new Rng((Math.random() * 2 ** 32) >>> 0);
       this.shieldCtx.rng = this.rng;
     }
@@ -277,9 +279,11 @@ export class Game implements Arena {
       ? emitterDemo(this)
       : practiceShield
         ? practice(this, practiceShield)
-        : waves
-          ? waveGallery(this, waves)
-          : null;
+        : bosses
+          ? bossGallery(this, bosses)
+          : waves
+            ? waveGallery(this, waves)
+            : null;
     if (preview) {
       this.stage = new Script(preview);
       this.state = 'playing';
