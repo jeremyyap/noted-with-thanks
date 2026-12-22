@@ -17,6 +17,8 @@ export const TIPS: readonly Tip[] = [
   { text: 'Hold your fire to create gaps in\nthe pushback, so you can dodge\nmore easily.' },
   { text: "If you're cornered, use a bomb\nto clear the screen." },
   { text: 'Nothing can hurt you for a moment\nafter a bomb. Use it to move\nsomewhere safer.' },
+  { text: 'Losing a life refills your bombs,\nso use them before you get hit.' },
+  { text: 'Beating a boss gives you\nan extra life.' },
   {
     text: 'Hold Shift to move slowly and see\nyour hitbox. Only that small dot\ncan be hit.',
     touch: 'Only the small centre of your ship\ncan be hit. Bullets can graze\nits wings.',

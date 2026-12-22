@@ -13,7 +13,7 @@ import { Script } from './core/script';
 import { DebugOverlay } from './debug';
 import { advancePhase, SYNERGY_DAMAGE, SYNERGY_RANGE, retreat, totalShield, touches, updateTethers, type Enemy } from './enemies/enemy';
 import { ENEMY_COLOR } from './enemies/patterns';
-import { createPlayer, movePlayer, spendBomb, type Player } from './player';
+import { createPlayer, loseLife, movePlayer, spendBomb, type Player } from './player';
 import type { Touch } from './core/touch';
 import { Sfx } from './audio/sfx';
 import { Bloom } from './render/bloom';
@@ -25,7 +25,7 @@ import type { Pull } from './render/gridField';
 import { GridView } from './render/gridView';
 import { LanceView } from './render/lanceView';
 import { ShotLookView } from './render/shotLookView';
-import { BOMB_COLOR, Hud } from './render/hud';
+import { BOMB_COLOR, HEART, Hud } from './render/hud';
 import { drawHitbox, drawPlayerShip, neon } from './render/shapes';
 import { makeTextures } from './render/textures';
 import { Trails } from './render/trails';
@@ -660,7 +660,7 @@ export class Game implements Arena {
     this.fx.ring(p.x, p.y, 10, H * 0.5, 35, BOMB_COLOR, 3);
     this.grid.field.push(p.x, p.y, 5);
     this.sfx.play('bomb', this.tickCount);
-    this.onEvent({ type: 'bomb' });
+    this.onEvent({ type: 'bombs' });
   }
 
   private clearEnemyBullets(): void {
@@ -1032,22 +1032,31 @@ export class Game implements Arena {
         this.grid.markError(e.x, e.y, color);
         this.score += e.score;
         this.sfx.play('break', this.tickCount);
+        if (e.kind === 'boss' && this.run && this.run.at < levelsToPlay(this.run) - 1) this.extraLife();
       }
     }
   }
 
+  /** The reward for beating a boss (not the last one, which ends the run). */
+  private extraLife(): void {
+    const p = this.player;
+    p.lives++;
+    this.caption('EXTRA LIFE', 90);
+    this.fx.ring(p.x, p.y, 70, 8, 40, HEART, 4);
+    this.sfx.play('life', this.tickCount);
+  }
+
   private playerHit(): void {
     const p = this.player;
-    p.lives--;
-    p.invuln = PLAYER.invulnTicks;
+    const alive = loseLife(p);
     this.fx.ring(p.x, p.y, 4, 120, 40, 0xffffff, 3);
     this.fx.ring(p.x, p.y, 4, 70, 30, 0xff6b8a, 2);
     this.grid.field.push(p.x, p.y, 4);
     this.sfx.play('hit', this.tickCount);
     // Clear every enemy and reflected bullet so the respawn is fair.
     this.clearEnemyBullets();
-    if (p.lives < 0) {
-      p.lives = 0;
+    if (alive) this.onEvent({ type: 'bombs' });
+    else {
       this.state = 'gameover';
       this.tip = pickTip(this.rng, this.tip);
       if (this.run) this.onEvent({ type: 'gameover', id: this.run.route[this.run.at] ?? null });

@@ -8,7 +8,7 @@ import { FONT, heartPath, mix, neon } from './shapes';
 const MONO = 'ui-monospace, Menlo, Consolas, monospace';
 
 const SCORE = 0xc5d0ff;
-const HEART = 0xff5f93;
+export const HEART = 0xff5f93;
 /** Hearts sit this far apart (px). */
 const HEART_GAP = 19;
 

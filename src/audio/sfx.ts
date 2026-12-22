@@ -52,7 +52,7 @@ const mix =
   (t: number, k: number) =>
     fns.reduce((s, f) => s + f(t, k), 0) / fns.length;
 
-export type SfxName = 'shoot' | 'reflect' | 'burst' | 'break' | 'hit' | 'switch' | 'phase' | 'bomb';
+export type SfxName = 'shoot' | 'reflect' | 'burst' | 'break' | 'hit' | 'switch' | 'phase' | 'bomb' | 'life';
 
 /** All sounds are synthesised at startup; there are no audio files. */
 export class Sfx {
@@ -60,7 +60,7 @@ export class Sfx {
   private sounds: Record<SfxName, Howl>;
   private lastTick: Partial<Record<SfxName, number>> = {};
   private static readonly GAP: Record<SfxName, number> = {
-    shoot: 5, reflect: 3, burst: 4, break: 2, hit: 10, switch: 2, phase: 10, bomb: 10,
+    shoot: 5, reflect: 3, burst: 4, break: 2, hit: 10, switch: 2, phase: 10, bomb: 10, life: 10,
   };
 
   constructor() {
@@ -74,6 +74,7 @@ export class Sfx {
       switch: h(synth(0.07, sweep(500, 800, 'square')), 0.12),
       phase: h(synth(0.5, mix(sweep(300, 600), sweep(450, 900))), 0.35),
       bomb: h(synth(0.8, mix(noise(0.1), sweep(900, 60))), 0.55),
+      life: h(synth(0.6, mix(sweep(520, 1040), sweep(780, 1560))), 0.4),
     };
   }
 
