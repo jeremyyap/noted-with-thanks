@@ -1,4 +1,5 @@
 import type { EmitterSpec } from './emitter';
+import type { ShotLook } from './shots';
 
 export type Faction = 'player' | 'enemy';
 
@@ -103,6 +104,11 @@ export class Bullet {
   /** An enemy laser (see laser.ts): ticks left as a thin warning line that can't hurt you. */
   arming = 0;
 
+  /** Ticks it stays where it is before it starts to move. */
+  hold = 0;
+  /** An enemy bullet drawn some other way than its behaviour says (see lookOf). */
+  look: ShotLook | null = null;
+
   /** Ticks left before it is removed; 0 = lasts until it leaves the screen. */
   life = 0;
 
@@ -148,7 +154,8 @@ export class Bullet {
     this.drainOnly = false;
     this.burstY = 0;
     this.length = 0;
-    this.arming = 0;
+    this.arming = this.hold = 0;
+    this.look = null;
     this.life = 0;
     this.trailN = this.trailI = 0;
     this.emitTimer = this.emitLeft = this.emitAngle = 0;

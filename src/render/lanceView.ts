@@ -1,4 +1,5 @@
 import { Graphics } from 'pixi.js';
+import { laserStrength } from '../bullets/laser';
 import type { BulletPool } from '../bullets/pool';
 
 /**
@@ -19,9 +20,11 @@ export class LanceView {
       const s = Math.hypot(b.vx, b.vy) || 1;
       const tx = b.x - (b.vx / s) * b.length;
       const ty = b.y - (b.vy / s) * b.length;
-      if (b.arming > 0) {
-        // A laser about to fire: a thin, faint line.
-        g.moveTo(tx, ty).lineTo(b.x, b.y).stroke({ width: 2, color: b.tint, alpha: 0.35 });
+      const strength = laserStrength(b);
+      if (strength < 1) {
+        // A laser about to fire is a thin, faint line. As it fades in or out it is wider, but see-through until it can hit.
+        if (b.arming > 0) g.moveTo(tx, ty).lineTo(b.x, b.y).stroke({ width: 2, color: b.tint, alpha: 0.35 });
+        g.moveTo(tx, ty).lineTo(b.x, b.y).stroke({ width: b.radius * 2 * strength, color: b.tint, alpha: 0.45 * strength, cap: 'round' });
         continue;
       }
       g.moveTo(tx, ty).lineTo(b.x, b.y).stroke({ width: b.radius * 2, color: b.tint, cap: 'round' });

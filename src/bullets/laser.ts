@@ -1,8 +1,11 @@
+import type { Bullet } from './bullet';
 import type { BulletPool } from './pool';
 
-/** How long an enemy laser shows as a thin line before it fires, and how long it then stays (ticks). */
+/** How long an enemy laser shows as a thin line before it fires, and how long it can then hit you (ticks). */
 export const LASER_WARNING = 60;
 const LASER_TICKS = 24;
+/** It fades in over the last of the warning, and out again after: it can't hit you while it fades. */
+export const LASER_FADE = 16;
 /** Enough to cross the whole screen. */
 const LASER_LENGTH = 800;
 const LASER_RADIUS = 7;
@@ -25,5 +28,16 @@ export function fireLaser(pool: BulletPool, x: number, y: number, angle: number,
   b.radius = LASER_RADIUS;
   b.tint = tint;
   b.arming = warning;
-  b.life = warning + LASER_TICKS;
+  b.life = warning + LASER_TICKS + LASER_FADE;
+}
+
+/** How brightly a laser is drawn: 0 while it is only a warning line, 1 while it can hit you. */
+export function laserStrength(b: Bullet): number {
+  if (b.arming > 0) return Math.max(0, 1 - b.arming / LASER_FADE);
+  return b.life > 0 ? Math.min(1, b.life / LASER_FADE) : 1;
+}
+
+/** Whether a bullet can hit you: all can, but a laser only while it is at full strength. */
+export function canHit(b: Bullet): boolean {
+  return b.length === 0 || laserStrength(b) === 1;
 }

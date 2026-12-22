@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { H, W } from '../src/config';
 import { stepEmitter } from '../src/bullets/emitter';
+import { canHit, laserStrength } from '../src/bullets/laser';
 import { bounceEdges, growLance, stepBullet, stepReturn } from '../src/bullets/motion';
 import { BulletPool } from '../src/bullets/pool';
 import type { Bullet } from '../src/bullets/bullet';
@@ -72,6 +73,58 @@ describe('escorts', () => {
     });
     expect(ends.size).toBeGreaterThanOrEqual(3);
     expect(fired).toBeGreaterThan(0);
+  });
+
+  it('a laser fades in and out, and can only hit you in between, for about as long as before (24 ticks)', () => {
+    const seen: { strength: number; hits: boolean }[] = [];
+    let laser: Bullet | null = null;
+    watch('lawyer', 330, (b) => {
+      if (b.length === 0 || (laser && b !== laser)) return;
+      if (laser && b.age === 0) return;
+      laser = b;
+      seen.push({ strength: laserStrength(b), hits: canHit(b) });
+    });
+    const first = seen.slice(0, 110);
+    expect(first.filter((s) => s.strength > 0 && s.strength < 1).length).toBeGreaterThan(20);
+    expect(first.every((s) => s.hits === (s.strength === 1))).toBe(true);
+    const window = first.filter((s) => s.hits).length;
+    expect(window).toBeGreaterThanOrEqual(23);
+    expect(window).toBeLessThanOrEqual(26);
+  });
+
+  it('the consultant never stops firing', () => {
+    let last = 0;
+    let longest = 0;
+    watch('consultant', 1200, (b, t) => {
+      if (b.age !== 0) return;
+      if (last) longest = Math.max(longest, t - last);
+      last = t;
+    });
+    expect(last).toBeGreaterThan(1180);
+    expect(longest).toBeLessThan(12);
+  });
+
+  it("the lift operator's shots rise from the bottom, and the fire warden's come from both sides", () => {
+    watch('lift operator', 600, (b) => {
+      expect(b.vy).toBeLessThan(0);
+      if (b.age === 0) expect(b.y).toBeGreaterThan(H);
+    });
+    const from = new Set<number>();
+    watch('fire warden', 600, (b) => {
+      if (b.age === 0) from.add(Math.sign(b.x));
+      expect(Math.abs(b.vy)).toBeLessThan(1e-9);
+    });
+    expect(from).toEqual(new Set([-1, 1]));
+  });
+
+  it("the auditor's small bullets stay put for three seconds before they drift off", () => {
+    const start = new Map<Bullet, number>();
+    watch('auditor', 900, (b) => {
+      if (b.radius > 10) return;
+      if (b.age === 0) start.set(b, b.x);
+      else if (b.age <= 180) expect(b.x).toBe(start.get(b));
+    });
+    expect(start.size).toBeGreaterThan(3);
   });
 
   it("the recycler's rings reach the bottom of the screen, then come back", () => {

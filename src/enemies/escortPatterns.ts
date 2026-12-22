@@ -1,7 +1,7 @@
 import type { ChildStyle, EmitterSpec } from '../bullets/emitter';
 import { fireLaser, LASER_WARNING } from '../bullets/laser';
 import type { ScriptGen } from '../core/script';
-import { W } from '../config';
+import { H, W } from '../config';
 import type { Arena } from '../stage/arena';
 import type { Enemy } from './enemy';
 import { angleTo, ENEMY_COLOR, fan, fire, inView, ring, startDelay } from './patterns';
@@ -42,7 +42,7 @@ export const squareBlocks = repeat((a, e) => {
   for (const ang of [aim - 0.5, aim, aim + 0.5]) {
     const [c, s] = [Math.cos(ang), Math.sin(ang)];
     for (let i = -1; i <= 1; i++) {
-      for (let j = -1; j <= 1; j++) fire(a, e.x + (i * c - j * s) * 28, e.y + (i * s + j * c) * 28, ang, 2.2, { radius: BIG });
+      for (let j = -1; j <= 1; j++) fire(a, e.x + (i * c - j * s) * 28, e.y + (i * s + j * c) * 28, ang, 2.2, { radius: BIG, look: 'square' });
     }
   }
 });
@@ -53,7 +53,7 @@ const RING_CLEARANCE = 80;
 /** Sustainability: a ring that flies out to the edges, slows to a stop, and returns to where it came from. */
 export const returningRing = repeat((a, e) => {
   if (Math.hypot(a.player.x - e.x, a.player.y - e.y) < RING_CLEARANCE) return;
-  ring(a, e, 16, 3, a.rng.range(0, TAU), { radius: BIG, motion: 'return', accel: 0.0125, maxSpeed: 2.4, windFactor: 0 });
+  ring(a, e, 16, 3, a.rng.range(0, TAU), { radius: BIG, motion: 'return', accel: 0.0125, maxSpeed: 2.4, windFactor: 0, look: 'recycle' });
 });
 
 /** Legal: thin lines show where the lasers will be, the middle one through you; then all of them fire. */
@@ -68,9 +68,9 @@ export const braid = repeat(function* (a, e) {
   const { x, y } = e;
   for (let i = 0; i < 4; i++) {
     for (const phase of [0, Math.PI]) {
-      fire(a, x, y, ang, 2, { radius: BIG, motion: 'sine', amp: 2.6, freq: 0.04, phase, windFactor: 0 });
+      fire(a, x, y, ang, 2.5, { radius: BIG, motion: 'sine', amp: 3.2, freq: 0.05, phase, windFactor: 0 });
     }
-    yield 16;
+    yield 13;
   }
 });
 
@@ -91,23 +91,27 @@ export const splitter = repeat((a, e) => {
   });
 });
 
-/** Facilities: a slow ball that gives off six-way rings as it falls, each turned a little. */
-export const sprinkler = repeat((a, e) =>
-  fire(a, e.x, e.y, DOWN + a.rng.range(-0.45, 0.45), 1.1, {
-    radius: 14,
+/** Facilities: a big nut that glides down to the lower half and hangs there, giving off six-way rings. */
+export const sprinkler = repeat((a, e) => {
+  const fall = a.rng.range(H * 0.55, H * 0.7) - e.y;
+  fire(a, e.x, e.y, DOWN + a.rng.range(-0.45, 0.45), fall * 0.01, {
+    radius: 15,
     windFactor: 0,
-    emit: { shape: 'ring', count: 6, every: 60, times: 0, turn: 0.3, child: { speed: 1.5, radius: PART } },
-  }),
-);
+    motion: 'brake',
+    accel: 0.01,
+    look: 'hexagon',
+    emit: { shape: 'ring', count: 6, every: 60, times: 9, turn: 0.3, popAfter: true, child: { speed: 1.5, radius: PART } },
+  });
+});
 
-/** Internal Audit: a shot that follows you for nine seconds, then flies on, leaving smaller ones that drift away. */
+/** Internal Audit: a shot that follows you for nine seconds, then flies on, leaving smaller ones that wait, then slowly drift away. */
 export const shadower = repeat((a, e) =>
   fire(a, e.x, e.y, angleTo(a, e), 1.7, {
     radius: 12,
     windFactor: 0,
     turnRate: 0.011,
     homeTicks: 540,
-    emit: { shape: 'ring', count: 1, every: 36, times: 15, turn: 2.4, child: { speed: 0.55, radius: PART } },
+    emit: { shape: 'ring', count: 1, every: 36, times: 15, turn: 2.4, child: { speed: 0.05, motion: 'accel', accel: 0.01, maxSpeed: 1.2, hold: 180, radius: PART } },
   }),
 );
 
@@ -121,7 +125,8 @@ export const turrets = repeat((a, e) =>
     motion: 'brake',
     accel: 0.03,
     windFactor: 0,
-    life: TURRET_GLIDE + LASER_WARNING + 20,
+    look: 'target',
+    life: TURRET_GLIDE + LASER_WARNING + 24,
     emit: { shape: 'laser', count: 1, every: TURRET_GLIDE, times: 1, child: { speed: 0 } },
   }),
 );
@@ -135,6 +140,7 @@ export const beachBall = repeat((a, e) =>
     accel: 0.025,
     bounciness: 0.75,
     bounces: 3,
+    look: 'ball',
     emit: { shape: 'ring', count: 12, every: 520, times: 1, popAfter: true, child: { speed: 1.9, radius: PART } },
   }),
 );
@@ -153,18 +159,46 @@ export const wall = repeat((a, e) => {
     if (Math.abs(x - gap) < WALL_GAP / 2) continue;
     // Never on top of a player who is up there.
     if (Math.hypot(a.player.x - x, a.player.y - e.y) < 90) continue;
-    fire(a, x, e.y, DOWN, 0.3, { radius: BIG, motion: 'accel', accel: 0.012, maxSpeed: 1.5, windFactor: 0 });
+    fire(a, x, e.y, DOWN, 0.3, { radius: BIG, motion: 'accel', accel: 0.016, maxSpeed: 1.8, windFactor: 0, look: 'square' });
   }
 });
 
-/** A spiral of two arms that turns one way, pauses, then turns back the other. */
-export const spiral = repeat(function* (a, e) {
-  let angle = a.rng.range(0, TAU);
-  const dir = a.rng.next() < 0.5 ? -1 : 1;
-  for (let i = 0; i < 40; i++) {
-    // Turns back halfway.
-    angle += (i < 20 ? dir : -dir) * 0.27;
-    if (inView(e)) ring(a, e, 2, 1.8, angle, { radius: BIG });
-    yield 9;
+/** A spiral of two arms that never stops, turning one way and then the other. `every` is the ticks between shots. */
+export const spiral: EscortAttack = (a, every) =>
+  function* (e) {
+    yield startDelay(a);
+    let angle = a.rng.range(0, TAU);
+    let dir = a.rng.next() < 0.5 ? -1 : 1;
+    for (let i = 1; ; i++) {
+      angle += dir * 0.27;
+      if (inView(e)) ring(a, e, 2, 1.8, angle, { radius: BIG });
+      if (i % 40 === 0) dir = -dir;
+      yield every;
+    }
+  };
+
+/** They come in slowly from just off the screen, so none springs up beside you. */
+const FROM_EDGE = { radius: BIG, motion: 'accel', accel: 0.012, windFactor: 0, look: 'arrow' } as const;
+
+/** Rows of shots that rise from below the screen, each row filling the gaps of the one before. */
+export const risers = repeat(function* (a) {
+  const step = 84;
+  const from = a.rng.range(0, step);
+  for (const shift of [0, step / 2]) {
+    for (let x = (from + shift) % step; x < W; x += step) fire(a, x, H + 12, -DOWN, 0.4, { ...FROM_EDGE, maxSpeed: 1.7 });
+    yield 70;
+  }
+});
+
+/** Rows of shots that fly in from the left and then the right, down the whole height, each side between the other's rows. */
+export const crossfire = repeat(function* (a) {
+  const step = 84;
+  const from = 90 + a.rng.range(0, step);
+  const first = a.rng.next() < 0.5 ? -1 : 1;
+  for (const side of [first, -first]) {
+    for (let y = from + (side === first ? 0 : step / 2); y < H; y += step) {
+      fire(a, side < 0 ? -12 : W + 12, y, side < 0 ? 0 : Math.PI, 0.4, { ...FROM_EDGE, maxSpeed: 1.9 });
+    }
+    yield 65;
   }
 });

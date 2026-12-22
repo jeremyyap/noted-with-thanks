@@ -2,6 +2,7 @@ import { H, W } from '../config';
 import type { Bullet, Motion } from './bullet';
 import { fireLaser } from './laser';
 import type { BulletPool } from './pool';
+import type { ShotLook } from './shots';
 
 const TAU = Math.PI * 2;
 
@@ -17,6 +18,9 @@ export interface ChildStyle {
   maxSpeed?: number;
   amp?: number;
   freq?: number;
+  /** Ticks it stays put first. */
+  hold?: number;
+  look?: ShotLook;
   /** Children can fire bullets of their own (keep nesting shallow: counts multiply). */
   emit?: EmitterSpec;
 }
@@ -111,6 +115,8 @@ function spawnChild(parent: Bullet, c: ChildStyle, angle: number, pool: BulletPo
   b.maxSpeed = c.maxSpeed ?? 0;
   b.amp = c.amp ?? 0;
   b.freq = c.freq ?? 0;
+  b.hold = c.hold ?? 0;
+  b.look = c.look ?? null;
   b.power = c.power ?? parent.power;
   b.faction = parent.faction;
   if (parent.reflected) pool.markReflected(b);

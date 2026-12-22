@@ -102,10 +102,15 @@ export interface ShotDef {
   look?: ShotLook;
 }
 
-export type ShotLook = 'comet' | 'ring' | 'rim' | 'mine' | 'spin';
+export type ShotLook =
+  | 'comet' | 'ring' | 'rim' | 'mine' | 'spin'
+  // Escorts' own (see escortPatterns.ts).
+  | 'square' | 'hexagon' | 'recycle' | 'target' | 'ball' | 'arrow';
 
 /** Looks drawn instead of the orb (the rest are drawn behind it). */
-export const ORB_LOOKS: ReadonlySet<ShotLook> = new Set<ShotLook>(['ring', 'rim', 'mine', 'spin']);
+export const ORB_LOOKS: ReadonlySet<ShotLook> = new Set<ShotLook>([
+  'ring', 'rim', 'mine', 'spin', 'square', 'hexagon', 'recycle', 'target', 'ball', 'arrow',
+]);
 
 /** Mines smaller than this are drawn as plain orbs (studs would be invisible). */
 export const MINE_MIN_RADIUS = 5;
@@ -113,10 +118,13 @@ export const MINE_MIN_RADIUS = 5;
 /**
  * How an enemy's own bullet is drawn: like the weapon that behaves the same way.
  * Exploding or splitting = Spam's mine, bouncing = Bounce's spin, homing = Chaser's
- * comet, wobbling = Payload's rim. One that has finished homing is plain.
+ * comet, wobbling = Payload's rim. One that has finished homing is plain, and one waiting to
+ * move is hollow. A bullet's own look comes first.
  */
 function behaviourLook(b: Bullet): ShotLook | undefined {
   if (b.faction !== 'enemy') return undefined;
+  if (b.hold > 0) return 'ring';
+  if (b.look) return b.look;
   if (b.emit?.popAfter) return 'mine';
   if (b.bounciness > 0) return 'spin';
   if (b.homeTicks > 0) return 'comet';

@@ -15,6 +15,10 @@ export interface Vec {
  */
 export function stepBullet(b: Bullet, wind: Vec): void {
   b.age++;
+  if (b.hold > 0) {
+    b.hold--;
+    return;
+  }
   let mx = b.vx;
   let my = b.vy;
   switch (b.motion) {

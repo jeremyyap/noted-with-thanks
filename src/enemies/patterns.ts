@@ -1,6 +1,7 @@
 import type { Motion } from '../bullets/bullet';
 import { H, W } from '../config';
 import { armEmitter, type EmitterSpec } from '../bullets/emitter';
+import type { ShotLook } from '../bullets/shots';
 import type { ScriptGen } from '../core/script';
 import type { Arena } from '../stage/arena';
 import type { Enemy } from './enemy';
@@ -28,6 +29,8 @@ export interface ShotStyle {
   bounces?: number;
   /** Ticks before it is removed (left out: it lasts until it leaves the screen). */
   life?: number;
+  /** Drawn some other way than its behaviour says. */
+  look?: ShotLook;
   /** Makes the shot fire bullets of its own. */
   emit?: EmitterSpec;
 }
@@ -58,6 +61,7 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
   b.bounciness = st.bounciness ?? 0;
   b.bounces = st.bounces ?? 0;
   b.life = st.life ?? 0;
+  b.look = st.look ?? null;
   // A shot that returns flies back to where it was fired.
   if (b.motion === 'return') {
     b.anchor = 'point';
@@ -187,11 +191,12 @@ export const scatter =
  * into a column coming at you. With `lanes` > 1, that many columns fanned `spread` wide.
  */
 export const stack =
-  (a: Arena, o: { every: number; n: number; lanes: number; spread: number; speed: [number, number]; delay?: number; radius?: number }) =>
+  (a: Arena, o: { every: number; n: number; lanes: number; spread: number; speed: [number, number]; delay?: number; radius?: number; clearance?: number }) =>
   function* (e: Enemy): ScriptGen {
     yield startDelay(a, o.delay);
     for (;;) {
-      if (inView(e)) {
+      // With a clearance, not when you are closer than that.
+      if (inView(e) && Math.hypot(a.player.x - e.x, a.player.y - e.y) > (o.clearance ?? 0)) {
         const aim = angleTo(a, e);
         for (let l = 0; l < o.lanes; l++) {
           const ang = aim + (o.lanes === 1 ? 0 : (l / (o.lanes - 1) - 0.5) * o.spread);
