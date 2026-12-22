@@ -95,6 +95,8 @@ Touching an enemy costs a life, like a bullet (not while you are invulnerable, o
 You start a run with 3 **bombs**, and they are not refilled. A bomb clears every enemy bullet and echo on
 screen and makes you invulnerable for 1.5 seconds; it does no damage. Pressing it with nothing to clear doesn't use it up.
 
+Game over shows a random tip from `src/run/tips.ts`.
+
 On a phone (portrait), a strip under the game has your weapons and the bomb in a 2 × 2 square on the left, and a move pad on the
 right. Press and hold a weapon to fire it (that also switches to it); drag on the right, or anywhere
 else, to move without firing. The ship moves as far as your finger does, so your finger never

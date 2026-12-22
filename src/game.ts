@@ -66,6 +66,7 @@ import {
   type Card,
   type Run,
 } from './run/run';
+import { pickTip, type Tip } from './run/tips';
 import { levelScript } from './stage/levels';
 import type { GameEvent } from './ui/mail';
 
@@ -159,6 +160,8 @@ export class Game implements Arena {
   private god = false;
   private tickCount = 0;
   private score = 0;
+  /** The tip on the game over screen; kept afterwards so the next one differs. */
+  private tip: Tip | null = null;
   private captionText = '';
   private captionTicks = 0;
   /** Set when the page is opened with ?sandbox. */
@@ -999,6 +1002,7 @@ export class Game implements Arena {
     if (p.lives < 0) {
       p.lives = 0;
       this.state = 'gameover';
+      this.tip = pickTip(this.rng, this.tip);
       if (this.run) this.onEvent({ type: 'gameover', id: this.run.route[this.run.at] ?? null });
     }
   }
@@ -1045,7 +1049,7 @@ export class Game implements Arena {
       case 'paused':
         return 'PAUSED';
       case 'gameover':
-        return `GAME OVER${this.run ? `\n${levelName(this.run.route[this.run.at])}` : ''}\n\nscore ${this.score}\n\n${this.pressTo('retry')}`;
+        return `GAME OVER${this.run ? `\n${levelName(this.run.route[this.run.at])}` : ''}\n\nscore ${this.score}${this.tipText()}\n\n${this.pressTo('retry')}`;
       case 'clear':
         if (this.run && DEMO)
           return `END OF DEMO\n\nProcurement signed off.\nThe departments and the Director\nawait in the full game.\n\nscore ${this.score}\n\n${this.pressTo('play again')}`;
@@ -1053,6 +1057,13 @@ export class Game implements Arena {
       default:
         return '';
     }
+  }
+
+  /** The game over screen's tip, under a heading. */
+  private tipText(): string {
+    if (!this.tip) return '';
+    const { text, touch } = this.tip;
+    return `\n\n· tip ·\n${this.touchHints && touch ? touch : text}`;
   }
 
   private drawTethers(): void {
