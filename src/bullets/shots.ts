@@ -152,8 +152,12 @@ export function lookOf(b: Bullet): ShotLook | undefined {
 /** All player shots share one muted colour: they can't hurt you, so they shouldn't draw the eye. */
 export const PLAYER_SHOT = 0x7f9ce0;
 
-/** Enemies' own bullets, and the Plain shield and what it sends back: a pale cream, away from Granularity's yellow. */
+/** Enemies' own bullets. */
+export const WHITE = 0xffffff;
+/** The Plain shield and what it sends back: a pale cream, away from Granularity's yellow. */
 export const CREAM = 0xffefc4;
+/** Whether a bullet is so pale that its glow and trail have to be toned down. */
+export const isPale = (tint: number): boolean => tint === WHITE || tint === CREAM;
 
 const SINGLE: EchoFan = { count: 1, gap: 0 };
 

@@ -1,6 +1,6 @@
 import { Container, Graphics, Matrix, Particle, ParticleContainer, Rectangle, RenderTexture, Sprite, type Renderer } from 'pixi.js';
 import type { BulletPool } from '../bullets/pool';
-import { CREAM } from '../bullets/shots';
+import { isPale } from '../bullets/shots';
 import { H, W } from '../config';
 import type { Enemy } from '../enemies/enemy';
 import { SHIELDS } from '../shields/shields';
@@ -22,8 +22,8 @@ const FADE_EVERY = 3;
 const WIDTH = 0.6;
 const BULLET_ALPHA = 0.4;
 const ENEMY_ALPHA = 0.2;
-/** Cream bullets leave a violet trail, so little but the bullets themselves is ever that pale. */
-const CREAM_TRAIL = 0x5a4bd6;
+/** White and cream bullets leave a violet trail, so little but the bullets themselves is ever that pale. */
+const PALE_TRAIL = 0x5a4bd6;
 
 /**
  * Fading light trails behind enemies and their bullets. Each tick stamps where everything
@@ -92,7 +92,7 @@ export class Trails {
       d.rotation = Math.atan2(vy, vx);
       d.scaleX = Math.max(width, Math.hypot(vx, vy) / TEX_R / 1.4);
       d.scaleY = width;
-      d.tint = b.tint === CREAM ? CREAM_TRAIL : mix(b.tint, 0, 0.3);
+      d.tint = isPale(b.tint) ? PALE_TRAIL : mix(b.tint, 0, 0.3);
       d.alpha = BULLET_ALPHA;
     }
     for (let i = n; i < this.used; i++) this.dots[i].alpha = 0;

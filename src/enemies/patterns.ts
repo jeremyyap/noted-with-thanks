@@ -1,7 +1,7 @@
 import type { Motion } from '../bullets/bullet';
 import { H, W } from '../config';
 import { armEmitter, type EmitterSpec } from '../bullets/emitter';
-import { CREAM, type ShotLook } from '../bullets/shots';
+import { WHITE, type ShotLook } from '../bullets/shots';
 import type { ScriptGen } from '../core/script';
 import type { Arena } from '../stage/arena';
 import type { Enemy } from './enemy';
@@ -35,8 +35,8 @@ export interface ShotStyle {
   emit?: EmitterSpec;
 }
 
-/** Enemies' own bullets are cream, except escorts' (escorts.ts); reflected ones take their shield's colour instead. */
-export const ENEMY_COLOR = CREAM;
+/** Enemies' own bullets are white, except escorts' (escorts.ts); reflected ones take their shield's colour instead. */
+export const ENEMY_COLOR = WHITE;
 
 export function fire(a: Arena, x: number, y: number, angle: number, speed: number, st: ShotStyle = {}): void {
   const b = a.pool.alloc();
