@@ -18,6 +18,8 @@ import { angleTo, ENEMY_COLOR, fan, fire, inView, ring, startDelay } from './pat
 export const BIG = 10;
 /** The smaller bullets that come out of a big one: still twice a plain swarm bullet. */
 const PART = 8;
+/** Confetti and sparks: many at once, so not much bigger than a swarm's. */
+const SMALL = 5.5;
 
 const DOWN = Math.PI / 2;
 const TAU = Math.PI * 2;
@@ -53,10 +55,22 @@ export const squareBlocks = repeat((a, e) => {
 /** Closer than this, a ring would go off in your face, so it waits. */
 const RING_CLEARANCE = 80;
 
-/** Sustainability: a ring that flies out to the edges, slows to a stop, and returns to where it came from. */
+/** How far a returning ring goes, how long it is away (ticks), and how fast it turns (radians a tick). */
+const TIDE_REACH = 360;
+const TIDE_TICKS = 490;
+const TIDE_TURN = 0.002;
+
+/** Sustainability: a slowly turning ring that swells out to the edges, eases to a stop, and shrinks back to where it came from. */
 export const returningRing = repeat((a, e) => {
   if (Math.hypot(a.player.x - e.x, a.player.y - e.y) < RING_CLEARANCE) return;
-  ring(a, e, 14, 3, a.rng.range(0, TAU), { radius: BIG, motion: 'return', accel: 0.0125, maxSpeed: 2.4, windFactor: 0, look: 'spin' });
+  const n = 14;
+  const from = a.rng.range(0, TAU);
+  // One on each side turns each way.
+  const turn = e.x < W / 2 ? TIDE_TURN : -TIDE_TURN;
+  for (let i = 0; i < n; i++) {
+    const phase = from + (i / n) * TAU;
+    fire(a, e.x, e.y, phase, 1, { radius: BIG, motion: 'tide', phase, amp: TIDE_REACH, freq: Math.PI / TIDE_TICKS, accel: turn, life: TIDE_TICKS, windFactor: 0, look: 'spin' });
+  }
 });
 
 /** An attack fired each time an enemy that goes from place to place (see dash) comes to a stop. */
@@ -87,9 +101,6 @@ function screenEdge(x: number, y: number, angle: number): [number, number] {
   return [x + c * d, y + s * d];
 }
 
-/** No sparks this close to you (px): you couldn't see them coming. */
-const SPARK_CLEARANCE = 90;
-
 /**
  * Legal: thin lines show where the lasers will be, the middle one through you; then all of them fire, and stay a while.
  * Where each one hits the edge of the screen, it throws sparks back.
@@ -102,8 +113,7 @@ export const lasers = onArrival(function* (a, e) {
   yield LAWYER_WARNING;
   for (const ang of angles) {
     const [ex, ey] = screenEdge(x, y, ang);
-    if (Math.hypot(a.player.x - ex, a.player.y - ey) < SPARK_CLEARANCE) continue;
-    for (const off of [-0.7, -0.25, 0.25, 0.7]) fire(a, ex, ey, ang + Math.PI + off, 0.6, { radius: BIG, motion: 'accel', accel: 0.012, maxSpeed: 1.7, windFactor: 0 });
+    for (const off of [-0.7, -0.25, 0.25, 0.7]) fire(a, ex, ey, ang + Math.PI + off, 0.6, { radius: SMALL, motion: 'accel', accel: 0.012, maxSpeed: 1.7, windFactor: 0 });
   }
 });
 
@@ -213,8 +223,8 @@ const BALL_RADIUS = 15;
 const BALL_GRAVITY = 0.025;
 const BALL_BOUNCE = 0.6;
 
-/** Two balloons, one to each side, that bounce low along the floor and pop into confetti as they land the second time. */
-export const balloons = repeat((a, e) => {
+/** Two beach balls, one to each side, that bounce low along the floor and burst into confetti as they land the second time. */
+export const beachBalls = repeat((a, e) => {
   for (const side of [-1, 1]) {
     const ang = DOWN + side * a.rng.range(1.0, 1.5);
     const speed = 1.9;
@@ -229,8 +239,8 @@ export const balloons = repeat((a, e) => {
       accel: BALL_GRAVITY,
       bounciness: BALL_BOUNCE,
       bounces: 3,
-      look: 'balloon',
-      emit: { shape: 'ring', count: 16, every: Math.round(second), times: 1, popAfter: true, child: { speed: 1.9, radius: PART, look: 'square' } },
+      look: 'ball',
+      emit: { shape: 'ring', count: 16, every: Math.round(second), times: 1, popAfter: true, child: { speed: 1.9, radius: SMALL, look: 'square' } },
     });
   }
 });

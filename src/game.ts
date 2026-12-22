@@ -807,7 +807,7 @@ export class Game implements Arena {
         continue;
       }
       // Boomerangs always come back, so they may swing well off screen first.
-      const m = OFFSCREEN + b.radius + b.length + (b.motion === 'return' && b.anchor ? RETURN_OFFSCREEN : 0);
+      const m = OFFSCREEN + b.radius + b.length + (b.anchor ? RETURN_OFFSCREEN : 0);
       if (b.x < -m || b.x > W + m || b.y < -m || b.y > H + m) {
         pool.release(b);
         continue;

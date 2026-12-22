@@ -60,7 +60,9 @@ describe('escorts', () => {
       if (b.arming > 0) return;
       seen++;
       // A laser is as wide as it is thick, and very long.
-      if (b.length === 0) expect(b.radius).toBeGreaterThanOrEqual(2 * PLAIN_SWARM_BULLET);
+      // Only the lawyer's sparks and the event organiser's confetti are small.
+      const small = name === 'lawyer' || (name === 'event organiser' && b.look === 'square');
+      if (b.length === 0) expect(b.radius).toBeGreaterThanOrEqual(small ? 5 : 2 * PLAIN_SWARM_BULLET);
     });
     expect(seen).toBeGreaterThan(0);
   });
@@ -224,15 +226,22 @@ describe('escorts', () => {
     expect(start.size).toBeGreaterThan(3);
   });
 
-  it("the recycler's rings reach the bottom of the screen, then come back", () => {
+  it("the recyclers' rings reach the bottom of the screen, turn round smoothly, and come back", () => {
     let lowest = 0;
-    let returned = false;
+    let back = 0;
+    const speeds = new Map<number, number>();
     watch('recyclers', 700, (b) => {
       lowest = Math.max(lowest, b.y);
-      if (b.returning && Math.hypot(b.x - b.anchorX, b.y - b.anchorY) < 60) returned = true;
+      const out = Math.hypot(b.x - b.anchorX, b.y - b.anchorY);
+      if (b.age > 400 && out < 60) back++;
+      const v = Math.hypot(b.vx, b.vy);
+      const before = b.age > 1 ? speeds.get(b.id) : undefined;
+      if (before !== undefined) expect(Math.abs(v - before)).toBeLessThan(0.05);
+      speeds.set(b.id, v);
+      expect(v).toBeLessThan(2.6);
     });
     expect(lowest).toBeGreaterThan(H - 40);
-    expect(returned).toBe(true);
+    expect(back).toBeGreaterThan(0);
   });
 
   it("none of the auditor's bullets vanish: they all fly off the screen", () => {

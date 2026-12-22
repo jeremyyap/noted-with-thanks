@@ -132,14 +132,24 @@ export class ShotLookView {
       const [c, n] = [b.vx / s, b.vy / s];
       const at = (f: number, w: number) => [x + (c * f - n * w) * r, y + (n * f + c * w) * r] as const;
       g.moveTo(...at(-0.2, -0.55)).lineTo(...at(0.45, 0)).lineTo(...at(-0.2, 0.55)).stroke(line);
-    } else if (look === 'balloon') {
-      // A shine, and below it a knot and a string that swings as it goes.
-      g.ellipse(x - r * 0.35, y - r * 0.4, r * 0.2, r * 0.3).fill({ color: 0xffffff, alpha: fill.alpha * 0.75 });
-      g.poly([x, y + r * 0.85, x - r * 0.3, y + r * 1.3, x + r * 0.3, y + r * 1.3]).fill({ color: b.tint, alpha: fill.alpha });
-      const swing = Math.sin(b.age * 0.09) * r * 0.45;
-      g.moveTo(x, y + r * 1.3)
-        .quadraticCurveTo(x + swing, y + r * 1.8, x - swing * 0.6, y + r * 2.4)
-        .stroke({ width: 1.5, color: b.tint, alpha: fill.alpha * 0.8 });
+    } else if (look === 'ball') {
+      // A beach ball, rolling: white panels between coloured ones, meeting at a cap that is off to one side.
+      const roll = b.age * 0.05;
+      const [px, py] = [x + Math.cos(roll) * r * 0.3, y + Math.sin(roll) * r * 0.3];
+      const rim = r * 0.94;
+      const n = 6;
+      for (let k = 0; k < n; k += 2) {
+        const from = roll + (k / n) * Math.PI * 2;
+        const to = roll + ((k + 1) / n) * Math.PI * 2;
+        // Seams bulge the way the ball does.
+        const seam = (t: number) => [(px + x) / 2 + Math.cos(t - 0.5) * r * 0.55, (py + y) / 2 + Math.sin(t - 0.5) * r * 0.55] as const;
+        g.moveTo(px, py)
+          .quadraticCurveTo(...seam(from), x + Math.cos(from) * rim, y + Math.sin(from) * rim)
+          .arc(x, y, rim, from, to)
+          .quadraticCurveTo(...seam(to), px, py)
+          .fill({ color: 0xffffff, alpha: fill.alpha });
+      }
+      g.circle(px, py, r * 0.17).fill({ color: b.tint, alpha: fill.alpha }).stroke({ width: 1, ...fill });
     }
   }
 

@@ -51,6 +51,13 @@ export function stepBullet(b: Bullet, wind: Vec): void {
       b.vy += b.accel;
       my = b.vy;
       break;
+    case 'tide': {
+      const reach = b.amp * Math.sin(b.age * b.freq);
+      const a = b.phase + b.age * b.accel;
+      mx = b.vx = b.anchorX + Math.cos(a) * reach - b.x;
+      my = b.vy = b.anchorY + Math.sin(a) * reach - b.y;
+      break;
+    }
     case 'straight':
     case 'return': // steered by stepReturn; moves in a straight line between steps
       break;

@@ -105,11 +105,11 @@ export interface ShotDef {
 export type ShotLook =
   | 'comet' | 'ring' | 'rim' | 'mine' | 'spin'
   // Escorts' own (see escortPatterns.ts).
-  | 'square' | 'hexagon' | 'target' | 'balloon' | 'arrow';
+  | 'square' | 'hexagon' | 'target' | 'ball' | 'arrow';
 
 /** Looks drawn instead of the orb (the rest are drawn behind it). */
 export const ORB_LOOKS: ReadonlySet<ShotLook> = new Set<ShotLook>([
-  'ring', 'rim', 'mine', 'spin', 'square', 'hexagon', 'target', 'balloon', 'arrow',
+  'ring', 'rim', 'mine', 'spin', 'square', 'hexagon', 'target', 'ball', 'arrow',
 ]);
 
 /** Mines smaller than this are drawn as plain orbs (studs would be invisible). */

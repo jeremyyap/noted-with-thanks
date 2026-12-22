@@ -63,7 +63,7 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
   b.life = st.life ?? 0;
   b.look = st.look ?? null;
   // A shot that returns flies back to where it was fired.
-  if (b.motion === 'return') {
+  if (b.motion === 'return' || b.motion === 'tide') {
     b.anchor = 'point';
     b.anchorX = x;
     b.anchorY = y;

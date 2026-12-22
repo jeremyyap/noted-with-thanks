@@ -3,7 +3,7 @@ import { bob, dash, hop, oval, roam, shadow, sweepAcross, type Mover } from '../
 import {
   arrivalRings,
   arcWall,
-  balloons,
+  beachBalls,
   BIG,
   braid,
   hose,
@@ -175,8 +175,8 @@ const KINDS: Formation[] = [
   single('auditor', 5, shadower, 320, (k, s) => shadow(k.a.player, mx(s, 330), TOP, 1.3)),
   // Darts in for a closer look, and out again.
   single('micromanager', 5, turrets, 230, (_, s) => dash([[mx(s, 90), TOP], [W / 2, H * 0.42], [mx(s, W - 90), TOP], [W / 2, H * 0.3]], 75, 45)),
-  // Bounces about like its balloons.
-  single('event organiser', 5, balloons, 220, () => roam(W / 2, TOP + 80, hop(150, 75, 620, 3))),
+  // Bounces about like its beach balls.
+  single('event organiser', 5, beachBalls, 220, () => roam(W / 2, TOP + 80, hop(150, 75, 620, 3))),
   {
     // Argues its case from one side of the screen, then the other.
     name: 'lawyer',
