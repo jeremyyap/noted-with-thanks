@@ -11,7 +11,7 @@ import { dressSwarm, SWARMS, type Swarm } from './swarms';
  *
  * Every formation has a difficulty rating, and a wave's formations add up to exactly
  * the wave's difficulty. A wave is either
- * - a swarm (rated 1-4), with an escort of single enemies (rated 1-5) making up the
+ * - a swarm (rated 1-5), with an escort of single enemies (rated 1-5) making up the
  *   rest; or
  * - a squad of single enemies, rated for the whole wave.
  *

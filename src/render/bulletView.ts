@@ -1,6 +1,6 @@
 import { Container, Particle, ParticleContainer, Rectangle, type Texture } from 'pixi.js';
 import type { BulletPool } from '../bullets/pool';
-import { lookOf, ORB_LOOKS } from '../bullets/shots';
+import { isPale, lookOf, ORB_LOOKS } from '../bullets/shots';
 import { H, W } from '../config';
 import { GLOW_R, TEX_R, type Textures } from './textures';
 
@@ -16,8 +16,8 @@ export const PLAYER_SHOT_ALPHA = 0.28;
 const GLOW_SCALE = 2.5;
 const GLOW_PAD = 3;
 const GLOW_ALPHA = 0.7;
-/** White bullets glow less: white light would spread furthest and hide the shapes. */
-const WHITE_GLOW_ALPHA = 0.42;
+/** White and cream bullets glow less: such pale light would spread furthest and hide the shapes. */
+const PALE_GLOW_ALPHA = 0.42;
 
 /**
  * Draws the bullet pool as plain orbs in one batched particle layer, over a second one
@@ -71,7 +71,7 @@ export class BulletView {
       this.wasAlive[i] = 1;
       const own = b.faction === 'player';
       // Your shots don't glow; a lance has its own halo (LanceView).
-      glow.alpha = own || b.length > 0 ? 0 : b.tint === 0xffffff ? WHITE_GLOW_ALPHA : GLOW_ALPHA;
+      glow.alpha = own || b.length > 0 ? 0 : isPale(b.tint) ? PALE_GLOW_ALPHA : GLOW_ALPHA;
       glow.x = b.x;
       glow.y = b.y;
       glow.scaleX = glow.scaleY = (b.radius * GLOW_SCALE + GLOW_PAD) / GLOW_R;

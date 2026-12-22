@@ -84,7 +84,9 @@ describe('picking a wave', () => {
         for (const lead of ['swarm', 'squad', undefined] as const) {
           const reqs = [1, 2, 3].map(() => ({ difficulty, lead, shields: [] }));
           const names = pickWaves(new Rng(seed), reqs).map(leadOf);
-          expect(new Set(names).size).toBe(3);
+          // Only two swarms are rated 1, so a third swarm wave repeats one.
+          const few = difficulty === 1 && lead !== 'squad';
+          expect(new Set(names).size).toBeGreaterThanOrEqual(few ? 2 : 3);
           expect(pickWaves(new Rng(seed), reqs).map(leadOf)).toEqual(names);
         }
       }
@@ -105,6 +107,20 @@ describe('shields in a wave', () => {
         for (const s of worn) expect(['plain', ...shields]).toContain(s);
         expect(worn).toContain(wave.main);
         if (shields.length) expect(shields).toContain(wave.main);
+      }
+    }
+  });
+
+  it('Synergy always has other shields with it to protect, in squads and swarms', () => {
+    for (const lead of ['squad', 'swarm'] as const) {
+      // Waves of difficulty 1 are only in the intro, which is all Plain.
+      for (const difficulty of LEVELS.slice(1)) {
+        for (const seed of seeds(60)) {
+          const { a, enemies } = arena(seed);
+          const wave = pickWave(new Rng(seed), { difficulty, shields: ['synergy'], lead });
+          wave.spawn(a);
+          expect([...shieldsOf(enemies)].sort(), wave.parts[0].name).toEqual(['plain', 'synergy']);
+        }
       }
     }
   });
@@ -133,9 +149,10 @@ describe('shields in a wave', () => {
 describe('swarms', () => {
   const dressed = (sw: (typeof SWARMS)[number], shields: ShieldId[]) => seeds(200).map((s) => dressSwarm(new Rng(s), sw, shields[0], shields));
 
-  it('there is one of each shape; V, pincer and conga are level 1', () => {
+  it('there is one of each shape, easiest first: 2 rated 1, 4 rated 2, and 5 each of 3 to 5', () => {
     expect(SWARMS.map((s) => s.shape).sort()).toEqual([...FORMATION_IDS].sort());
-    expect(SWARMS.filter((s) => s.rating === 1).map((s) => s.shape).sort()).toEqual(['conga', 'pincer', 'v']);
+    expect(SWARMS.map((s) => s.rating)).toEqual([1, 1, 2, 2, 2, 2, ...Array(5).fill(3), ...Array(5).fill(4), ...Array(5).fill(5)]);
+    expect(SWARMS.filter((s) => s.rating === 1).map((s) => s.shape)).toEqual(['v', 'conga']);
   });
 
   it('each has 2 or 3 symmetric parts', () => {
@@ -144,7 +161,7 @@ describe('swarms', () => {
       expect(groupCount(id)).toBeLessThanOrEqual(3);
     }
     // Mirrored in the middle of the screen, once in place: every member has a twin in the same part.
-    for (const id of ['v', 'pincer', 'block', 'undertow'] as const) {
+    for (const id of ['v', 'pincer', 'block', 'divers', 'tide'] as const) {
       const ms = formation(id).map((m) => ({ e: { t: 0, x: 0, y: 0 } as Enemy, m }));
       for (const { e, m } of ms) {
         e.t = 0;
@@ -187,6 +204,17 @@ describe('swarms', () => {
         const first = d.shields.findIndex((s) => !inner(s));
         if (first >= 0) expect(d.shields.slice(first).some(inner)).toBe(false);
       }
+    }
+  });
+
+  it('Synergy is never the only shield: on its own it is on the inside, with Plain round it', () => {
+    for (const sw of SWARMS) {
+      for (const d of [...dressed(sw, ['synergy']), ...dressed(sw, ['synergy', 'blitz', 'leverage'])]) {
+        expect(new Set(d.shields).size).toBeGreaterThanOrEqual(2);
+        expect(d.shields[0]).toBe('synergy');
+      }
+      // The others still can be.
+      expect(dressed(sw, ['blitz']).some((d) => new Set(d.shields).size === 1)).toBe(true);
     }
   });
 
@@ -316,6 +344,13 @@ describe('the preview URL', () => {
       expect(w.parts).toHaveLength(1);
       expect(w.parts[0].shape).toBe(swarm);
     }
+  });
+
+  it('?swarm=all shows every swarm in turn, easiest first', () => {
+    const g = waveGalleryFromUrl('?swarm=all')!;
+    const r = new Rng(3);
+    const shapes = [...SWARMS, SWARMS[0]].map((_, n) => galleryWave(r, g, [], n).parts[0].shape);
+    expect(shapes).toEqual([...SWARMS, SWARMS[0]].map((s) => s.shape));
   });
 
   it('random draws every difficulty and every special shield', () => {

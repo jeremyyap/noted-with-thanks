@@ -21,9 +21,13 @@ In the game's text, echoes are called **pushback**; these notes and the code sti
 Every echo replays your shot's flight, just slower: the same path, curve and wobble at
 the echo's speed (a boomerang echo turns round as far out as the boomerang would have).
 
+The Plain shield is cream and the seven special ones are the colours of the rainbow: Leverage red, Disruption
+orange, Granularity yellow, Resilience green, Blitz blue, Alignment indigo and Synergy violet.
+
 Enemies' own bullets are white (those of escorts and bosses, except Procurement's, are the colour of their shield), and drawn like the weapon that behaves the same way: studded
 like Spam if they explode, spinning like Bounce if they bounce, with Chaser's tail
-while they home, and with Payload's dark rim if they wobble.
+while they home, and with Payload's dark rim if they wobble. Swarms only ever fire small, plain, straight ones: what differs
+is where they come from, and in what pattern. Special bullets are for escorts and bosses.
 
 So the weapon you pick decides what you'll have to dodge:
 
@@ -73,7 +77,8 @@ Practice against a single shield type, with no enemy attacks (only your own shot
 
 To preview random waves, open `http://localhost:5173/?waves=4&shields=leverage,synergy`: the
 difficulty (1–7) and the special shields allowed (none = all Plain). Either can be `random`. `?swarm=patrol` shows a single swarm
-(`v`, `conga`, `pincer`, `cloud`, `block`, `ripple`, `wheel`, `minelayers`, `undertow`, `patrol`). `?escort=all` shows every escort in turn, easiest first, `?escort=lawyer` only one; add `&swarm=v` to see it with a swarm. `N` skips to the next wave (with F3 on).
+(`v`, `conga`, `pincer`, `block`, `cloud`, `escalator`, `ripple`, `wheel`, `typewriter`, `invaders`, `carousel`, `undertow`, `patrol`,
+`crossroads`, `tide`, `divers`, `net`, `whirlpool`, `siege`, `avalanche`, `stampede`), and `?swarm=all` every one in turn, easiest first. `?escort=all` shows every escort in turn, easiest first, `?escort=lawyer` only one; add `&swarm=v` to see it with a swarm. `N` skips to the next wave (with F3 on).
 
 To preview bosses, open `?boss=all` (every one in turn) or `?boss=legal` (a department, `intro` for Procurement or `boss` for the
 Director); add a move, `?boss=legal&move=fine-print`, to see only that one.
@@ -85,6 +90,8 @@ http://localhost:5173/?demo=emitters.
 
 Arrows/WASD move · **Shift** focus (slow, shows hitbox) · **Z** fire · **X** bomb · **1–3** or **Q/E** weapon (1–7 in the sandbox) · **1–3** choose a card ·
 **P** pause · **M** mute · **F3** debug overlay
+
+Touching an enemy costs a life, like a bullet (not while you are invulnerable, or once it is flying away).
 
 You start a run with 3 **bombs**, and they are not refilled. A bomb clears every enemy bullet and echo on
 screen and makes you invulnerable for 1.5 seconds; it does no damage. Pressing it with nothing to clear doesn't use it up.
@@ -120,5 +127,5 @@ per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
 - `src/audio/sfx.ts`: sound effects synthesised at startup (no audio files)
 
 Tuning lives in the data: shot types in `shots.ts`, shield constants (`LEVERAGE_*`, `BLITZ_*`,
-`REFLECT_*`), the swarms' shapes and bullets in `formations.ts`, the squads in `squads.ts`, and the escorts' special bullets in
+`REFLECT_*`), the swarms' shapes and firing patterns in `formations.ts`, the squads in `squads.ts`, and the escorts' special bullets in
 `escortPatterns.ts`.

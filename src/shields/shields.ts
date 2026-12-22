@@ -1,6 +1,6 @@
 import type { Bullet, ShotType } from '../bullets/bullet';
 import type { BulletPool } from '../bullets/pool';
-import { echoOf, SHOTS } from '../bullets/shots';
+import { CREAM, echoOf, SHOTS } from '../bullets/shots';
 import type { Rng } from '../core/rng';
 
 /**
@@ -76,6 +76,10 @@ export type HitResult = 'reflect' | 'absorb' | 'burst' | 'locked';
 export interface ShieldDef {
   id: ShieldId;
   name: string;
+  /**
+   * Plain is cream, and the seven special shields are the colours of the rainbow: Leverage red,
+   * Disruption orange, Granularity yellow, Resilience green, Blitz blue, Alignment indigo, Synergy violet.
+   */
   color: number;
   onHit(s: Shield, b: Bullet, cx: number, cy: number, ctx: ShieldCtx): HitResult;
   /** Regenerates `perSecond` of its max each second once it hasn't been hit for `delay` ticks. */
@@ -447,7 +451,7 @@ function copyOf(src: Bullet, pool: BulletPool): Bullet | null {
 export const PLAIN: ShieldDef = {
   id: 'plain',
   name: 'Plain',
-  color: 0x4fc3ff,
+  color: CREAM,
   onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
     reflectAtTarget(b, cx, cy, s, this.color, ctx);
@@ -463,7 +467,7 @@ export const PLAIN: ShieldDef = {
 export const ALIGNMENT: ShieldDef = {
   id: 'alignment',
   name: 'Alignment',
-  color: 0xe46bff,
+  color: 0x836fff,
   onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
     reflectAtTarget(b, cx, cy, s, this.color, ctx);
@@ -495,7 +499,7 @@ export const LEVERAGE: ShieldDef = {
 export const BLITZ: ShieldDef = {
   id: 'blitz',
   name: 'Blitz',
-  color: 0x7d8bff,
+  color: 0x38a8ff,
   onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
     s.charge += b.power;
@@ -642,7 +646,7 @@ export const DISRUPTION: ShieldDef = {
 export const SYNERGY: ShieldDef = {
   id: 'synergy',
   name: 'Synergy',
-  color: 0xff6fae,
+  color: 0xe46bff,
   onHit(s, b, _cx, _cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
     ctx.pool.release(b);

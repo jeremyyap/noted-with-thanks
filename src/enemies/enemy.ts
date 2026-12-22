@@ -207,6 +207,12 @@ export function dash(spots: readonly (readonly [number, number])[], rest: number
     e.y = y + (ty - y) * k;
   };
 }
+
+/** Whether a ship at (x, y) with a hitbox of this radius is touching the enemy's shield. One that is flying away does no harm. */
+export function touches(e: Enemy, x: number, y: number, radius: number): boolean {
+  return e.alive && !e.retreating && Math.hypot(e.x - x, e.y - y) < e.shield.radius + radius;
+}
+
 /** Leave upward from wherever the enemy is now (used when a wave runs out of time). */
 export function retreat(e: Enemy): void {
   const x0 = e.x;
