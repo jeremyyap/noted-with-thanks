@@ -100,8 +100,8 @@ const KINDS: Formation[] = [
       k.spawn('main', 32, roam(W / 2, TOP + 40, oval(55, 40, 260, -Math.PI / 2)), manager);
     },
   },
-  // Goes back and forth between the two sides.
-  single('mediator', 2, braid, 190, () => roam(W / 2, TOP + 30, oval(100, 25, 1100))),
+  // Talks in circles, and walks in a wide one.
+  single('consultant', 2, spiral, 9, (_, s) => roam(W / 2, TOP + 60, oval(120, 60, s * 560, -Math.PI / 2))),
   {
     name: 'couriers',
     rating: 2,
@@ -112,15 +112,16 @@ const KINDS: Formation[] = [
   // Goes round the corners of a square, as its shots would.
   single('accountant', 2, squareBlocks, 160, (_, s) => dash([[mx(s, 160), TOP], [mx(s, 320), TOP], [mx(s, 320), TOP + 90], [mx(s, 160), TOP + 90]], 70, 50)),
   // ---- 3
-  // Talks in circles, and walks in a wide one.
-  single('consultant', 3, spiral, 9, (_, s) => roam(W / 2, TOP + 60, oval(120, 60, s * 560, -Math.PI / 2))),
+  // Goes back and forth between the two sides.
+  single('mediator', 3, braid, 190, () => roam(W / 2, TOP + 30, oval(100, 25, 1100))),
   {
     // Three, for ever reorganising: they turn about the middle, and take turns to point at you.
     name: 'management',
     rating: 3,
     build(k) {
       const s = k.side();
-      const every = k.every(255);
+      // Long enough that one laser is over before the next one shows.
+      const every = k.every(450);
       const turn = Math.round(every / 3);
       for (let i = 0; i < 3; i++) k.spawn('main', 30, roam(W / 2, TOP + 120, oval(150, 120, s * 900, -Math.PI / 2 + (i / 3) * Math.PI * 2)), (kit) => pointer(kit.a, every, 70 + i * turn));
     },

@@ -107,15 +107,19 @@ export const lasers = onArrival(function* (a, e) {
   }
 });
 
-/** One laser at you, and half a turn later a ring. Its warning is as long as the lawyer's, but the laser is brief: a gentle first one. */
+/** One laser at you, then two rings before the next. Its warning is as long as the lawyer's, but the laser is brief: a gentle first one. */
 export const pointer: EscortAttack = (a, every, first) =>
   function* (e) {
+    const rings = 2;
+    const wait = Math.round(every / (rings + 1));
     yield startDelay(a, first);
     for (;;) {
       if (inView(e)) fireLaser(a.pool, e.x, e.y, angleTo(a, e), ENEMY_COLOR, LAWYER_WARNING);
-      yield Math.round(every / 2);
-      if (inView(e)) ring(a, e, 10, 1.7, a.rng.range(0, TAU), { radius: BIG });
-      yield Math.round(every / 2);
+      yield wait;
+      for (let i = 0; i < rings; i++) {
+        if (inView(e)) ring(a, e, 10, 1.7, a.rng.range(0, TAU), { radius: BIG });
+        yield wait;
+      }
     }
   };
 

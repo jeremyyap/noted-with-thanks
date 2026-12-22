@@ -19,13 +19,13 @@ import { galleryWave, waveGalleryFromUrl } from '../src/stage/waveGallery';
 const PLAIN_SWARM_BULLET = 4;
 
 /** Plays an escort or a squad on its own for `ticks`, calling `look` with every bullet on every tick, and `shot` with each bullet an enemy fires. */
-function watch(formation: string | Formation, ticks: number, look: (b: Bullet, t: number) => void, shot?: (b: Bullet, e: Enemy) => void, seen?: (e: Enemy) => void): void {
+function watch(formation: string | Formation, ticks: number, look: (b: Bullet, t: number) => void, shot?: (b: Bullet, e: Enemy) => void, seen?: (e: Enemy) => void, difficulty = 2): void {
   const enemies: Enemy[] = [];
   const pool = new BulletPool(4000);
   const player = { x: W / 2, y: H - 80 };
   const a = { pool, rng: new Rng(1), wind: { x: 0, y: 0 }, player, spawn: (e: Enemy) => (enemies.push(e), e) } as unknown as Arena;
   const f = typeof formation === 'string' ? ESCORTS.find((e) => e.name === formation)! : formation;
-  f.build(new Kit(a, 2, 'plain', []));
+  f.build(new Kit(a, difficulty, 'plain', []));
   for (let t = 0; t < ticks; t++) {
     for (const e of enemies) {
       e.t++;
@@ -68,7 +68,7 @@ describe('escorts', () => {
   it.each(['lawyer', 'micromanager', 'management'])('%s: a thin line shows for a second where each laser will be, then all of it fires at once', (name) => {
     const ends = new Map<Bullet, { angle: number; from: number }>();
     let fired = 0;
-    watch(name, 400, (b, t) => {
+    watch(name, 600, (b, t) => {
       if (b.length === 0) return;
       const angle = Math.atan2(b.vy, b.vx);
       const line = b.age > 0 ? ends.get(b) : undefined;
@@ -102,6 +102,21 @@ describe('escorts', () => {
     const window = first.filter((s) => s.hits).length;
     expect(window).toBeGreaterThanOrEqual(46);
     expect(window).toBeLessThanOrEqual(50);
+  });
+
+  it("management's lasers come one at a time, in harder waves too", () => {
+    for (const difficulty of [3, 7]) {
+      let most = 0;
+      let now = 0;
+      let last = -1;
+      watch('management', 1500, (b, t) => {
+        if (t !== last) now = 0;
+        last = t;
+        // Up to the end of the beam; it can't hit you while it fades.
+        if (b.length > 0 && (b.arming > 0 || canHit(b))) most = Math.max(most, ++now);
+      }, undefined, undefined, difficulty);
+      expect(most).toBe(1);
+    }
   });
 
   it('the consultant never stops firing', () => {
