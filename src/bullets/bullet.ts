@@ -1,4 +1,5 @@
 import type { EmitterSpec } from './emitter';
+import type { ShotLook } from './shots';
 
 export type Faction = 'player' | 'enemy';
 
@@ -7,7 +8,7 @@ export type Faction = 'player' | 'enemy';
  * even on a big, slow echo. The view draws only as much of it as it needs.
  */
 export const TRAIL_LEN = 16;
-export type Motion = 'straight' | 'sine' | 'accel' | 'boomerang' | 'brake' | 'return';
+export type Motion = 'straight' | 'sine' | 'accel' | 'boomerang' | 'brake' | 'return' | 'tide';
 /** Kinds of player shot; each carries its own stats and reflection rules (see shots.ts). */
 export type ShotType = 'ping' | 'broadcast' | 'payload' | 'chaser' | 'bounce' | 'spam' | 'stream';
 
@@ -42,6 +43,8 @@ export class Bullet {
    * accel: speed gained per tick, up to maxSpeed. boomerang: vy gained per tick.
    * brake: fraction of speed lost per tick, so the bullet glides to a stop.
    * return: speed lost per tick on the way out, then gained on the way back (up to maxSpeed).
+   * tide: how far it turns about its anchor per tick (radians). It goes `amp` px out and back, `freq` radians of
+   * half a turn per tick, setting off at angle `phase`, and eases to a stop in between.
    */
   accel = 0;
   maxSpeed = 0;
@@ -78,6 +81,13 @@ export class Bullet {
   wraps = 0;
   /** Times it may still leave the bottom and come back in at the top (Spam). */
   wrapsBottom = 0;
+  /**
+   * Bouncing: the share of its falling speed it keeps when it bounces off the bottom of
+   * the screen (0 = doesn't bounce), and how many of those bounces it has left. It
+   * bounces off the sides for as long as it lives.
+   */
+  bounciness = 0;
+  bounces = 0;
   /** Ticks until it bursts into a ring of fragments (Spam echoes); 0 = never. */
   fuse = 0;
   /** A lance still growing to this length (Blitz lances); 0 = done. */
@@ -88,12 +98,20 @@ export class Bullet {
   burstY = 0;
 
   /**
-   * Lances (laser echoes): a line this long trailing behind (x, y) against the
+   * Lances (laser echoes) and lasers: a line this long trailing behind (x, y) against the
    * direction of travel, `radius` thick. 0 for ordinary round bullets.
    */
   length = 0;
 
-  /** Ticks left before it fades out (Spam fragments); 0 = lasts until it leaves the screen. */
+  /** An enemy laser (see laser.ts): ticks left as a thin warning line that can't hurt you. */
+  arming = 0;
+
+  /** Ticks it stays where it is before it starts to move. */
+  hold = 0;
+  /** An enemy bullet drawn some other way than its behaviour says (see lookOf). */
+  look: ShotLook | null = null;
+
+  /** Ticks left before it is removed; 0 = lasts until it leaves the screen. */
   life = 0;
 
   /** Recent positions for a comet tail: a ring buffer, newest at trailI - 1. */
@@ -132,11 +150,14 @@ export class Bullet {
     this.returning = false;
     this.wraps = 0;
     this.wrapsBottom = 0;
+    this.bounciness = this.bounces = 0;
     this.fuse = 0;
     this.growTo = 0;
     this.drainOnly = false;
     this.burstY = 0;
     this.length = 0;
+    this.arming = this.hold = 0;
+    this.look = null;
     this.life = 0;
     this.trailN = this.trailI = 0;
     this.emitTimer = this.emitLeft = this.emitAngle = 0;

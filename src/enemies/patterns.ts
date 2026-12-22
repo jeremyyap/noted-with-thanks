@@ -1,6 +1,7 @@
 import type { Motion } from '../bullets/bullet';
-import { W } from '../config';
+import { H, W } from '../config';
 import { armEmitter, type EmitterSpec } from '../bullets/emitter';
+import type { ShotLook } from '../bullets/shots';
 import type { ScriptGen } from '../core/script';
 import type { Arena } from '../stage/arena';
 import type { Enemy } from './enemy';
@@ -15,12 +16,26 @@ export interface ShotStyle {
   maxSpeed?: number;
   amp?: number;
   freq?: number;
+  /** Where in its wave a sine shot starts (radians). */
+  phase?: number;
   tint?: number;
+  /** Homing: turns toward the player by up to turnRate a tick, for homeTicks ticks. */
+  turnRate?: number;
+  homeTicks?: number;
+  /** Homes on a point this far to the side of the player. */
+  homeDX?: number;
+  /** Bounces off the sides, and this many times off the bottom, keeping this share of its falling speed. */
+  bounciness?: number;
+  bounces?: number;
+  /** Ticks before it is removed (left out: it lasts until it leaves the screen). */
+  life?: number;
+  /** Drawn some other way than its behaviour says. */
+  look?: ShotLook;
   /** Makes the shot fire bullets of its own. */
   emit?: EmitterSpec;
 }
 
-/** Enemies' own bullets are white; reflected ones take their shield's colour instead. */
+/** Enemies' own bullets are white, except escorts' (escorts.ts); reflected ones take their shield's colour instead. */
 export const ENEMY_COLOR = 0xffffff;
 
 export function fire(a: Arena, x: number, y: number, angle: number, speed: number, st: ShotStyle = {}): void {
@@ -37,12 +52,27 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
   b.maxSpeed = st.maxSpeed ?? 0;
   b.amp = st.amp ?? 0;
   b.freq = st.freq ?? 0;
+  b.phase = st.phase ?? 0;
   b.faction = 'enemy';
   b.tint = st.tint ?? ENEMY_COLOR;
+  b.turnRate = st.turnRate ?? 0;
+  b.homeTicks = st.homeTicks ?? 0;
+  b.homeDX = st.homeDX ?? 0;
+  b.bounciness = st.bounciness ?? 0;
+  b.bounces = st.bounces ?? 0;
+  b.life = st.life ?? 0;
+  b.look = st.look ?? null;
+  // A shot that returns flies back to where it was fired.
+  if (b.motion === 'return' || b.motion === 'tide') {
+    b.anchor = 'point';
+    b.anchorX = x;
+    b.anchorY = y;
+  }
   if (st.emit) armEmitter(b, st.emit);
 }
 
-const onScreen = (e: Enemy) => e.alive && e.y > 0 && e.y < 600;
+/** On screen and far enough in from the sides to be worth firing from. */
+export const inView = (e: Enemy) => e.alive && e.x > 0 && e.x < W && e.y > 0 && e.y < 600;
 
 export function angleTo(a: Arena, e: Enemy): number {
   return Math.atan2(a.player.y - e.y, a.player.x - e.x);
@@ -67,33 +97,20 @@ export const aimedVolley =
   function* (e: Enemy): ScriptGen {
     yield o.delay ?? 50 + a.rng.int(0, 40);
     for (;;) {
-      if (onScreen(e)) fan(a, e, angleTo(a, e), o.n, o.spread, o.speed);
+      if (inView(e)) fan(a, e, angleTo(a, e), o.n, o.spread, o.speed);
       yield o.every;
     }
   };
 
 /** Every `every` ticks, a ring with a drifting offset. */
 export const ringPulse =
-  (a: Arena, o: { every: number; n: number; speed: number; delay?: number }) =>
+  (a: Arena, o: { every: number; n: number; speed: number; delay?: number; radius?: number }) =>
   function* (e: Enemy): ScriptGen {
     yield o.delay ?? 60 + a.rng.int(0, 40);
     let off = a.rng.range(0, TAU);
     for (;;) {
-      if (onScreen(e)) ring(a, e, o.n, o.speed, off);
+      if (inView(e)) ring(a, e, o.n, o.speed, off, { radius: o.radius });
       off += 0.21;
-      yield o.every;
-    }
-  };
-
-/** A slowly turning spiral of single shots. */
-export const spiral =
-  (a: Arena, o: { arms: number; every: number; turn: number; speed: number; delay?: number }) =>
-  function* (e: Enemy): ScriptGen {
-    yield o.delay ?? 70;
-    let ang = a.rng.range(0, TAU);
-    for (;;) {
-      if (onScreen(e)) ring(a, e, o.arms, o.speed, ang);
-      ang += o.turn;
       yield o.every;
     }
   };
@@ -104,23 +121,19 @@ export const dropper =
   function* (e: Enemy): ScriptGen {
     yield 20 + a.rng.int(0, 30);
     for (;;) {
-      if (onScreen(e)) fire(a, e.x, e.y, Math.PI / 2, o.speed);
+      if (inView(e)) fire(a, e.x, e.y, Math.PI / 2, o.speed);
       yield o.every;
     }
   };
 
-// ------------------------------------------------------------------ Procurement patterns
+// ------------------------------------------------------------------ squad patterns
 
 /*
- * Attacks for Procurement's Plain-shield grunts. They stay off the departments' themes
- * (no 4- or 6-way symmetry, no bullets that return, wave, split or home, no lasers),
- * and they're gentle: this is the level where you learn the game.
+ * Attacks for single enemies (see squads.ts). They stay off the departments' themes: no
+ * 4- or 6-way symmetry, no bullets that return, wave, split or home, no lasers.
  */
 
-/** On screen and far enough in from the sides to be worth firing from. */
-const inView = (e: Enemy) => e.alive && e.x > 0 && e.x < W && e.y > 0 && e.y < 600;
-
-const startDelay = (a: Arena, delay?: number) => delay ?? 50 + a.rng.int(0, 40);
+export const startDelay = (a: Arena, delay?: number) => delay ?? 50 + a.rng.int(0, 40);
 
 /** A short burst at you: `n` shots down one line, `gap` ticks apart. The aim is set as the burst starts. */
 export const burst =
@@ -141,13 +154,13 @@ export const burst =
 
 /** A windscreen wiper: single shots sweeping across the arc below it, one way and then back. */
 export const sweep =
-  (a: Arena, o: { width: number; steps: number; gap: number; speed: number; rest: number; delay?: number }) =>
+  (a: Arena, o: { width: number; steps: number; gap: number; speed: number; rest: number; delay?: number; radius?: number }) =>
   function* (e: Enemy): ScriptGen {
     yield startDelay(a, o.delay);
     let dir = a.rng.next() < 0.5 ? 1 : -1;
     for (;;) {
       for (let i = 0; i <= o.steps; i++) {
-        if (inView(e)) fire(a, e.x, e.y, Math.PI / 2 + dir * (i / o.steps - 0.5) * o.width, o.speed);
+        if (inView(e)) fire(a, e.x, e.y, Math.PI / 2 + dir * (i / o.steps - 0.5) * o.width, o.speed, { radius: o.radius });
         yield o.gap;
       }
       dir = -dir;
@@ -157,14 +170,17 @@ export const sweep =
 
 /** A loose cone of pellets at you, each at its own angle and speed, so they arrive as a scatter. */
 export const scatter =
-  (a: Arena, o: { every: number; n: number; spread: number; speed: [number, number]; delay?: number }) =>
+  (a: Arena, o: { every: number; n: number; spread: number; speed: [number, number]; delay?: number; radius?: number; look?: ShotLook }) =>
   function* (e: Enemy): ScriptGen {
     yield startDelay(a, o.delay);
     for (;;) {
       if (inView(e)) {
         const aim = angleTo(a, e);
         for (let i = 0; i < o.n; i++) {
-          fire(a, e.x, e.y, aim + a.rng.range(-0.5, 0.5) * o.spread, a.rng.range(o.speed[0], o.speed[1]), { radius: 4 });
+          fire(a, e.x, e.y, aim + a.rng.range(-0.5, 0.5) * o.spread, a.rng.range(o.speed[0], o.speed[1]), {
+            radius: o.radius ?? 4,
+            look: o.look,
+          });
         }
       }
       yield o.every;
@@ -176,16 +192,20 @@ export const scatter =
  * into a column coming at you. With `lanes` > 1, that many columns fanned `spread` wide.
  */
 export const stack =
-  (a: Arena, o: { every: number; n: number; lanes: number; spread: number; speed: [number, number]; delay?: number }) =>
+  (a: Arena, o: { every: number; n: number; lanes: number; spread: number; speed: [number, number]; delay?: number; radius?: number; look?: ShotLook; clearance?: number }) =>
   function* (e: Enemy): ScriptGen {
     yield startDelay(a, o.delay);
     for (;;) {
-      if (inView(e)) {
+      // With a clearance, not when you are closer than that.
+      if (inView(e) && Math.hypot(a.player.x - e.x, a.player.y - e.y) > (o.clearance ?? 0)) {
         const aim = angleTo(a, e);
         for (let l = 0; l < o.lanes; l++) {
           const ang = aim + (o.lanes === 1 ? 0 : (l / (o.lanes - 1) - 0.5) * o.spread);
           for (let i = 0; i < o.n; i++) {
-            fire(a, e.x, e.y, ang, o.speed[0] + ((o.speed[1] - o.speed[0]) * i) / Math.max(1, o.n - 1));
+            fire(a, e.x, e.y, ang, o.speed[0] + ((o.speed[1] - o.speed[0]) * i) / Math.max(1, o.n - 1), {
+              radius: o.radius,
+              look: o.look,
+            });
           }
         }
       }
@@ -206,25 +226,30 @@ export const rain =
 
 /** A ring that sets off slowly and picks up speed: easy to read, then quick to close. */
 export const surgeRing =
-  (a: Arena, o: { every: number; n: number; speed: number; maxSpeed: number; delay?: number }) =>
+  (a: Arena, o: { every: number; n: number; speed: number; maxSpeed: number; delay?: number; radius?: number }) =>
   function* (e: Enemy): ScriptGen {
     yield startDelay(a, o.delay);
     for (;;) {
-      if (inView(e)) ring(a, e, o.n, o.speed, a.rng.range(0, TAU), { motion: 'accel', accel: 0.025, maxSpeed: o.maxSpeed });
+      if (inView(e)) ring(a, e, o.n, o.speed, a.rng.range(0, TAU), {
+          motion: 'accel',
+          accel: 0.025,
+          maxSpeed: o.maxSpeed,
+          radius: o.radius,
+        });
       yield o.every;
     }
   };
 
 /** Two rings close together, the second turned half a step, so each gap of the first is filled by the second. */
 export const doubleRing =
-  (a: Arena, o: { every: number; n: number; speed: number; gap: number; delay?: number }) =>
+  (a: Arena, o: { every: number; n: number; speed: number; gap: number; delay?: number; radius?: number }) =>
   function* (e: Enemy): ScriptGen {
     yield startDelay(a, o.delay);
     for (;;) {
       const off = a.rng.range(0, TAU);
-      if (inView(e)) ring(a, e, o.n, o.speed, off);
+      if (inView(e)) ring(a, e, o.n, o.speed, off, { radius: o.radius });
       yield o.gap;
-      if (inView(e)) ring(a, e, o.n, o.speed, off + Math.PI / o.n);
+      if (inView(e)) ring(a, e, o.n, o.speed, off + Math.PI / o.n, { radius: o.radius });
       yield o.every;
     }
   };
@@ -232,26 +257,86 @@ export const doubleRing =
 // ------------------------------------------------------------------ swarm patterns
 
 export interface SwarmFireOptions {
-  /** Aimed at the player, or dropped straight down. */
-  aimed: boolean;
+  /** At the player, straight down, or tossed roughly sideways into the screen from the nearer side. */
+  aim: 'player' | 'down' | 'inward';
   speed: number;
   /** Average ticks between shots. */
   every: number;
+  /** The kind of bullet (a small plain one if left out). */
+  shot?: ShotStyle;
+  /**
+   * Keeps the bullets apart: each is off by up to this much, either way, in its angle
+   * (radians), its speed (share), and how far beside the player it homes (px).
+   */
+  scatter?: { angle: number; speed: number; beside: number };
 }
 
 /** Swarm defaults: a shot every ~2 s from each member. */
 export const SWARM_FIRE = { speed: 2.2, every: 120 };
 
+/** A swarm member this close to the player holds its fire, so none fires point-blank as it passes. */
+const SWARM_HOLD_FIRE = 140;
+
+const canFire = (a: Arena, e: Enemy) =>
+  inView(e) && Math.hypot(a.player.x - e.x, a.player.y - e.y) > SWARM_HOLD_FIRE;
+
 /**
- * A swarm member's attack: one small shot every so often, at a steady rate, so the
- * longer a swarm lives the more it fires. Each gap is varied ±20% so a formation
- * doesn't fire in lockstep.
+ * A swarm member's attack: one shot every so often, at a steady rate, so the longer a
+ * swarm lives the more it fires. Each gap is varied ±20% so a formation doesn't fire
+ * in lockstep.
  */
 export const swarmFire = (a: Arena, o: SwarmFireOptions) =>
   function* (e: Enemy): ScriptGen {
     yield 60 + a.rng.int(0, o.every);
     for (;;) {
-      if (onScreen(e)) fire(a, e.x, e.y, o.aimed ? angleTo(a, e) : Math.PI / 2, o.speed, { radius: 4 });
+      if (canFire(a, e)) {
+        let angle = Math.PI / 2;
+        if (o.aim === 'player') angle = angleTo(a, e);
+        else if (o.aim === 'inward') {
+          const slant = a.rng.range(-0.5, 0.4);
+          angle = e.x < W / 2 ? slant : Math.PI - slant;
+        }
+        const s = o.scatter;
+        if (s) {
+          const off = (most: number) => a.rng.range(-most, most);
+          fire(a, e.x, e.y, angle + off(s.angle), o.speed * (1 + off(s.speed)), { radius: 4, ...o.shot, homeDX: off(s.beside) });
+        } else fire(a, e.x, e.y, angle, o.speed, { radius: 4, ...o.shot });
+      }
+      yield Math.round(o.every * a.rng.range(0.8, 1.2));
+    }
+  };
+
+/** Ticks before a dropped mine bursts, and the share of its speed it loses each tick. */
+const MINE_FUSE = 200;
+const MINE_BRAKE = 0.01;
+
+/**
+ * Drops a mine now and then: it falls, slows almost to a stop somewhere in the lower
+ * part of the screen, then bursts into a ring. The bottom fills up if you stay there.
+ */
+export const swarmMines = (a: Arena, o: { every: number; count: number; speed: number }) =>
+  function* (e: Enemy): ScriptGen {
+    yield 60 + a.rng.int(0, o.every);
+    for (;;) {
+      if (canFire(a, e)) {
+        const fall = Math.max(60, a.rng.range(H * 0.62, H - 50) - e.y);
+        // The speed that covers `fall` by the time the fuse runs out, slowing all the way.
+        const speed = (fall * MINE_BRAKE) / (1 - (1 - MINE_BRAKE) ** MINE_FUSE);
+        fire(a, e.x, e.y, Math.PI / 2, speed, {
+          radius: 9,
+          windFactor: 0,
+          motion: 'brake',
+          accel: MINE_BRAKE,
+          emit: {
+            shape: 'ring',
+            count: o.count,
+            every: MINE_FUSE,
+            times: 1,
+            popAfter: true,
+            child: { speed: o.speed, radius: 4 },
+          },
+        });
+      }
       yield Math.round(o.every * a.rng.range(0.8, 1.2));
     }
   };

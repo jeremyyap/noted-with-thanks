@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { H, W } from '../src/config';
 import type { Enemy } from '../src/enemies/enemy';
 import { BulletPool } from '../src/bullets/pool';
+import { lookOf } from '../src/bullets/shots';
+import { steerToward, stepBullet } from '../src/bullets/motion';
 import { Rng } from '../src/core/rng';
 import { FORMATION_IDS, formation, SWARM_RADIUS, SWARM_SHIELD, swarmAttack, type FormationId } from '../src/enemies/formations';
 import { SWARM_FIRE } from '../src/enemies/patterns';
@@ -24,29 +26,29 @@ function minGap(ps: { x: number; y: number }[]): number {
 }
 
 describe('swarm formations', () => {
-  it('each has 8-16 members, with at least one in the middle for a Synergy', () => {
+  it('each has 6-16 members, with at least one on the inside for a Synergy', () => {
     for (const id of FORMATION_IDS) {
       const ms = formation(id);
-      expect(ms.length).toBeGreaterThanOrEqual(8);
+      expect(ms.length).toBeGreaterThanOrEqual(6);
       expect(ms.length).toBeLessThanOrEqual(16);
-      expect(ms.some((m) => m.core)).toBe(true);
+      expect(ms.some((m) => m.group === 0)).toBe(true);
     }
   });
 
   it('start off screen and come in', () => {
     for (const id of FORMATION_IDS) {
       for (const p of at(id, 0)) {
-        const off = p.y < 0 || p.x < 0 || p.x > W;
+        const off = p.y < 0 || p.y > H || p.x < 0 || p.x > W;
         expect(off, `${id} at ${p.x},${p.y}`).toBe(true);
       }
-      const later = at(id, 300);
+      const later = at(id, 420);
       expect(later.every((p) => p.x > 0 && p.x < W && p.y > 0 && p.y < H)).toBe(true);
     }
   });
 
   it('are packed tightly but shields never overlap (except where the conga crosses itself)', () => {
-    for (const id of ['v', 'block', 'cloud', 'pincer'] as const) {
-      for (let t = 150; t <= 2000; t += 37) {
+    for (const id of ['v', 'block', 'cloud', 'pincer', 'ripple', 'wheel', 'undertow', 'patrol'] as const) {
+      for (let t = 300; t <= 2000; t += 37) {
         const g = minGap(at(id, t));
         expect(g, `${id} at t=${t}`).toBeGreaterThanOrEqual(2 * SWARM_RADIUS - 1e-9);
         expect(g).toBeLessThan(60);
@@ -84,7 +86,86 @@ describe('swarm formations', () => {
   });
 });
 
+describe('swarms that use the bottom', () => {
+  it('undertow rises from below the screen, along the sides', () => {
+    expect(at('undertow', 0).every((p) => p.y > H)).toBe(true);
+    for (let t = 0; t <= 260; t += 10) for (const p of at('undertow', t)) expect(Math.min(p.x, W - p.x)).toBeLessThan(40);
+    expect(at('undertow', 400).every((p) => p.y < H / 2)).toBe(true);
+  });
+
+  it('patrol goes all the way round the edge without jumping', () => {
+    for (let t = 1; t < 2500; t++) {
+      const now = at('patrol', t);
+      at('patrol', t - 1).forEach((p, i) => expect(Math.hypot(p.x - now[i].x, p.y - now[i].y)).toBeLessThan(4));
+    }
+    const ys = Array.from({ length: 1000 }, (_, t) => at('patrol', t + 300)[0].y);
+    expect(Math.max(...ys)).toBeGreaterThan(H - 40);
+    expect(Math.min(...ys)).toBeLessThan(100);
+  });
+});
+
+/** Every bullet one member of a formation at (x, y) fires in 20 seconds, with the player at (px, py). */
+function shotsOf(id: FormationId, x: number, y: number, px: number, py: number) {
+  const pool = new BulletPool(512);
+  const arena = { pool, rng: new Rng(5), player: { x: px, y: py } } as unknown as Arena;
+  const gen = swarmAttack(arena, id)({ t: 0, x, y, alive: true } as Enemy);
+  for (let t = 0; t < 1200; ) t += gen.next().value as number;
+  return pool.active.slice(0, pool.count);
+}
+
 describe('swarm attacks', () => {
+  it('the harder swarms each have their own bullet', () => {
+    const shot = (id: FormationId) => shotsOf(id, 60, 100, 240, 560)[0];
+    expect(shot('ripple').motion).toBe('sine');
+    expect(shot('patrol').motion).toBe('sine');
+    expect(shot('wheel').homeTicks).toBeGreaterThan(0);
+    expect(shot('undertow').bounces).toBeGreaterThan(0);
+    expect(shot('minelayers').emit?.popAfter).toBe(true);
+  });
+
+  it('are drawn like the weapon that behaves the same way', () => {
+    const shot = (id: FormationId) => shotsOf(id, 60, 100, 240, 560)[0];
+    expect(lookOf(shot('minelayers'))).toBe('mine');
+    expect(lookOf(shot('undertow'))).toBe('spin');
+    expect(lookOf(shot('wheel'))).toBe('comet');
+    expect(lookOf(shot('ripple'))).toBe('rim');
+    expect(lookOf(shot('v'))).toBeUndefined();
+    const spent = shot('undertow');
+    spent.bounces = 0;
+    expect(lookOf(spent)).toBe('spin');
+    const straight = shot('wheel');
+    straight.homeTicks = 0;
+    expect(lookOf(straight)).toBeUndefined();
+  });
+
+  it('homing shots never stop homing, but always leave the screen in the end', () => {
+    for (const [px, py] of [[240, 560], [100, 380], [240, 250], [440, 600]]) {
+      for (const b of [...shotsOf('wheel', 200, 120, px, py), ...shotsOf('wheel', 320, 200, px, py)]) {
+        let t = 0;
+        while (b.x > -46 && b.x < W + 46 && b.y > -46 && b.y < H + 46 && t < 3000) {
+          steerToward(b, px + b.homeDX, py);
+          stepBullet(b, { x: 0, y: 0 });
+          t++;
+        }
+        expect(b.homeTicks).toBe(Infinity);
+        expect(t).toBeLessThan(60 * 15);
+      }
+    }
+  });
+
+  it('mines stop in the lower part of the screen, then burst', () => {
+    for (const b of shotsOf('minelayers', 240, 100, 100, 560)) {
+      for (let t = 0; t < 199; t++) stepBullet(b, { x: 0, y: 0 });
+      expect(b.y).toBeGreaterThan(H * 0.55);
+      expect(b.y).toBeLessThan(H - 30);
+      expect(b.vy).toBeLessThan(1);
+    }
+  });
+
+  it('hold their fire close to the player', () => {
+    for (const id of FORMATION_IDS) expect(shotsOf(id, 240, 500, 240, 560)).toHaveLength(0);
+  });
+
   it('fire at a steady rate: about every SWARM_FIRE.every ticks, never ramping up', () => {
     const pool = new BulletPool(512);
     const arena = { pool, rng: new Rng(2), player: { x: 240, y: 600 } } as unknown as Arena;

@@ -94,10 +94,10 @@ export class Sandbox {
       }
       return;
     }
-    // In a Synergy swarm, only the members in the middle are Synergy; the rest are
+    // In a Synergy swarm, only the members on the inside are Synergy; the rest are
     // what they protect.
     spawnFormation(a, this.formation, {
-      shieldFor: (m) => (synergy && !m.core ? 'plain' : this.shield),
+      shieldFor: (m) => (synergy && m.group > 0 ? 'plain' : this.shield),
       burstThreshold: this.burstThreshold,
       // Swarms fire back, so it pays to clear them quickly.
       pattern: swarmAttack(a, this.formation),

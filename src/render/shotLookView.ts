@@ -1,7 +1,8 @@
 import { Graphics } from 'pixi.js';
 import { TRAIL_LEN, type Bullet } from '../bullets/bullet';
 import type { BulletPool } from '../bullets/pool';
-import { lookOf } from '../bullets/shots';
+import { lookOf, type ShotLook, type SquareMark } from '../bullets/shots';
+import { ROUND_MARKS, SQUARE_MARKS, type Mark } from './bulletMarks';
 import { PLAYER_SHOT_ALPHA } from './bulletView';
 
 /** Length of a comet tail, in multiples of the bullet's radius. */
@@ -15,10 +16,6 @@ const RIM_SHADE = 0.4;
 const MINE_STUDS = 8;
 const STUD_R = 0.2;
 const STUD_AT = 0.86;
-const MINE_LIGHT = 0xff3b3b;
-/** Ticks per blink of a mine's light; an echo's speeds up as its fuse runs down. */
-const BLINK_SLOW = 16;
-const BLINK_FAST = 3;
 /** Bounce: body shade, the spot's size and distance from the centre (radii), its alpha, and spin (radians a tick). */
 const SPIN_BODY = 0.45;
 const SPOT_R = 0.52;
@@ -29,6 +26,13 @@ const SPIN_RATE = 0.12;
 const EDGE = 0x05060c;
 const EDGE_WIDTH = 0.2;
 
+/** Half the side of a square bullet, in radii: as big as its hitbox, give or take the corners. */
+const SQUARE_SIDE = 0.9;
+/** How dark a bullet's marks are, against its own colour: only a little, so that they don't distract. */
+const MARK_SHADE = 0.68;
+/** How fast marks that roll do so (radians a tick). */
+const MARK_ROLL = 0.05;
+
 /** The colour `c` darkened: each channel times k. */
 function shade(c: number, k: number): number {
   const r = Math.round(((c >> 16) & 255) * k);
@@ -37,11 +41,37 @@ function shade(c: number, k: number): number {
   return (r << 16) | (g << 8) | b;
 }
 
+/** A square facing the way the bullet flies, `half` px from its centre to a side. */
+function square(g: Graphics, b: Bullet, half: number, color: number, alpha: number): void {
+  const s = Math.hypot(b.vx, b.vy) || 1;
+  const [c, n] = [(b.vx / s) * half, (b.vy / s) * half];
+  const { x, y } = b;
+  g.poly([x + c - n, y + n + c, x - c - n, y - n + c, x - c + n, y - n - c, x + c + n, y + n - c]).fill({ color, alpha });
+}
+
+const isSquareMark = (look: ShotLook): look is SquareMark => look in SQUARE_MARKS;
+
+/** The turn that points a mark's foot the way the bullet flies. */
+const facing = (b: Bullet) => Math.atan2(b.vy, b.vx) - Math.PI / 2;
+
+const markOf = (g: Graphics, b: Bullet, turn: number): Mark => ({ g, x: b.x, y: b.y, r: b.radius, tint: b.tint, dark: shade(b.tint, MARK_SHADE), roll: b.age * MARK_ROLL, turn });
+
+function hexagon(g: Graphics, b: Bullet, r: number, color: number, alpha: number): void {
+  const pts: number[] = [];
+  for (let k = 0; k < 6; k++) {
+    const a = b.age * 0.03 + (k / 6) * Math.PI * 2;
+    pts.push(b.x + Math.cos(a) * r, b.y + Math.sin(a) * r);
+  }
+  g.poly(pts).fill({ color, alpha });
+}
+
 /**
- * Drawing for shot types with a look. Behind the orb: Chaser's comet tail (along
+ * Drawing for bullets with a look (see lookOf: weapons' shots, their echoes, and enemy
+ * bullets that behave like one). Behind the orb: Chaser's comet tail (along
  * the path it really flew, so you can see it turn). In place of the orb, each a
  * circle the size of the hitbox: Broadcast's centre pellet a hollow ring, Payload a
- * thick dark rim, Spam a studded mine with a red light, Bounce a spinning spot.
+ * thick dark rim, Spam a studded mine, Bounce a spinning spot. The escorts' own looks are
+ * solid shapes of the same size with marks on them (see bulletMarks.ts).
  */
 export class ShotLookView {
   readonly view = new Graphics();
@@ -60,9 +90,17 @@ export class ShotLookView {
       // Drawn in place of the orb, so as bright as an orb would be.
       const solid = own ? PLAYER_SHOT_ALPHA : 1;
       const r = b.radius;
+      if (isSquareMark(look)) {
+        square(g, b, r * (SQUARE_SIDE + EDGE_WIDTH), EDGE, 1);
+        square(g, b, r * SQUARE_SIDE, b.tint, 1);
+        SQUARE_MARKS[look](markOf(g, b, facing(b)));
+        continue;
+      }
       if (look !== 'comet' && !own) {
         // Broadcast's ring stays see-through in the middle.
         if (look === 'ring') g.circle(b.x, b.y, r * (1 - RING_WIDTH / 2)).stroke({ width: r * (RING_WIDTH + 2 * EDGE_WIDTH), color: EDGE });
+        else if (look === 'square') square(g, b, r * (SQUARE_SIDE + EDGE_WIDTH), EDGE, 1);
+        else if (look === 'hexagon') hexagon(g, b, r * (1 + EDGE_WIDTH), EDGE, 1);
         else g.circle(b.x, b.y, r * (1 + EDGE_WIDTH)).fill(EDGE);
       }
       if (look === 'comet') {
@@ -84,11 +122,20 @@ export class ShotLookView {
           color: b.tint,
           alpha: solid * SPOT_ALPHA,
         });
+      } else if (look === 'square') {
+        square(g, b, r * SQUARE_SIDE, b.tint, solid);
+      } else if (look === 'hexagon') {
+        // A nut that turns as it goes.
+        hexagon(g, b, r, b.tint, solid);
+        hexagon(g, b, r * 0.5, shade(b.tint, MARK_SHADE), solid);
+      } else {
+        g.circle(b.x, b.y, r).fill({ color: b.tint, alpha: solid });
+        ROUND_MARKS[look](markOf(g, b, look === 'arrow' || look === 'pie' ? facing(b) : 0));
       }
     }
   }
 
-  /** A studded mine: a body, studs round the rim (all inside the hitbox) and a red light. */
+  /** A studded mine: a body and studs round the rim (all inside the hitbox). */
   private mine(g: Graphics, b: Bullet, alpha: number): void {
     const r = b.radius;
     g.circle(b.x, b.y, r * (STUD_AT - STUD_R * 0.3)).fill({ color: b.tint, alpha });
@@ -96,10 +143,6 @@ export class ShotLookView {
       const a = (k / MINE_STUDS) * Math.PI * 2;
       g.circle(b.x + Math.cos(a) * r * STUD_AT, b.y + Math.sin(a) * r * STUD_AT, r * STUD_R).fill({ color: b.tint, alpha });
     }
-    // A fused echo blinks faster and faster until it bursts.
-    const every = b.fuse > 0 ? Math.max(BLINK_FAST, Math.min(BLINK_SLOW, Math.round(b.fuse / 4))) : BLINK_SLOW;
-    const on = Math.floor(b.age / every) % 2 === 0;
-    g.circle(b.x, b.y, r * 0.32).fill({ color: on ? MINE_LIGHT : shade(MINE_LIGHT, 0.35), alpha });
   }
 
   /**

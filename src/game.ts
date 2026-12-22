@@ -1,8 +1,9 @@
 import { Application, Container, Graphics } from 'pixi.js';
 import { applySpec, type Bullet } from './bullets/bullet';
 import { stepEmitter } from './bullets/emitter';
-import { distSqToBullet, growLance, pushTrail, steerToward, wrapBottom, stepBullet, stepReturn, wrapTop } from './bullets/motion';
-import { PLAYER_SHOT, SHOTS, spawnImpact, tickAirburst, tickFuse } from './bullets/shots';
+import { bounceEdges, distSqToBullet, growLance, pushTrail, steerToward, wrapBottom, stepBullet, stepReturn, wrapTop } from './bullets/motion';
+import { canHit } from './bullets/laser';
+import { lookOf, PLAYER_SHOT, SHOTS, spawnImpact, tickAirburst, tickFuse } from './bullets/shots';
 import { BulletPool } from './bullets/pool';
 import { H, PLAYER, W } from './config';
 import { Input } from './core/input';
@@ -41,9 +42,8 @@ import {
 } from './shields/shields';
 import type { Arena } from './stage/arena';
 import { demoFromUrl, emitterDemo, practice, practiceShieldFromUrl } from './stage/practice';
-import { waveGallery, waveGalleryFromUrl } from './stage/procurement';
+import { waveGallery, waveGalleryFromUrl } from './stage/waveGallery';
 import { Sandbox, sandboxFromUrl } from './stage/sandbox';
-import { stage1 } from './stage/stage1';
 import { Wind } from './stage/wind';
 import { WEAPONS, type WeaponId } from './weapons/weapons';
 import {
@@ -266,17 +266,22 @@ export class Game implements Arena {
     }
     const search = window.location.search;
     const practiceShield = practiceShieldFromUrl(search);
+    const waves = waveGalleryFromUrl(search);
+    if (waves) {
+      // Different waves on every load.
+      this.rng = new Rng((Math.random() * 2 ** 32) >>> 0);
+      this.shieldCtx.rng = this.rng;
+    }
     this.run = null;
-    if (demoFromUrl(search) || practiceShield || waveGalleryFromUrl(search) || new URLSearchParams(search).has('stage1')) {
-      this.stage = new Script(
-        demoFromUrl(search)
-          ? emitterDemo(this)
-          : practiceShield
-            ? practice(this, practiceShield)
-            : waveGalleryFromUrl(search)
-              ? waveGallery(this, Number(new URLSearchParams(search).get('wave')) || 1)
-              : stage1(this),
-      );
+    const preview = demoFromUrl(search)
+      ? emitterDemo(this)
+      : practiceShield
+        ? practice(this, practiceShield)
+        : waves
+          ? waveGallery(this, waves)
+          : null;
+    if (preview) {
+      this.stage = new Script(preview);
       this.state = 'playing';
       return;
     }
@@ -377,7 +382,7 @@ export class Game implements Arena {
     p.y = PLAYER.startY;
     p.invuln = 60;
     this.applyRunStats();
-    this.stage = new Script(levelScript(this, run.route[run.at], run.route));
+    this.stage = new Script(levelScript(this, run));
     this.state = 'playing';
     this.sectionShield = 0;
     this.spawnedShield = 0;
@@ -786,21 +791,23 @@ export class Game implements Arena {
       stepBullet(b, wind);
       wrapTop(b, H);
       wrapBottom(b, H);
+      bounceEdges(b, W, H);
       growLance(b);
       // A Spam shell that missed everything bursts anyway, falling back in from the top.
       if (tickAirburst(b, pool, this.rng)) continue;
-      if (b.shot && SHOTS[b.shot].look === 'comet') pushTrail(b);
+      if (lookOf(b) === 'comet') pushTrail(b);
       // Spam echoes burst in mid-air into a ring that flies to the screen edge.
       if (b.fuse > 0 && b.shot) {
         const burst = SHOTS[b.shot].echoBurst;
         if (burst && tickFuse(b, pool, burst, W, H, this.rng)) continue;
       }
+      if (b.arming > 0) b.arming--;
       if (b.life > 0 && --b.life === 0) {
         pool.release(b);
         continue;
       }
       // Boomerangs always come back, so they may swing well off screen first.
-      const m = OFFSCREEN + b.radius + b.length + (b.motion === 'return' && b.anchor ? RETURN_OFFSCREEN : 0);
+      const m = OFFSCREEN + b.radius + b.length + (b.anchor ? RETURN_OFFSCREEN : 0);
       if (b.x < -m || b.x > W + m || b.y < -m || b.y > H + m) {
         pool.release(b);
         continue;
@@ -812,7 +819,7 @@ export class Game implements Arena {
       }
       if (b.faction === 'player') {
         this.hitShields(b);
-      } else if (p.invuln === 0 && !this.god) {
+      } else if (p.invuln === 0 && !this.god && canHit(b)) {
         const r = b.radius + hitR;
         if (distSqToBullet(b, p.x, p.y) < r * r) {
           this.playerHit();

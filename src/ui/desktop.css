@@ -156,7 +156,6 @@ body {
 }
 .reply-button:hover { filter: brightness(1.1); }
 .reply-hint { color: var(--muted); font-size: 12px; }
-.mail-empty { color: var(--muted); margin-top: 40px; text-align: center; }
 
 /* ---------------------------------------------------------------- taskbar */
 #taskbar {

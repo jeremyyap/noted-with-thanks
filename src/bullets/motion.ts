@@ -15,6 +15,10 @@ export interface Vec {
  */
 export function stepBullet(b: Bullet, wind: Vec): void {
   b.age++;
+  if (b.hold > 0) {
+    b.hold--;
+    return;
+  }
   let mx = b.vx;
   let my = b.vy;
   switch (b.motion) {
@@ -47,6 +51,13 @@ export function stepBullet(b: Bullet, wind: Vec): void {
       b.vy += b.accel;
       my = b.vy;
       break;
+    case 'tide': {
+      const reach = b.amp * Math.sin(b.age * b.freq);
+      const a = b.phase + b.age * b.accel;
+      mx = b.vx = b.anchorX + Math.cos(a) * reach - b.x;
+      my = b.vy = b.anchorY + Math.sin(a) * reach - b.y;
+      break;
+    }
     case 'straight':
     case 'return': // steered by stepReturn; moves in a straight line between steps
       break;
@@ -141,6 +152,30 @@ export function wrapTop(b: Bullet, height: number): boolean {
   // Don't draw a tail across the whole screen.
   b.trailN = 0;
   return true;
+}
+
+/**
+ * Bounces a bouncing bullet off the left and right edges, and off the bottom while it
+ * has bounces left; then it falls off. Returns true if it bounced.
+ */
+export function bounceEdges(b: Bullet, width: number, height: number): boolean {
+  if (b.bounciness <= 0) return false;
+  const r = b.radius;
+  let hit = false;
+  if ((b.x < r && b.vx < 0) || (b.x > width - r && b.vx > 0)) {
+    b.x = Math.max(r, Math.min(width - r, b.x));
+    b.vx = -b.vx;
+    b.dx = -b.dx;
+    hit = true;
+  }
+  if (b.bounces > 0 && b.y > height - r && b.vy > 0) {
+    b.y = height - r;
+    b.vy *= -b.bounciness;
+    b.dy = -b.dy;
+    b.bounces--;
+    hit = true;
+  }
+  return hit;
 }
 
 /**

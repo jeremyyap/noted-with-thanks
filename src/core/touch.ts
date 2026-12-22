@@ -46,11 +46,6 @@ export class Touch {
     el.addEventListener('pointercancel', (e) => this.up(e, false));
   }
 
-  /** Fingers on the playfield. */
-  get fingers(): number {
-    return this.points.size;
-  }
-
   beginTick(): void {
     this.moveX = this.dx;
     this.moveY = this.dy;

@@ -1,6 +1,8 @@
 import { H, W } from '../config';
 import type { Bullet, Motion } from './bullet';
+import { fireLaser } from './laser';
 import type { BulletPool } from './pool';
+import type { ShotLook } from './shots';
 
 const TAU = Math.PI * 2;
 
@@ -16,6 +18,9 @@ export interface ChildStyle {
   maxSpeed?: number;
   amp?: number;
   freq?: number;
+  /** Ticks it stays put first. */
+  hold?: number;
+  look?: ShotLook;
   /** Children can fire bullets of their own (keep nesting shallow: counts multiply). */
   emit?: EmitterSpec;
 }
@@ -26,9 +31,10 @@ export interface ChildStyle {
  *          (count 1–3 with a turn makes a spinning sprinkler).
  * - aimed: a fan of `count` bullets, `spread` radians wide, aimed at the player.
  * - forward: a fan of `count` bullets, `spread` radians wide, along the bullet's heading.
+ * - laser: one laser at the player, after its warning (`child` isn't used).
  */
 export interface EmitterSpec {
-  shape: 'ring' | 'aimed' | 'forward';
+  shape: 'ring' | 'aimed' | 'forward' | 'laser';
   count: number;
   /** Frames before the first volley (defaults to `every`). */
   delay?: number;
@@ -75,6 +81,10 @@ export function stepEmitter(b: Bullet, pool: BulletPool, target: { x: number; y:
 }
 
 function volley(b: Bullet, spec: EmitterSpec, pool: BulletPool, target: { x: number; y: number }): void {
+  if (spec.shape === 'laser') {
+    fireLaser(pool, b.x, b.y, Math.atan2(target.y - b.y, target.x - b.x), b.tint);
+    return;
+  }
   const n = Math.max(1, spec.count);
   if (spec.shape === 'aimed' || spec.shape === 'forward') {
     const aim =
@@ -105,6 +115,8 @@ function spawnChild(parent: Bullet, c: ChildStyle, angle: number, pool: BulletPo
   b.maxSpeed = c.maxSpeed ?? 0;
   b.amp = c.amp ?? 0;
   b.freq = c.freq ?? 0;
+  b.hold = c.hold ?? 0;
+  b.look = c.look ?? null;
   b.power = c.power ?? parent.power;
   b.faction = parent.faction;
   if (parent.reflected) pool.markReflected(b);

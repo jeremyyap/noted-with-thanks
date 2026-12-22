@@ -144,6 +144,69 @@ export function enterHover(x: number, y: number, swayAmp = 0, swayPeriod = 240, 
   };
 }
 
+/** How far from its place an enemy is, `t` ticks after it got there. */
+export type Path = (t: number) => readonly [number, number];
+
+/** Come in from above to the start of a path round (x, y), then follow it. */
+export function roam(x: number, y: number, path: Path, enterTicks = 60): Mover {
+  const [dx, dy] = path(0);
+  const enter = enterHover(x + dx, y + dy, 0, 1, enterTicks);
+  return (e) => {
+    enter(e);
+    if (e.t <= enterTicks) return;
+    const [px, py] = path(e.t - enterTicks);
+    e.x = x + px;
+    e.y = y + py;
+  };
+}
+
+const turn = (t: number, period: number) => (t / period) * Math.PI * 2;
+
+/** Round an oval, rx by ry px. `at` is where it starts (radians); a negative period goes the other way. */
+export const oval = (rx: number, ry: number, period: number, at = 0): Path => (t) => [rx * Math.cos(at + turn(t, period)), ry * Math.sin(at + turn(t, period))];
+
+/** Down `depth` px and back up, over and over. */
+export const bob = (depth: number, period: number): Path => (t) => [0, (depth * (1 - Math.cos(turn(t, period)))) / 2];
+
+/** From side to side, `width` px either way, in `hops` hops each way. */
+export const hop = (width: number, height: number, period: number, hops: number): Path => (t) => [
+  width * Math.sin(turn(t, period)),
+  -height * Math.abs(Math.sin(hops * turn(t, period))),
+];
+
+/** Slide in from the side it is on (-1 = the left) at height y, then sweep right across and back, taking `period` ticks. */
+export function sweepAcross(side: -1 | 1, y: number, period: number): Mover {
+  return (e) => {
+    e.x = W / 2 + side * (W / 2 + 40) * Math.cos(turn(e.t, period));
+    if (e.t > period / 4) e.x = W / 2 + side * (W / 2 - 30) * Math.cos(turn(e.t, period));
+    e.y = y;
+  };
+}
+
+/** Come in above (x, y), then keep level with whoever `target` is, `speed` px a tick at most. */
+export function shadow(target: { x: number }, x: number, y: number, speed: number, enterTicks = 60): Mover {
+  const enter = enterHover(x, y, 0, 1, enterTicks);
+  return (e) => {
+    if (e.t <= enterTicks) enter(e);
+    else e.x += Math.max(-speed, Math.min(speed, target.x - e.x));
+  };
+}
+
+/** Come in above the first spot, then dash from each to the next in `ticks`, waiting `rest` ticks at every one, over and over. */
+export function dash(spots: readonly (readonly [number, number])[], rest: number, ticks = 35, enterTicks = 60): Mover {
+  const enter = enterHover(spots[0][0], spots[0][1], 0, 1, enterTicks);
+  return (e) => {
+    enter(e);
+    const t = e.t - enterTicks - rest;
+    if (t < 0) return;
+    const n = Math.floor(t / (ticks + rest));
+    const [x, y] = spots[n % spots.length];
+    const [tx, ty] = spots[(n + 1) % spots.length];
+    const k = ease(Math.min(1, (t % (ticks + rest)) / ticks));
+    e.x = x + (tx - x) * k;
+    e.y = y + (ty - y) * k;
+  };
+}
 /** Leave upward from wherever the enemy is now (used when a wave runs out of time). */
 export function retreat(e: Enemy): void {
   const x0 = e.x;
@@ -159,25 +222,48 @@ export function retreat(e: Enemy): void {
   };
 }
 
-/** Fly a straight line at constant velocity (used for passing waves). */
-export function crossing(x0: number, y0: number, vx: number, vy: number): Mover {
+/**
+ * How many times an enemy that flies through crosses the screen before it leaves: one
+ * pass gives little time to shoot it. It turns round just out of sight.
+ */
+const PASSES = 3;
+/** How far outside the side edges it turns (the game removes it beyond 60). */
+const TURN = 40;
+
+/** Where it is along its passes: x, which pass (from 0), and how far through that pass (0-1). */
+function passing(side: -1 | 1, ticks: number, t: number): { x: number; pass: number; k: number } {
+  const pass = Math.min(PASSES - 1, Math.floor(Math.max(0, t) / ticks));
+  // On the last pass this runs past 1, and off the screen for good.
+  const k = Math.max(0, t) / ticks - pass;
+  const from = pass % 2 === 0 ? side : -side;
+  return { x: W / 2 + from * (W / 2 + TURN) * (1 - 2 * k), pass, k };
+}
+
+/** Distance between the lanes an enemy crosses in, so a file doesn't fly through itself. */
+const LANE = 40;
+
+/**
+ * Crossing: wait `wait` ticks out of sight, then fly across the screen and back, from
+ * the side given (-1 = the left), at `speed` px a tick. It flies out at height y and
+ * back a lane lower. Give it `leaves` so the game removes it once it's gone.
+ */
+export function crossing(side: -1 | 1, y: number, speed: number, wait = 0): Mover {
   return (e) => {
-    e.x = x0 + vx * e.t;
-    e.y = y0 + vy * e.t;
+    const { x, pass } = passing(side, (W + 2 * TURN) / speed, e.t - wait);
+    e.x = x;
+    e.y = y + (pass % 2) * LANE;
   };
 }
 
 /**
  * Swoop: wait `wait` ticks just off a top corner (side -1 = the left), then dive in a
- * curve `depth` px down and back up across the screen, and out past the other side,
- * taking `ticks`. Give it `leaves` so the game removes it once it's gone.
+ * curve `depth` px down and back up across the screen, taking `ticks`, and the same
+ * way back. Give it `leaves` so the game removes it once it's gone.
  */
 export function swoop(side: -1 | 1, depth: number, ticks: number, wait = 0): Mover {
-  const start = side < 0 ? -40 : W + 40;
-  const end = side < 0 ? W + 80 : -80;
   return (e) => {
-    const k = Math.max(0, e.t - wait) / ticks;
-    e.x = start + (end - start) * k;
+    const { x, k } = passing(side, ticks, e.t - wait);
+    e.x = x;
     e.y = -40 + (depth + 40) * Math.sin(Math.PI * Math.min(1, k));
   };
 }

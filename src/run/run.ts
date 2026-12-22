@@ -70,6 +70,8 @@ export interface Run {
   at: number;
   /** What the run's emails request. */
   item: ItemId;
+  /** The second shield each department's level introduces: one no department of the run features, all different. */
+  secondary: Partial<Record<LevelId, ShieldId>>;
 }
 
 const ALL_WEAPONS = WEAPONS.map((w) => w.id);
@@ -98,7 +100,32 @@ export function levelsToPlay(run: Run): number {
 export function newRun(rng: Rng): Run {
   const depts = shuffled(DEPARTMENTS, rng).slice(0, DEPARTMENTS_PER_RUN);
   const item = ITEMS[rng.int(0, ITEMS.length - 1)];
-  return { weapons: [], levels: {}, upgrades: {}, route: ['intro', ...depts, 'boss'], at: 0, item };
+  const featured = depts.map((d) => FEATURED[d]);
+  const spare = shuffled(Object.values(FEATURED).filter((s) => !featured.includes(s)), rng);
+  const secondary = Object.fromEntries(depts.map((d, i) => [d, spare[i]]));
+  return { weapons: [], levels: {}, upgrades: {}, route: ['intro', ...depts, 'boss'], at: 0, item, secondary };
+}
+
+/** The difficulty of the level being played: its place in the run (Procurement is 1). */
+export function difficultyOf(run: Run): number {
+  return run.at + 1;
+}
+
+/**
+ * The special shields a wave of the current department level may use, besides Plain.
+ * Section 1 introduces the department's featured shield and section 2 the level's
+ * secondary one: the first wave has only the new shield, the others any shield
+ * introduced so far in the run. Later sections introduce nothing new. `section` and
+ * `wave` count from 1.
+ */
+export function shieldsForWave(run: Run, section: number, wave: number): ShieldId[] {
+  const introducedBy = (id: LevelId): ShieldId[] => (id in FEATURED ? [FEATURED[id as Department], run.secondary[id]!] : []);
+  const [featured, secondary] = introducedBy(run.route[run.at]);
+  if (!featured) return [];
+  if (wave === 1 && section === 1) return [featured];
+  if (wave === 1 && section === 2) return [secondary];
+  const earlier = run.route.slice(0, run.at).flatMap(introducedBy);
+  return section === 1 ? [...earlier, featured] : [...earlier, featured, secondary];
 }
 
 /** The weapons a run can offer: in the demo only the beginner three, else all of them. */

@@ -96,26 +96,54 @@ export interface ShotDef {
    * How it is drawn, if not as a plain orb. Extras behind the orb: 'comet' = a short
    * fading tail along the path it actually flew (so turns show). In place of the
    * orb, always a circle the size of the hitbox: 'ring' = hollow; 'rim' = a thick dark
-   * rim; 'mine' = a studded rim with a red light that blinks faster as an echo's fuse
-   * runs down; 'spin' = a dark body with a lighter spot orbiting its centre.
+   * rim; 'mine' = a studded rim; 'spin' = a dark body with a lighter spot
+   * orbiting its centre.
    */
   look?: ShotLook;
 }
 
-export type ShotLook = 'comet' | 'ring' | 'rim' | 'mine' | 'spin';
+export type ShotLook =
+  | 'comet' | 'ring' | 'rim' | 'mine' | 'spin'
+  // Escorts' own (see escortPatterns.ts).
+  | 'square' | 'hexagon' | RoundMark | SquareMark;
+
+/** Escorts' round and square bullets with a mark that suits them (see bulletMarks.ts). */
+export type RoundMark = 'pie' | 'screw' | 'recycle' | 'biscuit' | 'bubble' | 'target' | 'ball' | 'arrow';
+export type SquareMark = 'letter' | 'parcel' | 'dollar' | 'brick';
 
 /** Looks drawn instead of the orb (the rest are drawn behind it). */
-export const ORB_LOOKS: ReadonlySet<ShotLook> = new Set<ShotLook>(['ring', 'rim', 'mine', 'spin']);
+export const ORB_LOOKS: ReadonlySet<ShotLook> = new Set<ShotLook>([
+  'ring', 'rim', 'mine', 'spin', 'square', 'hexagon',
+  'pie', 'screw', 'recycle', 'biscuit', 'bubble', 'target', 'ball', 'arrow',
+  'letter', 'parcel', 'dollar', 'brick',
+]);
 
 /** Mines smaller than this are drawn as plain orbs (studs would be invisible). */
 export const MINE_MIN_RADIUS = 5;
 
 /**
- * How this bullet is drawn. Drain-only bullets (Broadcast's side pellets, Spam's
+ * How an enemy's own bullet is drawn: like the weapon that behaves the same way.
+ * Exploding or splitting = Spam's mine, bouncing = Bounce's spin, homing = Chaser's
+ * comet, wobbling = Payload's rim. One that has finished homing is plain, and one waiting to
+ * move is hollow. A bullet's own look comes first.
+ */
+function behaviourLook(b: Bullet): ShotLook | undefined {
+  if (b.faction !== 'enemy') return undefined;
+  if (b.hold > 0) return 'ring';
+  if (b.look) return b.look;
+  if (b.emit?.popAfter) return 'mine';
+  if (b.bounciness > 0) return 'spin';
+  if (b.homeTicks > 0) return 'comet';
+  if (b.motion === 'sine') return 'rim';
+  return undefined;
+}
+
+/**
+ * How this bullet is drawn: by its shot type, or by its behaviour if it is an enemy's own. Drain-only bullets (Broadcast's side pellets, Spam's
  * impact fragments) are always plain, so only Broadcast's centre pellet is a ring.
  */
 export function lookOf(b: Bullet): ShotLook | undefined {
-  const look = b.shot ? SHOTS[b.shot].look : undefined;
+  const look = b.shot ? SHOTS[b.shot].look : behaviourLook(b);
   if (!look || b.drainOnly) return undefined;
   if (look === 'mine' && b.radius < MINE_MIN_RADIUS) return undefined;
   return look;
