@@ -4,18 +4,19 @@ import type { ShieldId } from '../shields/shields';
 
 /** The swarms waves are made of, rated from 1 to 5: 2, 4, 5, 5 and 5 of each, like the escorts. How each moves and what it fires is in formations.ts. */
 export const SWARMS: readonly { shape: FormationId; rating: number }[] = [
-  // 1: small plain shots.
+  // Every swarm fires small, plain shots; the harder ones fire them in harder patterns, from harder places.
+  // 1: at you, or straight down.
   { shape: 'v', rating: 1 },
   { shape: 'conga', rating: 1 },
-  // 2: small shots still, from more enemies packed closer, or from the sides.
+  // 2: more enemies packed closer, or streams of shots.
   { shape: 'pincer', rating: 2 },
   { shape: 'block', rating: 2 },
   { shape: 'cloud', rating: 2 },
   { shape: 'escalator', rating: 2 },
-  // 3: a more dangerous bullet each.
+  // 3: shots that sweep, spiral or close in together.
   { shape: 'ripple', rating: 3 },
   { shape: 'wheel', rating: 3 },
-  { shape: 'minelayers', rating: 3 },
+  { shape: 'typewriter', rating: 3 },
   { shape: 'pendulum', rating: 3 },
   { shape: 'carousel', rating: 3 },
   // 4: these also come through the middle or the bottom of the screen.

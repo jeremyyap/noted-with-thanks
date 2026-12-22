@@ -23,7 +23,8 @@ the echo's speed (a boomerang echo turns round as far out as the boomerang would
 
 Enemies' own bullets are white (an escort's are the colour of its shield), and drawn like the weapon that behaves the same way: studded
 like Spam if they explode, spinning like Bounce if they bounce, with Chaser's tail
-while they home, and with Payload's dark rim if they wobble.
+while they home, and with Payload's dark rim if they wobble. Swarms only ever fire small, plain, straight ones: what differs
+is where they come from, and in what pattern. Special bullets are for escorts and bosses.
 
 So the weapon you pick decides what you'll have to dodge:
 
@@ -72,7 +73,7 @@ Practice against a single shield type, with no enemy attacks (only your own shot
 
 To preview random waves, open `http://localhost:5173/?waves=4&shields=leverage,synergy`: the
 difficulty (1–7) and the special shields allowed (none = all Plain). Either can be `random`. `?swarm=patrol` shows a single swarm
-(`v`, `conga`, `pincer`, `block`, `cloud`, `escalator`, `ripple`, `wheel`, `minelayers`, `pendulum`, `carousel`, `undertow`, `patrol`,
+(`v`, `conga`, `pincer`, `block`, `cloud`, `escalator`, `ripple`, `wheel`, `typewriter`, `pendulum`, `carousel`, `undertow`, `patrol`,
 `crossroads`, `tide`, `door`, `net`, `whirlpool`, `siege`, `avalanche`, `stampede`), and `?swarm=all` every one in turn, easiest first. `?escort=all` shows every escort in turn, easiest first, `?escort=lawyer` only one; add `&swarm=v` to see it with a swarm. `N` skips to the next wave (with F3 on).
 
 To see bullets that fire bullets (sprinklers, mines, cluster shells), open
@@ -117,5 +118,5 @@ per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
 - `src/audio/sfx.ts`: sound effects synthesised at startup (no audio files)
 
 Tuning lives in the data: shot types in `shots.ts`, shield constants (`LEVERAGE_*`, `BLITZ_*`,
-`REFLECT_*`), the swarms' shapes and bullets in `formations.ts`, the squads in `squads.ts`, and the escorts' special bullets in
+`REFLECT_*`), the swarms' shapes and firing patterns in `formations.ts`, the squads in `squads.ts`, and the escorts' special bullets in
 `escortPatterns.ts`.

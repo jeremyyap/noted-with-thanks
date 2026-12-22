@@ -3,7 +3,7 @@ import type { ScriptGen } from '../core/script';
 import type { ShieldId } from '../shields/shields';
 import type { Arena } from '../stage/arena';
 import { createEnemy, type Enemy, type Mover } from './enemy';
-import { SWARM_FIRE, swarmFire, swarmMines, type ShotStyle } from './patterns';
+import { SWARM_FIRE, swarmFire, type SwarmFireOptions } from './patterns';
 
 /**
  * Swarm formations: many small, low-shield enemies, packed so wide shots hit
@@ -13,7 +13,7 @@ import { SWARM_FIRE, swarmFire, swarmMines, type ShotStyle } from './patterns';
  */
 export const FORMATION_IDS = [
   'v', 'conga', 'pincer', 'cloud', 'block', 'escalator',
-  'ripple', 'wheel', 'minelayers', 'pendulum', 'carousel',
+  'ripple', 'wheel', 'typewriter', 'pendulum', 'carousel',
   'undertow', 'patrol', 'crossroads', 'tide', 'door',
   'net', 'whirlpool', 'siege', 'avalanche', 'stampede',
 ] as const;
@@ -26,7 +26,7 @@ export const FORMATION_NAMES: Record<FormationId, string> = {
   block: 'block',
   ripple: 'ripple',
   wheel: 'wheel',
-  minelayers: 'minelayers',
+  typewriter: 'typewriter',
   undertow: 'undertow',
   patrol: 'patrol',
   escalator: 'escalator',
@@ -45,82 +45,39 @@ export const FORMATION_NAMES: Record<FormationId, string> = {
 /** Shield of one swarm enemy: two close-range Broadcast volleys, or 9 Ping shots. */
 export const SWARM_SHIELD = 8;
 
-/** Undertow's bouncing ball ('boomerang' motion is gravity: it gains `accel` downward each tick). */
-const BALL: ShotStyle = { radius: 7, windFactor: 0, motion: 'boomerang', accel: 0.025, bounciness: 0.7, bounces: 3 };
-
-/** Homing for good, but so gently that you can sidestep it, and spread out so they don't bunch up. */
-const HOMING = {
-  shot: { radius: 6, turnRate: 0.006, homeTicks: Infinity },
-  scatter: { angle: 0.6, speed: 0.15, beside: 50 },
-};
-
 /**
- * How each formation shoots. The simple ones fire small plain shots; the harder ones
- * each have a bullet of their own.
+ * How fast each formation's shots fly, and how often each member fires. All of them are
+ * the same small, plain, straight shots: escorts are the ones with special bullets. What sets
+ * the swarms apart is where the shots come from, and the order and direction they are fired
+ * in (each member's `turn` and `heading`). Shots that can come from behind you are slower.
  */
-const FIRE: Record<FormationId, (a: Arena) => (e: Enemy) => ScriptGen> = {
-  v: (a) => swarmFire(a, { aim: 'player', ...SWARM_FIRE }),
-  conga: (a) => swarmFire(a, { aim: 'down', ...SWARM_FIRE }),
-  // Slow at first, then quick.
-  pincer: (a) =>
-    swarmFire(a, { aim: 'player', speed: 0.8, every: 120, shot: { radius: 4, motion: 'accel', accel: 0.02, maxSpeed: 2.8 } }),
-  cloud: (a) => swarmFire(a, { aim: 'player', ...SWARM_FIRE }),
-  block: (a) => swarmFire(a, { aim: 'down', ...SWARM_FIRE }),
-  escalator: (a) => swarmFire(a, { aim: 'down', ...SWARM_FIRE }),
-  // Sine waves.
-  ripple: (a) =>
-    swarmFire(a, { aim: 'player', speed: 2, every: 130, shot: { radius: 9, motion: 'sine', amp: 2.4, freq: 0.07 } }),
-  wheel: (a) => swarmFire(a, { aim: 'player', speed: 1.9, every: 210, ...HOMING }),
-  // Mines.
-  minelayers: (a) => swarmMines(a, { every: 260, count: 8, speed: 1.6 }),
-  // Balls that fall and bounce along the bottom three times, each bounce lower: the top is safer.
-  undertow: (a) => swarmFire(a, { aim: 'inward', speed: 1.9, every: 220, shot: BALL }),
-  // Sine waves from all round the screen.
-  patrol: (a) =>
-    swarmFire(a, { aim: 'player', speed: 1.8, every: 170, shot: { radius: 9, motion: 'sine', amp: 2, freq: 0.06 } }),
-  // Flung the way it is swinging, then falling in an arc.
-  pendulum: (a) =>
-    swarmFire(a, { aim: 'along', speed: 1.7, every: 105, shot: { radius: 6, windFactor: 0, motion: 'boomerang', accel: 0.015 } }),
-  // One shot that splits into three on the way.
-  carousel: (a) =>
-    swarmFire(a, {
-      aim: 'player',
-      speed: 1.7,
-      every: 260,
-      shot: {
-        radius: 7,
-        emit: { shape: 'forward', count: 3, spread: 0.7, every: 90, times: 1, popAfter: true, child: { speed: 1.9, radius: 4 } },
-      },
-    }),
-  // Slantwise, bouncing from side to side on the way down.
-  crossroads: (a) =>
-    swarmFire(a, { aim: 'slant', speed: 2, every: 115, shot: { radius: 7, windFactor: 0, bounciness: 1 } }),
-  // Spray: up, over and down again.
-  tide: (a) =>
-    swarmFire(a, { aim: 'up', speed: 3.2, every: 95, shot: { radius: 6, windFactor: 0, motion: 'boomerang', accel: 0.018 } }),
-  // Pushed ahead of the door as it turns.
-  door: (a) => swarmFire(a, { aim: 'along', speed: 1.8, every: 85, shot: { radius: 6 } }),
-  // Out across the screen, and back to where they came from.
-  net: (a) =>
-    swarmFire(a, {
-      aim: 'player',
-      speed: 2.3,
-      every: 250,
-      shot: { radius: 6, windFactor: 0, motion: 'return', accel: 0.0055, maxSpeed: 1.6 },
-      scatter: { angle: 0.35, speed: 0.1, beside: 0 },
-    }),
-  whirlpool: (a) => swarmFire(a, { aim: 'player', speed: 1.7, every: 260, ...HOMING }),
-  // From all round you, so they are slow.
-  siege: (a) => swarmFire(a, { aim: 'player', speed: 1.2, every: 190, shot: { radius: 5 } }),
-  avalanche: (a) => swarmMines(a, { every: 320, count: 6, speed: 1.4 }),
-  // They charge too: a slow start, then fast.
-  stampede: (a) =>
-    swarmFire(a, { aim: 'player', speed: 0.6, every: 170, shot: { radius: 7, motion: 'accel', accel: 0.025, maxSpeed: 3.2 } }),
+const FIRE: Record<FormationId, SwarmFireOptions> = {
+  v: SWARM_FIRE,
+  conga: SWARM_FIRE,
+  pincer: { speed: 2.2, every: 100 },
+  cloud: SWARM_FIRE,
+  block: SWARM_FIRE,
+  escalator: { speed: 2.2, every: 108 },
+  ripple: { speed: 2.2, every: 90 },
+  wheel: { speed: 2, every: 96 },
+  typewriter: { speed: 2.4, every: 54 },
+  pendulum: { speed: 2.2, every: 96 },
+  carousel: { speed: 2.1, every: 120 },
+  undertow: { speed: 2, every: 90 },
+  patrol: { speed: 1.6, every: 108 },
+  crossroads: { speed: 2, every: 110 },
+  tide: { speed: 1.8, every: 85 },
+  door: { speed: 1.8, every: 80 },
+  net: { speed: 1.7, every: 160 },
+  whirlpool: { speed: 1.7, every: 100 },
+  siege: { speed: 1.3, every: 140 },
+  avalanche: { speed: 1.5, every: 80 },
+  stampede: { speed: 2, every: 120 },
 };
 
-/** A formation's own attack: a steady trickle of its shots. */
-export function swarmAttack(a: Arena, id: FormationId): (e: Enemy) => ScriptGen {
-  return FIRE[id](a);
+/** A formation member's own attack: a steady trickle of its shots. */
+export function swarmAttack(a: Arena, id: FormationId, m: Member): (e: Enemy) => ScriptGen {
+  return swarmFire(a, FIRE[id], m);
 }
 /** Shield radius of a swarm enemy (the small envelope). */
 export const SWARM_RADIUS = 14;
@@ -131,7 +88,14 @@ export interface Member {
   leaves: boolean;
   /** Which part of the formation it is in, two or three to each: 0 is the inside, then outward. Each part is symmetric. */
   group: number;
+  /** Which way it fires (radians). Left out: at the player. */
+  heading?: (e: Enemy, player: Target) => number;
+  /** When it fires, as a share of the time between its shots (0-1), so that the formation fires in order, or all together. Left out: at random. */
+  turn?: number;
 }
+
+const DOWN = Math.PI / 2;
+const down = () => DOWN;
 
 /** The group of member `i` in a line of `n`: the middle first, then outward in pairs, ending at the ends (or at `most`). */
 const fromMiddle = (i: number, n: number, most = 2) => Math.min(most, Math.floor(Math.abs(i - (n - 1) / 2)));
@@ -193,6 +157,7 @@ function conga(): Member[] {
   for (let i = 0; i < 12; i++) {
     members.push({
       leaves: false,
+      heading: down,
       // The middle 4, the 2 either side of them, and the 2 at each end.
       group: Math.floor(fromMiddle(i, 12, 5) / 2),
       move: (e) => {
@@ -227,6 +192,7 @@ function block(): Member[] {
       if (!midRow && !midCol) continue;
       members.push({
         leaves: true,
+        heading: down,
         group: midRow && midCol ? 0 : 1,
         move: (e) => {
           e.x = W / 2 + (col - 1.5) * 32 + 30 * Math.sin((e.t / 400) * TAU);
@@ -288,6 +254,8 @@ function pincer(): Member[] {
       const start = side < 0 ? -40 : W + 40;
       members.push({
         leaves: false,
+        // From the top down, both sides together.
+        turn: j / 5,
         group: fromMiddle(j, 5),
         move: (e) => {
           const t = Math.max(0, e.t - j * 8);
@@ -308,6 +276,9 @@ function ripple(): Member[] {
     for (let col = 0; col < 5; col++) {
       members.push({
         leaves: false,
+        // A wave of shots, fanning out, that runs along the rows as they do.
+        heading: () => DOWN - (col - 2) * 0.13,
+        turn: (col + row / 2) / 5,
         group: fromMiddle(col, 5),
         move: (e) => {
           const enter = ease(Math.min(1, e.t / 90));
@@ -327,6 +298,9 @@ function wheel(): Member[] {
     for (let k = 0; k < n; k++) {
       members.push({
         leaves: false,
+        // The rim fires outward one after another, which makes a spiral; the hub fires at you.
+        heading: group === 1 ? (e) => (k / n) * TAU + spin * e.t : undefined,
+        turn: k / n,
         group,
         move: (e) => {
           const enter = ease(Math.min(1, e.t / 120));
@@ -344,18 +318,22 @@ function wheel(): Member[] {
   return members;
 }
 
-/** Minelayers: two files of 3 sweeping back and forth across the top, in opposite directions. */
-function minelayers(): Member[] {
+/** Typewriter: two files of 3 going back and forth across the top like a carriage, in opposite directions, hammering out shots. */
+function typewriter(): Member[] {
   const members: Member[] = [];
   for (const file of [0, 1]) {
     const dir = file === 0 ? 1 : -1;
     for (let i = 0; i < 3; i++) {
+      const along = (t: number) => (t - 90 - i * 22) * 0.013;
       members.push({
         leaves: false,
+        // Leaning the way it is going.
+        heading: (e) => DOWN - dir * 0.3 * Math.cos(Math.max(0, along(e.t)) * 1.33),
+        turn: (i + file / 2) / 3,
         group: fromMiddle(i, 3),
         move: (e) => {
           // In from the side for the first 90 ticks, then to and fro.
-          const u = (e.t - 90 - i * 22) * 0.013;
+          const u = along(e.t);
           e.x = u < 0 ? W / 2 + dir * u * 260 : W / 2 + dir * 195 * Math.sin(u * 1.33);
           e.y = 105 + file * 50;
         },
@@ -375,6 +353,9 @@ function undertow(): Member[] {
     for (let j = 0; j < 5; j++) {
       members.push({
         leaves: false,
+        // Down across the screen, so the two sides' shots cross. The slant changes slowly, so no gap stays put.
+        heading: (e) => DOWN + side * (0.7 + 0.2 * Math.sin(e.t / 90)),
+        turn: j / 5,
         group: fromMiddle(j, 5),
         move: (e) => {
           const rise = Math.min(1, e.t / 260);
@@ -408,6 +389,9 @@ function patrol(): Member[] {
     for (let i = 0; i < 6; i++) {
       members.push({
         leaves: false,
+        // Straight in from whichever edge it is on, all together.
+        heading: (e) => (e.y <= PATROL_TOP ? DOWN : e.y >= H - PATROL_INSET ? -DOWN : e.x < W / 2 ? 0 : Math.PI),
+        turn: 0,
         group: fromMiddle(i, 6),
         move: (e) => {
           // One file enters at the top left heading right, the other at the bottom right heading left.
@@ -443,6 +427,9 @@ function escalator(): Member[] {
     for (let i = 0; i < 6; i++) {
       members.push({
         leaves: false,
+        // Up the flight, so the shots come down slanting too.
+        heading: down,
+        turn: i / 6,
         group: fromMiddle(i, 6),
         move: (e) => {
           // The upper flight rides in from the bottom of the slope, the lower one from the top.
@@ -468,6 +455,9 @@ function pendulum(): Member[] {
   const add = (dx: number, dy: number, group: number) =>
     members.push({
       leaves: false,
+      // Away from the pivot, so the swing sweeps the shots across the screen like a hose.
+      heading: (e) => Math.atan2(e.y - PIVOT_Y, e.x - W / 2),
+      turn: ((members.length * 5) % 12) / 12,
       group,
       move: (e) => {
         const drop = 380 * (1 - ease(Math.min(1, e.t / 100)));
@@ -488,6 +478,8 @@ function carousel(): Member[] {
   const add = (group: number, at: (t: number) => readonly [number, number]) =>
     members.push({
       leaves: false,
+      // All together, so the shots close in on you from right across the screen.
+      turn: 0,
       group,
       move: (e) => {
         const [dx, dy] = at(e.t);
@@ -541,6 +533,8 @@ function crossroads(): Member[] {
     for (let i = 0; i < 5; i++) {
       members.push({
         leaves: false,
+        // Each file fires all together, one file and then the other.
+        turn: file / 2,
         group: fromMiddle(i, 5),
         move: (e) => {
           // The second file starts on the other side, half a gap behind, so they slip between each other.
@@ -559,11 +553,15 @@ function tide(): Member[] {
   for (let col = 0; col < 9; col++) {
     members.push({
       leaves: false,
+      // Straight up or down, whichever side of the row you are on, from the middle outward.
+      heading: (e, player) => (player.y > e.y ? DOWN : -DOWN),
+      turn: fromMiddle(col, 9, 4) / 5,
       group: Math.floor(fromMiddle(col, 9, 4) / 2),
       move: (e) => {
         const enter = ease(Math.min(1, e.t / 90));
         const level = (1 - Math.cos((e.t / 640) * TAU)) / 2;
-        e.x = W / 2 + (col - 4) * 50;
+        // To and fro as well, so that no gap between them stays safe.
+        e.x = W / 2 + (col - 4) * 50 + 22 * Math.sin((e.t / 390) * TAU);
         e.y = H + 70 - 122 * enter - 265 * level + 20 * Math.sin((e.t / 170) * TAU - col * 0.8);
       },
     });
@@ -577,6 +575,9 @@ function door(): Member[] {
   for (let i = 0; i < 12; i++) {
     members.push({
       leaves: false,
+      // The way it is moving, all together, so each side pushes a row of shots ahead of it.
+      heading: (e) => (e.t / 760) * TAU + (i < 6 ? -DOWN : DOWN),
+      turn: 0,
       group: Math.floor(fromMiddle(i, 12, 5) / 2),
       move: (e) => {
         const enter = ease(Math.min(1, e.t / 130));
@@ -600,6 +601,8 @@ function net(): Member[] {
     for (let k = 0; k < 4; k++) {
       members.push({
         leaves: false,
+        // One corner after another.
+        turn: c / 4,
         group: k === 0 ? 0 : 1,
         move: (e) => {
           const t = Math.max(0, e.t - 100);
@@ -628,6 +631,9 @@ function whirlpool(): Member[] {
     for (let i = 0; i < 5; i++) {
       members.push({
         leaves: false,
+        // Outward and round, from the middle of each arm to its end; the three in the middle fire at you.
+        heading: i === 0 ? undefined : (e) => Math.atan2(e.y - 318, e.x - W / 2) + 0.5,
+        turn: i / 5,
         group: Math.floor(i / 2),
         move: (e) => {
           const enter = 1 - ease(Math.min(1, e.t / 180));
@@ -656,6 +662,8 @@ function siege(target: Target): Member[] {
     let cy = 330;
     members.push({
       leaves: false,
+      // Round the ring, one after another.
+      turn: k / 14,
       group: k % 2,
       move: (e) => {
         const arrive = ease(Math.min(1, e.t / 240));
@@ -689,6 +697,9 @@ function avalanche(): Member[] {
       const from = col < 2 ? -260 : 260;
       members.push({
         leaves: false,
+        // The outer two fire straight across, at every height they fall through, and the inner two at you.
+        heading: col === 0 ? () => 0 : col === 3 ? () => Math.PI : undefined,
+        turn: col / 4,
         group: fromMiddle(col, 4),
         move: (e) => {
           const t = Math.max(0, e.t - (row * lap) / 3) % lap;
@@ -722,6 +733,8 @@ function stampede(): Member[] {
     for (let i = 0; i < 6; i++) {
       members.push({
         leaves: false,
+        // From the front of each file to the back.
+        turn: i / 6,
         group: fromMiddle(i, 6),
         move: (e) => {
           const t = e.t - 45 - i * 22;
@@ -743,7 +756,7 @@ const SHAPES: Record<FormationId, (target: Target) => Member[]> = {
   block,
   ripple,
   wheel,
-  minelayers,
+  typewriter,
   undertow,
   patrol,
   escalator,
@@ -766,8 +779,8 @@ export interface SwarmOptions {
   radius?: number;
   burstThreshold?: number;
   score?: number;
-  /** Each member's attack, if any (light: single drops or one small aimed shot). */
-  pattern?: (e: Enemy) => ScriptGen;
+  /** Each member's attack, if any. */
+  pattern?: (m: Member) => (e: Enemy) => ScriptGen;
 }
 
 /** Spawns a whole formation and returns its enemies. */
@@ -776,7 +789,7 @@ export function spawnFormation(a: Arena, id: FormationId, o: SwarmOptions): Enem
     a.spawn(
       createEnemy({
         phases: [
-          { shield: o.shieldFor(m, i), max: o.max ?? SWARM_SHIELD, burstThreshold: o.burstThreshold, pattern: o.pattern },
+          { shield: o.shieldFor(m, i), max: o.max ?? SWARM_SHIELD, burstThreshold: o.burstThreshold, pattern: o.pattern?.(m) },
         ],
         radius: o.radius ?? SWARM_RADIUS,
         move: m.move,

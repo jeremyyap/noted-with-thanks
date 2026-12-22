@@ -257,22 +257,13 @@ export const doubleRing =
 // ------------------------------------------------------------------ swarm patterns
 
 export interface SwarmFireOptions {
-  /**
-   * At the player, straight down, tossed roughly sideways into the screen from the nearer
-   * side, the way the enemy is moving, roughly straight up, or down at a slant to either side.
-   */
-  aim: 'player' | 'down' | 'inward' | 'along' | 'up' | 'slant';
   speed: number;
-  /** Average ticks between shots. */
+  /** Ticks between one member's shots. */
   every: number;
-  /** The kind of bullet (a small plain one if left out). */
-  shot?: ShotStyle;
-  /**
-   * Keeps the bullets apart: each is off by up to this much, either way, in its angle
-   * (radians), its speed (share), and how far beside the player it homes (px).
-   */
-  scatter?: { angle: number; speed: number; beside: number };
 }
+
+/** Radius of every swarm bullet. */
+const SWARM_BULLET = 4;
 
 /** Swarm defaults: a shot every ~2 s from each member. */
 export const SWARM_FIRE = { speed: 2.2, every: 120 };
@@ -280,72 +271,23 @@ export const SWARM_FIRE = { speed: 2.2, every: 120 };
 /** A swarm member this close to the player holds its fire, so none fires point-blank as it passes. */
 const SWARM_HOLD_FIRE = 140;
 
+/** Anywhere on screen, right down to the bottom edge, but not close to the player. */
 const canFire = (a: Arena, e: Enemy) =>
-  inView(e) && Math.hypot(a.player.x - e.x, a.player.y - e.y) > SWARM_HOLD_FIRE;
+  e.alive && e.x > 0 && e.x < W && e.y > 0 && e.y < H && Math.hypot(a.player.x - e.x, a.player.y - e.y) > SWARM_HOLD_FIRE;
 
 /**
- * A swarm member's attack: one shot every so often, at a steady rate, so the longer a
- * swarm lives the more it fires. Each gap is varied ±20% so a formation doesn't fire
- * in lockstep.
+ * A swarm member's attack: one small, plain, straight shot every so often, at a steady rate, so
+ * the longer a swarm lives the more it fires. It fires the way it is heading, or at the
+ * player if it has no heading. Members with a turn fire in time with each other, each at
+ * its own point in the round; without one, each gap is varied ±20% so they don't fire in
+ * lockstep.
  */
-export const swarmFire = (a: Arena, o: SwarmFireOptions) =>
+export const swarmFire = (a: Arena, o: SwarmFireOptions, m: { heading?: (e: Enemy, player: Arena['player']) => number; turn?: number }) =>
   function* (e: Enemy): ScriptGen {
-    yield 60 + a.rng.int(0, o.every);
+    yield 60 + (m.turn === undefined ? a.rng.int(0, o.every) : Math.round(m.turn * o.every));
     for (;;) {
-      if (canFire(a, e)) {
-        let angle = Math.PI / 2;
-        if (o.aim === 'player') angle = angleTo(a, e);
-        else if (o.aim === 'inward') {
-          const slant = a.rng.range(-0.5, 0.4);
-          angle = e.x < W / 2 ? slant : Math.PI - slant;
-        } else if (o.aim === 'along') {
-          const { x, y } = e;
-          yield 1;
-          angle = Math.atan2(e.y - y, e.x - x);
-        } else if (o.aim === 'up') angle = -Math.PI / 2 + a.rng.range(-0.3, 0.3);
-        else if (o.aim === 'slant') angle += (a.rng.next() < 0.5 ? -1 : 1) * a.rng.range(0.6, 0.95);
-        const s = o.scatter;
-        if (s) {
-          const off = (most: number) => a.rng.range(-most, most);
-          fire(a, e.x, e.y, angle + off(s.angle), o.speed * (1 + off(s.speed)), { radius: 4, ...o.shot, homeDX: off(s.beside) });
-        } else fire(a, e.x, e.y, angle, o.speed, { radius: 4, ...o.shot });
-      }
-      yield Math.round(o.every * a.rng.range(0.8, 1.2));
-    }
-  };
-
-/** Ticks before a dropped mine bursts, and the share of its speed it loses each tick. */
-const MINE_FUSE = 200;
-const MINE_BRAKE = 0.01;
-
-/**
- * Drops a mine now and then: it falls, slows almost to a stop somewhere in the lower
- * part of the screen, then bursts into a ring. The bottom fills up if you stay there.
- */
-export const swarmMines = (a: Arena, o: { every: number; count: number; speed: number }) =>
-  function* (e: Enemy): ScriptGen {
-    yield 60 + a.rng.int(0, o.every);
-    for (;;) {
-      if (canFire(a, e)) {
-        const fall = Math.max(60, a.rng.range(H * 0.62, H - 50) - e.y);
-        // The speed that covers `fall` by the time the fuse runs out, slowing all the way.
-        const speed = (fall * MINE_BRAKE) / (1 - (1 - MINE_BRAKE) ** MINE_FUSE);
-        fire(a, e.x, e.y, Math.PI / 2, speed, {
-          radius: 9,
-          windFactor: 0,
-          motion: 'brake',
-          accel: MINE_BRAKE,
-          emit: {
-            shape: 'ring',
-            count: o.count,
-            every: MINE_FUSE,
-            times: 1,
-            popAfter: true,
-            child: { speed: o.speed, radius: 4 },
-          },
-        });
-      }
-      yield Math.round(o.every * a.rng.range(0.8, 1.2));
+      if (canFire(a, e)) fire(a, e.x, e.y, m.heading?.(e, a.player) ?? angleTo(a, e), o.speed, { radius: SWARM_BULLET });
+      yield m.turn === undefined ? Math.round(o.every * a.rng.range(0.8, 1.2)) : o.every;
     }
   };
 

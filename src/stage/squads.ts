@@ -120,7 +120,7 @@ export class Kit {
       shieldFor: (m) => sw.shields[m.group],
       max,
       burstThreshold: blitzThreshold(max),
-      pattern: swarmAttack(this.a, sw.shape),
+      pattern: (m) => swarmAttack(this.a, sw.shape, m),
     });
   }
 

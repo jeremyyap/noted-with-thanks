@@ -3,11 +3,12 @@ import { H, PLAYER, W } from '../src/config';
 import type { Enemy } from '../src/enemies/enemy';
 import { BulletPool } from '../src/bullets/pool';
 import { lookOf } from '../src/bullets/shots';
-import { steerToward, stepBullet } from '../src/bullets/motion';
 import { Rng } from '../src/core/rng';
+import { Script } from '../src/core/script';
 import { FORMATION_IDS, formation, SWARM_RADIUS, SWARM_SHIELD, swarmAttack, type FormationId } from '../src/enemies/formations';
 import { SWARM_FIRE } from '../src/enemies/patterns';
 import type { Arena } from '../src/stage/arena';
+import { SWARMS } from '../src/stage/swarms';
 
 /** Where each member of a formation is at age t. */
 function at(id: FormationId, t: number) {
@@ -175,68 +176,82 @@ describe('swarms of rating 4 and 5', () => {
   });
 });
 
-/** Every bullet one member of a formation at (x, y) fires in 20 seconds, with the player at (px, py). */
+/** What members of a formation at (x, y) fire in 20 seconds, with the player at (px, py). */
 function shotsOf(id: FormationId, x: number, y: number, px: number, py: number) {
-  const pool = new BulletPool(512);
+  const pool = new BulletPool(2048);
   const arena = { pool, rng: new Rng(5), player: { x: px, y: py } } as unknown as Arena;
-  const gen = swarmAttack(arena, id)({ t: 0, x, y, alive: true } as Enemy);
-  for (let t = 0; t < 1200; ) t += gen.next().value as number;
+  for (const m of formation(id)) {
+    const gen = swarmAttack(arena, id, m)({ t: 0, x, y, alive: true } as Enemy);
+    for (let t = 0; t < 1200; ) t += gen.next().value as number;
+  }
   return pool.active.slice(0, pool.count);
 }
 
+/** Plays a formation for `ticks` with the player at (px, py): when each bullet was fired, where from, and which way. */
+function play(id: FormationId, ticks: number, px = W / 2, py = H - 80) {
+  const pool = new BulletPool(4096);
+  const arena = { pool, rng: new Rng(5), player: { x: px, y: py } } as unknown as Arena;
+  const all = formation(id, arena.player).map((m) => {
+    const e = { t: 0, x: -100, y: -100, alive: true } as Enemy;
+    return { m, e, script: new Script(swarmAttack(arena, id, m)(e)) };
+  });
+  const shots: { t: number; i: number; x: number; y: number; angle: number }[] = [];
+  for (let t = 1; t <= ticks; t++) {
+    all.forEach(({ m, e, script }, i) => {
+      e.t = t;
+      m.move(e);
+      script.step();
+      for (let k = 0; k < pool.count; k++) shots.push({ t, i, x: pool.active[k].x, y: pool.active[k].y, angle: Math.atan2(pool.active[k].vy, pool.active[k].vx) });
+      pool.clear();
+    });
+  }
+  return shots;
+}
+
 describe('swarm attacks', () => {
-  it('the harder swarms each have their own bullet', () => {
-    const shot = (id: FormationId) => shotsOf(id, 60, 100, 240, 560)[0];
-    expect(shot('ripple').motion).toBe('sine');
-    expect(shot('patrol').motion).toBe('sine');
-    expect(shot('wheel').homeTicks).toBeGreaterThan(0);
-    expect(shot('undertow').bounces).toBeGreaterThan(0);
-    expect(shot('minelayers').emit?.popAfter).toBe(true);
-    expect(shot('carousel').emit?.shape).toBe('forward');
-    expect(shot('crossroads').bounciness).toBe(1);
-    expect(shot('tide').vy).toBeLessThan(0);
-    expect(shot('net').motion).toBe('return');
-    expect(shot('whirlpool').homeTicks).toBe(Infinity);
-    expect(shot('avalanche').emit?.popAfter).toBe(true);
-    expect(shot('stampede').motion).toBe('accel');
-  });
-
-  it('are drawn like the weapon that behaves the same way', () => {
-    const shot = (id: FormationId) => shotsOf(id, 60, 100, 240, 560)[0];
-    expect(lookOf(shot('minelayers'))).toBe('mine');
-    expect(lookOf(shot('undertow'))).toBe('spin');
-    expect(lookOf(shot('wheel'))).toBe('comet');
-    expect(lookOf(shot('ripple'))).toBe('rim');
-    expect(lookOf(shot('v'))).toBeUndefined();
-    const spent = shot('undertow');
-    spent.bounces = 0;
-    expect(lookOf(spent)).toBe('spin');
-    const straight = shot('wheel');
-    straight.homeTicks = 0;
-    expect(lookOf(straight)).toBeUndefined();
-  });
-
-  it('homing shots never stop homing, but always leave the screen in the end', () => {
-    for (const [px, py] of [[240, 560], [100, 380], [240, 250], [440, 600]]) {
-      for (const b of [...shotsOf('wheel', 200, 120, px, py), ...shotsOf('wheel', 320, 200, px, py)]) {
-        let t = 0;
-        while (b.x > -46 && b.x < W + 46 && b.y > -46 && b.y < H + 46 && t < 3000) {
-          steerToward(b, px + b.homeDX, py);
-          stepBullet(b, { x: 0, y: 0 });
-          t++;
-        }
-        expect(b.homeTicks).toBe(Infinity);
-        expect(t).toBeLessThan(60 * 15);
-      }
+  it.each(FORMATION_IDS)('%s: only fires small, plain, straight bullets', (id) => {
+    const shots = shotsOf(id, 60, 150, 240, 560);
+    expect(shots.length).toBeGreaterThan(0);
+    for (const b of shots) {
+      expect(b.radius).toBe(4);
+      expect(b.motion).toBe('straight');
+      expect(b.homeTicks).toBe(0);
+      expect(b.bounciness).toBe(0);
+      expect(b.emit).toBeNull();
+      expect(lookOf(b)).toBeUndefined();
+      expect(b.speed()).toBeLessThan(2.5);
     }
   });
 
-  it('mines stop in the lower part of the screen, then burst', () => {
-    for (const b of shotsOf('minelayers', 240, 100, 100, 560)) {
-      for (let t = 0; t < 199; t++) stepBullet(b, { x: 0, y: 0 });
-      expect(b.y).toBeGreaterThan(H * 0.55);
-      expect(b.y).toBeLessThan(H - 30);
-      expect(b.vy).toBeLessThan(1);
+  it('the carousel fires all together, and the siege one after another', () => {
+    const times = (id: FormationId) => new Set(play(id, 700).filter((s) => s.t > 480 && s.t <= 480 + (id === 'siege' ? 140 : 120)).map((s) => s.t)).size;
+    expect(times('carousel')).toBe(1);
+    expect(times('siege')).toBeGreaterThan(8);
+  });
+
+  it("patrol fires inward from every edge, and undertow's two sides cross", () => {
+    const from = new Set(play('patrol', 1500).map((s) => Math.round((s.angle / Math.PI) * 2)));
+    expect([0, 1, -1].every((q) => from.has(q)) && (from.has(2) || from.has(-2))).toBe(true);
+    for (const s of play('undertow', 1200)) {
+      expect(Math.sign(Math.cos(s.angle))).toBe(s.x < W / 2 ? 1 : -1);
+      expect(Math.sin(s.angle)).toBeGreaterThan(0);
+    }
+  });
+
+  it('the tide fires toward your side of it', () => {
+    for (const s of play('tide', 1200, W / 2, 300)) expect(Math.sign(Math.sin(s.angle))).toBe(s.y < 300 ? 1 : -1);
+  });
+
+  it('nowhere low on the screen is safe from a rating 4 or 5 swarm for a minute', () => {
+    for (const { shape } of SWARMS.filter((s) => s.rating >= 4)) {
+      for (const x of [PLAYER.margin, 100, 165, W / 2, W - 165, W - 100, W - PLAYER.margin]) {
+        const [px, py] = [x, H - 60];
+        const hits = play(shape, 3600, px, py).filter((s) => {
+          const ahead = (px - s.x) * Math.cos(s.angle) + (py - s.y) * Math.sin(s.angle);
+          return ahead > 0 && Math.abs((px - s.x) * Math.sin(s.angle) - (py - s.y) * Math.cos(s.angle)) < 7;
+        });
+        expect(hits.length, `${shape} at ${x}`).toBeGreaterThan(0);
+      }
     }
   });
 
@@ -248,7 +263,7 @@ describe('swarm attacks', () => {
     const pool = new BulletPool(512);
     const arena = { pool, rng: new Rng(2), player: { x: 240, y: 600 } } as unknown as Arena;
     const e = { t: 0, x: 240, y: 200, alive: true } as Enemy;
-    const gen = swarmAttack(arena, 'v')(e);
+    const gen = swarmAttack(arena, 'v', formation('v')[0])(e);
     const times: number[] = [];
     let t = 0;
     for (let n = 0; n < 40; n++) {
@@ -274,7 +289,7 @@ describe('swarm attacks', () => {
       const pool = new BulletPool(64);
       const arena = { pool, rng: new Rng(1), player: { x: 100, y: 600 } } as unknown as Arena;
       const e = { t: 0, x: 240, y: 200, alive: true } as Enemy;
-      const gen = swarmAttack(arena, id)(e);
+      const gen = swarmAttack(arena, id, formation(id)[0])(e);
       for (let ticks = 0; pool.count === 0 && ticks < 50; ticks++) gen.next();
       expect(pool.count).toBe(1);
       const b = pool.active[0];

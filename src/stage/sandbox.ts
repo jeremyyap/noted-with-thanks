@@ -94,13 +94,14 @@ export class Sandbox {
       }
       return;
     }
+    const shape = this.formation;
     // In a Synergy swarm, only the members on the inside are Synergy; the rest are
     // what they protect.
-    spawnFormation(a, this.formation, {
+    spawnFormation(a, shape, {
       shieldFor: (m) => (synergy && m.group > 0 ? 'plain' : this.shield),
       burstThreshold: this.burstThreshold,
       // Swarms fire back, so it pays to clear them quickly.
-      pattern: swarmAttack(a, this.formation),
+      pattern: (m) => swarmAttack(a, shape, m),
     });
   }
 }
