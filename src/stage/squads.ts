@@ -473,50 +473,58 @@ export const SQUADS: Formation[] = [
   },
 ];
 
+// Each kind of escort always has the same heavy attack, so you learn what each one does.
+const supervisor = wiper;
+const manager = twoRings;
+const messenger = pellets;
+const courier = stack3;
+/** The one in the middle of a meeting; supervisors sit either side. */
+const chair = surge;
+
 /** Single enemies that join a swarm. They stay near the top, above the swarm, or fly through. */
 export const ESCORTS: Formation[] = [
   {
     name: 'supervisor',
     rating: 1,
     build(k) {
-      k.hover('main', 28, mx(k.side(), 110), 60, light);
+      k.hover('main', 28, mx(k.side(), 110), 60, supervisor);
     },
   },
   {
     name: 'messengers',
     rating: 1,
     build(k) {
-      k.passers('main', 3, 50, k.side(), drop);
+      k.passers('main', 2, 50, k.side(), messenger);
     },
   },
   {
     name: 'supervisors',
     rating: 2,
     build(k) {
-      k.hover('main', 28, 90, 60, light);
-      k.hover('main', 28, 390, 60, light);
+      k.hover('main', 28, 90, 60, supervisor);
+      k.hover('main', 28, 390, 60, supervisor);
     },
   },
   {
     name: 'manager',
     rating: 2,
     build(k) {
-      k.hover('main', 34, 240, 60, heavy);
+      k.hover('main', 34, 240, 60, manager);
     },
   },
   {
     name: 'couriers',
     rating: 2,
     build(k) {
-      k.swoopers('main', 4, k.side(), 230, light);
+      k.swoopers('main', 4, k.side(), 230, courier);
     },
   },
   {
     name: 'managers',
     rating: 3,
     build(k) {
-      k.hover('main', 32, 90, 60, heavy);
-      k.hover('main', 32, 390, 60, heavy);
+      k.hover('main', 32, 90, 60, manager);
+      k.hover('main', 32, 390, 60, manager);
     },
   },
   {
@@ -524,25 +532,25 @@ export const ESCORTS: Formation[] = [
     rating: 3,
     core: true,
     build(k) {
-      k.huddle(240, 55, heavy, PAIR, light);
+      k.huddle(240, 55, chair, PAIR, supervisor);
     },
   },
   {
     name: 'supervisors and messengers',
     rating: 3,
     build(k) {
-      k.hover('main', 28, 90, 90, light);
-      k.hover('main', 28, 390, 90, light);
-      k.passers('other', 4, 45, k.side(), drop);
+      k.hover('main', 28, 90, 90, supervisor);
+      k.hover('main', 28, 390, 90, supervisor);
+      k.passers('other', 2, 45, k.side(), messenger);
     },
   },
   {
     name: 'management',
     rating: 4,
     build(k) {
-      k.hover('main', 30, 80, 70, heavy);
-      k.hover('main', 32, 240, 50, heavy);
-      k.hover('main', 30, 400, 70, heavy);
+      k.hover('main', 30, 80, 70, manager);
+      k.hover('main', 32, 240, 50, manager);
+      k.hover('main', 30, 400, 70, manager);
     },
   },
   {
@@ -550,8 +558,8 @@ export const ESCORTS: Formation[] = [
     rating: 4,
     core: true,
     build(k) {
-      k.huddle(240, 55, heavy, PAIR, light);
-      k.swoopers('other', 4, k.side(), 240, light);
+      k.huddle(240, 55, chair, PAIR, supervisor);
+      k.swoopers('other', 2, k.side(), 240, courier);
     },
   },
 ];
