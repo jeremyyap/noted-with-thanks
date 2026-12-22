@@ -1011,6 +1011,64 @@ export function fillerPool(name: string): FillerThread[] {
         m('Sunny Leong', 'Sustainability Lead', D + 2 * H + 30, "Hi everyone! 🌱 Great news! To boost our recycling efforts, we have ordered 20 more recycling bins, in a brighter shade of blue.\n\nStay green,\nSunny"),
       ],
     },
+    {
+      subject: 'RE: RE: Goodbye and thank you! (Desmond) 👋',
+      unread: false,
+      emails: [
+        m('Desmond Chua', 'Strategy', 5 * D + 2 * H, "Dear all,\n\nAfter 11 wonderful years, today is my last day. I came here for a job, and I leave with a family.\n\nThank you for the laughs, the lessons and the laksa. This is not goodbye, but see you again!\n\nDesmond"),
+        m('Desmond Chua', 'Strategy', 4 * D + 2 * H, "Dear all,\n\nSee you again! My Exit Clearance Form needs 9 signatures, and I have 2. I am back at my desk until it is done.\n\nThank you for the farewell lunch yesterday.\n\nDesmond"),
+        m('Jasmine Teo', 'Executive Assistant', 3 * D + 2 * H, "Dear all,\n\nThis is Desmond. My account has been deactivated, so I am using Jasmine's. I have 8 signatures. The last one is from my reporting officer, whose post is vacant.\n\nDoes anyone know who is covering?\n\nDesmond"),
+        m('HR Onboarding', 'Human Resources', D + 2 * H, 'Hi all,\n\nPlease join us in welcoming Desmond Chua, who rejoins Strategy today as the reporting officer for his previous post. His first task will be to sign a form.\n\nRegards,\nHR Onboarding'),
+      ],
+    },
+    {
+      subject: 'RE: RE: RE: Unveiling our bold new logo! 🎨',
+      unread: true,
+      emails: [
+        m('Michelle Goh', 'Head of Corporate Communications', 6 * H + 50, "Hi everyone! 🎨\n\nThe wait is over! After 14 months, 3 agencies and 212 sticky notes, we are thrilled to unveil our bold new logo, side by side with the old one so that you can feel the transformation.\n\nIt's still blue, but a braver blue.\n\nMichelle"),
+        m('Kelvin Ng', 'Sales', 6 * H + 44, 'Which one is the new one?'),
+        m('Michelle Goh', 'Head of Corporate Communications', 6 * H + 40, "The one on the left! You can really feel the momentum. ✨\n\nMichelle"),
+        m('Wei Ming Lee', 'Logistics', 6 * H + 31, 'I prefer the old one. The new one looks dated.'),
+        m('Michelle Goh', 'Head of Corporate Communications', 6 * H + 15, 'So sorry everyone, the new one is on the right! 🙈\n\nMichelle'),
+        m('Wei Ming Lee', 'Logistics', 6 * H + 12, 'Then I like the new one.'),
+        m('Michelle Goh', 'Head of Corporate Communications', 5 * H + 5, "Hi everyone! A small update: the agency has just told us that both of them are the old logo. 😅\n\nThank you for all the positive feedback on the new one!\n\nMichelle"),
+      ],
+    },
+    {
+      subject: 'RE: RE: RE: Meeting rooms: please do not chope with tissue packets',
+      unread: false,
+      emails: [
+        m('Nur Aisyah', 'Facilities Manager', 4 * D + 7 * H, 'Dear all,\n\nA packet of tissue on the table is not a meeting room booking. Neither is an umbrella, a lanyard or an intern.\n\nPlease book rooms through the system.\n\nRegards,\nNur Aisyah\nFacilities Manager'),
+        m('Wei Ming Lee', 'Logistics', 4 * D + 6 * H + 40, 'Hi Nur Aisyah,\n\nI tried. Meeting Room 2 is booked every day until 2041 for something called "Sync (TBC)".\n\nWei Ming'),
+        m('Nur Aisyah', 'Facilities Manager', 4 * D + 6 * H, 'Hi Wei Ming,\n\nI have checked. The organiser left the company in 2019. Only the organiser can cancel it.\n\nNur Aisyah'),
+        m('Benjamin Ho', 'Strategy', 4 * D + 5 * H, "Hi all! Sounds like we need to get the right people in a room. I have set up a workshop to deep dive into the meeting room shortage.\n\nBenjamin"),
+        m('Benjamin Ho', 'Strategy', 4 * D + 3 * H, 'Hi all! The workshop on the meeting room shortage has been cancelled, as we could not get a room.\n\nBenjamin'),
+        m('Kelvin Ng', 'Sales', 4 * D + 2 * H + 50, 'I can lend you my tissue packet.'),
+      ],
+    },
+    {
+      subject: 'RE: RE: Action required: new password policy 🔑',
+      unread: true,
+      emails: [
+        m('Farhan Ismail', 'IT Support', 2 * D + 8 * H, 'Hi all,\n\nPlease change your password by tomorrow. For your security, your new password must:\n\n• have at least 20 characters\n• have uppercase and lowercase letters, numbers, symbols and 1 emoji\n• not contain any word, name, date or pattern\n• not resemble your last 24 passwords, or anyone else\'s\n• be easy to remember\n• not be written down\n\nRegards,\nFarhan\nIT Support'),
+        m('Kelvin Ng', 'Sales', 2 * D + 7 * H, 'I have tried 31 times. It says my password is too similar to Hui Min\'s. How does it know??'),
+        m('Hui Min Chan', 'Finance', 2 * D + 7 * H - 5, 'KELVIN'),
+        m('Farhan Ismail', 'IT Support', D + 7 * H + 30, 'Hi all,\n\nAs of this morning, 0 out of 224 staff have managed to change their password.\n\nThe good news is that IT has found one password that meets all the requirements. To save time, everyone will be using that one.\n\nPlease do not share it with anyone.\n\nRegards,\nFarhan\nIT Support'),
+      ],
+    },
+    {
+      subject: 'RE: RE: RE: Durian in the pantry fridge',
+      unread: true,
+      emails: [
+        m('Nur Aisyah', 'Facilities Manager', 7 * H + 40, 'Dear all,\n\nThis morning, Level 3 was evacuated because of a suspected gas leak. It was a durian.\n\nWill the owner please remove it from the pantry fridge immediately. Durian is strictly prohibited in the office.\n\nRegards,\nNur Aisyah\nFacilities Manager'),
+        m('Jasmine Teo', 'Executive Assistant', 7 * H + 30, 'Hi all,\n\nIt has reached the aircon. 😷 Please own up!'),
+        m('Kelvin Ng', 'Sales', 7 * H + 22, 'Not me. But is it Mao Shan Wang?'),
+        m('Nur Aisyah', 'Facilities Manager', 7 * H, 'Dear all,\n\nNobody has come forward. I will be checking the CCTV, and strict action will be taken against whoever is responsible.\n\nRegards,\nNur Aisyah\nFacilities Manager'),
+        m('Ong Boon Keat', 'Director', 6 * H + 35, 'Mine. Pls keep it chilled.\n\nOng Boon Keat\nDirector\n\nSent from my phone'),
+        m('Nur Aisyah', 'Facilities Manager', 6 * H + 34, 'Dear all,\n\nPlease be careful when opening the pantry fridge, so as not to disturb the durian.\n\nThank you for your cooperation.\n\nRegards,\nNur Aisyah\nFacilities Manager'),
+      ],
+    },
+
     // ── Department vs department ────────────────────────────────────────────
     {
       subject: 'CORRECTION (3): [subject removed on the advice of Legal]',
