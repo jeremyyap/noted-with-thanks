@@ -73,7 +73,7 @@ body {
 .app-icon--mail { background: #fff; box-shadow: inset 0 0 0 2px #2f6fbd; }
 
 #game-window { flex: none; }
-#game-host { flex: 1; min-height: 0; background: #0a0c18; display: flex; align-items: center; justify-content: center; }
+#game-host { flex: 1; min-height: 0; background: #04060f; display: flex; align-items: center; justify-content: center; }
 #game-host canvas { display: block; }
 
 /* On the left (before the game), taking the width the game window leaves, up to a cap. */

@@ -14,6 +14,7 @@ import { MailPopup } from './ui/mailPopup';
 import { drawDesktopIcons } from './ui/desktopIcons';
 import { NameDialog } from './ui/nameDialog';
 import { hasPlayerName, playerName } from './ui/playerName';
+import '@fontsource/chakra-petch/latin-600.css';
 import './ui/desktop.css';
 
 /** Ticks the taskbar clock: Singapore time and date. */
@@ -30,13 +31,15 @@ function startClock(el: HTMLElement): void {
 }
 
 async function boot(): Promise<void> {
+  // Text on the canvas is drawn once, so its font has to be there first. Without it the game uses the system font.
+  await document.fonts.load("600 16px 'Chakra Petch'").catch(() => {});
   const host = document.getElementById('game-host')!;
   const gameWindow = document.getElementById('game-window')!;
   const app = new Application();
   await app.init({
     width: W,
     height: H,
-    background: '#0a0c18',
+    background: '#04060f',
     antialias: true,
     resolution: window.devicePixelRatio || 1,
     autoDensity: true,
