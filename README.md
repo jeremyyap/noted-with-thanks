@@ -58,10 +58,9 @@ the next email in that request's chain: the game window reads as the draft, with
 To and Subject. Each section you clear sends an email, and the recipient replies,
 usually to push back; press Reply under it (or Z) and a third window, a Staff Self-Service request form, pops up across both windows with the three options
 side by side (click Select or press 1–3). New weapons list their pros and cons.
-So far only Procurement (the tutorial) has its final story text.
 
-**Demo build:** `DEMO` in `src/run/run.ts` is on, so a run is Procurement only (three
-sections, then a boss), ending on an END OF DEMO screen. Set it to `false` for the full run.
+**Demo build:** the live site plays the full run. Set `DEMO` in `src/run/run.ts` to `true` for a
+demo: Procurement only (three sections, then a boss), ending on an END OF DEMO screen.
 
 Opening the page starts a **run**: choose 1 of 3 weapons (Ping, Broadcast and Chaser on your first run, random after), then play the intro, three
 of the seven departments (random each run) and the final boss. Waves are random: each level's difficulty is its

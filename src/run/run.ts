@@ -86,11 +86,10 @@ function shuffled<T>(xs: readonly T[], rng: Rng): T[] {
 }
 
 /**
- * The public demo: a run is Procurement only, ending with its boss. The departments are
- * still drawn (Procurement's last reply names them), but not played. Set to false for
- * the full run.
+ * Set to true for a demo build: a run is Procurement only, ending with its boss. The
+ * departments are still drawn (Procurement's last reply names them), but not played.
  */
-export const DEMO = true;
+export const DEMO = false;
 
 /** How many levels of the route a run plays: just the intro in the demo. */
 export function levelsToPlay(run: Run): number {
