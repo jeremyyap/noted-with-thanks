@@ -11,7 +11,7 @@ function fire(w: typeof PING, focus = false) {
 }
 
 describe('weapons', () => {
-  it('fire upward as player bullets tagged with their shot type (Spam: backward, Bounce: all round)', () => {
+  it('fire upward as player bullets tagged with their shot type (Spam: backward)', () => {
     for (const w of WEAPONS.filter((x) => x !== STREAM)) {
       const shots = fire(w);
       expect(shots.length).toBeGreaterThan(0);
@@ -19,7 +19,7 @@ describe('weapons', () => {
         expect(b.faction).toBe('player');
         expect(b.shot).toBe(w.shot);
         if (w === SPAM) expect(b.vy).toBeGreaterThan(0);
-        else if (w !== BOUNCE) expect(b.vy).toBeLessThan(0);
+        else expect(b.vy).toBeLessThan(0);
         expect(b.speed()).toBeCloseTo(w.bullet.speed);
       }
     }
@@ -70,13 +70,13 @@ describe('weapons', () => {
     expect(SHOTS.bounce.look).toBe('spin');
   });
 
-  it('bounce fires six balls evenly all round, none of them level', () => {
+  it('bounce fires one big ball straight up, with hits and wall bounces to spare', () => {
     const shots = fire(BOUNCE);
-    expect(shots).toHaveLength(6);
-    expect(shots.every((b) => b.ricochet)).toBe(true);
-    const angles = shots.map((b) => Math.atan2(b.vy, b.vx)).sort((x, y) => x - y);
-    for (let i = 1; i < 6; i++) expect(angles[i] - angles[i - 1]).toBeCloseTo(Math.PI / 3);
-    for (const b of shots) expect(Math.abs(b.vy)).toBeGreaterThanOrEqual(b.speed() / 2 - 1e-9);
+    expect(shots).toHaveLength(1);
+    expect(shots[0].vx).toBeCloseTo(0);
+    expect(shots[0].hits).toBe(3);
+    expect(shots[0].walls).toBe(4);
+    for (const w of [PING, PAYLOAD, CHASER, SPAM]) expect(fire(w)[0].hits).toBe(0);
   });
 
   it('cluster fires a wind-carried shell that bursts on impact, not in flight', () => {

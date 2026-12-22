@@ -88,8 +88,9 @@ export class Bullet {
    */
   bounciness = 0;
   bounces = 0;
-  /** Bounces off the sides and the top at full speed, until it falls off the bottom (Bounce). */
-  ricochet = false;
+  /** Pinball (Bounce): times it may still bounce off an edge of the screen, and shields it may still hit, this one included. */
+  walls = 0;
+  hits = 0;
   /** Ticks until it bursts into a ring of fragments (Spam echoes); 0 = never. */
   fuse = 0;
   /** A lance still growing to this length (Blitz lances); 0 = done. */
@@ -153,7 +154,7 @@ export class Bullet {
     this.wraps = 0;
     this.wrapsBottom = 0;
     this.bounciness = this.bounces = 0;
-    this.ricochet = false;
+    this.walls = this.hits = 0;
     this.fuse = 0;
     this.growTo = 0;
     this.drainOnly = false;

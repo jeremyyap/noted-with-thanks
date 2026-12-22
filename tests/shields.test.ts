@@ -19,6 +19,7 @@ import {
   burstLanceLength,
   burstRings,
   finalBurst,
+  reboundBall,
   shieldSize,
   RESILIENCE,
   HOME_FAN_SPACING,
@@ -391,21 +392,41 @@ describe('new shot type echoes', () => {
         const speed = reflectSpeed(SHOTS.bounce.spec.speed);
         expect(b.vx).toBeCloseTo(speed * Math.cos((out * Math.PI) / 180));
         expect(b.vy).toBeCloseTo(speed * Math.sin((out * Math.PI) / 180));
-        expect(b.ricochet).toBe(true);
+        expect([b.walls, b.hits]).toEqual([0, 0]); // flies straight off the screen
         expect(ctx.echoes[0].aimed).toBe(false);
       }
     }
   });
 
-  it('so do all the bullets of a Granularity fan and of a Blitz ring', () => {
+  it('no echo of a ball bounces off walls or shields, in a fan or a Blitz ring either', () => {
     for (const type of ['granularity', 'blitz'] as const) {
       const { pool, ctx } = setup();
       const s = makeShield(type, 100, 22);
       s.charge = BLITZ_THRESHOLD - 0.01;
       hitShield(s, shot(pool, BOUNCE), CX, CY, ctx);
       expect(pool.count).toBe(type === 'blitz' ? BLITZ_COUNT : GRANULARITY_COUNT);
-      expect(pool.active.slice(0, pool.count).every((b) => b.ricochet)).toBe(true);
+      expect(pool.active.slice(0, pool.count).every((b) => b.walls === 0 && b.hits === 0)).toBe(true);
     }
+  });
+
+  it('a ball rebounds off the shield at full speed and strength, with one hit fewer, until its last', () => {
+    const { pool } = setup();
+    let b = shot(pool, BOUNCE);
+    b.x = CX;
+    b.y = CY + 30;
+    b.power = 9; // a levelled-up ball
+    for (const left of [2, 1]) {
+      const next = reboundBall(b, CX, CY, 22, pool)!;
+      expect(next.hits).toBe(left);
+      expect(next.faction).toBe('player');
+      expect(next.power).toBe(9);
+      expect(next.vy).toBeCloseTo(BOUNCE.bullet.speed);
+      expect(next.y).toBeGreaterThan(CY + 22 + next.radius);
+      b = next;
+      b.vy = -b.vy; // off the bottom and back up
+    }
+    expect(reboundBall(b, CX, CY, 22, pool)).toBeNull();
+    expect(reboundBall(shot(pool, PING), CX, CY, 22, pool)).toBeNull();
   });
 
   it('a seeker echo is faster than a plain reflection of the same shot', () => {
@@ -988,12 +1009,14 @@ describe('alignment shield', () => {
     expect(c.wraps).toBe(o.b.wraps);
   });
 
-  it('a copied Bounce echo bounces too', () => {
+  it('copies a Bounce echo parallel, since it is not aimed', () => {
     const { pool, ctx } = setup();
     ctx.echoes = [];
     PLAIN.onHit(makeShield('plain', 40, 22), shot(pool, BOUNCE), CX, CY, ctx);
-    const c = copyEcho(ctx.echoes[0], { x: CX, y: CY }, OTHER, 22, ctx)!;
-    expect(c.ricochet).toBe(true);
+    const o = ctx.echoes[0];
+    const c = copyEcho(o, { x: CX, y: CY }, OTHER, 22, ctx)!;
+    expect(c.vx).toBeCloseTo(o.b.vx);
+    expect(c.vy).toBeCloseTo(o.b.vy);
   });
 });
 

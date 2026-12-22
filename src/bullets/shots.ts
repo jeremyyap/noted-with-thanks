@@ -69,8 +69,12 @@ export interface ShotDef {
   echoHoming?: Homing;
   /** Multiplies its echo's speed (1 = a normal reflection). */
   echoSpeed?: number;
-  /** Bounces off the sides and the top until it falls off the bottom, and so does its echo. */
-  ricochet?: boolean;
+  /**
+   * A pinball (Bounce): rebounds off each shield it hits, up to `hits` of them, and off
+   * the edges of the screen up to `walls` times. Its echo isn't aimed: it leaves the shield
+   * the way the ball does, and flies straight off the screen.
+   */
+  pinball?: { hits: number; walls: number };
   /** Fires bullets of its own in flight. */
   emit?: EmitterSpec;
   /** A continuous beam instead of bullets. */
@@ -206,23 +210,22 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     echoSpeed: 1.35,
   },
   /**
-   * Fired six at a time, in all directions. Each bounces off the sides and the top until
-   * it falls off the bottom, bent by the wind. Its echo isn't aimed: it rebounds off the
-   * shield like a ball, and bounces off the walls the same way.
+   * One big ball that survives a hit: it rebounds off shields and walls, so it can hit
+   * again, or hit what's behind you. Each hit sends an echo, which rebounds like the ball.
    */
   bounce: {
     id: 'bounce',
     spec: {
-      radius: 7,
-      speed: 7,
-      power: 8,
+      radius: 11,
+      speed: 9,
+      power: 6,
       windFactor: 0.6,
       motion: 'straight',
       tint: PLAYER_SHOT,
     },
     echo: SINGLE,
     look: 'spin',
-    ricochet: true,
+    pinball: { hits: 3, walls: 4 },
   },
   /**
    * A big shell the wind carries. When it hits a shield it bursts into 6 fragments
@@ -262,7 +265,8 @@ export function launchShot(b: Bullet, def: ShotDef): void {
     b.turnRate = def.homing.turnRate;
     b.homeTicks = def.homing.ticks;
   }
-  b.ricochet = !!def.ricochet;
+  b.walls = def.pinball?.walls ?? 0;
+  b.hits = def.pinball?.hits ?? 0;
   if (def.emit) armEmitter(b, def.emit);
 }
 

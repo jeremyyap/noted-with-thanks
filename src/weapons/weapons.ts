@@ -111,21 +111,17 @@ export const CHASER: WeaponDef = {
   },
 };
 
-/** Balls in each Bounce volley. */
-const BOUNCE_COUNT = 6;
-
-/** Six balls in all directions, which bounce off the sides and the top until they fall off the bottom. */
+/** One big ball that rebounds off shields and walls, and can hit three times. */
 export const BOUNCE: WeaponDef = {
   id: 'bounce',
   name: 'Bounce',
   shot: 'bounce',
-  fireInterval: 28,
+  fireInterval: 26,
   color: 0xffc46b,
-  blurb: 'fires all round · bounces off the walls',
+  blurb: 'pinball · rebounds off shields and walls',
   bullet: SHOTS.bounce.spec,
   fire(ctx) {
-    // Starting from straight up, so none flies level.
-    for (let i = 0; i < BOUNCE_COUNT; i++) shoot(ctx, this, ctx.x, UP + (i / BOUNCE_COUNT) * Math.PI * 2);
+    shoot(ctx, this, ctx.x, UP);
   },
 };
 
@@ -177,8 +173,8 @@ export const PROS_CONS: Record<WeaponId, { pros: string[]; cons: string[] }> = {
     cons: ['its pushback chases you too', 'slow to arrive'],
   },
   bounce: {
-    pros: ['fires in all directions', 'bounces off the walls until it hits'],
-    cons: ['hard to aim', 'its pushback bounces too'],
+    pros: ['each ball can hit up to three times', 'comes back to hit what is behind you'],
+    cons: ['slow to fire', 'every hit gets pushback'],
   },
   spam: {
     pros: ['bursts into shots that cross the screen', 'burst fragments never get pushback'],

@@ -178,18 +178,11 @@ export function bounceEdges(b: Bullet, width: number, height: number): boolean {
 }
 
 /**
- * A ricochet falls at no less than this share of its speed after hitting a wall, so one
- * sent off nearly level doesn't fly from side to side for ever.
+ * Pinball (Bounce): turns a ball back at any edge of the screen, at the same speed, while
+ * it has wall bounces left; then it flies off. Returns true if it bounced.
  */
-export const RICOCHET_MIN_SLOPE = 0.35;
-
-/**
- * Bounce: turns a ricochet back at the left, right and top edges, at the same speed. It
- * leaves by the bottom. One with a wrap left (a Disruption echo) goes out of the top
- * instead, and bounces off it the next time. Returns true if it bounced.
- */
-export function ricochet(b: Bullet, width: number): boolean {
-  if (!b.ricochet) return false;
+export function bounceWalls(b: Bullet, width: number, height: number): boolean {
+  if (b.walls <= 0) return false;
   const r = b.radius;
   let hit = false;
   if ((b.x < r && b.vx < 0) || (b.x > width - r && b.vx > 0)) {
@@ -198,18 +191,13 @@ export function ricochet(b: Bullet, width: number): boolean {
     b.dx = -b.dx;
     hit = true;
   }
-  if (b.y < r && b.vy < 0 && b.wraps === 0) {
-    b.y = r;
+  if ((b.y < r && b.vy < 0) || (b.y > height - r && b.vy > 0)) {
+    b.y = Math.max(r, Math.min(height - r, b.y));
     b.vy = -b.vy;
     b.dy = -b.dy;
     hit = true;
   }
-  const s = Math.hypot(b.vx, b.vy);
-  const least = s * RICOCHET_MIN_SLOPE;
-  if (hit && Math.abs(b.vy) < least) {
-    b.vy = b.vy < 0 ? -least : least;
-    b.vx = Math.sign(b.vx) * Math.sqrt(s * s - least * least);
-  }
+  if (hit) b.walls--;
   return hit;
 }
 

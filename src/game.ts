@@ -1,7 +1,7 @@
 import { Application, Container, Graphics } from 'pixi.js';
 import { applySpec, type Bullet } from './bullets/bullet';
 import { stepEmitter } from './bullets/emitter';
-import { bounceEdges, distSqToBullet, growLance, pushTrail, ricochet, steerToward, wrapBottom, stepBullet, stepReturn, wrapTop } from './bullets/motion';
+import { bounceEdges, bounceWalls, distSqToBullet, growLance, pushTrail, steerToward, wrapBottom, stepBullet, stepReturn, wrapTop } from './bullets/motion';
 import { canHit } from './bullets/laser';
 import { lookOf, PLAYER_SHOT, SHOTS, spawnImpact, tickAirburst, tickFuse } from './bullets/shots';
 import { BulletPool } from './bullets/pool';
@@ -36,6 +36,7 @@ import {
   copyEcho,
   finalBurst,
   hitShield,
+  reboundBall,
   SHIELDS,
   tickShield,
   type HitResult,
@@ -828,7 +829,7 @@ export class Game implements Arena {
       wrapTop(b, H);
       wrapBottom(b, H);
       bounceEdges(b, W, H);
-      ricochet(b, W);
+      bounceWalls(b, W, H);
       growLance(b);
       // A Spam shell that missed everything bursts anyway, falling back in from the top.
       if (tickAirburst(b, pool, this.rng)) continue;
@@ -892,6 +893,8 @@ export class Game implements Arena {
       const before = s.value;
       const hx = b.x;
       const hy = b.y;
+      // Bounce: the ball rebounds and flies on (before the hit is weakened or used up).
+      reboundBall(b, e.x, e.y, s.radius, this.pool);
       // Protected by a Synergy shield: the hit still reflects, but does little damage.
       if (e.tethered) b.power *= SYNERGY_DAMAGE;
       const impact = b.shot ? SHOTS[b.shot].impact : undefined;

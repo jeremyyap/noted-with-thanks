@@ -252,7 +252,7 @@ export function hitShield(s: Shield, b: Bullet, cx: number, cy: number, ctx: Shi
  * moving makes the returns trail behind you. The shot type's echo rule decides
  * whether it comes back as one bullet or a fan of copies centred on that aim.
  * With `through`, it instead carries on the way it was heading, out the far side.
- * A bouncing shot (Bounce) isn't aimed either: it rebounds off the shield where it hit.
+ * A pinball's echo (Bounce) isn't aimed either: it rebounds off the shield where it hit.
  */
 export function reflectAtTarget(
   b: Bullet,
@@ -267,11 +267,13 @@ export function reflectAtTarget(
   const heading = Math.atan2(b.vy, b.vx);
   const back = goesBack(b, opts);
   const side = Math.atan2(b.y - cy, b.x - cx);
-  const bounces = b.ricochet && !opts.through;
+  const bounces = !!b.shot && !!SHOTS[b.shot].pinball && !opts.through;
   b.faction = 'enemy';
   // An echo never inherits the shell's bottom wrap. One sent back the way it came
   // may leave the top once and come in from the bottom, like the shell did the other way.
   b.wrapsBottom = 0;
+  // Nor a ball's rebounds.
+  b.walls = b.hits = 0;
   if (back) b.wraps = 1;
   ctx.pool.markReflected(b);
   b.tint = color;
@@ -352,8 +354,7 @@ export function copyEcho(
 
 /**
  * Gives a bullet that just became an echo its shot type's echo behaviour:
- * - player homing stops; a type with echoHoming homes on the player instead;
- * - a bouncing type's echo bounces too.
+ * player homing stops; a type with echoHoming homes on the player instead.
  */
 function armEcho(e: Bullet): void {
   const def = e.shot ? SHOTS[e.shot] : null;
@@ -371,7 +372,6 @@ function armEcho(e: Bullet): void {
     e.turnRate = 0;
     e.homeTicks = 0;
   }
-  e.ricochet = !!def?.ricochet;
 }
 
 /**
@@ -399,6 +399,27 @@ export function beamHit(s: Shield, amount: number, cx: number, cy: number, ctx: 
     length: burstLanceLength(s.burstThreshold),
   };
   return chargeBlitz(s, amount, ring, cx, cy, ctx) ? 'burst' : 'absorb';
+}
+
+/**
+ * A pinball (Bounce) about to hit the shield at (cx, cy) with hits to spare: makes the
+ * ball that carries on, rebounding off the shield's edge at full speed. Call it before
+ * hitShield, which uses up the ball itself. Does nothing for other shots.
+ */
+export function reboundBall(b: Bullet, cx: number, cy: number, radius: number, pool: BulletPool): Bullet | null {
+  if (b.hits <= 1) return null;
+  const c = copyOf(b, pool);
+  if (!c) return null;
+  const side = Math.atan2(b.y - cy, b.x - cx);
+  const out = rebound(Math.atan2(b.vy, b.vx), side);
+  const speed = b.speed();
+  const reach = radius + b.radius + 1;
+  c.x = cx + Math.cos(side) * reach;
+  c.y = cy + Math.sin(side) * reach;
+  c.vx = Math.cos(out) * speed;
+  c.vy = Math.sin(out) * speed;
+  c.hits--;
+  return c;
 }
 
 /** A new live bullet with the same state as `src` (null if the pool is full). */
@@ -434,7 +455,8 @@ function copyOf(src: Bullet, pool: BulletPool): Bullet | null {
   b.wrapsBottom = src.wrapsBottom;
   b.bounciness = src.bounciness;
   b.bounces = src.bounces;
-  b.ricochet = src.ricochet;
+  b.walls = src.walls;
+  b.hits = src.hits;
   b.fuse = src.fuse;
   b.growTo = src.growTo;
   b.length = src.length;

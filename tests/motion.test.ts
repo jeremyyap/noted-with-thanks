@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Bullet, TRAIL_LEN } from '../src/bullets/bullet';
-import { bounceEdges, distSqToBullet, pushTrail, wrapBottom, RETURN_CATCH, ricochet, RICOCHET_MIN_SLOPE, steerToward, stepBullet, stepReturn, wrapTop } from '../src/bullets/motion';
+import { bounceEdges, distSqToBullet, pushTrail, wrapBottom, RETURN_CATCH, bounceWalls, steerToward, stepBullet, stepReturn, wrapTop } from '../src/bullets/motion';
 import { Rng } from '../src/core/rng';
 import { Wind } from '../src/stage/wind';
 
@@ -248,50 +248,27 @@ describe('wrapping off the bottom', () => {
   });
 });
 
-describe('ricochet (Bounce)', () => {
-  /** Flies it until it leaves the bottom of the screen; returns the ticks taken, or -1. */
-  function fly(b: Bullet, max = 3000): number {
-    for (let t = 1; t <= max; t++) {
+describe('bounceWalls (Bounce)', () => {
+  it('turns back at every edge at full speed, as often as it may, then flies off', () => {
+    const b = bullet({ x: 240, y: 300, vx: 5, vy: -7, radius: 11, walls: 4 });
+    let bounced = 0;
+    for (let t = 0; t < 1000; t++) {
       stepBullet(b, { x: 0, y: 0 });
-      wrapTop(b, 640);
-      ricochet(b, 480);
-      expect(b.x).toBeGreaterThanOrEqual(b.radius - 10);
-      expect(b.x).toBeLessThanOrEqual(490 - b.radius);
-      if (b.y > 640 + b.radius) return t;
+      if (bounceWalls(b, 480, 640)) bounced++;
     }
-    return -1;
-  }
-
-  it('bounces off the sides and the top at full speed, and falls off the bottom', () => {
-    for (let k = 0; k < 24; k++) {
-      const a = (k / 24) * Math.PI * 2 + 0.01;
-      const b = bullet({ x: 240, y: 300, vx: 7 * Math.cos(a), vy: 7 * Math.sin(a), radius: 7, ricochet: true });
-      expect(fly(b)).toBeGreaterThan(0);
-      expect(b.speed()).toBeCloseTo(7);
-    }
+    expect(bounced).toBe(4);
+    expect(b.speed()).toBeCloseTo(Math.hypot(5, 7));
+    expect(b.x < 0 || b.x > 480 || b.y < 0 || b.y > 640).toBe(true);
   });
 
-  it('one sent off level is tipped down at the first wall, so it does not stay for ever', () => {
-    const b = bullet({ x: 240, y: 300, vx: 7, vy: 0, radius: 7, ricochet: true });
-    expect(fly(b)).toBeGreaterThan(0);
-    expect(b.vy).toBeCloseTo(7 * RICOCHET_MIN_SLOPE);
-  });
-
-  it('with a wrap left it goes out of the top and in from the bottom, then bounces', () => {
-    const b = bullet({ x: 240, y: 30, vx: 0, vy: -3, radius: 7, ricochet: true, wraps: 1 });
-    for (let t = 0; t < 20; t++) {
-      stepBullet(b, { x: 0, y: 0 });
-      wrapTop(b, 640);
-      ricochet(b, 480);
-    }
-    expect(b.wraps).toBe(0);
-    expect(b.y).toBeGreaterThan(500);
-    expect(b.vy).toBeLessThan(0);
-    expect(fly(b)).toBeGreaterThan(0);
+  it('bounces off the bottom too', () => {
+    const b = bullet({ x: 240, y: 635, vx: 0, vy: 9, radius: 11, walls: 1 });
+    expect(bounceWalls(b, 480, 640)).toBe(true);
+    expect(b.vy).toBe(-9);
   });
 
   it('leaves other bullets alone', () => {
     const b = bullet({ x: -5, y: -5, vx: -1, vy: -1 });
-    expect(ricochet(b, 480)).toBe(false);
+    expect(bounceWalls(b, 480, 640)).toBe(false);
   });
 });
