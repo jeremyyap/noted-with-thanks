@@ -20,7 +20,7 @@ describe('sandbox', () => {
   it('cycles formation and wind', () => {
     const sb = new Sandbox();
     const shapes = [sb.formation];
-    for (let i = 0; i < 11; i++) (sb.toggleFormation(), shapes.push(sb.formation));
+    for (let i = 0; i <= FORMATION_IDS.length; i++) (sb.toggleFormation(), shapes.push(sb.formation));
     expect(shapes).toEqual(['single', ...FORMATION_IDS, 'single']);
     const seen = [sb.wind];
     for (let i = 0; i < 4; i++) (sb.cycleWind(), seen.push(sb.wind));

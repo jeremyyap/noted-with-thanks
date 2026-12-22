@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { H, W } from '../src/config';
+import { H, PLAYER, W } from '../src/config';
 import type { Enemy } from '../src/enemies/enemy';
 import { BulletPool } from '../src/bullets/pool';
 import { lookOf } from '../src/bullets/shots';
@@ -41,6 +41,8 @@ describe('swarm formations', () => {
         const off = p.y < 0 || p.y > H || p.x < 0 || p.x > W;
         expect(off, `${id} at ${p.x},${p.y}`).toBe(true);
       }
+      // These go in and out of sight all the time.
+      if (id === 'crossroads' || id === 'avalanche') continue;
       const later = at(id, 420);
       expect(later.every((p) => p.x > 0 && p.x < W && p.y > 0 && p.y < H)).toBe(true);
     }
@@ -52,6 +54,15 @@ describe('swarm formations', () => {
         const g = minGap(at(id, t));
         expect(g, `${id} at t=${t}`).toBeGreaterThanOrEqual(2 * SWARM_RADIUS - 1e-9);
         expect(g).toBeLessThan(60);
+      }
+    }
+  });
+
+  it('the shields of the looser ones never overlap either', () => {
+    for (const id of ['escalator', 'pendulum', 'carousel', 'crossroads', 'tide', 'door', 'net', 'whirlpool', 'avalanche', 'stampede'] as const) {
+      for (let t = 300; t <= 2600; t += 7) {
+        const seen = at(id, t).filter((p) => p.x > 0 && p.x < W && p.y > 0 && p.y < H);
+        expect(minGap(seen), `${id} at t=${t}`).toBeGreaterThanOrEqual(2 * SWARM_RADIUS - 1e-9);
       }
     }
   });
@@ -104,6 +115,66 @@ describe('swarms that use the bottom', () => {
   });
 });
 
+describe('swarms of rating 4 and 5', () => {
+  /** The range of heights a formation covers once it is in. */
+  const span = (id: FormationId) => {
+    const ys = Array.from({ length: 120 }, (_, i) => at(id, 300 + i * 15).filter((p) => p.x > 0 && p.x < W && p.y < H).map((p) => p.y)).flat();
+    return [Math.min(...ys), Math.max(...ys)];
+  };
+
+  it('come down past the middle of the screen, or to the bottom', () => {
+    for (const id of ['door', 'whirlpool', 'crossroads'] as const) expect(span(id)[1], id).toBeGreaterThan(H * 0.7);
+    for (const id of ['tide', 'net', 'avalanche', 'stampede'] as const) expect(span(id)[1], id).toBeGreaterThan(H * 0.9);
+  });
+
+  it('spend time where a shot straight up can reach them too', () => {
+    for (const id of ['tide', 'net', 'avalanche', 'stampede'] as const) {
+      formation(id).forEach((_, i) => {
+        let reach = 0;
+        for (let t = 0; t < 1200; t += 10) {
+          const p = at(id, t)[i];
+          if (p.x > 0 && p.x < W && p.y > 0 && p.y < PLAYER.startY - 60) reach++;
+        }
+        expect(reach / 120, `${id} ${i}`).toBeGreaterThan(0.25);
+      });
+    }
+  });
+
+  it('those that go out of sight never jump while you can see them', () => {
+    for (const id of ['crossroads', 'avalanche', 'stampede', 'net'] as const) {
+      const ms = formation(id);
+      const es = ms.map(() => ({ t: 0, x: 0, y: 0 }) as Enemy);
+      for (let t = 0; t < 2000; t++) {
+        ms.forEach((m, i) => {
+          const e = es[i];
+          const [x, y] = [e.x, e.y];
+          e.t = t;
+          m.move(e);
+          const visible = [[x, y], [e.x, e.y]].some(([px, py]) => px > -14 && px < W + 14 && py > -14 && py < H + 14);
+          if (t > 0 && visible) expect(Math.hypot(e.x - x, e.y - y), `${id} at t=${t}`).toBeLessThan(9);
+        });
+      }
+    }
+  });
+
+  it('the siege closes in round the player, wherever they are, and stays on screen', () => {
+    for (const player of [{ x: 40, y: H - 30 }, { x: W - 40, y: 200 }, { x: W / 2, y: H - 80 }]) {
+      const ring = formation('siege', player).map((m) => ({ m, e: { t: 0, x: 0, y: 0 } as Enemy }));
+      const radii: number[] = [];
+      for (let t = 0; t <= 1500; t++) {
+        for (const { m, e } of ring) (e.t = t), m.move(e);
+        const cx = ring.reduce((s, { e }) => s + e.x, 0) / ring.length;
+        const cy = ring.reduce((s, { e }) => s + e.y, 0) / ring.length;
+        if (t % 100 === 0) radii.push(Math.hypot(ring[0].e.x - cx, ring[0].e.y - cy));
+        if (t > 300) for (const { e } of ring) expect(e.x > 0 && e.x < W && e.y > 84 && e.y < H).toBe(true);
+        // Its middle ends up on the player's side of the screen.
+        if (t === 1500 && player.x !== W / 2) expect(Math.sign(cx - W / 2)).toBe(Math.sign(player.x - W / 2));
+      }
+      for (let i = 1; i < radii.length; i++) expect(radii[i]).toBeLessThanOrEqual(radii[i - 1] + 1e-6);
+    }
+  });
+});
+
 /** Every bullet one member of a formation at (x, y) fires in 20 seconds, with the player at (px, py). */
 function shotsOf(id: FormationId, x: number, y: number, px: number, py: number) {
   const pool = new BulletPool(512);
@@ -121,6 +192,13 @@ describe('swarm attacks', () => {
     expect(shot('wheel').homeTicks).toBeGreaterThan(0);
     expect(shot('undertow').bounces).toBeGreaterThan(0);
     expect(shot('minelayers').emit?.popAfter).toBe(true);
+    expect(shot('carousel').emit?.shape).toBe('forward');
+    expect(shot('crossroads').bounciness).toBe(1);
+    expect(shot('tide').vy).toBeLessThan(0);
+    expect(shot('net').motion).toBe('return');
+    expect(shot('whirlpool').homeTicks).toBe(Infinity);
+    expect(shot('avalanche').emit?.popAfter).toBe(true);
+    expect(shot('stampede').motion).toBe('accel');
   });
 
   it('are drawn like the weapon that behaves the same way', () => {

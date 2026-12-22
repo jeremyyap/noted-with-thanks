@@ -2,22 +2,34 @@ import type { Rng } from '../core/rng';
 import { FORMATION_NAMES, groupCount, type FormationId } from '../enemies/formations';
 import type { ShieldId } from '../shields/shields';
 
-/** The swarms waves are made of, rated from 1 to 4. How each moves and what it fires is in formations.ts. */
+/** The swarms waves are made of, rated from 1 to 5: 2, 4, 5, 5 and 5 of each, like the escorts. How each moves and what it fires is in formations.ts. */
 export const SWARMS: readonly { shape: FormationId; rating: number }[] = [
   // 1: small plain shots.
   { shape: 'v', rating: 1 },
   { shape: 'conga', rating: 1 },
-  { shape: 'pincer', rating: 1 },
-  // 2: the same shots, from more enemies packed closer.
+  // 2: small shots still, from more enemies packed closer, or from the sides.
+  { shape: 'pincer', rating: 2 },
   { shape: 'block', rating: 2 },
   { shape: 'cloud', rating: 2 },
+  { shape: 'escalator', rating: 2 },
   // 3: a more dangerous bullet each.
   { shape: 'ripple', rating: 3 },
   { shape: 'wheel', rating: 3 },
   { shape: 'minelayers', rating: 3 },
-  // 4: these also come through the bottom of the screen.
+  { shape: 'pendulum', rating: 3 },
+  { shape: 'carousel', rating: 3 },
+  // 4: these also come through the middle or the bottom of the screen.
   { shape: 'undertow', rating: 4 },
   { shape: 'patrol', rating: 4 },
+  { shape: 'crossroads', rating: 4 },
+  { shape: 'tide', rating: 4 },
+  { shape: 'door', rating: 4 },
+  // 5: nowhere is out of their way.
+  { shape: 'net', rating: 5 },
+  { shape: 'whirlpool', rating: 5 },
+  { shape: 'siege', rating: 5 },
+  { shape: 'avalanche', rating: 5 },
+  { shape: 'stampede', rating: 5 },
 ];
 
 /** A swarm in its shields. */

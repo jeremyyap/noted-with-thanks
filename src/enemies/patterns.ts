@@ -257,8 +257,11 @@ export const doubleRing =
 // ------------------------------------------------------------------ swarm patterns
 
 export interface SwarmFireOptions {
-  /** At the player, straight down, or tossed roughly sideways into the screen from the nearer side. */
-  aim: 'player' | 'down' | 'inward';
+  /**
+   * At the player, straight down, tossed roughly sideways into the screen from the nearer
+   * side, the way the enemy is moving, roughly straight up, or down at a slant to either side.
+   */
+  aim: 'player' | 'down' | 'inward' | 'along' | 'up' | 'slant';
   speed: number;
   /** Average ticks between shots. */
   every: number;
@@ -295,7 +298,12 @@ export const swarmFire = (a: Arena, o: SwarmFireOptions) =>
         else if (o.aim === 'inward') {
           const slant = a.rng.range(-0.5, 0.4);
           angle = e.x < W / 2 ? slant : Math.PI - slant;
-        }
+        } else if (o.aim === 'along') {
+          const { x, y } = e;
+          yield 1;
+          angle = Math.atan2(e.y - y, e.x - x);
+        } else if (o.aim === 'up') angle = -Math.PI / 2 + a.rng.range(-0.3, 0.3);
+        else if (o.aim === 'slant') angle += (a.rng.next() < 0.5 ? -1 : 1) * a.rng.range(0.6, 0.95);
         const s = o.scatter;
         if (s) {
           const off = (most: number) => a.rng.range(-most, most);
