@@ -11,7 +11,7 @@ function fire(w: typeof PING, focus = false) {
 }
 
 describe('weapons', () => {
-  it('fire upward as player bullets tagged with their shot type (Spam: backward)', () => {
+  it('fire upward as player bullets tagged with their shot type (Spam: backward, Bounce: all round)', () => {
     for (const w of WEAPONS.filter((x) => x !== STREAM)) {
       const shots = fire(w);
       expect(shots.length).toBeGreaterThan(0);
@@ -19,7 +19,7 @@ describe('weapons', () => {
         expect(b.faction).toBe('player');
         expect(b.shot).toBe(w.shot);
         if (w === SPAM) expect(b.vy).toBeGreaterThan(0);
-        else expect(b.vy).toBeLessThan(0);
+        else if (w !== BOUNCE) expect(b.vy).toBeLessThan(0);
         expect(b.speed()).toBeCloseTo(w.bullet.speed);
       }
     }
@@ -53,15 +53,14 @@ describe('weapons', () => {
     expect(new Set(WEAPONS.map((w) => w.shot)).size).toBe(7);
   });
 
-  it('seeker fires two homing shots angled outward', () => {
+  it('seeker fires one big, slow homing shot straight up', () => {
     const shots = fire(CHASER);
-    expect(shots).toHaveLength(2);
-    expect(shots[0].vx).toBeLessThan(0);
-    expect(shots[1].vx).toBeGreaterThan(0);
-    for (const b of shots) {
-      expect(b.turnRate).toBe(SHOTS.chaser.homing!.turnRate);
-      expect(b.homeTicks).toBe(SHOTS.chaser.homing!.ticks);
-    }
+    expect(shots).toHaveLength(1);
+    const [b] = shots;
+    expect(b.vx).toBeCloseTo(0);
+    expect(b.turnRate).toBe(SHOTS.chaser.homing!.turnRate);
+    expect(b.homeTicks).toBe(SHOTS.chaser.homing!.ticks);
+    expect(b.speed()).toBeLessThan(PING.bullet.speed / 2);
   });
 
   it('seeker shots are fewer and bigger than needle shots, with a comet tail', () => {
@@ -71,13 +70,13 @@ describe('weapons', () => {
     expect(SHOTS.bounce.look).toBe('spin');
   });
 
-  it('boomerang flies out on a return path back to the ship, and rides the wind', () => {
-    const [b] = fire(BOUNCE);
-    expect(b.motion).toBe('return');
-    expect(b.anchor).toBe('player');
-    expect(b.returning).toBe(false);
-    expect(b.power).toBeGreaterThan(PAYLOAD.bullet.power);
-    expect(b.windFactor).toBeGreaterThan(0.4);
+  it('bounce fires six balls evenly all round, none of them level', () => {
+    const shots = fire(BOUNCE);
+    expect(shots).toHaveLength(6);
+    expect(shots.every((b) => b.ricochet)).toBe(true);
+    const angles = shots.map((b) => Math.atan2(b.vy, b.vx)).sort((x, y) => x - y);
+    for (let i = 1; i < 6; i++) expect(angles[i] - angles[i - 1]).toBeCloseTo(Math.PI / 3);
+    for (const b of shots) expect(Math.abs(b.vy)).toBeGreaterThanOrEqual(b.speed() / 2 - 1e-9);
   });
 
   it('cluster fires a wind-carried shell that bursts on impact, not in flight', () => {

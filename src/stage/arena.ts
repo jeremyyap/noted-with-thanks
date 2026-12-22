@@ -10,6 +10,8 @@ export interface Arena {
   readonly wind: Wind;
   readonly player: { x: number; y: number };
   enemyCount(): number;
+  /** Whether a destroyed Blitz shield's final burst is still playing out. */
+  finalBursting(): boolean;
   spawn(e: Enemy): Enemy;
   /** Sends every enemy still on screen away (wave timed out). */
   retreatAll(): void;

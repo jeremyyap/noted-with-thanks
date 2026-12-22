@@ -29,11 +29,12 @@ export interface BeamSpec {
   damagePerTick: number;
   /** Half the beam's width, in px; also how close to a shield's edge it still hits. */
   halfWidth: number;
+  /** Shortest an echo lance can be, in px: one cut off sooner goes on growing to this. */
+  echoMin: number;
   /** Longest an echo lance can grow, in px. */
   echoMax: number;
 }
 
-/** Spam: when the shell hits a shield it bursts into short-lived fragments that splash around. */
 /**
  * A Spam echo's mid-air burst: after flying a random distance between minDist and
  * maxDist (px, along its path) it bursts into a ring of `count` fragments that fly
@@ -47,6 +48,7 @@ export interface EchoBurstSpec {
   radius: number;
 }
 
+/** Spam: when the shell hits a shield it bursts into fragments that fly on to the edge of the screen. */
 export interface ImpactSpec {
   count: number;
   /** Angle the fragments cover, centred on the outward direction from the shield (radians). */
@@ -54,8 +56,6 @@ export interface ImpactSpec {
   speed: number;
   radius: number;
   power: number;
-  /** Ticks before a fragment fades out, so the splash stays local. */
-  life: number;
 }
 
 /** A kind of shot: its stats, how it flies, and the rules shields apply when they send it back. */
@@ -69,8 +69,8 @@ export interface ShotDef {
   echoHoming?: Homing;
   /** Multiplies its echo's speed (1 = a normal reflection). */
   echoSpeed?: number;
-  /** Flies out, slows (spec.accel) and comes back to the ship; its echo does the same to the shield. */
-  returns?: boolean;
+  /** Bounces off the sides and the top until it falls off the bottom, and so does its echo. */
+  ricochet?: boolean;
   /** Fires bullets of its own in flight. */
   emit?: EmitterSpec;
   /** A continuous beam instead of bullets. */
@@ -179,65 +179,63 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     // A plain reflection would be 3.6: too fast to slip a 5-wide fan (playtest). 3.0.
     echoSpeed: 5 / 6,
   },
-  /** Slow, big, wobbling, carried by the wind. Comes back as single big bullets. */
+  /** Slow, big, weaving widely (30 px either way), carried by the wind. Comes back as single big bullets that weave as widely. */
   payload: {
     id: 'payload',
     spec: {
-      radius: 9,
+      radius: 14,
       speed: 5,
       power: 8,
       windFactor: 1,
       motion: 'sine',
-      amp: 1.2,
-      freq: 0.15,
+      amp: 3,
+      freq: 0.1,
       tint: PLAYER_SHOT,
     },
     echo: SINGLE,
     look: 'rim',
   },
-  /** Homes on the nearest enemy: easy to aim, low damage. Its echo is quicker and homes on you, gently. */
+  /** Homes on the nearest enemy: big, slow and easy to aim. Its echo is quicker than a plain one and homes on you, gently. */
   chaser: {
     id: 'chaser',
-    spec: { radius: 5.5, speed: 7, power: 1.4, windFactor: 0.2, motion: 'straight', tint: PLAYER_SHOT },
+    spec: { radius: 8, speed: 5, power: 2.8, windFactor: 0.2, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     look: 'comet',
-    homing: { turnRate: 0.09, ticks: 90 },
+    homing: { turnRate: 0.09, ticks: 126 },
     echoHoming: { turnRate: 0.02, ticks: 60 },
     echoSpeed: 1.35,
   },
   /**
-   * Heavy, flies out, slows and comes back to the ship, bent by the wind both ways.
-   * Its echo comes at you, overshoots, and returns to the shield: it passes you twice.
+   * Fired six at a time, in all directions. Each bounces off the sides and the top until
+   * it falls off the bottom, bent by the wind. Its echo comes at you and bounces the same way.
    */
   bounce: {
     id: 'bounce',
     spec: {
       radius: 7,
-      speed: 9,
-      power: 14,
+      speed: 7,
+      power: 8,
       windFactor: 0.6,
-      motion: 'return',
-      accel: 0.1,
-      maxSpeed: 9,
+      motion: 'straight',
       tint: PLAYER_SHOT,
     },
     echo: SINGLE,
     look: 'spin',
-    returns: true,
+    ricochet: true,
   },
   /**
-   * A shell the wind carries. When it hits a shield it bursts into 6 short-lived
-   * fragments that splash the enemies packed around the one it hit: for groups.
+   * A big shell the wind carries. When it hits a shield it bursts into 6 fragments
+   * that fly on to the edge of the screen, hitting enemies on the way: for groups.
    */
   spam: {
     id: 'spam',
-    spec: { radius: 6, speed: 6, power: 4, windFactor: 0.9, motion: 'straight', tint: PLAYER_SHOT },
+    spec: { radius: 10, speed: 6, power: 4, windFactor: 0.9, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     look: 'mine',
     wrapsBottom: 1,
     echoBack: true,
     echoBurst: { minDist: 90, maxDist: 380, count: 6, speed: 2.2, radius: 3.5 },
-    impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3.5, power: 1.5, life: 32 },
+    impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3.5, power: 1.5 },
     // About where enemies hover, so a shell that missed still splashes them.
     airburstY: 200,
   },
@@ -246,7 +244,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     id: 'stream',
     spec: { radius: 3, speed: 10, power: 0, windFactor: 0, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
-    beam: { damagePerTick: 0.3, halfWidth: 3, echoMax: 200 },
+    beam: { damagePerTick: 0.3, halfWidth: 3, echoMin: 80, echoMax: 200 },
   },
 };
 
@@ -255,7 +253,7 @@ export function echoOf(shot: ShotType | null): EchoFan {
   return shot ? SHOTS[shot].echo : SINGLE;
 }
 
-/** Gives a freshly fired player shot its type's flight behaviour (homing, return, splitting). */
+/** Gives a freshly fired player shot its type's flight behaviour (homing, bouncing, splitting). */
 export function launchShot(b: Bullet, def: ShotDef): void {
   b.wrapsBottom = def.wrapsBottom ?? 0;
   b.shot = def.id;
@@ -263,10 +261,7 @@ export function launchShot(b: Bullet, def: ShotDef): void {
     b.turnRate = def.homing.turnRate;
     b.homeTicks = def.homing.ticks;
   }
-  if (def.returns) {
-    b.anchor = 'player';
-    b.returning = false;
-  }
+  b.ricochet = !!def.ricochet;
   if (def.emit) armEmitter(b, def.emit);
 }
 
@@ -297,7 +292,7 @@ export function tickAirburst(b: Bullet, pool: BulletPool, rng: Rng): boolean {
   return true;
 }
 
-/** One impact fragment at (x, y), flying at angle a: a fading, drain-only player shot. */
+/** One impact fragment at (x, y), flying at angle a: a drain-only player shot that lasts until it leaves the screen. */
 function fragment(pool: BulletPool, impact: ImpactSpec, x: number, y: number, a: number): void {
   const b = pool.alloc();
   if (!b) return;
@@ -311,7 +306,6 @@ function fragment(pool: BulletPool, impact: ImpactSpec, x: number, y: number, a:
   b.motion = 'straight';
   b.tint = PLAYER_SHOT;
   b.faction = 'player';
-  b.life = impact.life;
   // Fragments are plain splash: they don't burst again, and shields soak them up.
   b.shot = null;
   b.drainOnly = true;
@@ -320,7 +314,7 @@ function fragment(pool: BulletPool, impact: ImpactSpec, x: number, y: number, a:
 /**
  * A Spam shell has hit the shield centred on (cx, cy) with radius `shieldR` at
  * (hx, hy): spawns its fragments just outside the shield, fanned around the
- * outward direction, as player shots that fade after `life` ticks.
+ * outward direction, as player shots.
  */
 export function spawnImpact(
   pool: BulletPool,

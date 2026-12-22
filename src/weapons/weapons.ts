@@ -83,13 +83,13 @@ export const BROADCAST: WeaponDef = {
   },
 };
 
-/** One orb shot at a time: big and slow, so its echoes are big but easy to read. */
+/** One orb shot at a time: big, slow and weaving, so its echoes are big but easy to read. */
 export const PAYLOAD: WeaponDef = {
   id: 'payload',
   name: 'Payload',
   fireInterval: 16,
   color: 0xd59bff,
-  blurb: 'slow · heavy · rides the wind',
+  blurb: 'big · heavy · weaves · rides the wind',
   shot: 'payload',
   bullet: SHOTS.payload.spec,
   fire(ctx) {
@@ -97,7 +97,7 @@ export const PAYLOAD: WeaponDef = {
   },
 };
 
-/** Two homing shots angled outward: they find their own way to the nearest enemy. */
+/** One big, slow homing shot: it finds its own way to the nearest enemy. */
 export const CHASER: WeaponDef = {
   id: 'chaser',
   name: 'Chaser',
@@ -107,27 +107,29 @@ export const CHASER: WeaponDef = {
   blurb: 'homing · easy to aim · pushback chases you',
   bullet: SHOTS.chaser.spec,
   fire(ctx) {
-    const out = (ctx.focus ? 12 : 26) * DEG;
-    shoot(ctx, this, ctx.x - 6, UP - out);
-    shoot(ctx, this, ctx.x + 6, UP + out);
+    shoot(ctx, this, ctx.x, UP);
   },
 };
 
-/** One heavy boomerang at a time-ish: it comes back to you, and so does its echo. */
+/** Balls in each Bounce volley. */
+const BOUNCE_COUNT = 6;
+
+/** Six balls in all directions, which bounce off the sides and the top until they fall off the bottom. */
 export const BOUNCE: WeaponDef = {
   id: 'bounce',
   name: 'Bounce',
   shot: 'bounce',
   fireInterval: 28,
   color: 0xffc46b,
-  blurb: 'heavy · comes back · pushback passes you twice',
+  blurb: 'fires all round · bounces off the walls',
   bullet: SHOTS.bounce.spec,
   fire(ctx) {
-    shoot(ctx, this, ctx.x, UP);
+    // Starting from straight up, so none flies level.
+    for (let i = 0; i < BOUNCE_COUNT; i++) shoot(ctx, this, ctx.x, UP + (i / BOUNCE_COUNT) * Math.PI * 2);
   },
 };
 
-/** A shell that rides the wind and bursts on impact, splashing the enemies around: for groups. */
+/** A big shell that rides the wind and bursts on impact into fragments that cross the screen: for groups. */
 export const SPAM: WeaponDef = {
   id: 'spam',
   name: 'Spam',
@@ -167,19 +169,19 @@ export const PROS_CONS: Record<WeaponId, { pros: string[]; cons: string[] }> = {
     cons: ['centre pellet comes back as a fan', 'drifts in the wind'],
   },
   payload: {
-    pros: ['heavy hits drain shields fast', 'the wind carries it further'],
-    cons: ['slow to fire', 'hard to aim in strong wind'],
+    pros: ['heavy hits drain shields fast', 'big, and sweeps from side to side'],
+    cons: ['its pushback weaves widely too', 'hard to aim in strong wind'],
   },
   chaser: {
     pros: ['homes in on enemies', 'easy to aim'],
-    cons: ['its pushback chases you too', 'slow to fire'],
+    cons: ['its pushback chases you too', 'slow to arrive'],
   },
   bounce: {
-    pros: ['heavy hits', 'comes back and can hit again'],
-    cons: ['slow to fire', 'its pushback passes you twice'],
+    pros: ['fires in all directions', 'bounces off the walls until it hits'],
+    cons: ['hard to aim', 'its pushback bounces too'],
   },
   spam: {
-    pros: ['hits from above', 'burst fragments never get pushback'],
+    pros: ['bursts into shots that cross the screen', 'burst fragments never get pushback'],
     cons: ['fires backward', 'slow to land a hit'],
   },
   stream: {

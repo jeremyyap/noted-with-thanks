@@ -1,7 +1,7 @@
 import type { Bullet } from '../bullets/bullet';
 import { W } from '../config';
 import { Script, type ScriptGen } from '../core/script';
-import { BLITZ_THRESHOLD, makeShield, type Shield, type ShieldId } from '../shields/shields';
+import { BLITZ_THRESHOLD, makeShield, shieldSize, type Shield, type ShieldId } from '../shields/shields';
 
 export type Mover = (e: Enemy) => void;
 
@@ -38,8 +38,8 @@ export interface Enemy {
   beamTicks: number;
   /** Echo lances still growing from this enemy's shield while the laser stays on it. */
   lances: Bullet[];
-  /** Takes no damage (protected by a Synergy shield nearby); hits are still reflected. */
-  immune: boolean;
+  /** Protected by a Synergy shield nearby: takes only SYNERGY_DAMAGE of each hit. */
+  tethered: boolean;
 }
 
 export interface EnemyOptions {
@@ -59,7 +59,8 @@ export function totalShield(e: Enemy): number {
 }
 
 export function createEnemy(o: EnemyOptions): Enemy {
-  const first = o.phases[0];
+  const phases = o.phases.map((p) => ({ ...p, max: shieldSize(p.shield, p.max, p.burstThreshold) }));
+  const first = phases[0];
   const e: Enemy = {
     id: nextId++,
     kind: o.kind ?? 'grunt',
@@ -68,7 +69,7 @@ export function createEnemy(o: EnemyOptions): Enemy {
     y: -100,
     t: 0,
     shield: makeShield(first.shield, first.max, o.radius ?? 22, first.burstThreshold),
-    phases: o.phases,
+    phases,
     phase: 0,
     move: o.move,
     script: null,
@@ -78,11 +79,34 @@ export function createEnemy(o: EnemyOptions): Enemy {
     retreating: false,
     beamTicks: 0,
     lances: [],
-    immune: false,
+    tethered: false,
   };
   e.move(e);
   if (first.pattern) e.script = new Script(first.pattern(e));
   return e;
+}
+
+/** A living Synergy enemy protects enemies within this distance. */
+export const SYNERGY_RANGE = 110;
+/** The share of each hit's damage that a protected enemy takes. */
+export const SYNERGY_DAMAGE = 0.25;
+
+/**
+ * Marks which enemies a Synergy shield is protecting: any living non-Synergy enemy within
+ * SYNERGY_RANGE of a living Synergy enemy. Synergy never protects Synergy, so a group of them can
+ * always be broken one by one, and being near two protects no better than one.
+ */
+export function updateTethers(enemies: readonly Enemy[]): void {
+  for (const e of enemies) {
+    e.tethered = false;
+    if (!e.alive || e.shield.type === 'synergy') continue;
+    for (const l of enemies) {
+      if (l.alive && l.shield.type === 'synergy' && Math.hypot(l.x - e.x, l.y - e.y) <= SYNERGY_RANGE) {
+        e.tethered = true;
+        break;
+      }
+    }
+  }
 }
 
 /**
@@ -90,27 +114,6 @@ export function createEnemy(o: EnemyOptions): Enemy {
  * (refilled, locked briefly so the change is readable) and returns true;
  * returns false when the enemy is destroyed.
  */
-/** Enemies within this distance of a living Synergy enemy are immune to damage. */
-export const SYNERGY_RANGE = 110;
-
-/**
- * Marks which enemies a Synergy shield is protecting: any living non-Synergy enemy within
- * SYNERGY_RANGE of a living Synergy enemy. Synergy never protects Synergy, so a group of them can
- * always be broken one by one.
- */
-export function updateImmunity(enemies: readonly Enemy[]): void {
-  for (const e of enemies) {
-    e.immune = false;
-    if (!e.alive || e.shield.type === 'synergy') continue;
-    for (const l of enemies) {
-      if (l.alive && l.shield.type === 'synergy' && Math.hypot(l.x - e.x, l.y - e.y) <= SYNERGY_RANGE) {
-        e.immune = true;
-        break;
-      }
-    }
-  }
-}
-
 export function advancePhase(e: Enemy, lockTicks = 75): boolean {
   if (e.phase + 1 >= e.phases.length) return false;
   e.phase++;

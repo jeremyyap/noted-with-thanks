@@ -69,10 +69,10 @@ export class Bullet {
   homeDY = 0;
 
   /**
-   * Return flight (motion 'return'): slows down, then flies back to its anchor and is
-   * removed on arrival. 'player' = the player's ship; 'point' = anchorX/anchorY.
+   * Return flight (motion 'return'): slows down, then flies back to its anchor (the
+   * point anchorX/anchorY) and is removed on arrival.
    */
-  anchor: 'player' | 'point' | null = null;
+  anchor: 'point' | null = null;
   anchorX = 0;
   anchorY = 0;
   returning = false;
@@ -88,6 +88,8 @@ export class Bullet {
    */
   bounciness = 0;
   bounces = 0;
+  /** Bounces off the sides and the top at full speed, until it falls off the bottom (Bounce). */
+  ricochet = false;
   /** Ticks until it bursts into a ring of fragments (Spam echoes); 0 = never. */
   fuse = 0;
   /** A lance still growing to this length (Blitz lances); 0 = done. */
@@ -151,6 +153,7 @@ export class Bullet {
     this.wraps = 0;
     this.wrapsBottom = 0;
     this.bounciness = this.bounces = 0;
+    this.ricochet = false;
     this.fuse = 0;
     this.growTo = 0;
     this.drainOnly = false;

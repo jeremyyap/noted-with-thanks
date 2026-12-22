@@ -146,8 +146,7 @@ export function wrapTop(b: Bullet, height: number): boolean {
   b.wraps--;
   const shift = height + b.radius - b.y;
   b.y += shift;
-  // A returning bullet's anchor moves with the wrap, so a Disruption boomerang echo
-  // turns round and heads back down the way it came, off the bottom.
+  // A returning bullet's anchor moves with the wrap, so it still comes back the way it went.
   if (b.anchor === 'point') b.anchorY += shift;
   // Don't draw a tail across the whole screen.
   b.trailN = 0;
@@ -179,6 +178,42 @@ export function bounceEdges(b: Bullet, width: number, height: number): boolean {
 }
 
 /**
+ * A ricochet falls at no less than this share of its speed after hitting a wall, so one
+ * sent off nearly level doesn't fly from side to side for ever.
+ */
+export const RICOCHET_MIN_SLOPE = 0.35;
+
+/**
+ * Bounce: turns a ricochet back at the left, right and top edges, at the same speed. It
+ * leaves by the bottom. One with a wrap left (a Disruption echo) goes out of the top
+ * instead, and bounces off it the next time. Returns true if it bounced.
+ */
+export function ricochet(b: Bullet, width: number): boolean {
+  if (!b.ricochet) return false;
+  const r = b.radius;
+  let hit = false;
+  if ((b.x < r && b.vx < 0) || (b.x > width - r && b.vx > 0)) {
+    b.x = Math.max(r, Math.min(width - r, b.x));
+    b.vx = -b.vx;
+    b.dx = -b.dx;
+    hit = true;
+  }
+  if (b.y < r && b.vy < 0 && b.wraps === 0) {
+    b.y = r;
+    b.vy = -b.vy;
+    b.dy = -b.dy;
+    hit = true;
+  }
+  const s = Math.hypot(b.vx, b.vy);
+  const least = s * RICOCHET_MIN_SLOPE;
+  if (hit && Math.abs(b.vy) < least) {
+    b.vy = b.vy < 0 ? -least : least;
+    b.vx = Math.sign(b.vx) * Math.sqrt(s * s - least * least);
+  }
+  return hit;
+}
+
+/**
  * Squared distance from a point to a bullet's body: its centre for a round bullet,
  * or the nearest point of its line for a lance (which trails `length` px behind
  * its head, against the direction of travel).
@@ -196,7 +231,7 @@ export function distSqToBullet(b: Bullet, px: number, py: number): number {
 }
 
 /**
- * A lance still growing (Blitz lances): lengthens by its own speed each tick, so its
+ * A lance still growing (Blitz lances, and echo lances cut off short): lengthens by its own speed each tick, so its
  * tail stays where it started, until it reaches its full length.
  */
 export function growLance(b: Bullet): void {

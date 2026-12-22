@@ -10,16 +10,16 @@ drains a shield, and the shield sends something back:
 | Plain | solid blue ring | your shot, aimed back at you (with a little spread) and slowed |
 | Alignment | magenta double ring | your shot, like Plain; it also copies every echo an enemy within 110 px sends, firing it at you from its own position |
 | Leverage | double red ring | your shot, aimed back at you, 1.8× bigger and a bit faster |
-| Blitz | dashed blue ring | nothing, until it has stored its threshold (12 by default, set per enemy); then one ring of 12 per 4 damage of threshold (3 at 12), in quick succession, built from the shot that set it off |
+| Blitz | dashed blue ring | nothing, until it has stored its threshold (12 by default, set per enemy); then one ring of 12 per 4 damage of threshold (3 at 12), in quick succession, built from the shot that set it off. Its size is rounded up to a whole number of bursts, so the hit that empties it always sets off a final one |
 | Granularity | thick, slowly breathing yellow ring | 5 slow bullets fanned at you, for every shot |
 | Resilience | green ring; inner ring pulses while healing | your shot, like Plain; heals 15%/s after 1 s without being hit |
 | Disruption | solid orange ring; the bottom of the screen glows orange while one is out | your shot carries on upward, off the top, and comes back in from the bottom |
-| Synergy | pink ring with a pulsing outer ring | nothing (it swallows shots); enemies within 110 px, tethered to it, take no damage while it lives |
+| Synergy | violet ring with a pulsing outer ring | your shot, like Plain; enemies within 110 px, tethered to it, take only 25% damage while it lives |
 
 In the game's text, echoes are called **pushback**; these notes and the code still say echo.
 
 Every echo replays your shot's flight, just slower: the same path, curve and wobble at
-the echo's speed (a boomerang echo turns round as far out as the boomerang would have).
+the echo's speed (a Payload echo weaves as widely as the Payload did).
 
 The Plain shield is cream and the seven special ones are the colours of the rainbow: Leverage red, Disruption
 orange, Granularity yellow, Resilience green, Blitz blue, Alignment indigo and Synergy violet.
@@ -35,11 +35,11 @@ So the weapon you pick decides what you'll have to dodge:
 |---|---|---|
 | 1 Ping | fast, ignores wind; reliable but lowest damage | single fast bullets, the quickest echoes (3.5) |
 | 2 Broadcast | 5-way fan, some drift, with a bigger, stronger centre pellet drawn as a hollow ring; up close all 5 land | only the centre pellet echoes, as a 5-way fan like its own (8° apart); the side pellets just drain shields (and charge no Blitz burst); burst-ring spokes are 5-way fans |
-| 3 Payload | slow, big (thick dark rim), wobbles, rides the wind | big but slow and readable; drifts in wind |
-| 4 Chaser | two big homing shots with comet tails; easy to aim, low damage | quicker than a plain echo, homes on you gently for 1 s |
-| 5 Bounce | heavy, spinning (a dark body with a lighter spot going round); flies out and comes back to you; bent by wind | comes at you, turns round as far out as the boomerang would have (~400 px), flies back to the shield |
-| 6 Spam | a studded mine, fired **backward**: hits what's behind you, leaves the bottom and falls from the top; rides the wind and bursts on impact into 6 fragments (~110 px) that drain nearby shields without ever being reflected; a shell that hits nothing bursts anyway in a full ring as it falls past a random height (y 140–260); for groups | echoes go back the way the shell came (usually up, off the top and in from the bottom at you; Disruption sends them straight on at you), and each bursts after a random 90–380 px into a ring of 6 that flies to the screen edge (a Blitz ring bursts all at once) |
-| 7 Stream | continuous beam to the first shield in line | a lance that leaves as soon as the beam does damage and keeps growing while you hold it on; Blitz fires rings of lances whose length scales with its threshold, up to 200 px |
+| 3 Payload | slow, very big (thick dark rim), weaves 30 px either way, rides the wind | as big, weaving as widely, but slow and readable; drifts in wind |
+| 4 Chaser | one big, slow homing shot with a comet tail; easy to aim | as big, a bit quicker than a plain echo, homes on you gently for 1 s |
+| 5 Bounce | six spinning balls (a dark body with a lighter spot going round) in all directions; each bounces off the sides and the top until it falls off the bottom; bent by wind | comes at you, and bounces the same way (a Disruption echo goes out of the top once first) |
+| 6 Spam | a big studded mine, fired **backward**: hits what's behind you, leaves the bottom and falls from the top; rides the wind and bursts on impact into 6 fragments that fly on to the edge of the screen, draining shields without ever being reflected; a shell that hits nothing bursts anyway in a full ring as it falls past a random height (y 140–260); for groups | echoes go back the way the shell came (usually up, off the top and in from the bottom at you; Disruption sends them straight on at you), and each bursts after a random 90–380 px into a ring of 6 that flies to the screen edge (a Blitz ring bursts all at once) |
+| 7 Stream | continuous beam to the first shield in line | a lance that leaves as soon as the beam does damage and keeps growing while you hold it on, from 80 px at the shortest up to 200; Blitz fires rings of lances whose length scales with its threshold, within the same limits |
 
 ## Run
 
