@@ -16,6 +16,7 @@ import { createPlayer, movePlayer, spendBomb, type Player } from './player';
 import type { Touch } from './core/touch';
 import { Sfx } from './audio/sfx';
 import { Bloom } from './render/bloom';
+import { BottomGlow } from './render/bottomGlow';
 import { BulletView } from './render/bulletView';
 import { Effects } from './render/effects';
 import { EnemyView } from './render/enemyView';
@@ -192,6 +193,7 @@ export class Game implements Arena {
   private hud = new Hud(WEAPONS);
   private fx = new Effects(new Rng(7));
   private grid: GridView;
+  private bottomGlow = new BottomGlow();
   private bloom: Bloom;
   private sfx = new Sfx();
 
@@ -217,6 +219,7 @@ export class Game implements Arena {
     const world = new Container();
     world.addChild(
       this.grid.view,
+      this.bottomGlow.view,
       this.windView.view,
       this.bloom.view,
       glowing,
@@ -249,6 +252,7 @@ export class Game implements Arena {
     this.clearIn = -1;
     this.fx.clear();
     this.grid.reset();
+    this.bottomGlow.reset();
     if (this.sandbox) {
       this.god = true;
       this.restartSandbox();
@@ -514,7 +518,7 @@ export class Game implements Arena {
     if (input.wasPressed('KeyM')) this.sfx.muted = !this.sfx.muted;
 
     // The background keeps settling between levels.
-    if (this.state !== 'paused') this.stepGrid();
+    if (this.state !== 'paused') this.stepBackground();
 
     if (this.state === 'title' || this.state === 'gameover' || this.state === 'clear') {
       if (input.wasPressed('KeyZ', 'Enter', 'Space') || tapped) this.start();
@@ -569,8 +573,8 @@ export class Game implements Arena {
 
   // ---------------------------------------------------------------- update
 
-  /** Enemies pull the background grid in. The ship leaves it alone: bending it as you move was distracting (playtest). */
-  private stepGrid(): void {
+  /** The background: enemies pull the grid in, and Disruption shields light the bottom edge. The ship leaves it alone: bending it as you move was distracting (playtest). */
+  private stepBackground(): void {
     const pulls: Pull[] = this.enemies.map((e) => ({
       x: e.x,
       y: e.y,
@@ -579,6 +583,7 @@ export class Game implements Arena {
       color: SHIELDS[e.shield.type].color,
     }));
     this.grid.step(pulls);
+    this.bottomGlow.step(this.enemies.some((e) => e.shield.type === 'disruption'));
   }
 
   /** Clears every enemy and reflected bullet. With none on screen the bomb is kept. */
@@ -1011,6 +1016,7 @@ export class Game implements Arena {
     this.windView.sync(this.wind);
     this.fx.draw();
     this.grid.draw(playing ? p : null);
+    this.bottomGlow.draw();
     this.bloom.update();
     this.hud.sync({
       score: this.score,
