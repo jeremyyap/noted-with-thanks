@@ -13,7 +13,7 @@ drains a shield, and the shield sends something back:
 | Blitz | dashed blue ring | nothing, until it has stored its threshold (12 by default, set per enemy); then one ring of 12 per 4 damage of threshold (3 at 12), in quick succession, built from the shot that set it off |
 | Granularity | thick, slowly breathing yellow ring | 5 slow bullets fanned at you, for every shot |
 | Resilience | green ring; inner ring pulses while healing | your shot, like Plain; heals 15%/s after 1 s without being hit |
-| Disruption | orange ring with a crown | your shot carries on upward, off the top, and comes back in from the bottom |
+| Disruption | solid orange ring | your shot carries on upward, off the top, and comes back in from the bottom |
 | Synergy | pink ring with a pulsing outer ring | nothing (it swallows shots); enemies within 110 px, tethered to it, take no damage while it lives |
 
 In the game's text, echoes are called **pushback**; these notes and the code still say echo.

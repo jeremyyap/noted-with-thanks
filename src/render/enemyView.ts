@@ -65,7 +65,7 @@ export class EnemyView {
       // Small (swarm) enemies get a smaller envelope so it stays inside the shield.
       const w = e.kind === 'boss' ? 58 : Math.min(26, r * 1.2);
       drawEnvelope(sp.body, w, w * 0.68, mix(c, 0xffffff, 0.3));
-      sp.bar.position.set(-r, -r - (s.type === 'disruption' ? 18 : 10));
+      sp.bar.position.set(-r, -r - 10);
     }
     sp.body.alpha = Math.min(1, alpha + 0.15);
 
@@ -74,7 +74,8 @@ export class EnemyView {
     /** A neon circle: radius, share of the shield's alpha, width. */
     const ring = (radius: number, k = 1, width = line) => neon(g, (p) => p.circle(0, 0, radius), c, alpha * k, width);
     g.circle(0, 0, r).fill({ color: c, alpha: 0.07 + flash * 0.4 });
-    if (s.type === 'plain') {
+    if (s.type === 'plain' || s.type === 'disruption') {
+      // Disruption: told from Plain by its orange.
       ring(r);
     } else if (s.type === 'alignment') {
       // Alignment: a double ring, an echo of an echo.
@@ -91,19 +92,6 @@ export class EnemyView {
         const k = (tick % 30) / 30;
         ring(r * (0.4 + 0.55 * k), 1 - k);
       }
-    } else if (s.type === 'disruption') {
-      // Disruption: a ring with a little crown of three points on top.
-      ring(r);
-      const crown = [
-        [-0.6, 2],
-        [-0.45, 8],
-        [-0.2, 3],
-        [0, 10],
-        [0.2, 3],
-        [0.45, 8],
-        [0.6, 2],
-      ].flatMap(([dx, h]) => [dx * r, -Math.sqrt(1 - dx * dx) * r - h]);
-      neon(g, (p) => p.poly(crown, false), c, alpha, line * 0.85);
     } else if (s.type === 'synergy') {
       // Synergy: two rings, the outer one slowly pulsing outward.
       ring(r);
