@@ -104,8 +104,7 @@ describe('shields in a wave', () => {
         const worn = shieldsOf(enemies);
         for (const s of worn) expect(['plain', ...shields]).toContain(s);
         expect(worn).toContain(wave.main);
-        // Only a Plain swarm on its own (difficulty 1) leaves the special shields out.
-        if (shields.length && !(difficulty === 1 && wave.parts[0].shape)) expect(shields).toContain(wave.main);
+        if (shields.length) expect(shields).toContain(wave.main);
       }
     }
   });
@@ -134,27 +133,65 @@ describe('shields in a wave', () => {
 describe('swarms', () => {
   const dressed = (sw: (typeof SWARMS)[number], shields: ShieldId[]) => seeds(200).map((s) => dressSwarm(new Rng(s), sw, shields[0], shields));
 
-  it('there is one of each shape; V, pincer and conga are level 1 and always Plain', () => {
+  it('there is one of each shape; V, pincer and conga are level 1', () => {
     expect(SWARMS.map((s) => s.shape).sort()).toEqual([...FORMATION_IDS].sort());
     expect(SWARMS.filter((s) => s.rating === 1).map((s) => s.shape).sort()).toEqual(['conga', 'pincer', 'v']);
-    for (const sw of SWARMS.filter((s) => s.rating === 1)) {
-      for (const d of dressed(sw, SPECIAL)) expect(new Set(d.shields)).toEqual(new Set(['plain']));
+  });
+
+  it('each has 2 or 3 symmetric parts', () => {
+    for (const id of FORMATION_IDS) {
+      expect(groupCount(id)).toBeGreaterThanOrEqual(2);
+      expect(groupCount(id)).toBeLessThanOrEqual(3);
+    }
+    // Mirrored in the middle of the screen, once in place: every member has a twin in the same part.
+    for (const id of ['v', 'pincer', 'block', 'undertow'] as const) {
+      const ms = formation(id).map((m) => ({ e: { t: 0, x: 0, y: 0 } as Enemy, m }));
+      for (const { e, m } of ms) {
+        e.t = 0;
+        m.move(e);
+        for (e.t = 1; e.t <= 500; e.t++) m.move(e);
+      }
+      const mid = ms.reduce((t, { e }) => t + e.x, 0) / ms.length;
+      for (const { e, m } of ms) {
+        // The pincer's columns bob in turn, so allow for that.
+        const twin = ms.some((o) => o.m.group === m.group && Math.abs(o.e.x - (2 * mid - e.x)) < 1 && Math.abs(o.e.y - e.y) < 25);
+        expect(twin, id).toBe(true);
+      }
     }
   });
 
-  it('the rest wear the main shield and a different one on every group; any shield can go on any group', () => {
-    for (const sw of SWARMS.filter((s) => s.rating > 1)) {
-      const seen = new Set<string>();
+  it('is split into 1 to 3 groups, each in a shield of its own, the main one among them', () => {
+    for (const sw of SWARMS) {
+      const counts = new Set<number>();
+      const seen = new Set<ShieldId>();
       for (const main of SPECIAL) {
         for (const d of dressed(sw, [main, ...SPECIAL.filter((s) => s !== main)])) {
           expect(d.shields).toHaveLength(groupCount(sw.shape));
           expect(d.shields).toContain(main);
-          expect(new Set(d.shields).size).toBe(d.shields.length);
-          d.shields.forEach((s, i) => seen.add(`${i} ${s}`));
+          // A shield's parts are next to each other: it never comes back further out.
+          const runs = d.shields.filter((s, i) => s !== d.shields[i - 1]);
+          expect(new Set(runs).size).toBe(runs.length);
+          counts.add(runs.length);
+          d.shields.forEach((s) => seen.add(s));
         }
       }
-      expect(seen.size).toBe(groupCount(sw.shape) * (SPECIAL.length + 1));
+      expect(counts.size).toBe(groupCount(sw.shape));
+      expect(seen.size).toBe(SPECIAL.length + 1);
     }
+  });
+
+  it('Synergy and Alignment go to the inner groups before any other shield', () => {
+    const inner = (s: ShieldId) => s === 'synergy' || s === 'alignment';
+    for (const sw of SWARMS) {
+      for (const d of dressed(sw, SPECIAL)) {
+        const first = d.shields.findIndex((s) => !inner(s));
+        if (first >= 0) expect(d.shields.slice(first).some(inner)).toBe(false);
+      }
+    }
+  });
+
+  it('is all Plain when no special shield is allowed', () => {
+    for (const sw of SWARMS) expect(new Set(dressSwarm(new Rng(1), sw, 'plain', []).shields)).toEqual(new Set(['plain']));
   });
 
   it('a newly introduced shield can lead a swarm on its own, with Plain', () => {
