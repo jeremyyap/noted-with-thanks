@@ -87,17 +87,19 @@ export const lasers = onArrival((a, e) => {
 /** HR: two braids, one either side of you, each a pair of waves that weave across each other and leave a gap wherever they part. */
 export const braid = repeat(function* (a, e) {
   const ang = angleTo(a, e);
+  // All from one place, so the waves keep their shape while it walks on.
+  const { x, y } = e;
   for (let i = 0; i < 4; i++) {
     for (const side of [-0.32, 0.32]) {
       for (const phase of [0, Math.PI]) {
-        fire(a, e.x, e.y, ang + side, 2.5, { radius: BIG, motion: 'sine', amp: 3.2, freq: 0.05, phase, windFactor: 0 });
+        fire(a, x, y, ang + side, 2.5, { radius: BIG, motion: 'sine', amp: 3.2, freq: 0.05, phase, windFactor: 0 });
       }
     }
     yield 13;
   }
 });
 
-/** Comms: five shots that each split into 3, and then into 3 again, wide enough to cross each other. */
+/** Comms: three shots that each split into 3, and then into 3 again, wide enough to cross each other. */
 export const splitter = repeat((a, e) => {
   const split = (every: number, child: ChildStyle): EmitterSpec => ({
     shape: 'forward',
@@ -108,21 +110,25 @@ export const splitter = repeat((a, e) => {
     popAfter: true,
     child,
   });
-  fan(a, e, angleTo(a, e), 5, 1.5, 2, {
+  fan(a, e, angleTo(a, e), 3, 1.1, 2, {
     radius: 13,
     emit: split(105, { speed: 1.9, radius: BIG, emit: split(60, { speed: 1.9, radius: PART }) }),
   });
 });
 
-/** Facilities: two big nuts that drift down the screen, one on each side, giving off six-way rings until they leave at the bottom. */
-export const sprinkler = repeat((a, e) =>
-  fan(a, e, DOWN + a.rng.range(-0.05, 0.05), 2, 0.56, 1, {
-    radius: 15,
-    windFactor: 0,
-    look: 'hexagon',
-    emit: { shape: 'ring', count: 6, every: 60, times: 0, turn: 0.3, child: { speed: 1.5, radius: PART } },
-  }),
-);
+/** Facilities: two big nuts that drift down and apart, to either side of the floor, giving off six-way rings all the way. */
+export const sprinkler = repeat((a, e) => {
+  for (const x of [50, W - 50]) {
+    // 1 px a tick downward, whatever the angle.
+    const [dx, dy] = [x - e.x, H - e.y];
+    fire(a, e.x, e.y, Math.atan2(dy, dx), Math.hypot(dx, dy) / dy, {
+      radius: 15,
+      windFactor: 0,
+      look: 'hexagon',
+      emit: { shape: 'ring', count: 6, every: 60, times: 0, turn: 0.3, child: { speed: 1.5, radius: PART } },
+    });
+  }
+});
 
 /** Internal Audit: two shots that come round either side and follow you for nine seconds, then fly on, leaving hollow ones that wait, then slowly drift away. */
 export const shadower = repeat((a, e) =>
@@ -139,22 +145,27 @@ export const shadower = repeat((a, e) =>
 const TURRET_GLIDE = 140;
 const TURRET_BRAKE = 0.02;
 
-/** Shots that glide to a stop along both sides of the lower half, and then each fire a laser at you. */
+/** Turrets land at least this far from you and from each other (px). */
+const TURRET_CLEARANCE = 100;
+
+/** Four shots that glide to a stop at random spots in the lower half, and then each fire a laser at you. */
 export const turrets = repeat((a, e) => {
-  for (const [from, to] of [[0.5, 0.64], [0.74, 0.9]]) {
-    const y = H * a.rng.range(from, to);
-    for (const x of [35, W - 35]) {
-      // Braking, it covers its first tick's distance over TURRET_BRAKE.
-      fire(a, e.x, e.y, Math.atan2(y - e.y, x - e.x), Math.hypot(x - e.x, y - e.y) * TURRET_BRAKE, {
-        radius: BIG,
-        motion: 'brake',
-        accel: TURRET_BRAKE,
-        windFactor: 0,
-        look: 'target',
-        life: TURRET_GLIDE + LASER_WARNING + 24,
-        emit: { shape: 'laser', count: 1, every: TURRET_GLIDE, times: 1, child: { speed: 0 } },
-      });
-    }
+  const taken = [{ x: a.player.x, y: a.player.y }];
+  for (let tries = 0; taken.length < 5 && tries < 60; tries++) {
+    const spot = { x: a.rng.range(30, W - 30), y: a.rng.range(H * 0.48, H - 40) };
+    if (taken.some((o) => Math.hypot(o.x - spot.x, o.y - spot.y) < TURRET_CLEARANCE)) continue;
+    taken.push(spot);
+    const [dx, dy] = [spot.x - e.x, spot.y - e.y];
+    // Braking, it covers its first tick's distance over TURRET_BRAKE.
+    fire(a, e.x, e.y, Math.atan2(dy, dx), Math.hypot(dx, dy) * TURRET_BRAKE, {
+      radius: BIG,
+      motion: 'brake',
+      accel: TURRET_BRAKE,
+      windFactor: 0,
+      look: 'target',
+      life: TURRET_GLIDE + LASER_WARNING + 24,
+      emit: { shape: 'laser', count: 1, every: TURRET_GLIDE, times: 1, child: { speed: 0 } },
+    });
   }
 });
 
@@ -207,23 +218,28 @@ export const levelShots = repeat((a, e) => {
   fan(a, e, e.x < W / 2 ? 0 : Math.PI, 2, 0.16, 1.9, { radius: BIG, windFactor: 0 });
 });
 
+/** A shot that falls, then bounces low along the floor `bounces` times before it drops out of sight. */
+const lob = (a: Arena, e: Enemy, vx: number, vy: number, bounces: number, bounciness = 0.5) =>
+  fire(a, e.x, e.y, Math.atan2(vy, vx), Math.hypot(vx, vy), { radius: BIG, windFactor: 0, motion: 'boomerang', accel: BALL_GRAVITY, bounciness, bounces });
+
 /** Shots in one swing of a hose, and the ticks between them. */
-const HOSE_SHOTS = 10;
-const HOSE_STEP = 9;
+const HOSE_SHOTS = 9;
+const HOSE_STEP = 12;
 
 /**
- * A hose at one side of the screen: a stream that swings from nearly level down to the
- * floor, and back. `every` is the pause between swings. The hose on the right starts
- * half a turn late, so a pair, one on each side, take turns.
+ * A hose at one side of the screen: a jet that arcs down to the floor and splashes along it. Where it
+ * lands moves from the near side to the far one, and back the next time. `every` is the pause between
+ * swings. The hose on the right starts half a turn late, so a pair, one on each side, take turns.
  */
 export const hose: EscortAttack = (a, every) =>
   function* (e) {
     yield 70 + (e.x < W / 2 ? 0 : Math.round((HOSE_SHOTS * HOSE_STEP + every) / 2));
-    for (let down = true; ; down = !down) {
+    for (let out = true; ; out = !out) {
       for (let i = 0; i < HOSE_SHOTS; i++) {
         const k = i / (HOSE_SHOTS - 1);
-        const ang = 0.2 + (down ? k : 1 - k) * 1.45;
-        if (inView(e)) fire(a, e.x, e.y, e.x < W / 2 ? ang : Math.PI - ang, 2, { radius: BIG });
+        const reach = 20 + (out ? k : 1 - k) * (W - 90);
+        const fall = Math.sqrt((2 * (H - BIG - e.y)) / BALL_GRAVITY);
+        if (inView(e)) lob(a, e, ((e.x < W / 2 ? 1 : -1) * reach) / fall, 0, 1, 0.4);
         yield HOSE_STEP;
       }
       yield every;
@@ -262,16 +278,17 @@ export const arrivalRings = onArrival((a, e) => {
   ring(a, e, n, 1.7, from + Math.PI / n, { radius: BIG });
 });
 
-/** A pair of shots up and a pair down at a time, from an enemy crossing the middle of the screen. */
-export const bothWays = repeat((a, e) => {
+/** Three shots up and three down at a time, from an enemy crossing the middle of the screen, and cups that fall off and bounce along the floor. */
+export const spills = repeat((a, e) => {
   if (Math.hypot(a.player.x - e.x, a.player.y - e.y) < RING_CLEARANCE) return;
-  for (const way of [-DOWN, DOWN]) fan(a, e, way, 2, 0.5, 2, { radius: BIG, windFactor: 0 });
+  for (const way of [-DOWN, DOWN]) fan(a, e, way, 3, 1.1, 2, { radius: BIG, windFactor: 0 });
+  for (const side of [-1, 1]) lob(a, e, side * a.rng.range(0.6, 2), a.rng.range(-1.5, 0), 3, 0.6);
 });
 
-/** Slow shots left drifting up, two at a time, from an enemy sweeping the floor. */
-export const dust = repeat((a, e) => {
+/** Suds thrown up from the floor every which way, some high and some low, that rain back down and bounce. */
+export const suds = repeat((a, e) => {
   if (Math.hypot(a.player.x - e.x, a.player.y - e.y) < RING_CLEARANCE) return;
-  fan(a, e, -DOWN + a.rng.range(-0.25, 0.25), 2, 0.5, 0.3, { radius: BIG, motion: 'accel', accel: 0.01, maxSpeed: 1.3, windFactor: 0 });
+  lob(a, e, a.rng.range(-1.8, 1.8), -a.rng.range(2, 4.8), 2);
 });
 
 /** An attack whose bullets, and any they fire in turn, are the colour of its enemy's shield. */

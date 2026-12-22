@@ -5,18 +5,18 @@ import {
   arcWall,
   beachBall,
   BIG,
-  bothWays,
   braid,
-  dust,
   hose,
   lasers,
   levelShots,
   returningRing,
   shadower,
+  spills,
   splitter,
   sprinkler,
   spiral,
   squareBlocks,
+  suds,
   turrets,
   type EscortAttack,
 } from '../enemies/escortPatterns';
@@ -102,7 +102,7 @@ const KINDS: Formation[] = [
     },
   },
   // Goes back and forth between the two sides.
-  single('mediator', 2, braid, 190, () => roam(W / 2, TOP + 30, oval(120, 30, 440))),
+  single('mediator', 2, braid, 190, () => roam(W / 2, TOP + 30, oval(100, 25, 1100))),
   {
     name: 'couriers',
     rating: 2,
@@ -137,7 +137,7 @@ const KINDS: Formation[] = [
     name: 'fire wardens',
     rating: 3,
     build(k) {
-      for (const s of [-1, 1]) k.spawn('main', 32, roam(mx(s, 45), 180, oval(0, 60, 400, (s * Math.PI) / 2)), (kit) => hose(kit.a, kit.every(130)));
+      for (const s of [-1, 1]) k.spawn('main', 32, roam(mx(s, 45), 180, oval(0, 60, 400, (s * Math.PI) / 2)), (kit) => hose(kit.a, kit.every(120)));
     },
   },
   // Steps up to the microphone, and back.
@@ -165,8 +165,8 @@ const KINDS: Formation[] = [
       for (const s of [-1, 1]) k.spawn('main', 30, roam(mx(s, 28), TOP, bob(H - 50 - TOP, 560)), (kit) => levelShots(kit.a, kit.every(46)));
     },
   },
-  // Pushes the trolley across the middle of the screen and back.
-  single('tea lady', 4, bothWays, 48, (_, s) => sweepAcross(s, H * 0.48, 640)),
+  // Pushes the trolley across the middle of the screen and back, spilling as it goes.
+  single('tea lady', 4, spills, 62, (_, s) => sweepAcross(s, H * 0.48, 640)),
   // ---- 5
   // Looks over your shoulder wherever you go.
   single('auditor', 5, shadower, 320, (k, s) => shadow(k.a.player, mx(s, 330), TOP, 1.3)),
@@ -183,8 +183,8 @@ const KINDS: Formation[] = [
       k.spawn('main', 46, dash(courtrooms(k.side()), 160, 45), (kit) => lasers(kit.a, 0));
     },
   },
-  // Sweeps the floor from side to side for good.
-  single('cleaner', 5, dust, 22, (_, s) => sweepAcross(s, H - 45, 520)),
+  // Sweeps the floor from side to side for good, suds flying.
+  single('cleaner', 5, suds, 13, (_, s) => sweepAcross(s, H - 45, 520)),
 ];
 
 /** Their bullets are the colour of their shields; a swarm's are white. */
