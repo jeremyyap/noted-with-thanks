@@ -11,6 +11,8 @@ export const LINE_LENGTH = 16;
 
 export interface Textures {
   orb: Texture;
+  /** A plain disc, without the orb's dark edge. */
+  dot: Texture;
   streak: Texture;
   /** A soft round glow, drawn behind bullets. */
   glow: Texture;
@@ -27,6 +29,7 @@ export function makeTextures(renderer: Renderer): Textures {
     .fill(0x05060c)
     .circle(0, 0, TEX_R)
     .fill(0xffffff);
+  const dot = new Graphics().circle(0, 0, TEX_R).fill(0xffffff);
   const fade = new FillGradient({
     type: 'radial',
     colorStops: [
@@ -49,5 +52,5 @@ export function makeTextures(renderer: Renderer): Textures {
     g.destroy();
     return t;
   };
-  return { orb: make(orb), streak: make(streak), glow: make(glow), line: make(line) };
+  return { orb: make(orb), dot: make(dot), streak: make(streak), glow: make(glow), line: make(line) };
 }
