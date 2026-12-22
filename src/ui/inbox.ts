@@ -1013,15 +1013,15 @@ export function fillerPool(name: string): FillerThread[] {
     },
     // ── Department vs department ────────────────────────────────────────────
     {
-      subject: 'RE: RE: RE: RE: For clearance: new pantry announcement ☕',
+      subject: 'CORRECTION (3): Our new pantry opens next week! ☕',
       unread: true,
       emails: [
-        m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 7 * H, 'Hi Grace! ✨ Quick one for your clearance:\n\n"Our new pantry opens next week! Come by for free coffee with your colleagues! ☕"\n\nMichelle'),
-        m('Grace Teo', 'Legal Counsel', 2 * D + 6 * H, 'Dear Michelle,\n\n"Next week" is a commitment, and "free" is a representation. Please add:\n\n"Opening date is indicative only. Coffee is subject to availability."\n\nBest regards,\nGrace'),
-        m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 5 * H + 40, 'Love it, added! Good to go? 🙌\n\nMichelle'),
-        m('Grace Teo', 'Legal Counsel', 2 * D + 5 * H, 'Dear Michelle,\n\nNot yet. "Come by" may be read as an instruction to leave one\'s desk, and "colleagues" excludes the office cat, who is a Senior Manager. Please add:\n\n"Attendance is voluntary. No person or cat shall be prejudiced by not attending. Coffee may be hot."\n\nBest regards,\nGrace'),
-        m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 4 * H + 30, 'Added! It\'s getting a tiny bit long for a poster. 😅 Could we trim something?\n\nMichelle'),
-        m('Grace Teo', 'Legal Counsel', 2 * D + 4 * H, 'Dear Michelle,\n\nCertainly. I have removed the announcement, as that was where most of the risk was.\n\nBest regards,\nGrace'),
+        m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 7 * H, 'Hi everyone! ✨\n\nOur new pantry opens next week! Come by for free coffee with your colleagues! ☕\n\nMichelle'),
+        m('Grace Teo', 'Legal Counsel', 2 * D + 6 * H, 'Dear all,\n\nPlease disregard the email above, which was not cleared by Legal. "Next week" is a commitment, and "free" is a representation.\n\nMichelle, please reissue it with the following: "Opening date is indicative only. Coffee is subject to availability."\n\nBest regards,\nGrace Teo\nLegal Counsel'),
+        m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 5 * H + 40, 'Hi everyone! ✨ Take two!\n\nOur new pantry opens next week! Come by for free coffee with your colleagues! ☕\n\nOpening date is indicative only. Coffee is subject to availability.\n\nMichelle'),
+        m('Grace Teo', 'Legal Counsel', 2 * D + 5 * H, 'Dear all,\n\nPlease also disregard the corrected email. "Come by" may be read as an instruction to leave one\'s desk, and "colleagues" does not make clear whether the office cat is included.\n\nMichelle, please add: "Attendance is voluntary. No person or cat shall be prejudiced by not attending. Coffee may be hot."\n\nBest regards,\nGrace Teo\nLegal Counsel'),
+        m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 4 * H + 30, 'Thanks Grace! It\'s getting a tiny bit long. 😅 Could we trim something?\n\nMichelle'),
+        m('Grace Teo', 'Legal Counsel', 2 * D + 4 * H, 'Dear Michelle,\n\nCertainly. Please remove the announcement, as that is where most of the risk is.\n\nBest regards,\nGrace Teo\nLegal Counsel'),
         m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 3 * H, 'Hi everyone! ✨\n\nOpening date is indicative only. Coffee is subject to availability. Attendance is voluntary. No person or cat shall be prejudiced by not attending. Coffee may be hot.\n\nSee you there! (Not a commitment.)\n\nMichelle'),
       ],
     },
@@ -1039,10 +1039,10 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      subject: 'RE: RE: RE: RE: quick one: missing receipt ($2.10)',
+      subject: 'RE: RE: RE: RE: [ALL-STAFF] anyone seen a receipt? ($2.10)',
       unread: false,
       emails: [
-        m('Darren Lim', 'Internal Audit', 3 * D + 6 * H, 'hi mdm koh, doing the petty cash review. all good, just missing one receipt. kopi, $2.10. no rush\n\ndarren'),
+        m('Darren Lim', 'Internal Audit', 3 * D + 6 * H, 'hi all, doing the petty cash review for finance. all good, just missing one receipt. kopi, $2.10. if you find it lying around, let me know. no rush\n\ndarren'),
         m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 3 * D + 6 * H - 1, 'Darren,\n\nFinance does not have missing receipts.\n\nMdm Koh'),
         m('Darren Lim', 'Internal Audit', 3 * D + 5 * H + 30, 'haha ok. it\'s just the one. i can put it down as "low"'),
         m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 3 * D + 5 * H, 'Darren,\n\n25 years. 41,306 receipts. 0 missing.\n\nPls do not put it down as anything.\n\nMdm Koh'),
