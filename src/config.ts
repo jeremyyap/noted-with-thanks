@@ -12,9 +12,10 @@ export const PLAYER = {
   startX: W / 2,
   startY: H - 80,
   margin: 12,
+  /** Lives at the start of a run; beating a boss gives one more. */
   lives: 3,
   invulnTicks: 120,
-  /** Bombs at the start of a run; they are not refilled. */
+  /** Bombs at the start of a run, and again after losing a life. */
   bombs: 3,
   /** Ticks you can't be hit after using a bomb. */
   bombInvulnTicks: 90,

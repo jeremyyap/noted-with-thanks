@@ -22,8 +22,8 @@ export type GameEvent =
   | { type: 'pick'; cards: CardView[]; first: boolean; next: string }
   | { type: 'form' }
   | { type: 'picked' }
-  /** A bomb was used. */
-  | { type: 'bomb' }
+  /** You have more or fewer bombs: one was used, or losing a life refilled them. */
+  | { type: 'bombs' }
   /** Multitasking moved on to your next weapon. */
   | { type: 'turn' }
   | { type: 'clear' }

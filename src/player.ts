@@ -27,6 +27,15 @@ export function createPlayer(): Player {
   };
 }
 
+/** Takes a life, which refills the bombs and makes you briefly invulnerable. Returns false if there was none left to take. */
+export function loseLife(p: Player): boolean {
+  p.invuln = PLAYER.invulnTicks;
+  if (p.lives <= 0) return false;
+  p.lives--;
+  p.bombs = PLAYER.bombs;
+  return true;
+}
+
 /** Spends a bomb, which also makes you briefly invulnerable. Returns false if there are none left. */
 export function spendBomb(p: Player): boolean {
   if (p.bombs <= 0) return false;

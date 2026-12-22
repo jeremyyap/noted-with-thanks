@@ -107,7 +107,10 @@ Arrows/WASD move · **Shift** focus (slow, shows hitbox) · **Z** fire · **X** 
 
 Touching an enemy costs a life, like a bullet (not while you are invulnerable, or once it is flying away).
 
-You start a run with 3 **bombs**, and they are not refilled. A bomb clears every enemy bullet and echo on
+You start a run with 3 **lives**. Beating Procurement's boss or a department's boss gives you one more, with no limit
+(the Director's ends the run).
+
+You start with 3 **bombs**, and losing a life refills them to 3. A bomb clears every enemy bullet and echo on
 screen and makes you invulnerable for 1.5 seconds; it does no damage. Pressing it with nothing to clear doesn't use it up.
 
 Game over shows a random tip from `src/run/tips.ts`.

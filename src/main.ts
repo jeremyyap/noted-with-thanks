@@ -107,7 +107,7 @@ async function boot(): Promise<void> {
       controls?.setBombs(game.player.bombs);
     } else if (e.type === 'turn') {
       controls?.setTurn(game.turnWeapon());
-    } else if (e.type === 'bomb') {
+    } else if (e.type === 'bombs') {
       controls?.setBombs(game.player.bombs);
     } else if (e.type === 'sent' || e.type === 'gameover' || e.type === 'clear' || e.type === 'run') {
       pause.hidden = true;
