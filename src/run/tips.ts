@@ -23,6 +23,7 @@ export const TIPS: readonly Tip[] = [
   },
   { text: 'Most pushback is aimed at where you\nare when your shot lands.\nKeep moving.' },
   { text: 'Every weapon has its own pushback.\nSwitch to one you can dodge.' },
+  { text: 'Some weapons are better against some\nshields, and worse against others.' },
   { text: 'Touching an enemy costs a life,\njust like a bullet.' },
   { text: 'Dashed blue shields store your hits,\nthen burst. Breaking one always\nsets off a final burst.' },
   { text: 'When the bottom of the screen glows\norange, your shots come back\nfrom below.' },
