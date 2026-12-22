@@ -73,8 +73,8 @@ Practice against a single shield type, with no enemy attacks (only your own shot
 
 To preview random waves, open `http://localhost:5173/?waves=4&shields=leverage,synergy`: the
 difficulty (1–7) and the special shields allowed (none = all Plain). Either can be `random`. `?swarm=patrol` shows a single swarm
-(`v`, `conga`, `pincer`, `block`, `cloud`, `escalator`, `ripple`, `wheel`, `typewriter`, `pendulum`, `carousel`, `undertow`, `patrol`,
-`crossroads`, `tide`, `door`, `net`, `whirlpool`, `siege`, `avalanche`, `stampede`), and `?swarm=all` every one in turn, easiest first. `?escort=all` shows every escort in turn, easiest first, `?escort=lawyer` only one; add `&swarm=v` to see it with a swarm. `N` skips to the next wave (with F3 on).
+(`v`, `conga`, `pincer`, `block`, `cloud`, `escalator`, `ripple`, `wheel`, `typewriter`, `invaders`, `carousel`, `undertow`, `patrol`,
+`crossroads`, `tide`, `divers`, `net`, `whirlpool`, `siege`, `avalanche`, `stampede`), and `?swarm=all` every one in turn, easiest first. `?escort=all` shows every escort in turn, easiest first, `?escort=lawyer` only one; add `&swarm=v` to see it with a swarm. `N` skips to the next wave (with F3 on).
 
 To see bullets that fire bullets (sprinklers, mines, cluster shells), open
 http://localhost:5173/?demo=emitters.
@@ -83,6 +83,8 @@ http://localhost:5173/?demo=emitters.
 
 Arrows/WASD move · **Shift** focus (slow, shows hitbox) · **Z** fire · **X** bomb · **1–3** or **Q/E** weapon (1–7 in the sandbox) · **1–3** choose a card ·
 **P** pause · **M** mute · **F3** debug overlay
+
+Touching an enemy costs a life, like a bullet (not while you are invulnerable, or once it is flying away).
 
 You start a run with 3 **bombs**, and they are not refilled. A bomb clears every enemy bullet and echo on
 screen and makes you invulnerable for 1.5 seconds; it does no damage. Pressing it with nothing to clear doesn't use it up.

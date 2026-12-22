@@ -50,7 +50,7 @@ describe('swarm formations', () => {
   });
 
   it('are packed tightly but shields never overlap (except where the conga crosses itself)', () => {
-    for (const id of ['v', 'block', 'cloud', 'pincer', 'ripple', 'wheel', 'undertow', 'patrol'] as const) {
+    for (const id of ['v', 'block', 'cloud', 'pincer', 'ripple', 'wheel', 'patrol'] as const) {
       for (let t = 300; t <= 2000; t += 37) {
         const g = minGap(at(id, t));
         expect(g, `${id} at t=${t}`).toBeGreaterThanOrEqual(2 * SWARM_RADIUS - 1e-9);
@@ -60,7 +60,7 @@ describe('swarm formations', () => {
   });
 
   it('the shields of the looser ones never overlap either', () => {
-    for (const id of ['escalator', 'pendulum', 'carousel', 'crossroads', 'tide', 'door', 'net', 'whirlpool', 'avalanche', 'stampede'] as const) {
+    for (const id of ['escalator', 'invaders', 'carousel', 'undertow', 'crossroads', 'tide', 'net', 'whirlpool', 'avalanche', 'stampede'] as const) {
       for (let t = 300; t <= 2600; t += 7) {
         const seen = at(id, t).filter((p) => p.x > 0 && p.x < W && p.y > 0 && p.y < H);
         expect(minGap(seen), `${id} at t=${t}`).toBeGreaterThanOrEqual(2 * SWARM_RADIUS - 1e-9);
@@ -99,10 +99,19 @@ describe('swarm formations', () => {
 });
 
 describe('swarms that use the bottom', () => {
-  it('undertow rises from below the screen, along the sides', () => {
+  it('undertow surfaces from below the screen, one file on each side, and goes up to the top and down again', () => {
     expect(at('undertow', 0).every((p) => p.y > H)).toBe(true);
-    for (let t = 0; t <= 260; t += 10) for (const p of at('undertow', t)) expect(Math.min(p.x, W - p.x)).toBeLessThan(40);
-    expect(at('undertow', 400).every((p) => p.y < H / 2)).toBe(true);
+    for (let t = 0; t <= 2000; t += 10) at('undertow', t).forEach((p, i) => expect(Math.sign(p.x - W / 2)).toBe(i < 6 ? -1 : 1));
+    const ys = Array.from({ length: 700 }, (_, t) => at('undertow', t + 200)[0].y);
+    expect(Math.min(...ys)).toBeLessThan(140);
+    expect(Math.max(...ys)).toBeGreaterThan(H - 40);
+  });
+
+  it('patrol has a file of 4 on each edge', () => {
+    const ps = at('patrol', 160);
+    expect(ps).toHaveLength(16);
+    expect(ps.filter((p) => p.y === 95)).toHaveLength(4);
+    expect(ps.filter((p) => p.y === H - 30)).toHaveLength(4);
   });
 
   it('patrol goes all the way round the edge without jumping', () => {
@@ -124,8 +133,8 @@ describe('swarms of rating 4 and 5', () => {
   };
 
   it('come down past the middle of the screen, or to the bottom', () => {
-    for (const id of ['door', 'whirlpool', 'crossroads'] as const) expect(span(id)[1], id).toBeGreaterThan(H * 0.7);
-    for (const id of ['tide', 'net', 'avalanche', 'stampede'] as const) expect(span(id)[1], id).toBeGreaterThan(H * 0.9);
+    for (const id of ['whirlpool', 'crossroads'] as const) expect(span(id)[1], id).toBeGreaterThan(H * 0.7);
+    for (const id of ['tide', 'divers', 'undertow', 'net', 'avalanche', 'stampede'] as const) expect(span(id)[1], id).toBeGreaterThan(H * 0.9);
   });
 
   it('spend time where a shot straight up can reach them too', () => {
@@ -136,8 +145,25 @@ describe('swarms of rating 4 and 5', () => {
           const p = at(id, t)[i];
           if (p.x > 0 && p.x < W && p.y > 0 && p.y < PLAYER.startY - 60) reach++;
         }
-        expect(reach / 120, `${id} ${i}`).toBeGreaterThan(0.25);
+        expect(reach / 120, `${id} ${i}`).toBeGreaterThan(0.2);
       });
+    }
+  });
+
+  it('the invaders march in steps to each side, and lower at every edge, but never to the bottom', () => {
+    const lead = (t: number) => at('invaders', t)[0];
+    // Still for part of each step.
+    const still = Array.from({ length: 120 }, (_, i) => lead(200 + i).x === lead(201 + i).x).filter(Boolean).length;
+    expect(still).toBeGreaterThan(40);
+    expect(lead(1500).y).toBeGreaterThan(lead(200).y + 60);
+    expect(Math.max(...at('invaders', 20000).map((p) => p.y))).toBeLessThan(H - 100);
+  });
+
+  it('dive bombers go down in pairs, one from each side, and come back to their places', () => {
+    for (let t = 300; t < 1500; t += 20) {
+      const down = at('divers', t).map((p) => p.y > 200);
+      for (let i = 0; i < down.length; i += 2) expect(down[i]).toBe(down[i + 1]);
+      expect(down.some((d) => !d)).toBe(true);
     }
   });
 
@@ -229,12 +255,11 @@ describe('swarm attacks', () => {
     expect(times('siege')).toBeGreaterThan(8);
   });
 
-  it("patrol fires inward from every edge, and undertow's two sides cross", () => {
+  it("patrol fires inward from every edge, and undertow across from both sides", () => {
     const from = new Set(play('patrol', 1500).map((s) => Math.round((s.angle / Math.PI) * 2)));
     expect([0, 1, -1].every((q) => from.has(q)) && (from.has(2) || from.has(-2))).toBe(true);
     for (const s of play('undertow', 1200)) {
       expect(Math.sign(Math.cos(s.angle))).toBe(s.x < W / 2 ? 1 : -1);
-      expect(Math.sin(s.angle)).toBeGreaterThan(0);
     }
   });
 

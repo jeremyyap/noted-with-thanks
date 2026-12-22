@@ -11,7 +11,7 @@ import { FixedLoop } from './core/loop';
 import { Rng } from './core/rng';
 import { Script } from './core/script';
 import { DebugOverlay } from './debug';
-import { advancePhase, SYNERGY_RANGE, retreat, totalShield, updateImmunity, type Enemy } from './enemies/enemy';
+import { advancePhase, SYNERGY_RANGE, retreat, totalShield, touches, updateImmunity, type Enemy } from './enemies/enemy';
 import { ENEMY_COLOR } from './enemies/patterns';
 import { createPlayer, movePlayer, spendBomb, type Player } from './player';
 import type { Touch } from './core/touch';
@@ -573,6 +573,7 @@ export class Game implements Arena {
     this.updateWeapon();
     this.updateEnemies();
     this.updateBullets();
+    this.touchEnemies();
     this.fx.step();
     if (this.captionTicks > 0) this.captionTicks--;
     this.trackProgress();
@@ -763,6 +764,14 @@ export class Game implements Arena {
     }
     this.enemies = this.enemies.filter((e) => e.alive);
     updateImmunity(this.enemies);
+  }
+
+  /** Flying into an enemy costs a life, as a bullet does. */
+  private touchEnemies(): void {
+    const p = this.player;
+    if (p.invuln > 0 || this.god) return;
+    const hitR = PLAYER.hitbox * hitboxScale(this.run);
+    if (this.enemies.some((e) => touches(e, p.x, p.y, hitR))) this.playerHit();
   }
 
   private updateBullets(): void {

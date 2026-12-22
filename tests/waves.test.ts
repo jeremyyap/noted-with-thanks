@@ -147,7 +147,7 @@ describe('swarms', () => {
       expect(groupCount(id)).toBeLessThanOrEqual(3);
     }
     // Mirrored in the middle of the screen, once in place: every member has a twin in the same part.
-    for (const id of ['v', 'pincer', 'block', 'undertow'] as const) {
+    for (const id of ['v', 'pincer', 'block', 'divers', 'tide'] as const) {
       const ms = formation(id).map((m) => ({ e: { t: 0, x: 0, y: 0 } as Enemy, m }));
       for (const { e, m } of ms) {
         e.t = 0;

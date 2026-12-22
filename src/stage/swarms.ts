@@ -17,14 +17,14 @@ export const SWARMS: readonly { shape: FormationId; rating: number }[] = [
   { shape: 'ripple', rating: 3 },
   { shape: 'wheel', rating: 3 },
   { shape: 'typewriter', rating: 3 },
-  { shape: 'pendulum', rating: 3 },
+  { shape: 'invaders', rating: 3 },
   { shape: 'carousel', rating: 3 },
   // 4: these also come through the middle or the bottom of the screen.
   { shape: 'undertow', rating: 4 },
   { shape: 'patrol', rating: 4 },
   { shape: 'crossroads', rating: 4 },
   { shape: 'tide', rating: 4 },
-  { shape: 'door', rating: 4 },
+  { shape: 'divers', rating: 4 },
   // 5: nowhere is out of their way.
   { shape: 'net', rating: 5 },
   { shape: 'whirlpool', rating: 5 },

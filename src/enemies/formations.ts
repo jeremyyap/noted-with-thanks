@@ -13,8 +13,8 @@ import { SWARM_FIRE, swarmFire, type SwarmFireOptions } from './patterns';
  */
 export const FORMATION_IDS = [
   'v', 'conga', 'pincer', 'cloud', 'block', 'escalator',
-  'ripple', 'wheel', 'typewriter', 'pendulum', 'carousel',
-  'undertow', 'patrol', 'crossroads', 'tide', 'door',
+  'ripple', 'wheel', 'typewriter', 'invaders', 'carousel',
+  'undertow', 'patrol', 'crossroads', 'tide', 'divers',
   'net', 'whirlpool', 'siege', 'avalanche', 'stampede',
 ] as const;
 export type FormationId = (typeof FORMATION_IDS)[number];
@@ -30,11 +30,11 @@ export const FORMATION_NAMES: Record<FormationId, string> = {
   undertow: 'undertow',
   patrol: 'patrol',
   escalator: 'escalator',
-  pendulum: 'pendulum',
+  invaders: 'invaders',
   carousel: 'carousel',
   crossroads: 'crossroads',
   tide: 'tide',
-  door: 'revolving door',
+  divers: 'dive bombers',
   net: 'net',
   whirlpool: 'whirlpool',
   siege: 'siege',
@@ -61,13 +61,13 @@ const FIRE: Record<FormationId, SwarmFireOptions> = {
   ripple: { speed: 2.2, every: 90 },
   wheel: { speed: 2, every: 96 },
   typewriter: { speed: 2.4, every: 54 },
-  pendulum: { speed: 2.2, every: 96 },
+  invaders: { speed: 2.1, every: 132 },
   carousel: { speed: 2.1, every: 120 },
-  undertow: { speed: 2, every: 90 },
-  patrol: { speed: 1.6, every: 108 },
+  undertow: { speed: 1.6, every: 100 },
+  patrol: { speed: 1.6, every: 140 },
   crossroads: { speed: 2, every: 110 },
   tide: { speed: 1.8, every: 85 },
-  door: { speed: 1.8, every: 80 },
+  divers: { speed: 2, every: 130 },
   net: { speed: 1.7, every: 160 },
   whirlpool: { speed: 1.7, every: 100 },
   siege: { speed: 1.3, every: 140 },
@@ -344,26 +344,24 @@ function typewriter(): Member[] {
 }
 
 /**
- * Undertow: two columns of 5 rise from below the screen along its side edges, up past
- * the player to the upper half, and hold there, bobbing. Grouped by height, from the middle of each column out.
+ * Undertow: two files of 6 surface from below the screen, one on each side, and snake up
+ * to the top and back down again, round and round. Grouped from the middle of each file out.
  */
 function undertow(): Member[] {
   const members: Member[] = [];
   for (const side of [-1, 1]) {
-    for (let j = 0; j < 5; j++) {
+    for (let i = 0; i < 6; i++) {
       members.push({
         leaves: false,
-        // Down across the screen, so the two sides' shots cross. The slant changes slowly, so no gap stays put.
-        heading: (e) => DOWN + side * (0.7 + 0.2 * Math.sin(e.t / 90)),
-        turn: j / 5,
-        group: fromMiddle(j, 5),
+        // Across to the other side, at every height.
+        heading: () => (side < 0 ? 0 : Math.PI),
+        turn: i / 6,
+        group: fromMiddle(i, 6),
         move: (e) => {
-          const rise = Math.min(1, e.t / 260);
-          const k = rise * rise * (3 - 2 * rise);
-          const hold = 120 + j * 36;
-          const from = H + 40 + j * 36;
-          e.x = W / 2 + side * (W / 2 - 28);
-          e.y = from + (hold - from) * k + (e.t > 260 ? 14 * Math.sin(((e.t - 260) / 240) * TAU) : 0);
+          const t = e.t - 40 - i * 23;
+          const a = Math.max(0, t / 640) * TAU;
+          e.x = W / 2 + side * (125 + 55 * Math.sin(a) + 30 * Math.sin(3 * a));
+          e.y = 366 + 246 * Math.cos(a) + 2.5 * Math.max(0, -t);
         },
       });
     }
@@ -377,41 +375,41 @@ const PATROL_TOP = 95;
 const PATROL_SPEED = 2.2;
 
 /**
- * Patrol: two files of 6, on opposite sides, going round and round the edge of the
+ * Patrol: four files of 4, one from each corner, going round and round the edge of the
  * screen, along the bottom too. Grouped from the middle of each file out.
  */
 function patrol(): Member[] {
   const w = W - 2 * PATROL_INSET;
   const h = H - PATROL_INSET - PATROL_TOP;
   const lap = 2 * (w + h);
+  /** How far round the circuit each corner is, clockwise from the top left. */
+  const corners = [0, w, w + h, 2 * w + h];
   const members: Member[] = [];
-  for (const file of [0, 1]) {
-    for (let i = 0; i < 6; i++) {
+  corners.forEach((corner, file) => {
+    for (let i = 0; i < 4; i++) {
       members.push({
         leaves: false,
         // Straight in from whichever edge it is on, all together.
         heading: (e) => (e.y <= PATROL_TOP ? DOWN : e.y >= H - PATROL_INSET ? -DOWN : e.x < W / 2 ? 0 : Math.PI),
         turn: 0,
-        group: fromMiddle(i, 6),
+        group: fromMiddle(i, 4),
         move: (e) => {
-          // One file enters at the top left heading right, the other at the bottom right heading left.
-          const d = PATROL_SPEED * e.t - 40 - i * 42;
-          let x: number;
-          let y: number;
-          if (d < 0) [x, y] = [d, 0];
-          else {
-            const u = d % lap;
-            if (u < w) [x, y] = [u, 0];
-            else if (u < w + h) [x, y] = [w, u - w];
-            else if (u < 2 * w + h) [x, y] = [w - (u - w - h), h];
-            else [x, y] = [0, h - (u - 2 * w - h)];
-          }
-          e.x = PATROL_INSET + (file === 0 ? x : w - x);
-          e.y = PATROL_TOP + (file === 0 ? y : h - y);
+          const d = PATROL_SPEED * e.t - 115 - i * 42;
+          const u = (corner + Math.max(0, d)) % lap;
+          let x = 0;
+          let y = 0;
+          if (u < w) x = u;
+          else if (u < w + h) [x, y] = [w, u - w];
+          else if (u < 2 * w + h) [x, y] = [w - (u - w - h), h];
+          else y = h - (u - 2 * w - h);
+          // Until it gets to its corner, it comes in from off the screen, in line with its first edge.
+          const out = Math.min(0, d);
+          e.x = PATROL_INSET + x + [out, 0, -out, 0][file];
+          e.y = PATROL_TOP + y + [0, out, 0, -out][file];
         },
       });
     }
-  }
+  });
   return members;
 }
 
@@ -445,30 +443,37 @@ function escalator(): Member[] {
   return members;
 }
 
-/** The pendulum hangs from here, just below the top of the screen. */
-const PIVOT_Y = 62;
+/** The invaders' march: a step this far, every so many ticks, and this many steps from one side to the other. */
+const MARCH = { step: 11, ticks: 12, across: 22, down: 24 };
 
-/** Pendulum: a rod of 5 with a weight of 7 on its end, swinging right across the top half. */
-function pendulum(): Member[] {
+/**
+ * Invaders: three rows of 5 that march from side to side in steps, and one step down
+ * each time they get to the edge, until they are low. Grouped by column, from the middle out.
+ */
+function invaders(): Member[] {
   const members: Member[] = [];
-  // (dx, dy) from the pivot while it hangs straight down.
-  const add = (dx: number, dy: number, group: number) =>
-    members.push({
-      leaves: false,
-      // Away from the pivot, so the swing sweeps the shots across the screen like a hose.
-      heading: (e) => Math.atan2(e.y - PIVOT_Y, e.x - W / 2),
-      turn: ((members.length * 5) % 12) / 12,
-      group,
-      move: (e) => {
-        const drop = 380 * (1 - ease(Math.min(1, e.t / 100)));
-        const swing = Math.min(1, e.t / 200) * 0.75 * Math.sin((e.t / 440) * TAU);
-        e.x = W / 2 + dx * Math.cos(swing) - dy * Math.sin(swing);
-        e.y = PIVOT_Y - drop + dx * Math.sin(swing) + dy * Math.cos(swing);
-      },
-    });
-  add(0, 268, 0);
-  for (let k = 0; k < 6; k++) add(34 * Math.sin((k / 6) * TAU), 268 + 34 * Math.cos((k / 6) * TAU), 1);
-  for (let i = 0; i < 5; i++) add(0, 64 + i * 34, 2);
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 5; col++) {
+      members.push({
+        leaves: false,
+        // Row by row, in time with the march.
+        heading: down,
+        turn: row / 3,
+        group: fromMiddle(col, 5),
+        move: (e) => {
+          const t = Math.max(0, e.t - 90);
+          // How many steps it has taken, the last of them quick and then a pause.
+          const steps = Math.floor(t / MARCH.ticks) + Math.min(1, (t % MARCH.ticks) / 6);
+          const lap = MARCH.across + 1;
+          const crossings = Math.floor(steps / lap);
+          const along = Math.min(MARCH.across, steps % lap) - MARCH.across / 2;
+          const drops = crossings + Math.max(0, (steps % lap) - MARCH.across);
+          e.x = W / 2 + (col - 2) * 46 + (crossings % 2 ? -1 : 1) * along * MARCH.step;
+          e.y = -100 + 206 * ease(Math.min(1, e.t / 80)) + row * 40 + MARCH.down * Math.min(12, drops);
+        },
+      });
+    }
+  }
   return members;
 }
 
@@ -547,46 +552,64 @@ function crossroads(): Member[] {
   return members;
 }
 
-/** Tide: a row of 9 right across the screen that comes up from below to the middle, sinks to the bottom, and rises again, rolling like a wave. */
+/**
+ * Tide: a row of 8 right across the screen that comes up from below to the middle, sinks
+ * to the bottom, and rises again, rolling like a wave. The gap in the middle lets you through.
+ */
 function tide(): Member[] {
   const members: Member[] = [];
-  for (let col = 0; col < 9; col++) {
-    members.push({
-      leaves: false,
-      // Straight up or down, whichever side of the row you are on, from the middle outward.
-      heading: (e, player) => (player.y > e.y ? DOWN : -DOWN),
-      turn: fromMiddle(col, 9, 4) / 5,
-      group: Math.floor(fromMiddle(col, 9, 4) / 2),
-      move: (e) => {
-        const enter = ease(Math.min(1, e.t / 90));
-        const level = (1 - Math.cos((e.t / 640) * TAU)) / 2;
-        // To and fro as well, so that no gap between them stays safe.
-        e.x = W / 2 + (col - 4) * 50 + 22 * Math.sin((e.t / 390) * TAU);
-        e.y = H + 70 - 122 * enter - 265 * level + 20 * Math.sin((e.t / 170) * TAU - col * 0.8);
-      },
-    });
+  for (const side of [-1, 1]) {
+    for (let k = 0; k < 4; k++) {
+      members.push({
+        leaves: false,
+        // Up or down, whichever side of the row you are on, from the middle outward, slanting in over the gap and out to the edges by turns.
+        heading: (e, player) => (player.y > e.y ? DOWN : -DOWN) + (player.y > e.y ? side : -side) * 0.3 * Math.sin(e.t / 90),
+        turn: k / 4,
+        group: Math.floor(k / 2),
+        move: (e) => {
+          const enter = Math.min(1, e.t / 150);
+          const level = (1 - Math.cos((Math.max(0, e.t - 100) / 640) * TAU)) / 2;
+          // To and fro as well, so that no gap between them stays safe.
+          e.x = W / 2 + side * (52 + k * 46) + 24 * Math.sin((e.t / 390) * TAU);
+          e.y = H + 70 - 122 * enter - 265 * level + 16 * Math.sin((e.t / 170) * TAU - k * 0.8);
+        },
+      });
+    }
   }
   return members;
 }
 
-/** Revolving door: a line of 12 turning about the middle of the screen. */
-function door(): Member[] {
+/** How long a dive takes (ticks), how long until the next pair sets off, and how low they go. */
+const DIVE = { ticks: 380, gap: 110, low: H - 60 };
+
+/**
+ * Dive bombers: 10 hover in two rows along the top, and peel off in pairs, one from each
+ * side, to swoop to the bottom of the screen and loop back up to their places. Grouped from
+ * the middle out.
+ */
+function divers(): Member[] {
   const members: Member[] = [];
-  for (let i = 0; i < 12; i++) {
-    members.push({
-      leaves: false,
-      // The way it is moving, all together, so each side pushes a row of shots ahead of it.
-      heading: (e) => (e.t / 760) * TAU + (i < 6 ? -DOWN : DOWN),
-      turn: 0,
-      group: Math.floor(fromMiddle(i, 12, 5) / 2),
-      move: (e) => {
-        const enter = ease(Math.min(1, e.t / 130));
-        const a = (e.t / 760) * TAU;
-        const r = (i - 5.5) * 35;
-        e.x = W / 2 + Math.cos(a) * r;
-        e.y = -230 + (305 + 230) * enter + Math.sin(a) * r;
-      },
-    });
+  for (let pair = 0; pair < 5; pair++) {
+    for (const side of [-1, 1]) {
+      const place = 40 + pair * 35;
+      // Those near the middle swing outward, and those at the ends inward.
+      const swing = 230 - 2 * place;
+      members.push({
+        leaves: false,
+        turn: pair / 5,
+        group: Math.floor(pair / 2),
+        move: (e) => {
+          const enter = ease(Math.min(1, e.t / 90));
+          // Which pair goes next: the third, the first, the fourth, the second, the fifth.
+          const wait = 130 + [1, 3, 0, 2, 4][pair] * DIVE.gap;
+          const p = Math.min(1, (Math.max(0, e.t - wait) % (5 * DIVE.gap)) / DIVE.ticks);
+          const dive = Math.sin(Math.PI * p) ** 2;
+          const y = 108 + (pair % 2) * 42;
+          e.x = W / 2 + side * (place + swing * dive + 28 * Math.sin(TAU * p)) + 8 * Math.sin((e.t / 160) * TAU);
+          e.y = -180 + (y + 180) * enter + (DIVE.low - y) * dive;
+        },
+      });
+    }
   }
   return members;
 }
@@ -595,7 +618,7 @@ function door(): Member[] {
 function net(): Member[] {
   const [left, right, top, low] = [62, W - 62, 142, H - 64];
   const corners = [[left, top], [right, top], [right, low], [left, low]] as const;
-  const [stay, go] = [300, 130];
+  const [stay, go] = [280, 180];
   const members: Member[] = [];
   corners.forEach((_, c) => {
     for (let k = 0; k < 4; k++) {
@@ -760,11 +783,11 @@ const SHAPES: Record<FormationId, (target: Target) => Member[]> = {
   undertow,
   patrol,
   escalator,
-  pendulum,
+  invaders,
   carousel,
   crossroads,
   tide,
-  door,
+  divers,
   net,
   whirlpool,
   siege,
