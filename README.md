@@ -71,10 +71,13 @@ http://localhost:5173/?demo=emitters.
 
 ## Controls
 
-Arrows/WASD move · **Shift** focus (slow, shows hitbox) · **Z** fire · **1–3** or **Q/E** weapon (1–7 in the sandbox) · **1–3** choose a card ·
+Arrows/WASD move · **Shift** focus (slow, shows hitbox) · **Z** fire · **X** bomb · **1–3** or **Q/E** weapon (1–7 in the sandbox) · **1–3** choose a card ·
 **P** pause · **M** mute · **F3** debug overlay
 
-On a phone (portrait), a strip under the game has your weapons on the left and a move pad on the
+You start a run with 3 **bombs**, and they are not refilled. A bomb clears every enemy bullet and echo on
+screen and makes you invulnerable for 1.5 seconds; it does no damage. Pressing it with nothing to clear doesn't use it up.
+
+On a phone (portrait), a strip under the game has your weapons on the left, then the bomb button, and a move pad on the
 right. Press and hold a weapon to fire it (that also switches to it); drag on the right, or anywhere
 else, to move without firing. The ship moves as far as your finger does, so your finger never
 covers it. Tap to start, **II** to pause. There is no focus on touch screens.

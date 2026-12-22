@@ -12,7 +12,7 @@ import { Script } from './core/script';
 import { DebugOverlay } from './debug';
 import { advancePhase, SYNERGY_RANGE, retreat, totalShield, updateImmunity, type Enemy } from './enemies/enemy';
 import { ENEMY_COLOR } from './enemies/patterns';
-import { createPlayer, movePlayer, type Player } from './player';
+import { createPlayer, movePlayer, spendBomb, type Player } from './player';
 import type { Touch } from './core/touch';
 import { Sfx } from './audio/sfx';
 import { BulletView } from './render/bulletView';
@@ -20,7 +20,7 @@ import { Effects } from './render/effects';
 import { EnemyView } from './render/enemyView';
 import { LanceView } from './render/lanceView';
 import { ShotLookView } from './render/shotLookView';
-import { Hud } from './render/hud';
+import { BOMB_COLOR, Hud } from './render/hud';
 import { drawHitbox, drawPlayerShip } from './render/shapes';
 import { makeTextures } from './render/textures';
 import { WindView } from './render/windView';
@@ -94,6 +94,7 @@ function weaponIndex(id: WeaponId): number {
 /** The title screen's key list, one per line; padded to one width so the centred lines line up. (F3, debug, is left out.) */
 const CONTROLS = [
   ['Z', 'fire'],
+  ['X', 'bomb'],
   ['Shift', 'focus'],
   ['1-3, Q/E', 'switch weapon'],
   ['P', 'pause'],
@@ -107,6 +108,7 @@ const CONTROLS = [
 const TOUCH_CONTROLS = [
   ['hold a weapon', 'fire'],
   ['drag', 'move'],
+  ['tap the bomb', 'bomb'],
 ]
   .map(([k, what]) => `${k.padEnd(15)}${what}`.padEnd(19, '\u00a0'))
   .join('\n');
@@ -123,6 +125,8 @@ export class Game implements Arena {
   touch: Touch | null = null;
   /** The weapon whose touch button is held (fires it), or null. */
   touchFire: number | null = null;
+  /** Set when the touch bomb button is pressed; read and reset by the next tick. */
+  touchBomb = false;
   private loop = new FixedLoop(() => this.tick());
   rng = new Rng(SEED);
   readonly pool = new BulletPool(MAX_BULLETS);
@@ -415,6 +419,7 @@ export class Game implements Arena {
     this.pool.clear();
     this.enemies = [];
     this.fx.clear();
+    this.player.bombs = PLAYER.bombs;
     this.stage = new Script(this.sandbox.script(this));
   }
 
@@ -492,6 +497,8 @@ export class Game implements Arena {
     input.beginTick();
     this.touch?.beginTick();
     const tapped = (this.touch?.taps.length ?? 0) > 0;
+    const bomb = input.wasPressed('KeyX', 'KeyK') || this.touchBomb;
+    this.touchBomb = false;
     if (input.wasPressed('F3', 'Backquote')) this.debug.toggle();
     if (input.wasPressed('KeyM')) this.sfx.muted = !this.sfx.muted;
 
@@ -524,6 +531,7 @@ export class Game implements Arena {
     this.wind.step();
     const t = this.touch;
     movePlayer(this.player, input, t ? { x: t.moveX, y: t.moveY } : undefined);
+    if (bomb) this.useBomb();
     this.updateWeapon();
     this.updateEnemies();
     this.updateBullets();
@@ -546,6 +554,25 @@ export class Game implements Arena {
   }
 
   // ---------------------------------------------------------------- update
+
+  /** Clears every enemy and reflected bullet. With none on screen the bomb is kept. */
+  private useBomb(): void {
+    const p = this.player;
+    if (!this.pool.active.slice(0, this.pool.count).some((b) => b.faction === 'enemy')) return;
+    if (!spendBomb(p)) return;
+    this.clearEnemyBullets();
+    this.fx.ring(p.x, p.y, 10, H * 1.2, 45, 0xffffff, 8);
+    this.fx.ring(p.x, p.y, 10, H * 0.9, 45, BOMB_COLOR, 5);
+    this.fx.ring(p.x, p.y, 10, H * 0.5, 35, BOMB_COLOR, 3);
+    this.sfx.play('bomb', this.tickCount);
+    this.onEvent({ type: 'bomb' });
+  }
+
+  private clearEnemyBullets(): void {
+    this.pool.clear((b) => b.faction === 'enemy');
+    // The laser's growing lances are gone too: the beam starts new ones.
+    for (const e of this.enemies) this.endLance(e);
+  }
 
   private updateWeapon(): void {
     const p = this.player;
@@ -850,7 +877,7 @@ export class Game implements Arena {
     this.fx.ring(p.x, p.y, 4, 70, 30, 0xff6b8a, 2);
     this.sfx.play('hit', this.tickCount);
     // Clear every enemy and reflected bullet so the respawn is fair.
-    this.pool.clear((b) => b.faction === 'enemy');
+    this.clearEnemyBullets();
     if (p.lives < 0) {
       p.lives = 0;
       this.state = 'gameover';
@@ -954,6 +981,7 @@ export class Game implements Arena {
     this.hud.sync({
       score: this.score,
       lives: p.lives,
+      bombs: p.bombs,
       weapon: p.weapon,
       loadout: this.loadout(),
       levels: WEAPONS.map((w) => this.run?.levels[w.id] ?? 1),

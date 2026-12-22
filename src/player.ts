@@ -6,6 +6,7 @@ export interface Player {
   y: number;
   focus: boolean;
   lives: number;
+  bombs: number;
   invuln: number;
   weapon: number;
   fireTimer: number;
@@ -18,11 +19,20 @@ export function createPlayer(): Player {
     y: PLAYER.startY,
     focus: false,
     lives: PLAYER.lives,
+    bombs: PLAYER.bombs,
     invuln: 0,
     weapon: 0,
     fireTimer: 0,
     firing: false,
   };
+}
+
+/** Spends a bomb, which also makes you briefly invulnerable. Returns false if there are none left. */
+export function spendBomb(p: Player): boolean {
+  if (p.bombs <= 0) return false;
+  p.bombs--;
+  p.invuln = Math.max(p.invuln, PLAYER.bombInvulnTicks);
+  return true;
 }
 
 /**

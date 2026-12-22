@@ -29,6 +29,12 @@ const PATHS: Record<CardView['icon'], string> = {
   life: '<path d="M24 40S7 29 7 17a8.5 8.5 0 0 1 17-2 8.5 8.5 0 0 1 17 2c0 12-17 23-17 23z"/>',
 };
 
+const svg = (paths: string) =>
+  `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+
 export function iconSvg(icon: CardView['icon']): string {
-  return `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[icon]}</svg>`;
+  return svg(PATHS[icon]);
 }
+
+/** The touch bomb button's icon: a ball with a lit fuse. */
+export const BOMB_SVG = svg('<circle cx="20" cy="29" r="13" fill="currentColor"/><path d="M29 20l6-6M39 5v4M43 14h-4M42 7l-3 3"/>');

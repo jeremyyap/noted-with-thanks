@@ -22,6 +22,8 @@ export type GameEvent =
   | { type: 'pick'; cards: CardView[]; first: boolean; next: string }
   | { type: 'form' }
   | { type: 'picked' }
+  /** A bomb was used. */
+  | { type: 'bomb' }
   | { type: 'clear' }
   | { type: 'gameover'; id: LevelId | null };
 
