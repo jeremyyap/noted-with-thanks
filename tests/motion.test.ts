@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Bullet, TRAIL_LEN } from '../src/bullets/bullet';
-import { bounceEdges, distSqToBullet, pushTrail, wrapBottom, RETURN_CATCH, bounceWalls, steerToward, stepBullet, stepReturn, wrapTop } from '../src/bullets/motion';
+import { bounceEdges, distSqToBullet, pushTrail, wrapBottom, RETURN_CATCH, steerToward, stepBullet, stepReturn, wrapTop } from '../src/bullets/motion';
 import { Rng } from '../src/core/rng';
 import { Wind } from '../src/stage/wind';
 
@@ -245,30 +245,5 @@ describe('wrapping off the bottom', () => {
     expect(b.wrapsBottom).toBe(0);
     b.y = 650;
     expect(wrapBottom(b, 640)).toBe(false);
-  });
-});
-
-describe('bounceWalls (Bounce)', () => {
-  it('turns back at every edge at full speed, as often as it may, then flies off', () => {
-    const b = bullet({ x: 240, y: 300, vx: 5, vy: -7, radius: 11, walls: 4 });
-    let bounced = 0;
-    for (let t = 0; t < 1000; t++) {
-      stepBullet(b, { x: 0, y: 0 });
-      if (bounceWalls(b, 480, 640)) bounced++;
-    }
-    expect(bounced).toBe(4);
-    expect(b.speed()).toBeCloseTo(Math.hypot(5, 7));
-    expect(b.x < 0 || b.x > 480 || b.y < 0 || b.y > 640).toBe(true);
-  });
-
-  it('bounces off the bottom too', () => {
-    const b = bullet({ x: 240, y: 635, vx: 0, vy: 9, radius: 11, walls: 1 });
-    expect(bounceWalls(b, 480, 640)).toBe(true);
-    expect(b.vy).toBe(-9);
-  });
-
-  it('leaves other bullets alone', () => {
-    const b = bullet({ x: -5, y: -5, vx: -1, vy: -1 });
-    expect(bounceWalls(b, 480, 640)).toBe(false);
   });
 });

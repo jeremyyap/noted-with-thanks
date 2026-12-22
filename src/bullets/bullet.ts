@@ -10,7 +10,7 @@ export type Faction = 'player' | 'enemy';
 export const TRAIL_LEN = 16;
 export type Motion = 'straight' | 'sine' | 'accel' | 'boomerang' | 'brake' | 'return' | 'tide';
 /** Kinds of player shot; each carries its own stats and reflection rules (see shots.ts). */
-export type ShotType = 'ping' | 'broadcast' | 'payload' | 'chaser' | 'bounce' | 'spam' | 'stream';
+export type ShotType = 'ping' | 'broadcast' | 'payload' | 'chaser' | 'draft' | 'spam' | 'stream';
 
 /**
  * One bullet slot. Player shots, enemy shots and reflected shots all share this shape,
@@ -88,9 +88,6 @@ export class Bullet {
    */
   bounciness = 0;
   bounces = 0;
-  /** Pinball (Bounce): times it may still bounce off an edge of the screen, and shields it may still hit, this one included. */
-  walls = 0;
-  hits = 0;
   /** Ticks until it bursts into a ring of fragments (Spam echoes); 0 = never. */
   fuse = 0;
   /** A lance still growing to this length (Blitz lances); 0 = done. */
@@ -109,7 +106,7 @@ export class Bullet {
   /** An enemy laser (see laser.ts): ticks left as a thin warning line that can't hurt you. */
   arming = 0;
 
-  /** Ticks it stays where it is before it starts to move. */
+  /** Ticks it stays where it is before it starts to move; Infinity for a saved draft (Draft), until it is sent. */
   hold = 0;
   /** An enemy bullet drawn some other way than its behaviour says (see lookOf). */
   look: ShotLook | null = null;
@@ -154,7 +151,6 @@ export class Bullet {
     this.wraps = 0;
     this.wrapsBottom = 0;
     this.bounciness = this.bounces = 0;
-    this.walls = this.hits = 0;
     this.fuse = 0;
     this.growTo = 0;
     this.drainOnly = false;

@@ -1,7 +1,7 @@
 import { Application, Container, Graphics } from 'pixi.js';
 import { applySpec, type Bullet } from './bullets/bullet';
 import { stepEmitter } from './bullets/emitter';
-import { bounceEdges, bounceWalls, distSqToBullet, growLance, pushTrail, steerToward, wrapBottom, stepBullet, stepReturn, wrapTop } from './bullets/motion';
+import { bounceEdges, distSqToBullet, growLance, pushTrail, steerToward, wrapBottom, stepBullet, stepReturn, wrapTop } from './bullets/motion';
 import { canHit } from './bullets/laser';
 import { lookOf, PLAYER_SHOT, SHOTS, spawnImpact, tickAirburst, tickFuse } from './bullets/shots';
 import { BulletPool } from './bullets/pool';
@@ -36,7 +36,6 @@ import {
   copyEcho,
   finalBurst,
   hitShield,
-  reboundBall,
   SHIELDS,
   tickShield,
   type HitResult,
@@ -49,7 +48,8 @@ import { bossGallery, bossGalleryFromUrl } from './stage/bosses';
 import { waveGallery, waveGalleryFromUrl } from './stage/waveGallery';
 import { Sandbox, sandboxFromUrl } from './stage/sandbox';
 import { Wind } from './stage/wind';
-import { WEAPONS, type WeaponId } from './weapons/weapons';
+import { savedDrafts, sendDrafts } from './weapons/drafts';
+import { SEND_COOLDOWN, WEAPONS, type WeaponId } from './weapons/weapons';
 import {
   applyCard,
   cardView,
@@ -666,13 +666,28 @@ export class Game implements Arena {
     if (p.fireTimer > 0) p.fireTimer--;
     // Fires while a key is held, or a weapon's touch button.
     p.firing = input.isDown('KeyZ', 'KeyJ', 'Space') || this.touchFire !== null;
+    // Draft: letting go, or switching weapons, sends what you saved.
+    if ((!p.firing || WEAPONS[p.weapon].id !== 'draft') && this.sendDrafts()) p.fireTimer = SEND_COOLDOWN;
     if (p.firing && p.fireTimer === 0) {
       const w = WEAPONS[p.weapon];
+      const before = this.pool.count;
       w.fire({ x: p.x, y: p.y, focus: p.focus, pool: this.pool, power: damageScale(this.run, w.id) });
       p.fireTimer = w.fireInterval;
-      this.sfx.play('shoot', this.tickCount);
+      // Silent when nothing came out: as many drafts as you can save.
+      if (w.id !== 'draft' || this.pool.count > before) this.sfx.play('shoot', this.tickCount);
     }
     this.updateBeam(p.firing);
+  }
+
+  /** Sends the saved drafts, if there are any. Returns whether there were. */
+  private sendDrafts(): boolean {
+    if (savedDrafts(this.pool).length === 0) return false;
+    const targets = this.enemies
+      .filter((e) => e.alive && !e.retreating)
+      .map((e) => ({ x: e.x, y: e.y, vx: e.vx, vy: e.vy, left: e.shield.value / (e.tethered ? SYNERGY_DAMAGE : 1) }));
+    sendDrafts(this.pool, targets);
+    this.sfx.play('switch', this.tickCount);
+    return true;
   }
 
   /**
@@ -779,7 +794,10 @@ export class Game implements Arena {
   private updateEnemies(): void {
     for (const e of this.enemies) {
       e.t++;
+      const { x, y } = e;
       e.move(e);
+      e.vx = e.x - x;
+      e.vy = e.y - y;
       e.script?.step();
       tickShield(e.shield, e.x, e.y, this.shieldCtx);
       if (e.flash > 0) e.flash--;
@@ -829,7 +847,6 @@ export class Game implements Arena {
       wrapTop(b, H);
       wrapBottom(b, H);
       bounceEdges(b, W, H);
-      bounceWalls(b, W, H);
       growLance(b);
       // A Spam shell that missed everything bursts anyway, falling back in from the top.
       if (tickAirburst(b, pool, this.rng)) continue;
@@ -893,8 +910,6 @@ export class Game implements Arena {
       const before = s.value;
       const hx = b.x;
       const hy = b.y;
-      // Bounce: the ball rebounds and flies on (before the hit is weakened or used up).
-      reboundBall(b, e.x, e.y, s.radius, this.pool);
       // Protected by a Synergy shield: the hit still reflects, but does little damage.
       if (e.tethered) b.power *= SYNERGY_DAMAGE;
       const impact = b.shot ? SHOTS[b.shot].impact : undefined;

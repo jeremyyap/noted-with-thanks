@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { BulletPool } from '../src/bullets/pool';
 import { AIRBURST_JITTER, lookOf, MINE_MIN_RADIUS, SHOTS, spawnImpact, tickAirburst } from '../src/bullets/shots';
+import { stepBullet } from '../src/bullets/motion';
 import { Rng } from '../src/core/rng';
-import { BOUNCE, SPAM, STREAM, PING, PAYLOAD, CHASER, BROADCAST, WEAPONS } from '../src/weapons/weapons';
+import { MAX_DRAFTS, savedDrafts, sendDrafts, type DraftTarget } from '../src/weapons/drafts';
+import { DRAFT, SPAM, STREAM, PING, PAYLOAD, CHASER, BROADCAST, WEAPONS } from '../src/weapons/weapons';
 
 function fire(w: typeof PING, focus = false) {
   const pool = new BulletPool(32);
@@ -67,16 +69,6 @@ describe('weapons', () => {
     expect(CHASER.fireInterval).toBeGreaterThan(PING.fireInterval * 2);
     expect(CHASER.bullet.radius).toBeGreaterThan(PING.bullet.radius);
     expect(SHOTS.chaser.look).toBe('comet');
-    expect(SHOTS.bounce.look).toBe('spin');
-  });
-
-  it('bounce fires one big ball straight up, with hits and wall bounces to spare', () => {
-    const shots = fire(BOUNCE);
-    expect(shots).toHaveLength(1);
-    expect(shots[0].vx).toBeCloseTo(0);
-    expect(shots[0].hits).toBe(3);
-    expect(shots[0].walls).toBe(4);
-    for (const w of [PING, PAYLOAD, CHASER, SPAM]) expect(fire(w)[0].hits).toBe(0);
   });
 
   it('cluster fires a wind-carried shell that bursts on impact, not in flight', () => {
@@ -207,6 +199,69 @@ describe('weapon levels', () => {
       w.fire({ x: 240, y: 600, focus: false, pool: a });
       w.fire({ x: 240, y: 600, focus: false, pool: b, power: 1.4 });
       a.active.slice(0, a.count).forEach((x, i) => expect(b.active[i].power).toBeCloseTo(x.power * 1.4));
+    }
+  });
+});
+
+describe('Draft', () => {
+  const at = (x: number, y: number, more: Partial<DraftTarget> = {}): DraftTarget => ({ x, y, vx: 0, vy: 0, left: 100, ...more });
+
+  /** Saves `n` drafts with the ship at (240, 400). */
+  function save(n: number, power = 1) {
+    const pool = new BulletPool(64);
+    for (let i = 0; i < n; i++) DRAFT.fire({ x: 240, y: 400, focus: false, pool, power });
+    return pool;
+  }
+
+  it('saves emails that hang where they are, up to a limit, not on top of each other', () => {
+    const pool = save(MAX_DRAFTS + 5);
+    const saved = savedDrafts(pool);
+    expect(saved).toHaveLength(MAX_DRAFTS);
+    const spots = new Set(saved.map((b) => `${Math.round(b.x)},${Math.round(b.y)}`));
+    expect(spots.size).toBe(MAX_DRAFTS);
+    const { x, y } = saved[0];
+    for (let t = 0; t < 600; t++) stepBullet(saved[0], { x: 3, y: 0 });
+    expect([saved[0].x, saved[0].y]).toEqual([x, y]);
+  });
+
+  it('sends each at the enemy nearest to it, behind the ship too', () => {
+    const pool = save(1);
+    sendDrafts(pool, [at(240, 60), at(240, 600)]);
+    const b = pool.active[0];
+    expect(savedDrafts(pool)).toHaveLength(0);
+    expect(b.vy).toBeGreaterThan(0);
+    expect(b.speed()).toBeCloseTo(SHOTS.draft.spec.speed);
+  });
+
+  it('moves on to the next enemy once one is sure to be finished off', () => {
+    const pool = save(6, 1);
+    // Two drafts are enough for each.
+    sendDrafts(pool, [at(240, 200, { left: 5 }), at(240, 620, { left: 5 }), at(240, 20)]);
+    const down = pool.active.slice(0, pool.count).filter((b) => b.vy > 0);
+    expect(down).toHaveLength(2);
+  });
+
+  it('aims ahead of a moving enemy, so it hits', () => {
+    const pool = save(1);
+    const t = at(100, 100, { vx: 1.5, vy: 0.5 });
+    sendDrafts(pool, [t]);
+    const b = pool.active[0];
+    let closest = Infinity;
+    for (let i = 0; i < 80; i++) {
+      stepBullet(b, { x: 0, y: 0 });
+      t.x += t.vx;
+      t.y += t.vy;
+      closest = Math.min(closest, Math.hypot(b.x - t.x, b.y - t.y));
+    }
+    expect(closest).toBeLessThan(10);
+  });
+
+  it('flies straight up when there is nobody to send to', () => {
+    const pool = save(2);
+    expect(sendDrafts(pool, [])).toBe(2);
+    for (const b of pool.active.slice(0, pool.count)) {
+      expect(b.hold).toBe(0);
+      expect(b.vy).toBeCloseTo(-SHOTS.draft.spec.speed);
     }
   });
 });

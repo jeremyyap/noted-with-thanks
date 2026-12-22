@@ -96,11 +96,11 @@ describe('cards', () => {
   it('with three weapons, only your own are offered, and never past max level', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const run = newRun(new Rng(seed));
-      for (const w of ['ping', 'bounce', 'stream'] as const) applyCard(run, { kind: 'weapon', weapon: w });
+      for (const w of ['ping', 'draft', 'stream'] as const) applyCard(run, { kind: 'weapon', weapon: w });
       run.levels.stream = MAX_LEVEL;
       expect(run.weapons).toHaveLength(MAX_WEAPONS);
       for (const c of offerCards(run, new Rng(seed))) {
-        if (c.kind === 'weapon') expect(['ping', 'bounce']).toContain(c.weapon);
+        if (c.kind === 'weapon') expect(['ping', 'draft']).toContain(c.weapon);
       }
     }
   });

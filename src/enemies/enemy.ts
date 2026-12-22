@@ -20,6 +20,9 @@ export interface Enemy {
   alive: boolean;
   x: number;
   y: number;
+  /** How far it moved in the last tick (Draft aims ahead of it). */
+  vx: number;
+  vy: number;
   /** Ticks since spawn. */
   t: number;
   shield: Shield;
@@ -67,6 +70,8 @@ export function createEnemy(o: EnemyOptions): Enemy {
     alive: true,
     x: -100,
     y: -100,
+    vx: 0,
+    vy: 0,
     t: 0,
     shield: makeShield(first.shield, first.max, o.radius ?? 22, first.burstThreshold),
     phases,

@@ -178,30 +178,6 @@ export function bounceEdges(b: Bullet, width: number, height: number): boolean {
 }
 
 /**
- * Pinball (Bounce): turns a ball back at any edge of the screen, at the same speed, while
- * it has wall bounces left; then it flies off. Returns true if it bounced.
- */
-export function bounceWalls(b: Bullet, width: number, height: number): boolean {
-  if (b.walls <= 0) return false;
-  const r = b.radius;
-  let hit = false;
-  if ((b.x < r && b.vx < 0) || (b.x > width - r && b.vx > 0)) {
-    b.x = Math.max(r, Math.min(width - r, b.x));
-    b.vx = -b.vx;
-    b.dx = -b.dx;
-    hit = true;
-  }
-  if ((b.y < r && b.vy < 0) || (b.y > height - r && b.vy > 0)) {
-    b.y = Math.max(r, Math.min(height - r, b.y));
-    b.vy = -b.vy;
-    b.dy = -b.dy;
-    hit = true;
-  }
-  if (hit) b.walls--;
-  return hit;
-}
-
-/**
  * Squared distance from a point to a bullet's body: its centre for a round bullet,
  * or the nearest point of its line for a lance (which trails `length` px behind
  * its head, against the direction of travel).

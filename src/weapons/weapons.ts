@@ -1,6 +1,7 @@
 import { applySpec, type Bullet, type BulletSpec, type ShotType } from '../bullets/bullet';
 import type { BulletPool } from '../bullets/pool';
 import { launchShot, SHOTS } from '../bullets/shots';
+import { MAX_DRAFTS, savedDrafts } from './drafts';
 
 export type WeaponId = ShotType;
 
@@ -111,17 +112,32 @@ export const CHASER: WeaponDef = {
   },
 };
 
-/** One big ball that rebounds off shields and walls, and can hit three times. */
-export const BOUNCE: WeaponDef = {
-  id: 'bounce',
-  name: 'Bounce',
-  shot: 'bounce',
-  fireInterval: 26,
+/** Ticks after sending before you can save again, so tapping isn't as good as saving up. */
+export const SEND_COOLDOWN = 20;
+
+/**
+ * Hold fire to save emails in the air around you, up to MAX_DRAFTS; let go and they are
+ * all sent, each at the enemy nearest to it (the game calls sendDrafts).
+ */
+export const DRAFT: WeaponDef = {
+  id: 'draft',
+  name: 'Draft',
+  shot: 'draft',
+  fireInterval: 8,
   color: 0xffc46b,
-  blurb: 'pinball · rebounds off shields and walls',
-  bullet: SHOTS.bounce.spec,
+  blurb: 'hold to save up · let go to send them all',
+  bullet: SHOTS.draft.spec,
   fire(ctx) {
-    shoot(ctx, this, ctx.x, UP);
+    const n = savedDrafts(ctx.pool).length;
+    if (n >= MAX_DRAFTS) return;
+    const b = shoot(ctx, this, ctx.x, UP);
+    if (!b) return;
+    b.hold = Infinity;
+    // Each at a different angle round the ship, so they don't pile up if it stays still.
+    const a = n * 2.4;
+    const r = 16 + n * 1.5;
+    b.x += Math.cos(a) * r;
+    b.y = ctx.y + Math.sin(a) * r;
   },
 };
 
@@ -152,7 +168,7 @@ export const STREAM: WeaponDef = {
   fire() {},
 };
 
-export const WEAPONS: WeaponDef[] = [PING, BROADCAST, PAYLOAD, CHASER, BOUNCE, SPAM, STREAM];
+export const WEAPONS: WeaponDef[] = [PING, BROADCAST, PAYLOAD, CHASER, DRAFT, SPAM, STREAM];
 
 /** Shown when a weapon is offered: what it is good and bad at, a few words each. */
 export const PROS_CONS: Record<WeaponId, { pros: string[]; cons: string[] }> = {
@@ -172,9 +188,9 @@ export const PROS_CONS: Record<WeaponId, { pros: string[]; cons: string[] }> = {
     pros: ['homes in on enemies', 'easy to aim'],
     cons: ['its pushback chases you too', 'slow to arrive'],
   },
-  bounce: {
-    pros: ['each ball can hit up to three times', 'comes back to hit what is behind you'],
-    cons: ['slow to fire', 'every hit gets pushback'],
+  draft: {
+    pros: ['aims itself, even behind you', 'you choose when to send'],
+    cons: ['no damage while you save up', 'pushback comes all at once'],
   },
   spam: {
     pros: ['bursts into shots that cross the screen', 'burst fragments never get pushback'],

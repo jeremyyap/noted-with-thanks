@@ -19,7 +19,6 @@ import {
   burstLanceLength,
   burstRings,
   finalBurst,
-  reboundBall,
   shieldSize,
   RESILIENCE,
   HOME_FAN_SPACING,
@@ -37,7 +36,7 @@ import {
   reflectSpeed,
   type ShieldCtx,
 } from '../src/shields/shields';
-import { BOUNCE, SPAM, PING, PAYLOAD, CHASER, BROADCAST, BROADCAST_CENTRE, type WeaponDef } from '../src/weapons/weapons';
+import { DRAFT, SPAM, PING, PAYLOAD, CHASER, BROADCAST, BROADCAST_CENTRE, type WeaponDef } from '../src/weapons/weapons';
 
 const CX = 100;
 const CY = 100;
@@ -378,55 +377,13 @@ describe('new shot type echoes', () => {
     expect(b.homeTicks).toBe(0);
   });
 
-  it('a bounce echo rebounds off the shield where it hit, wherever you are', () => {
-    // Straight up into the bottom, the lower right (45°) and a graze past the right side.
-    for (const [side, out] of [[90, 90], [45, 0], [0, -90]]) {
-      for (const target of [{ x: 20, y: 500 }, { x: 400, y: 300 }]) {
-        const { pool, ctx } = setup();
-        ctx.target = target;
-        ctx.echoes = [];
-        const b = shot(pool, BOUNCE);
-        b.x = CX + 25 * Math.cos((side * Math.PI) / 180);
-        b.y = CY + 25 * Math.sin((side * Math.PI) / 180);
-        PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
-        const speed = reflectSpeed(SHOTS.bounce.spec.speed);
-        expect(b.vx).toBeCloseTo(speed * Math.cos((out * Math.PI) / 180));
-        expect(b.vy).toBeCloseTo(speed * Math.sin((out * Math.PI) / 180));
-        expect([b.walls, b.hits]).toEqual([0, 0]); // flies straight off the screen
-        expect(ctx.echoes[0].aimed).toBe(false);
-      }
-    }
-  });
-
-  it('no echo of a ball bounces off walls or shields, in a fan or a Blitz ring either', () => {
-    for (const type of ['granularity', 'blitz'] as const) {
-      const { pool, ctx } = setup();
-      const s = makeShield(type, 100, 22);
-      s.charge = BLITZ_THRESHOLD - 0.01;
-      hitShield(s, shot(pool, BOUNCE), CX, CY, ctx);
-      expect(pool.count).toBe(type === 'blitz' ? BLITZ_COUNT : GRANULARITY_COUNT);
-      expect(pool.active.slice(0, pool.count).every((b) => b.walls === 0 && b.hits === 0)).toBe(true);
-    }
-  });
-
-  it('a ball rebounds off the shield at full speed and strength, with one hit fewer, until its last', () => {
-    const { pool } = setup();
-    let b = shot(pool, BOUNCE);
-    b.x = CX;
-    b.y = CY + 30;
-    b.power = 9; // a levelled-up ball
-    for (const left of [2, 1]) {
-      const next = reboundBall(b, CX, CY, 22, pool)!;
-      expect(next.hits).toBe(left);
-      expect(next.faction).toBe('player');
-      expect(next.power).toBe(9);
-      expect(next.vy).toBeCloseTo(BOUNCE.bullet.speed);
-      expect(next.y).toBeGreaterThan(CY + 22 + next.radius);
-      b = next;
-      b.vy = -b.vy; // off the bottom and back up
-    }
-    expect(reboundBall(b, CX, CY, 22, pool)).toBeNull();
-    expect(reboundBall(shot(pool, PING), CX, CY, 22, pool)).toBeNull();
+  it('a saved draft that an enemy flies into comes back like any shot', () => {
+    const { pool, ctx } = setup();
+    const b = shot(pool, DRAFT);
+    b.hold = Infinity;
+    PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
+    expect(b.hold).toBe(0);
+    expect(aimError(b, ctx.target)).toBeLessThanOrEqual(REFLECT_SPREAD + 1e-9);
   });
 
   it('a seeker echo is faster than a plain reflection of the same shot', () => {
@@ -1009,15 +966,6 @@ describe('alignment shield', () => {
     expect(c.wraps).toBe(o.b.wraps);
   });
 
-  it('copies a Bounce echo parallel, since it is not aimed', () => {
-    const { pool, ctx } = setup();
-    ctx.echoes = [];
-    PLAIN.onHit(makeShield('plain', 40, 22), shot(pool, BOUNCE), CX, CY, ctx);
-    const o = ctx.echoes[0];
-    const c = copyEcho(o, { x: CX, y: CY }, OTHER, 22, ctx)!;
-    expect(c.vx).toBeCloseTo(o.b.vx);
-    expect(c.vy).toBeCloseTo(o.b.vy);
-  });
 });
 
 describe('echo speeds', () => {
@@ -1070,7 +1018,7 @@ describe('a Blitz shield always ends in a burst', () => {
 
   it('the hit that empties it sets one off, whatever the weapon, and the beam', () => {
     for (const [max, threshold] of [[8, 4], [10, 5], [30, 12], [220, 12]]) {
-      for (const w of [PING, PAYLOAD, CHASER, BOUNCE, SPAM, BROADCAST]) {
+      for (const w of [PING, PAYLOAD, CHASER, DRAFT, SPAM, BROADCAST]) {
         const { last } = empty(max, threshold, (s, pool, ctx) => hitShield(s, shot(pool, w), CX, CY, ctx));
         expect(last, `${w.name} ${max}`).toBe('burst');
       }

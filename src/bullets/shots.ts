@@ -69,12 +69,6 @@ export interface ShotDef {
   echoHoming?: Homing;
   /** Multiplies its echo's speed (1 = a normal reflection). */
   echoSpeed?: number;
-  /**
-   * A pinball (Bounce): rebounds off each shield it hits, up to `hits` of them, and off
-   * the edges of the screen up to `walls` times. Its echo isn't aimed: it leaves the shield
-   * the way the ball does, and flies straight off the screen.
-   */
-  pinball?: { hits: number; walls: number };
   /** Fires bullets of its own in flight. */
   emit?: EmitterSpec;
   /** A continuous beam instead of bullets. */
@@ -127,7 +121,7 @@ export const MINE_MIN_RADIUS = 5;
 
 /**
  * How an enemy's own bullet is drawn: like the weapon that behaves the same way.
- * Exploding or splitting = Spam's mine, bouncing = Bounce's spin, homing = Chaser's
+ * Exploding or splitting = Spam's mine, bouncing = a spinning spot, homing = Chaser's
  * comet, wobbling = Payload's rim. One that has finished homing is plain, and one waiting to
  * move is hollow. A bullet's own look comes first.
  */
@@ -210,22 +204,16 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     echoSpeed: 1.35,
   },
   /**
-   * One big ball that survives a hit: it rebounds off shields and walls, so it can hit
-   * again, or hit what's behind you. Each hit sends an echo, which rebounds like the ball.
+   * Saved in the air while you hold fire, then all sent at once when you let go, each at
+   * the enemy nearest to it (see weapons/drafts.ts). So the echoes come in one wave.
    */
-  bounce: {
-    id: 'bounce',
-    spec: {
-      radius: 11,
-      speed: 9,
-      power: 6,
-      windFactor: 0.6,
-      motion: 'straight',
-      tint: PLAYER_SHOT,
-    },
+  draft: {
+    id: 'draft',
+    spec: { radius: 6.5, speed: 12, power: 2.5, windFactor: 0.2, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
-    look: 'spin',
-    pinball: { hits: 3, walls: 4 },
+    look: 'letter',
+    // A plain reflection would be 4.8: too fast for a whole wave. 3.4.
+    echoSpeed: 0.7,
   },
   /**
    * A big shell the wind carries. When it hits a shield it bursts into 6 fragments
@@ -257,7 +245,7 @@ export function echoOf(shot: ShotType | null): EchoFan {
   return shot ? SHOTS[shot].echo : SINGLE;
 }
 
-/** Gives a freshly fired player shot its type's flight behaviour (homing, bouncing, splitting). */
+/** Gives a freshly fired player shot its type's flight behaviour (homing, splitting). */
 export function launchShot(b: Bullet, def: ShotDef): void {
   b.wrapsBottom = def.wrapsBottom ?? 0;
   b.shot = def.id;
@@ -265,8 +253,6 @@ export function launchShot(b: Bullet, def: ShotDef): void {
     b.turnRate = def.homing.turnRate;
     b.homeTicks = def.homing.ticks;
   }
-  b.walls = def.pinball?.walls ?? 0;
-  b.hits = def.pinball?.hits ?? 0;
   if (def.emit) armEmitter(b, def.emit);
 }
 
