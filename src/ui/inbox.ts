@@ -1164,8 +1164,11 @@ export interface InboxThread {
 
 /** A random inbox: every `always` thread, then random threads to fill INBOX_SIZE. Newest first. */
 export function pickInbox(rng: Rng, name: string, now = new Date(), size = INBOX_SIZE): InboxThread[] {
-  const pool = shuffle(rng, fillerPool(name));
-  const picked = [...pool.filter((t) => t.always), ...pool.filter((t) => !t.always)].slice(0, size);
+  const pool = fillerPool(name);
+  const picked = pool.filter((t) => t.always);
+  const rest = pool.filter((t) => !t.always);
+  // Taking each pick out of `rest` means no thread shows twice.
+  while (picked.length < size && rest.length) picked.push(...rest.splice(rng.int(0, rest.length - 1), 1));
   const last = (t: FillerThread): number => t.emails[t.emails.length - 1].ago;
   return picked
     .sort((a, b) => last(a) - last(b))
@@ -1174,15 +1177,6 @@ export function pickInbox(rng: Rng, name: string, now = new Date(), size = INBOX
       unread: t.unread,
       emails: t.emails.map((e) => ({ from: e.from, role: e.role, body: e.body, time: when(new Date(now.getTime() - e.ago * 60_000), now) })),
     }));
-}
-
-function shuffle<T>(rng: Rng, items: T[]): T[] {
-  const a = items.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = rng.int(0, i);
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
 }
 
 const TZ = 'Asia/Singapore';
