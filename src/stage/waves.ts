@@ -654,21 +654,49 @@ export function pickWaves(r: Rng, reqs: readonly WaveRequest[]): Wave[] {
 
 // ------------------------------------------------------------------ preview
 
-/** Reads `?waves=3&shields=leverage,blitz` from the page URL (null without `waves`). */
-export function waveGalleryFromUrl(search: string): WaveRequest | null {
-  const q = new URLSearchParams(search);
-  if (!q.has('waves')) return null;
-  const shields = (q.get('shields') ?? '').split(',').filter((s): s is ShieldId => Object.hasOwn(SHIELDS, s));
-  return { difficulty: Number(q.get('waves')) || 1, shields };
+/** What the preview draws waves from; 'random' draws afresh for each wave. */
+export interface WaveGallery {
+  difficulty: number | 'random';
+  shields: ShieldId[] | 'random';
 }
 
-/** Preview: random waves for the request, one after another, each until cleared or 20 seconds. */
-export function* waveGallery(a: Arena, req: WaveRequest): ScriptGen {
+/** Reads `?waves=3&shields=leverage,blitz` from the page URL (null without `waves`). Either can be `random`. */
+export function waveGalleryFromUrl(search: string): WaveGallery | null {
+  const q = new URLSearchParams(search);
+  const waves = q.get('waves');
+  if (waves === null) return null;
+  const shields = q.get('shields') ?? '';
+  return {
+    difficulty: waves === 'random' ? 'random' : Number(waves) || 1,
+    shields: shields === 'random' ? 'random' : shields.split(',').filter((s): s is ShieldId => Object.hasOwn(SHIELDS, s)),
+  };
+}
+
+/** One to four different special shields. */
+function randomShields(r: Rng): ShieldId[] {
+  const left = (Object.keys(SHIELDS) as ShieldId[]).filter((s) => s !== 'plain');
+  return Array.from({ length: r.int(1, 4) }, () => left.splice(r.int(0, left.length - 1), 1)[0]);
+}
+
+/** The next wave of a preview. */
+export function galleryWave(r: Rng, g: WaveGallery, avoid: readonly string[] = []): Wave {
+  return pickWave(r, {
+    difficulty: g.difficulty === 'random' ? r.int(1, MAX_DIFFICULTY) : g.difficulty,
+    shields: g.shields === 'random' ? randomShields(r) : g.shields,
+    avoid,
+  });
+}
+
+/** Preview: random waves, one after another, each until cleared or 20 seconds. */
+export function* waveGallery(a: Arena, g: WaveGallery): ScriptGen {
   let last: string[] = [];
   for (;;) {
-    const wave = pickWave(a.rng, { ...req, avoid: last });
+    const wave = galleryWave(a.rng, g, last);
     last = [wave.parts[0].name];
-    a.caption(`DIFFICULTY ${wave.difficulty}\n${wave.parts.map((p) => `${p.name} (${p.rating})`).join(' + ')}`, 120);
+    a.caption(
+      `DIFFICULTY ${wave.difficulty} · ${SHIELDS[wave.main].name.toUpperCase()}\n${wave.parts.map((p) => `${p.name} (${p.rating})`).join('\n+ ')}`,
+      120,
+    );
     wave.spawn(a);
     for (let t = 0; t < 60 * 20 && a.enemyCount() > 0; t++) yield 1;
     a.retreatAll();

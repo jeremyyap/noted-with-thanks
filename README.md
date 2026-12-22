@@ -67,7 +67,7 @@ Practice against a single shield type, with no enemy attacks (only your own shot
 `granularity`, `resilience`, `disruption`, `synergy`).
 
 To preview random waves, open `http://localhost:5173/?waves=4&shields=leverage,synergy`: the
-difficulty (1–7) and the special shields allowed (none = all Plain). `N` skips to the next wave (with F3 on).
+difficulty (1–7) and the special shields allowed (none = all Plain). Either can be `random`. `N` skips to the next wave (with F3 on).
 
 To see bullets that fire bullets (sprinklers, mines, cluster shells), open
 http://localhost:5173/?demo=emitters.

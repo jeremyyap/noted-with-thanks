@@ -243,6 +243,11 @@ export class Game implements Arena {
     const search = window.location.search;
     const practiceShield = practiceShieldFromUrl(search);
     const waves = waveGalleryFromUrl(search);
+    if (waves) {
+      // Different waves on every load.
+      this.rng = new Rng((Math.random() * 2 ** 32) >>> 0);
+      this.shieldCtx.rng = this.rng;
+    }
     this.run = null;
     if (demoFromUrl(search) || practiceShield || waves || new URLSearchParams(search).has('stage1')) {
       this.stage = new Script(

@@ -6,7 +6,7 @@ import { SYNERGY_RANGE, type Enemy } from '../src/enemies/enemy';
 import { newRun, shieldsForWave } from '../src/run/run';
 import { SHIELDS, type ShieldId } from '../src/shields/shields';
 import type { Arena } from '../src/stage/arena';
-import { ESCORTS, MAX_DIFFICULTY, pickWave, pickWaves, SQUADS, waveGalleryFromUrl, type Wave } from '../src/stage/waves';
+import { ESCORTS, galleryWave, MAX_DIFFICULTY, pickWave, pickWaves, SQUADS, waveGalleryFromUrl, type Wave } from '../src/stage/waves';
 
 const LEVELS = Array.from({ length: MAX_DIFFICULTY }, (_, i) => i + 1);
 const SPECIAL = (Object.keys(SHIELDS) as ShieldId[]).filter((s) => s !== 'plain');
@@ -204,6 +204,14 @@ describe('the preview URL', () => {
   it('reads the difficulty and shields', () => {
     expect(waveGalleryFromUrl('?waves=3&shields=leverage,nope,blitz')).toEqual({ difficulty: 3, shields: ['leverage', 'blitz'] });
     expect(waveGalleryFromUrl('?waves')).toEqual({ difficulty: 1, shields: [] });
+    expect(waveGalleryFromUrl('?waves=random&shields=random')).toEqual({ difficulty: 'random', shields: 'random' });
     expect(waveGalleryFromUrl('?sandbox')).toBeNull();
+  });
+
+  it('random draws every difficulty and every special shield', () => {
+    const r = new Rng(1);
+    const waves = seeds(200).map(() => galleryWave(r, { difficulty: 'random', shields: 'random' }));
+    expect(new Set(waves.map((w) => w.difficulty)).size).toBe(MAX_DIFFICULTY);
+    expect(new Set(waves.map((w) => w.main))).toEqual(new Set(SPECIAL));
   });
 });
