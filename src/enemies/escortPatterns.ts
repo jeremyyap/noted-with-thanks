@@ -22,13 +22,14 @@ const PART = 8;
 const DOWN = Math.PI / 2;
 const TAU = Math.PI * 2;
 
-export type EscortAttack = (a: Arena, every: number) => (e: Enemy) => ScriptGen;
+/** Fires every so many ticks. `first` is when it starts, if not at random. */
+export type EscortAttack = (a: Arena, every: number, first?: number) => (e: Enemy) => ScriptGen;
 
 export const repeat =
   (shoot: (a: Arena, e: Enemy) => ScriptGen | void): EscortAttack =>
-  (a, every) =>
+  (a, every, first) =>
     function* (e) {
-      yield startDelay(a);
+      yield startDelay(a, first);
       for (;;) {
         if (inView(e)) {
           const script = shoot(a, e);
@@ -60,7 +61,7 @@ export const returningRing = repeat((a, e) => {
 
 /** An attack fired each time an enemy that goes from place to place (see dash) comes to a stop. */
 const onArrival =
-  (shoot: (a: Arena, e: Enemy) => void): EscortAttack =>
+  (shoot: (a: Arena, e: Enemy) => ScriptGen | void): EscortAttack =>
   (a) =>
     function* (e) {
       let [x, y] = [e.x, e.y];
@@ -69,7 +70,8 @@ const onArrival =
         yield 1;
         const still = e.x === x && e.y === y;
         [x, y] = [e.x, e.y];
-        if (still && moving && inView(e)) shoot(a, e);
+        const script = still && moving && inView(e) ? shoot(a, e) : undefined;
+        if (script) yield* script;
         moving = !still;
       }
     };
@@ -78,11 +80,44 @@ const onArrival =
 const LAWYER_WARNING = 90;
 const LAWYER_BEAM = 48;
 
-/** Legal: thin lines show where the lasers will be, the middle one through you; then all of them fire, and stay a while. */
-export const lasers = onArrival((a, e) => {
+/** Where a line from (x, y) at this angle leaves the screen. */
+function screenEdge(x: number, y: number, angle: number): [number, number] {
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  const d = Math.min(c > 0 ? (W - x) / c : c < 0 ? -x / c : Infinity, s > 0 ? (H - y) / s : s < 0 ? -y / s : Infinity);
+  return [x + c * d, y + s * d];
+}
+
+/** No sparks this close to you (px): you couldn't see them coming. */
+const SPARK_CLEARANCE = 90;
+
+/**
+ * Legal: thin lines show where the lasers will be, the middle one through you; then all of them fire, and stay a while.
+ * Where each one hits the edge of the screen, it throws sparks back.
+ */
+export const lasers = onArrival(function* (a, e) {
   const aim = angleTo(a, e);
-  for (const off of [-0.64, -0.32, 0, 0.32, 0.64]) fireLaser(a.pool, e.x, e.y, aim + off, ENEMY_COLOR, LAWYER_WARNING, LAWYER_BEAM);
+  const { x, y } = e;
+  const angles = [-0.64, -0.32, 0, 0.32, 0.64].map((off) => aim + off);
+  for (const ang of angles) fireLaser(a.pool, x, y, ang, ENEMY_COLOR, LAWYER_WARNING, LAWYER_BEAM);
+  yield LAWYER_WARNING;
+  for (const ang of angles) {
+    const [ex, ey] = screenEdge(x, y, ang);
+    if (Math.hypot(a.player.x - ex, a.player.y - ey) < SPARK_CLEARANCE) continue;
+    for (const off of [-0.7, -0.25, 0.25, 0.7]) fire(a, ex, ey, ang + Math.PI + off, 0.6, { radius: BIG, motion: 'accel', accel: 0.012, maxSpeed: 1.7, windFactor: 0 });
+  }
 });
+
+/** One laser at you, and half a turn later a ring. Its warning is as long as the lawyer's, but the laser is brief: a gentle first one. */
+export const pointer: EscortAttack = (a, every, first) =>
+  function* (e) {
+    yield startDelay(a, first);
+    for (;;) {
+      if (inView(e)) fireLaser(a.pool, e.x, e.y, angleTo(a, e), ENEMY_COLOR, LAWYER_WARNING);
+      yield Math.round(every / 2);
+      if (inView(e)) ring(a, e, 10, 1.7, a.rng.range(0, TAU), { radius: BIG });
+      yield Math.round(every / 2);
+    }
+  };
 
 /** HR: two braids, one either side of you, each a pair of waves that weave across each other and leave a gap wherever they part. */
 export const braid = repeat(function* (a, e) {
@@ -112,20 +147,21 @@ export const splitter = repeat((a, e) => {
   });
   fan(a, e, angleTo(a, e), 3, 1.1, 2, {
     radius: 13,
-    emit: split(105, { speed: 1.9, radius: BIG, emit: split(60, { speed: 1.9, radius: PART }) }),
+    emit: split(135, { speed: 1.9, radius: BIG, emit: split(75, { speed: 1.9, radius: PART }) }),
   });
 });
 
-/** Facilities: two big nuts that drift down and apart, to either side of the floor, giving off six-way rings all the way. */
+/** Facilities: two big nuts that drift down and apart, to either side of the floor, giving off six-way rings in turn all the way. */
 export const sprinkler = repeat((a, e) => {
-  for (const x of [50, W - 50]) {
+  const every = 84;
+  for (const [x, delay] of [[50, every], [W - 50, every * 1.5]]) {
     // 1 px a tick downward, whatever the angle.
     const [dx, dy] = [x - e.x, H - e.y];
     fire(a, e.x, e.y, Math.atan2(dy, dx), Math.hypot(dx, dy) / dy, {
       radius: 15,
       windFactor: 0,
       look: 'hexagon',
-      emit: { shape: 'ring', count: 6, every: 60, times: 0, turn: 0.3, child: { speed: 1.5, radius: PART } },
+      emit: { shape: 'ring', count: 6, every, delay, times: 0, turn: 0.3, child: { speed: 1.5, radius: PART } },
     });
   }
 });
@@ -173,8 +209,8 @@ const BALL_RADIUS = 15;
 const BALL_GRAVITY = 0.025;
 const BALL_BOUNCE = 0.6;
 
-/** Two big balls, one to each side, that bounce low along the floor and burst as they land the second time. */
-export const beachBall = repeat((a, e) => {
+/** Two balloons, one to each side, that bounce low along the floor and pop into confetti as they land the second time. */
+export const balloons = repeat((a, e) => {
   for (const side of [-1, 1]) {
     const ang = DOWN + side * a.rng.range(1.0, 1.5);
     const speed = 1.9;
@@ -189,8 +225,8 @@ export const beachBall = repeat((a, e) => {
       accel: BALL_GRAVITY,
       bounciness: BALL_BOUNCE,
       bounces: 3,
-      look: 'ball',
-      emit: { shape: 'ring', count: 16, every: Math.round(second), times: 1, popAfter: true, child: { speed: 1.9, radius: PART } },
+      look: 'balloon',
+      emit: { shape: 'ring', count: 16, every: Math.round(second), times: 1, popAfter: true, child: { speed: 1.9, radius: PART, look: 'square' } },
     });
   }
 });
@@ -223,8 +259,8 @@ const lob = (a: Arena, e: Enemy, vx: number, vy: number, bounces: number, bounci
   fire(a, e.x, e.y, Math.atan2(vy, vx), Math.hypot(vx, vy), { radius: BIG, windFactor: 0, motion: 'boomerang', accel: BALL_GRAVITY, bounciness, bounces });
 
 /** Shots in one swing of a hose, and the ticks between them. */
-const HOSE_SHOTS = 9;
-const HOSE_STEP = 12;
+const HOSE_SHOTS = 7;
+const HOSE_STEP = 16;
 
 /**
  * A hose at one side of the screen: a jet that arcs down to the floor and splashes along it. Where it
@@ -239,7 +275,7 @@ export const hose: EscortAttack = (a, every) =>
         const k = i / (HOSE_SHOTS - 1);
         const reach = 20 + (out ? k : 1 - k) * (W - 90);
         const fall = Math.sqrt((2 * (H - BIG - e.y)) / BALL_GRAVITY);
-        if (inView(e)) lob(a, e, ((e.x < W / 2 ? 1 : -1) * reach) / fall, 0, 1, 0.4);
+        if (inView(e)) lob(a, e, ((e.x < W / 2 ? 1 : -1) * reach) / fall, 0, 3, 0.6);
         yield HOSE_STEP;
       }
       yield every;
@@ -278,11 +314,11 @@ export const arrivalRings = onArrival((a, e) => {
   ring(a, e, n, 1.7, from + Math.PI / n, { radius: BIG });
 });
 
-/** Three shots up and three down at a time, from an enemy crossing the middle of the screen, and cups that fall off and bounce along the floor. */
+/** Two shots up and two down at a time, from an enemy crossing the middle of the screen, and a cup that falls off and bounces along the floor. */
 export const spills = repeat((a, e) => {
   if (Math.hypot(a.player.x - e.x, a.player.y - e.y) < RING_CLEARANCE) return;
-  for (const way of [-DOWN, DOWN]) fan(a, e, way, 3, 1.1, 2, { radius: BIG, windFactor: 0 });
-  for (const side of [-1, 1]) lob(a, e, side * a.rng.range(0.6, 2), a.rng.range(-1.5, 0), 3, 0.6);
+  for (const way of [-DOWN, DOWN]) fan(a, e, way, 2, 0.6, 2, { radius: BIG, windFactor: 0 });
+  lob(a, e, a.rng.range(-1.8, 1.8), 0, 3, 0.6);
 });
 
 /** Suds thrown up from the floor every which way, some high and some low, that rain back down and bounce. */

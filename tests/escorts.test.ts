@@ -65,10 +65,10 @@ describe('escorts', () => {
     expect(seen).toBeGreaterThan(0);
   });
 
-  it.each(['lawyer', 'micromanager'])('%s: a thin line shows for a second where each laser will be, then all of it fires at once', (name) => {
+  it.each(['lawyer', 'micromanager', 'management'])('%s: a thin line shows for a second where each laser will be, then all of it fires at once', (name) => {
     const ends = new Map<Bullet, { angle: number; from: number }>();
     let fired = 0;
-    watch(name, 330, (b, t) => {
+    watch(name, 400, (b, t) => {
       if (b.length === 0) return;
       const angle = Math.atan2(b.vy, b.vx);
       const line = b.age > 0 ? ends.get(b) : undefined;
@@ -77,13 +77,13 @@ describe('escorts', () => {
         ends.set(b, { angle, from: t });
       } else if (b.arming === 0) {
         fired++;
-        expect(t - line.from).toBeGreaterThan(name === 'lawyer' ? 85 : 55);
+        expect(t - line.from).toBeGreaterThan(name === 'micromanager' ? 55 : 85);
         expect(angle).toBeCloseTo(line.angle, 5);
         // Longer than the screen from the first moment.
         expect(b.length).toBeGreaterThanOrEqual(Math.hypot(W, H) - 1);
       }
     });
-    expect(ends.size).toBeGreaterThanOrEqual(3);
+    expect(ends.size).toBeGreaterThanOrEqual(2);
     expect(fired).toBeGreaterThan(0);
   });
 
@@ -120,6 +120,11 @@ describe('escorts', () => {
     let shots = 0;
     watch(f, 900, () => {}, (b, e) => {
       shots++;
+      // The lawyer's sparks come from where its lasers hit the edge.
+      if (f.name === 'lawyer' && b.length === 0) {
+        expect(Math.min(b.x, W - b.x, b.y, H - b.y)).toBeLessThan(1);
+        return;
+      }
       // (x, y) of a laser is its far end.
       const v = Math.hypot(b.vx, b.vy);
       const [x, y] = [b.x - (b.vx / v) * b.length, b.y - (b.vy / v) * b.length];

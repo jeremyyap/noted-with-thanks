@@ -3,12 +3,13 @@ import { bob, dash, hop, oval, roam, shadow, sweepAcross, type Mover } from '../
 import {
   arrivalRings,
   arcWall,
-  beachBall,
+  balloons,
   BIG,
   braid,
   hose,
   lasers,
   levelShots,
+  pointer,
   returningRing,
   shadower,
   spills,
@@ -20,7 +21,7 @@ import {
   turrets,
   type EscortAttack,
 } from '../enemies/escortPatterns';
-import { doubleRing, ringPulse, scatter, stack, sweep } from '../enemies/patterns';
+import { doubleRing, scatter, stack, sweep } from '../enemies/patterns';
 import { mx, type Attack, type Formation, type Kit } from './squads';
 
 /** The highest an escort stays, clear of the lives and bombs. */
@@ -30,8 +31,6 @@ const TOP = 105;
 const supervisor: Attack = (k) => sweep(k.a, { width: 1.9, steps: 7, gap: 8, speed: 2.0, rest: k.every(70), radius: BIG });
 /** Two rings, the second in the gaps of the first. */
 const manager: Attack = (k) => doubleRing(k.a, { every: k.every(130), n: 11, speed: 1.7, gap: 22, radius: BIG });
-/** Each of a management team fires single rings. */
-const colleague: Attack = (k) => ringPulse(k.a, { every: k.every(110), n: 10, speed: 1.7, radius: BIG });
 const messenger: Attack = (k) => scatter(k.a, { every: k.every(140), n: 4, spread: 0.75, speed: [1.6, 2.8], radius: BIG });
 /** Three couriers take turns to fire. */
 const courier = (k: Kit, i: number) => {
@@ -116,12 +115,14 @@ const KINDS: Formation[] = [
   // Talks in circles, and walks in a wide one.
   single('consultant', 3, spiral, 9, (_, s) => roam(W / 2, TOP + 60, oval(120, 60, s * 560, -Math.PI / 2))),
   {
-    // Three, for ever reorganising: they turn about the middle.
+    // Three, for ever reorganising: they turn about the middle, and take turns to point at you.
     name: 'management',
     rating: 3,
     build(k) {
       const s = k.side();
-      for (let i = 0; i < 3; i++) k.spawn('main', 30, roam(W / 2, TOP + 120, oval(150, 120, s * 900, -Math.PI / 2 + (i / 3) * Math.PI * 2)), colleague);
+      const every = k.every(255);
+      const turn = Math.round(every / 3);
+      for (let i = 0; i < 3; i++) k.spawn('main', 30, roam(W / 2, TOP + 120, oval(150, 120, s * 900, -Math.PI / 2 + (i / 3) * Math.PI * 2)), (kit) => pointer(kit.a, every, 70 + i * turn));
     },
   },
   {
@@ -137,7 +138,7 @@ const KINDS: Formation[] = [
     name: 'fire wardens',
     rating: 3,
     build(k) {
-      for (const s of [-1, 1]) k.spawn('main', 32, roam(mx(s, 45), 180, oval(0, 60, 400, (s * Math.PI) / 2)), (kit) => hose(kit.a, kit.every(120)));
+      for (const s of [-1, 1]) k.spawn('main', 32, roam(mx(s, 45), 180, oval(0, 60, 400, (s * Math.PI) / 2)), (kit) => hose(kit.a, kit.every(160)));
     },
   },
   // Steps up to the microphone, and back.
@@ -150,11 +151,12 @@ const KINDS: Formation[] = [
     dash([0, 1, 2, 3, 4, 5].map((i) => [W / 2 + s * 80 * Math.sin((i / 3) * Math.PI), TOP + 65 * (1 - Math.cos((i / 3) * Math.PI))]), 45, 45),
   ),
   {
-    // One each side at mid-height, going round and round, opposite ways.
+    // One each side at mid-height, going round and round, opposite ways, and firing in turn.
     name: 'recyclers',
     rating: 4,
     build(k) {
-      for (const s of [-1, 1]) k.spawn('main', 32, roam(mx(s, 110), H * 0.45, oval(40, 40, s * 300, Math.PI / 2)), (kit) => returningRing(kit.a, kit.every(330)));
+      const every = k.every(330);
+      for (const s of [-1, 1]) k.spawn('main', 32, roam(mx(s, 110), H * 0.45, oval(40, 40, s * 300, Math.PI / 2)), (kit) => returningRing(kit.a, every, s < 0 ? 70 : 70 + Math.round(every / 2)));
     },
   },
   {
@@ -166,14 +168,14 @@ const KINDS: Formation[] = [
     },
   },
   // Pushes the trolley across the middle of the screen and back, spilling as it goes.
-  single('tea lady', 4, spills, 62, (_, s) => sweepAcross(s, H * 0.48, 640)),
+  single('tea lady', 4, spills, 78, (_, s) => sweepAcross(s, H * 0.48, 640)),
   // ---- 5
   // Looks over your shoulder wherever you go.
   single('auditor', 5, shadower, 320, (k, s) => shadow(k.a.player, mx(s, 330), TOP, 1.3)),
   // Darts in for a closer look, and out again.
   single('micromanager', 5, turrets, 230, (_, s) => dash([[mx(s, 90), TOP], [W / 2, H * 0.42], [mx(s, W - 90), TOP], [W / 2, H * 0.3]], 75, 45)),
-  // Bounces about like its ball.
-  single('event organiser', 5, beachBall, 220, () => roam(W / 2, TOP + 80, hop(150, 75, 620, 3))),
+  // Bounces about like its balloons.
+  single('event organiser', 5, balloons, 220, () => roam(W / 2, TOP + 80, hop(150, 75, 620, 3))),
   {
     // Argues its case from one side of the screen, then the other.
     name: 'lawyer',
@@ -184,7 +186,7 @@ const KINDS: Formation[] = [
     },
   },
   // Sweeps the floor from side to side for good, suds flying.
-  single('cleaner', 5, suds, 13, (_, s) => sweepAcross(s, H - 45, 520)),
+  single('cleaner', 5, suds, 26, (_, s) => sweepAcross(s, H - 45, 520)),
 ];
 
 /** Their bullets are the colour of their shields; a swarm's are white. */

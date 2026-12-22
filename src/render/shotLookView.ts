@@ -132,12 +132,14 @@ export class ShotLookView {
       const [c, n] = [b.vx / s, b.vy / s];
       const at = (f: number, w: number) => [x + (c * f - n * w) * r, y + (n * f + c * w) * r] as const;
       g.moveTo(...at(-0.2, -0.55)).lineTo(...at(0.45, 0)).lineTo(...at(-0.2, 0.55)).stroke(line);
-    } else if (look === 'ball') {
-      // A beach ball: three dark panels, spinning.
-      for (let k = 0; k < 3; k++) {
-        const from = b.age * 0.05 + (k / 3) * Math.PI * 2;
-        g.moveTo(x, y).arc(x, y, r * 0.9, from, from + Math.PI / 3).closePath().fill(fill);
-      }
+    } else if (look === 'balloon') {
+      // A shine, and below it a knot and a string that swings as it goes.
+      g.ellipse(x - r * 0.35, y - r * 0.4, r * 0.2, r * 0.3).fill({ color: 0xffffff, alpha: fill.alpha * 0.75 });
+      g.poly([x, y + r * 0.85, x - r * 0.3, y + r * 1.3, x + r * 0.3, y + r * 1.3]).fill({ color: b.tint, alpha: fill.alpha });
+      const swing = Math.sin(b.age * 0.09) * r * 0.45;
+      g.moveTo(x, y + r * 1.3)
+        .quadraticCurveTo(x + swing, y + r * 1.8, x - swing * 0.6, y + r * 2.4)
+        .stroke({ width: 1.5, color: b.tint, alpha: fill.alpha * 0.8 });
     }
   }
 
