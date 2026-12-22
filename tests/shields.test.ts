@@ -329,7 +329,6 @@ describe('blitz shield', () => {
     const needleRing = ring(PING);
     expect(orbRing[0].radius).toBeGreaterThan(needleRing[0].radius);
     expect(orbRing[0].speed()).toBeLessThan(needleRing[0].speed());
-    expect(orbRing[0].windFactor).toBe(1);
     expect(orbRing[0].motion).toBe('sine');
   });
 });
@@ -516,7 +515,7 @@ describe('laser contact', () => {
     const tail = () => Math.hypot(l.x - (l.vx / l.speed()) * l.length - CX, l.y - (l.vy / l.speed()) * l.length - CY);
     const start = tail();
     for (let t = 0; t < 100; t++) {
-      stepBullet(l, { x: 0, y: 0 });
+      stepBullet(l);
       growLance(l);
       if (l.growTo > 0) expect(tail()).toBeCloseTo(start, 5);
     }
@@ -753,7 +752,7 @@ describe('homing echoes', () => {
     for (let t = 0; t < 1000 && Math.max(...echoes.map((e) => e.y)) < PLAYER_POS.y; t++) {
       for (const e of echoes) {
         steerToward(e, PLAYER_POS.x + e.homeDX, PLAYER_POS.y + e.homeDY);
-        stepBullet(e, { x: 0, y: 0 });
+        stepBullet(e);
       }
     }
     const xs = echoes.map((e) => e.x).sort((a, b) => a - b);

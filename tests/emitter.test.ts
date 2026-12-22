@@ -4,7 +4,6 @@ import { stepBullet } from '../src/bullets/motion';
 import { BulletPool } from '../src/bullets/pool';
 
 const TARGET = { x: 200, y: 500 };
-const CALM = { x: 0, y: 0 };
 
 function parent(pool: BulletPool, spec: EmitterSpec) {
   const b = pool.alloc()!;
@@ -100,7 +99,7 @@ describe('emitters', () => {
     for (let t = 0; t < 20; t++) {
       for (let i = pool.count - 1; i >= 0; i--) {
         const x = pool.active[i];
-        stepBullet(x, CALM);
+        stepBullet(x);
         if (x.emit && stepEmitter(x, pool, TARGET)) pool.release(x);
       }
     }
@@ -124,7 +123,7 @@ describe('emitters', () => {
     b.vx = 4;
     b.motion = 'brake';
     b.accel = 0.05;
-    for (let t = 0; t < 120; t++) stepBullet(b, CALM);
+    for (let t = 0; t < 120; t++) stepBullet(b);
     expect(b.speed()).toBeLessThan(0.01);
     expect(b.x).toBeLessThan(4 / 0.05 + 1); // total travel is bounded
   });

@@ -13,7 +13,6 @@ export interface Textures {
   orb: Texture;
   /** A plain disc, without the orb's dark edge. */
   dot: Texture;
-  streak: Texture;
   /** A soft round glow, drawn behind bullets. */
   glow: Texture;
   /** A piece of grid line: a thin core in a faint halo. */
@@ -46,11 +45,10 @@ export function makeTextures(renderer: Renderer): Textures {
     .fill({ color: 0xffffff, alpha: 0.2 })
     .rect(0, 2, LINE_LENGTH, 1)
     .fill(0xffffff);
-  const streak = new Graphics().rect(0, 0, 10, 1.5).fill(0xffffff);
   const make = (g: Graphics) => {
     const t = renderer.generateTexture({ target: g, resolution: 2, antialias: true });
     g.destroy();
     return t;
   };
-  return { orb: make(orb), dot: make(dot), streak: make(streak), glow: make(glow), line: make(line) };
+  return { orb: make(orb), dot: make(dot), glow: make(glow), line: make(line) };
 }

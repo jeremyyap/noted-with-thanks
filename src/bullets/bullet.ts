@@ -16,8 +16,7 @@ export type ShotType = 'ping' | 'broadcast' | 'payload' | 'chaser' | 'draft' | '
  * One bullet slot. Player shots, enemy shots and reflected shots all share this shape,
  * which is what lets a shield turn a player shot into an enemy shot in place.
  *
- * vx/vy is the bullet's own (base) velocity; motion patterns add to it, and
- * dx/dy is the drift the wind has built up.
+ * vx/vy is the bullet's own (base) velocity; motion patterns add to it.
  */
 export class Bullet {
   alive = false;
@@ -28,13 +27,10 @@ export class Bullet {
   y = 0;
   vx = 0;
   vy = 0;
-  dx = 0;
-  dy = 0;
   radius = 4;
   power = 1;
   /** Player shots: the damage multiplier it was fired with, already in `power` (its fragments get it too). */
   boost = 1;
-  windFactor = 0;
 
   motion: Motion = 'straight';
   /** sine: wobble amplitude (px/tick) and angular frequency (rad/tick). */
@@ -130,11 +126,10 @@ export class Bullet {
   constructor(readonly id: number) {}
 
   reset(): void {
-    this.x = this.y = this.vx = this.vy = this.dx = this.dy = 0;
+    this.x = this.y = this.vx = this.vy = 0;
     this.radius = 4;
     this.power = 1;
     this.boost = 1;
-    this.windFactor = 0;
     this.motion = 'straight';
     this.amp = this.freq = this.phase = this.accel = this.maxSpeed = 0;
     this.age = 0;
@@ -172,7 +167,6 @@ export interface BulletSpec {
   radius: number;
   speed: number;
   power: number;
-  windFactor: number;
   motion: Motion;
   amp?: number;
   freq?: number;
@@ -186,7 +180,6 @@ export function applySpec(b: Bullet, spec: BulletSpec, angle: number, speed = sp
   b.vy = Math.sin(angle) * speed;
   b.radius = spec.radius;
   b.power = spec.power;
-  b.windFactor = spec.windFactor;
   b.motion = spec.motion;
   b.amp = spec.amp ?? 0;
   b.freq = spec.freq ?? 0;

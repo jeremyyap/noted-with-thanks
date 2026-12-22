@@ -56,7 +56,7 @@ export const PING: WeaponDef = {
   name: 'Ping',
   fireInterval: 5,
   color: 0x7fd8ff,
-  blurb: 'fast · reliable · ignores wind',
+  blurb: 'fast · reliable',
   shot: 'ping',
   bullet: SHOTS.ping.spec,
   fire(ctx) {
@@ -75,7 +75,7 @@ export const BROADCAST: WeaponDef = {
   name: 'Broadcast',
   fireInterval: 7,
   color: 0x9dff8a,
-  blurb: 'wide fan · many hits · some drift',
+  blurb: 'wide fan · many hits',
   shot: 'broadcast',
   bullet: SHOTS.broadcast.spec,
   fire(ctx) {
@@ -94,7 +94,7 @@ export const PAYLOAD: WeaponDef = {
   name: 'Payload',
   fireInterval: 16,
   color: 0xd59bff,
-  blurb: 'big · heavy · weaves · rides the wind',
+  blurb: 'big · heavy · weaves',
   shot: 'payload',
   bullet: SHOTS.payload.spec,
   fire(ctx) {
@@ -146,7 +146,7 @@ export const DRAFT: WeaponDef = {
   },
 };
 
-/** Two big shells that ride the wind, one each way, and burst on impact into fragments that cross the screen: for groups. */
+/** Two big shells, one each way, that burst on impact into fragments that cross the screen: for groups. */
 export const SPAM: WeaponDef = {
   id: 'spam',
   name: 'Spam',
@@ -179,16 +179,16 @@ export const WEAPONS: WeaponDef[] = [PING, BROADCAST, PAYLOAD, CHASER, DRAFT, SP
 /** Shown when a weapon is offered: what it is good and bad at, a few words each. */
 export const PROS_CONS: Record<WeaponId, { pros: string[]; cons: string[] }> = {
   ping: {
-    pros: ['fast, steady fire', 'ignores wind', 'pushback comes one shot at a time'],
+    pros: ['fast, steady fire', 'pushback comes one shot at a time'],
     cons: ['low damage per shot', 'hits only what is straight ahead'],
   },
   broadcast: {
     pros: ['wide fan hits whole groups', 'side pellets never get pushback'],
-    cons: ['centre pellet comes back as a fan', 'drifts in the wind'],
+    cons: ['centre pellet comes back as a fan', 'fewer hits from far away'],
   },
   payload: {
     pros: ['heavy hits drain shields fast', 'big, and sweeps from side to side'],
-    cons: ['its pushback weaves widely too', 'hard to aim in strong wind'],
+    cons: ['its pushback weaves widely too', 'hard to aim from far away'],
   },
   chaser: {
     pros: ['homes in on enemies', 'easy to aim'],

@@ -23,7 +23,6 @@ function arena(seed = 1) {
   const a: Arena = {
     pool: new BulletPool(4000),
     rng: new Rng(seed),
-    wind: { x: 0, y: 0 } as Arena['wind'],
     player: { x: W / 2, y: H - 80 },
     enemyCount: () => 0,
     finalBursting: () => false,

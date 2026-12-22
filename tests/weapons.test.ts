@@ -41,11 +41,10 @@ describe('weapons', () => {
     expect(width(narrow)).toBeLessThan(width(wide));
   });
 
-  it('payload is slow, the biggest shot, heavy, and fully wind-driven', () => {
+  it('payload is slow, the biggest shot, heavy, and weaves', () => {
     const [b] = fire(PAYLOAD);
     expect(b.speed()).toBeLessThan(PING.bullet.speed);
     for (const w of WEAPONS) if (w !== PAYLOAD) expect(b.radius).toBeGreaterThan(w.bullet.radius);
-    expect(b.windFactor).toBe(1);
     expect(b.motion).toBe('sine');
   });
 
@@ -70,11 +69,10 @@ describe('weapons', () => {
     expect(SHOTS.chaser.look).toBe('comet');
   });
 
-  it('cluster fires a wind-carried shell that bursts on impact, not in flight', () => {
+  it('cluster fires a shell that bursts on impact, not in flight', () => {
     const [b] = fire(SPAM);
     expect(b.emit).toBeNull();
     expect(SHOTS.spam.impact).toBeDefined();
-    expect(b.windFactor).toBeGreaterThan(0.8);
   });
 
   it('laser fires no bullets: it is a beam', () => {
@@ -223,7 +221,7 @@ describe('Draft', () => {
     const spots = new Set(saved.map((b) => `${Math.round(b.x)},${Math.round(b.y)}`));
     expect(spots.size).toBe(MAX_DRAFTS);
     const { x, y } = saved[0];
-    for (let t = 0; t < 600; t++) stepBullet(saved[0], { x: 3, y: 0 });
+    for (let t = 0; t < 600; t++) stepBullet(saved[0]);
     expect([saved[0].x, saved[0].y]).toEqual([x, y]);
   });
 
@@ -251,7 +249,7 @@ describe('Draft', () => {
     const b = pool.active[0];
     let closest = Infinity;
     for (let i = 0; i < 80; i++) {
-      stepBullet(b, { x: 0, y: 0 });
+      stepBullet(b);
       t.x += t.vx;
       t.y += t.vy;
       closest = Math.min(closest, Math.hypot(b.x - t.x, b.y - t.y));

@@ -33,12 +33,12 @@ So the weapon you pick decides what you'll have to dodge:
 
 | Weapon | Shot | Echo |
 |---|---|---|
-| 1 Ping | the fastest bullet, ignores wind; reliable but lowest damage | single bullets, the quickest echoes (3.5) |
-| 2 Broadcast | 5-way fan, some drift, with a bigger, stronger centre pellet drawn as a hollow ring; up close all 5 land | only the centre pellet echoes, as a 5-way fan like its own (8° apart); the side pellets just drain shields (and charge no Blitz burst); burst-ring spokes are 5-way fans |
-| 3 Payload | slow, very big (thick dark rim), weaves 30 px either way, rides the wind | as big, weaving as widely, but slow and readable; drifts in wind |
+| 1 Ping | the fastest bullet; reliable but lowest damage | single bullets, the quickest echoes (3.5) |
+| 2 Broadcast | 5-way fan with a bigger, stronger centre pellet drawn as a hollow ring; up close all 5 land | only the centre pellet echoes, as a 5-way fan like its own (8° apart); the side pellets just drain shields (and charge no Blitz burst); burst-ring spokes are 5-way fans |
+| 3 Payload | slow, very big (thick dark rim), weaves 30 px either way | as big, weaving as widely, but slow and readable |
 | 4 Chaser | one big, slow homing shot with a comet tail; easy to aim | as big, homes on you gently for about 1.3 s |
 | 5 Draft | hold fire to save emails in the air around you (one every 8 ticks, up to 12); let go, or save the twelfth, and they are all sent, each straight at the enemy nearest to it, in front or behind, skipping any that the others will finish off | single bullets aimed loosely at you (up to 20° off), all in one wave too wide for one sidestep |
-| 6 Spam | two big studded mines, one forward and one backward; ride the wind and burst on impact into 6 fragments that fly on to the edge of the screen, draining shields without ever being reflected; one that hits nothing bursts at the top or bottom of the screen, its fragments fanned back in; for groups | echoes go back the way the shell came (at you from the front; from behind, up past you and maybe off the top and in from the bottom; Disruption sends them straight on), and each bursts after a random 90–380 px into a ring of 6 that flies to the screen edge (a Blitz ring bursts all at once) |
+| 6 Spam | two big studded mines, one forward and one backward; they burst on impact into 6 fragments that fly on to the edge of the screen, draining shields without ever being reflected; one that hits nothing bursts at the top or bottom of the screen, its fragments fanned back in; for groups | echoes go back the way the shell came (at you from the front; from behind, up past you and maybe off the top and in from the bottom; Disruption sends them straight on), and each bursts after a random 90–380 px into a ring of 6 that flies to the screen edge (a Blitz ring bursts all at once) |
 | 7 Stream | continuous beam to the first shield in line | a lance that leaves as soon as the beam does damage and keeps growing while you hold it on, from 80 px at the shortest up to 200; Blitz fires rings of lances whose length scales with its threshold, within the same limits |
 
 ## Run
@@ -46,7 +46,7 @@ So the weapon you pick decides what you'll have to dodge:
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm test         # unit tests for pool, motion, wind, weapons, shields
+npm test         # unit tests for pool, motion, weapons, shields
 npm run build    # typecheck + production build into dist/
 ```
 
@@ -119,15 +119,15 @@ covers it. Tap to start, **II** to pause. There is no focus on touch screens.
 When the game is drawn small (phones, small windows), its text is drawn larger to stay readable. On narrow screens the mail
 window is hidden and the emails pop up over the game instead: yours, then the reply.
 
-Debug overlay keys: `[` `]` wind · `B` spawn 5,000 bullets · `G` god mode · `N` kill current wave
+Debug overlay keys: `B` spawn 5,000 bullets · `G` god mode · `N` kill current wave
 
-Sandbox (`?sandbox`): `,` `.` shield · `F` formation (single, then each swarm) · `V` wind · `-` `=` Blitz threshold (2–24; one ring
+Sandbox (`?sandbox`): `,` `.` shield · `F` formation (single, then each swarm) · `-` `=` Blitz threshold (2–24; one ring
 per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
 
 ## Code map
 
 - `src/game.ts`: game states, the tick, collisions, effects hooks
-- `src/bullets/`: one pooled `Bullet` type for player, enemy and reflected shots; motion and wind;
+- `src/bullets/`: one pooled `Bullet` type for player, enemy and reflected shots; motion;
   emitters (`emitter.ts`), which let any bullet fire bullets of its own (rings, aimed fans, nested splits);
   shot types (`shots.ts`), which hold each player shot's stats and how it comes back (single or fan)
 - `src/weapons/weapons.ts`: weapon data and fire functions
@@ -135,9 +135,9 @@ per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
 - `src/enemies/`: enemies, movers, boss phases (`enemy.ts`); attack patterns as generator scripts (`patterns.ts`); each boss's pool of signature moves (`bossMoves.ts`)
 - `src/ui/`: the desktop around the game (`desktop.css`), the mail client (`mail.ts`), which follows the run through game events, and the choice dialog (`choice.ts`, icons in `icons.ts`)
 - `src/run/run.ts`: the run: route, cards, weapon levels and upgrades (pure logic)
-- `src/stage/`: wind, the run's levels (`levels.ts`), their bosses (`bosses.ts`), the random wave picker
+- `src/stage/`: the run's levels (`levels.ts`), their bosses (`bosses.ts`), the random wave picker
   (`waves.ts`) and what it draws from: rated squads (`squads.ts`) and escorts (`escorts.ts`), and the swarms (`swarms.ts`)
-- `src/render/`: Pixi views (batched particle bullets, enemies, HUD, wind streaks, effects). The neon look:
+- `src/render/`: Pixi views (batched particle bullets, enemies, HUD, effects). The neon look:
   `gridField.ts` (the spreadsheet background's springs) and `gridView.ts` (its drawing), `trails.ts` (the faint light trails), `bloom.ts` (the glow under
   enemies, effects and the ship), and `neon()` in `shapes.ts` (a glowing line). Bullets have a fixed glow instead, so they stay sharp
 - `src/audio/sfx.ts`: sound effects synthesised at startup (no audio files)

@@ -87,10 +87,8 @@ export class Trails {
       d.x = b.x;
       d.y = b.y;
       // Stretched to cover a tick's movement, so a fast bullet's trail has no gaps.
-      const vx = b.vx + b.dx;
-      const vy = b.vy + b.dy;
-      d.rotation = Math.atan2(vy, vx);
-      d.scaleX = Math.max(width, Math.hypot(vx, vy) / TEX_R / 1.4);
+      d.rotation = Math.atan2(b.vy, b.vx);
+      d.scaleX = Math.max(width, b.speed() / TEX_R / 1.4);
       d.scaleY = width;
       d.tint = isPale(b.tint) ? PALE_TRAIL : mix(b.tint, 0, 0.3);
       d.alpha = BULLET_ALPHA;

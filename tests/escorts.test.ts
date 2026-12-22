@@ -22,7 +22,7 @@ const PLAIN_SWARM_BULLET = 4;
 function watch(formation: string | Formation, ticks: number, look: (b: Bullet, t: number) => void, shot?: (b: Bullet, e: Enemy) => void, seen?: (e: Enemy) => void, difficulty = 2, player = { x: W / 2, y: H - 80 }): void {
   const enemies: Enemy[] = [];
   const pool = new BulletPool(4000);
-  const a = { pool, rng: new Rng(1), wind: { x: 0, y: 0 }, player, spawn: (e: Enemy) => (enemies.push(e), e) } as unknown as Arena;
+  const a = { pool, rng: new Rng(1), player, spawn: (e: Enemy) => (enemies.push(e), e) } as unknown as Arena;
   const f = typeof formation === 'string' ? ESCORTS.find((e) => e.name === formation)! : formation;
   f.build(new Kit(a, difficulty, 'plain', []));
   for (let t = 0; t < ticks; t++) {
@@ -38,7 +38,7 @@ function watch(formation: string | Formation, ticks: number, look: (b: Bullet, t
       const b = pool.active[i];
       look(b, t);
       const back = b.motion === 'return' && stepReturn(b, b.anchorX, b.anchorY);
-      stepBullet(b, a.wind);
+      stepBullet(b);
       bounceEdges(b, W, H);
       growLance(b);
       const gone = b.y > H + 40 + b.length || b.y < -200 - b.length;

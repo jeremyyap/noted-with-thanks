@@ -1,19 +1,7 @@
 import { TRAIL_LEN, type Bullet } from './bullet';
 
-/** How quickly a bullet's drift catches up with the wind (fraction per tick). */
-export const WIND_RESPONSE = 0.04;
-
-export interface Vec {
-  x: number;
-  y: number;
-}
-
-/**
- * Advances one bullet by one tick: its motion pattern first, then wind.
- * Wind doesn't accelerate bullets forever: each bullet's drift eases toward
- * wind * windFactor, so heavy-drift bullets end up carried along at the wind's speed.
- */
-export function stepBullet(b: Bullet, wind: Vec): void {
+/** Advances one bullet by one tick, by its motion pattern. */
+export function stepBullet(b: Bullet): void {
   b.age++;
   if (b.hold > 0) {
     b.hold--;
@@ -62,14 +50,8 @@ export function stepBullet(b: Bullet, wind: Vec): void {
     case 'return': // steered by stepReturn; moves in a straight line between steps
       break;
   }
-  applyWind(b, wind);
-  b.x += mx + b.dx;
-  b.y += my + b.dy;
-}
-
-export function applyWind(b: Bullet, wind: Vec): void {
-  b.dx += (wind.x * b.windFactor - b.dx) * WIND_RESPONSE;
-  b.dy += (wind.y * b.windFactor - b.dy) * WIND_RESPONSE;
+  b.x += mx;
+  b.y += my;
 }
 
 /**
@@ -97,7 +79,7 @@ export const RETURN_CATCH = 8;
 /**
  * Return flight: on the way out the bullet loses `accel` speed a tick; once nearly
  * stopped it turns for the anchor (ax, ay) and speeds back up to maxSpeed, re-aiming
- * every tick so it follows a moving anchor. Wind drift still applies on top.
+ * every tick so it follows a moving anchor.
  * Returns true when it has arrived and should be removed.
  */
 export function stepReturn(b: Bullet, ax: number, ay: number): boolean {
@@ -113,8 +95,6 @@ export function stepReturn(b: Bullet, ax: number, ay: number): boolean {
       return false;
     }
     b.returning = true;
-    // Wind drift belongs to the outward leg; start the way back clean.
-    b.dx = b.dy = 0;
   }
   if (d < b.radius + RETURN_CATCH) return true;
   const s = Math.min(b.maxSpeed, Math.max(RETURN_TURN_SPEED, Math.hypot(b.vx, b.vy)) + b.accel);
@@ -166,13 +146,11 @@ export function bounceEdges(b: Bullet, width: number, height: number): boolean {
   if ((b.x < r && b.vx < 0) || (b.x > width - r && b.vx > 0)) {
     b.x = Math.max(r, Math.min(width - r, b.x));
     b.vx = -b.vx;
-    b.dx = -b.dx;
     hit = true;
   }
   if (b.bounces > 0 && b.y > height - r && b.vy > 0) {
     b.y = height - r;
     b.vy *= -b.bounciness;
-    b.dy = -b.dy;
     b.bounces--;
     hit = true;
   }
