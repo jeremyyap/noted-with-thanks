@@ -1,7 +1,7 @@
 import type { Graphics } from 'pixi.js';
 import type { RoundMark, SquareMark } from '../bullets/shots';
 
-/** What a mark is drawn with: the bullet's place and size, its colour, that colour darkened, and how far it has turned. */
+/** What a mark is drawn with: the bullet's place and size, its colour, that colour a little darker and a little lighter, and how far it has turned. */
 export interface Mark {
   g: Graphics;
   x: number;
@@ -9,6 +9,7 @@ export interface Mark {
   r: number;
   tint: number;
   dark: number;
+  light: number;
   /** Radians, for marks that roll as they fly. */
   roll: number;
   /** How far the whole mark is turned, so that its foot points the way the bullet flies. 0 for most round ones. */
@@ -16,8 +17,6 @@ export interface Mark {
 }
 
 type Pt = readonly [number, number];
-
-const WHITE = 0xffffff;
 
 /** A point given in radii from the centre, turned with the bullet. */
 function at(m: Mark, [u, v]: Pt): Pt {
@@ -36,17 +35,11 @@ const poly = (m: Mark, pts: readonly Pt[], color = m.dark) => m.g.poly(pts.flatM
 
 /** Marks for round bullets, drawn on a disc of the bullet's colour. */
 export const ROUND_MARKS: Record<RoundMark, (m: Mark) => void> = {
-  /** Supervisor: an eye on you. */
-  eye(m: Mark) {
-    const { g, x, y, r } = m;
-    g.moveTo(x - 0.74 * r, y).quadraticCurveTo(x, y - 0.95 * r, x + 0.74 * r, y).quadraticCurveTo(x, y + 0.95 * r, x - 0.74 * r, y).fill(WHITE).stroke({ width: 0.14 * r, color: m.dark });
-    dot(m, 0, 0, 0.27);
-  },
   /** Consultant: a pie chart. */
   pie(m: Mark) {
     const { g, x, y, r } = m;
     g.moveTo(x, y).arc(x, y, 0.84 * r, -Math.PI / 2, 0.15 * Math.PI).closePath().fill(m.dark);
-    g.moveTo(x, y).arc(x, y, 0.84 * r, 0.15 * Math.PI, 0.62 * Math.PI).closePath().fill(WHITE);
+    g.moveTo(x, y).arc(x, y, 0.84 * r, 0.15 * Math.PI, 0.62 * Math.PI).closePath().fill(m.light);
   },
   /** Technician: the head of a screw, turning. */
   screw(m: Mark) {
@@ -73,8 +66,8 @@ export const ROUND_MARKS: Record<RoundMark, (m: Mark) => void> = {
   bubble(m: Mark) {
     const { g, x, y, r } = m;
     g.circle(x, y, 0.8 * r).fill(m.dark);
-    g.moveTo(x + Math.cos(Math.PI * 1.08) * 0.52 * r, y + Math.sin(Math.PI * 1.08) * 0.52 * r).arc(x, y, 0.52 * r, Math.PI * 1.08, Math.PI * 1.48).stroke({ width: 0.2 * r, color: WHITE, cap: 'round' });
-    dot(m, 0.32, 0.34, 0.1, WHITE);
+    g.moveTo(x + Math.cos(Math.PI * 1.08) * 0.52 * r, y + Math.sin(Math.PI * 1.08) * 0.52 * r).arc(x, y, 0.52 * r, Math.PI * 1.08, Math.PI * 1.48).stroke({ width: 0.2 * r, color: m.light, cap: 'round' });
+    dot(m, 0.32, 0.34, 0.1, m.light);
   },
   /** Micromanager: a target. */
   target(m: Mark) {
@@ -85,7 +78,7 @@ export const ROUND_MARKS: Record<RoundMark, (m: Mark) => void> = {
   arrow(m: Mark) {
     path(m, [[-0.55, -0.2], [0, 0.45], [0.55, -0.2]], 0.24);
   },
-  /** Event organiser: a beach ball, rolling. White panels between coloured ones, meeting at a cap that is off to one side. */
+  /** Event organiser: a beach ball, rolling. Pale panels between coloured ones, meeting at a cap that is off to one side. */
   ball(m: Mark) {
     const { g, x, y, r, roll } = m;
     const [px, py] = [x + Math.cos(roll) * r * 0.3, y + Math.sin(roll) * r * 0.3];
@@ -100,7 +93,7 @@ export const ROUND_MARKS: Record<RoundMark, (m: Mark) => void> = {
         .quadraticCurveTo(...seam(from), x + Math.cos(from) * rim, y + Math.sin(from) * rim)
         .arc(x, y, rim, from, to)
         .quadraticCurveTo(...seam(to), px, py)
-        .fill(WHITE);
+        .fill(m.light);
     }
     g.circle(px, py, r * 0.17).fill(m.tint).stroke({ width: 1, color: m.dark });
   },

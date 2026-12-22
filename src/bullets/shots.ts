@@ -108,13 +108,13 @@ export type ShotLook =
   | 'square' | 'hexagon' | RoundMark | SquareMark;
 
 /** Escorts' round and square bullets with a mark that suits them (see bulletMarks.ts). */
-export type RoundMark = 'eye' | 'pie' | 'screw' | 'recycle' | 'biscuit' | 'bubble' | 'target' | 'ball' | 'arrow';
+export type RoundMark = 'pie' | 'screw' | 'recycle' | 'biscuit' | 'bubble' | 'target' | 'ball' | 'arrow';
 export type SquareMark = 'letter' | 'parcel' | 'dollar' | 'brick';
 
 /** Looks drawn instead of the orb (the rest are drawn behind it). */
 export const ORB_LOOKS: ReadonlySet<ShotLook> = new Set<ShotLook>([
   'ring', 'rim', 'mine', 'spin', 'square', 'hexagon',
-  'eye', 'pie', 'screw', 'recycle', 'biscuit', 'bubble', 'target', 'ball', 'arrow',
+  'pie', 'screw', 'recycle', 'biscuit', 'bubble', 'target', 'ball', 'arrow',
   'letter', 'parcel', 'dollar', 'brick',
 ]);
 

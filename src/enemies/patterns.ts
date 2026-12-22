@@ -154,13 +154,13 @@ export const burst =
 
 /** A windscreen wiper: single shots sweeping across the arc below it, one way and then back. */
 export const sweep =
-  (a: Arena, o: { width: number; steps: number; gap: number; speed: number; rest: number; delay?: number; radius?: number; look?: ShotLook }) =>
+  (a: Arena, o: { width: number; steps: number; gap: number; speed: number; rest: number; delay?: number; radius?: number }) =>
   function* (e: Enemy): ScriptGen {
     yield startDelay(a, o.delay);
     let dir = a.rng.next() < 0.5 ? 1 : -1;
     for (;;) {
       for (let i = 0; i <= o.steps; i++) {
-        if (inView(e)) fire(a, e.x, e.y, Math.PI / 2 + dir * (i / o.steps - 0.5) * o.width, o.speed, { radius: o.radius, look: o.look });
+        if (inView(e)) fire(a, e.x, e.y, Math.PI / 2 + dir * (i / o.steps - 0.5) * o.width, o.speed, { radius: o.radius });
         yield o.gap;
       }
       dir = -dir;

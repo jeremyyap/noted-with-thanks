@@ -28,8 +28,9 @@ const EDGE_WIDTH = 0.2;
 
 /** Half the side of a square bullet, in radii: as big as its hitbox, give or take the corners. */
 const SQUARE_SIDE = 0.9;
-/** How dark the marks on escorts' bullets are. */
-const MARK_SHADE = 0.3;
+/** How much darker and lighter than the bullet its marks are: only a little, so that they don't distract. */
+const MARK_SHADE = 0.68;
+const MARK_LIGHT = 0.4;
 /** How fast marks that roll do so (radians a tick). */
 const MARK_ROLL = 0.05;
 
@@ -40,6 +41,9 @@ function shade(c: number, k: number): number {
   const b = Math.round((c & 255) * k);
   return (r << 16) | (g << 8) | b;
 }
+
+/** The colour `c` mixed with white: k is how much. */
+const lighten = (c: number, k: number): number => 0xffffff - shade(0xffffff - c, 1 - k);
 
 /** A square facing the way the bullet flies, `half` px from its centre to a side. */
 function square(g: Graphics, b: Bullet, half: number, color: number, alpha: number): void {
@@ -54,7 +58,7 @@ const isSquareMark = (look: ShotLook): look is SquareMark => look in SQUARE_MARK
 /** The turn that points a mark's foot the way the bullet flies. */
 const facing = (b: Bullet) => Math.atan2(b.vy, b.vx) - Math.PI / 2;
 
-const markOf = (g: Graphics, b: Bullet, turn: number): Mark => ({ g, x: b.x, y: b.y, r: b.radius, tint: b.tint, dark: shade(b.tint, MARK_SHADE), roll: b.age * MARK_ROLL, turn });
+const markOf = (g: Graphics, b: Bullet, turn: number): Mark => ({ g, x: b.x, y: b.y, r: b.radius, tint: b.tint, dark: shade(b.tint, MARK_SHADE), light: lighten(b.tint, MARK_LIGHT), roll: b.age * MARK_ROLL, turn });
 
 function hexagon(g: Graphics, b: Bullet, r: number, color: number, alpha: number): void {
   const pts: number[] = [];

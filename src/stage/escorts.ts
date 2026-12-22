@@ -28,7 +28,7 @@ import { mx, type Attack, type Formation, type Kit } from './squads';
 const TOP = 105;
 
 // Each kind of escort always has the same heavy attack, so you learn what each one does.
-const supervisor: Attack = (k) => sweep(k.a, { width: 1.9, steps: 7, gap: 8, speed: 2.0, rest: k.every(70), radius: BIG, look: 'eye' });
+const supervisor: Attack = (k) => sweep(k.a, { width: 1.9, steps: 7, gap: 8, speed: 2.0, rest: k.every(70), radius: BIG });
 /** Two rings, the second in the gaps of the first. */
 const manager: Attack = (k) => doubleRing(k.a, { every: k.every(130), n: 11, speed: 1.7, gap: 22, radius: BIG });
 const messenger: Attack = (k) => scatter(k.a, { every: k.every(140), n: 4, spread: 0.75, speed: [1.6, 2.8], radius: BIG, look: 'letter' });
