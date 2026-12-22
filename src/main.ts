@@ -102,7 +102,7 @@ async function boot(): Promise<void> {
     // The pause button only during a level: shown when one starts, hidden when it ends.
     if (e.type === 'level') {
       pause.hidden = false;
-      controls?.setWeapons(game.loadout());
+      controls?.setWeapons(game.loadout(), game.weaponLevels());
       controls?.setBombs(game.player.bombs);
     } else if (e.type === 'bomb') {
       controls?.setBombs(game.player.bombs);
@@ -166,6 +166,7 @@ async function boot(): Promise<void> {
       () => (game.touchBomb = true),
     );
     host.classList.add('has-touch-controls');
+    game.useTouchControls();
     window.addEventListener('blur', () => controls?.release());
   }
   const choice = new ChoiceDialog(

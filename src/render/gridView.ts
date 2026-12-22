@@ -7,9 +7,8 @@ import { LINE_LENGTH, type Textures } from './textures';
 /** Height of the strip of column letters along the top. */
 export const HEADER_H = 15;
 /** The first row whose number shows; the score and lives cover those above. */
-const FIRST_ROW = 5;
-/** The last one; the weapon slots cover those below. */
-const LAST_ROW = 29;
+const FIRST_ROW = 3;
+const LAST_ROW = H / GRID_GAP - 1;
 
 const LABEL = 0x8296f5;
 const SELECTED = 0x7fd8ff;

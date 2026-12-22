@@ -31,15 +31,21 @@ export interface HudState {
   status: string;
 }
 
-/** Width of each weapon slot when n share the bottom of the screen. */
-function slotWidth(n: number): number {
-  const share = Math.floor((W - 16 - (Math.max(1, n) - 1) * 4) / Math.max(1, n));
-  // No wider than with a full loadout of 3: one weapon doesn't span the screen.
-  return Math.min(share, MAX_SLOT);
-}
+const SLOT_H = 20;
+const SLOT_GAP = 4;
+/** Weapons a run lets you carry. */
+const RUN_SLOTS = 3;
 
-/** A slot's width when you carry 3 weapons, the most a run allows. */
-const MAX_SLOT = Math.floor((W - 16 - 2 * 4) / 3);
+/**
+ * Where n weapon slots go: at the top, so the bottom, where you dodge, stays clear. The 3 of
+ * a run fit between the score and the wind gauge; the sandbox's 7 get a row under them.
+ */
+function slotRow(n: number, large: boolean): { x: number; y: number; w: number } {
+  if (n > RUN_SLOTS) return { x: 8, y: HEADER_H + 51, w: Math.floor((W - 16 - (n - 1) * SLOT_GAP) / n) };
+  // The score is wider when its text is larger.
+  const x = large ? 112 : 90;
+  return { x, y: HEADER_H + 5, w: Math.floor((W - 98 - x - (RUN_SLOTS - 1) * SLOT_GAP) / RUN_SLOTS) };
+}
 
 /** Score, lives, bombs, weapon slots and a wind gauge. Text is only rebuilt when it changes. */
 export class Hud {
@@ -66,9 +72,9 @@ export class Hud {
   });
   private last: Partial<HudState> = {};
   private lastLoadout = '';
-  private fontSize: number;
   /** Larger text, for when the playfield is drawn small (phones); see setLarge. */
   private large = false;
+  private touch = false;
 
   constructor(private weapons: WeaponDef[]) {
     this.score.position.set(8, HEADER_H + 4);
@@ -81,31 +87,33 @@ export class Hud {
     this.caption.position.set(W / 2, 250);
     this.caption.alpha = 0.9;
     this.status.anchor.set(0.5, 0);
-    this.status.position.set(W / 2, 62);
+    this.status.position.set(W / 2, 92);
     this.view.addChild(this.score, this.lives, this.bombs, this.wind, this.windLabel, this.panel, this.banner, this.caption, this.status);
     // One slot per weapon; only those in the loadout are shown (see layout).
-    this.fontSize = slotWidth(weapons.length) < 80 ? 9 : 12;
     weapons.forEach((w) => {
       const box = new Graphics();
-      const label = new Text({ text: w.name, style: { fontFamily: FONT, fontSize: this.fontSize, fill: w.color } });
+      const label = new Text({ text: w.name, style: { fontFamily: FONT, fontSize: 12, fill: w.color } });
       label.anchor.set(0.5);
       this.slots.push({ box, label });
       this.view.addChild(box, label);
     });
   }
 
-  /** Shows the loadout's slots, sharing the screen's width, numbered by key. */
+  /** Shows the loadout's slots, numbered by key; none with touch controls, whose buttons name the weapons. */
   private layout(s: HudState): void {
-    const w = slotWidth(s.loadout.length);
+    const { x, y, w } = slotRow(s.loadout.length, this.large);
     this.slots.forEach(({ box, label }, i) => {
       const k = s.loadout.indexOf(i);
-      box.visible = label.visible = k >= 0;
+      box.visible = label.visible = k >= 0 && !this.touch;
       if (k < 0) return;
-      box.position.set(8 + k * (w + 4), H - 32);
-      label.position.set(box.x + w / 2, box.y + 12);
+      box.position.set(x + k * (w + SLOT_GAP), y);
+      label.position.set(box.x + w / 2, box.y + SLOT_H / 2);
       const lv = s.levels[i] ?? 1;
       label.text = `${k + 1} ${this.weapons[i].name}${lv > 1 ? ` Lv${lv}` : ''}`;
-      label.style.fontSize = w < 80 ? 9 : this.large ? 15 : 12;
+      label.style.fontSize = w < 80 ? 9 : this.large ? 14 : 12;
+      // A long name with a level is squeezed to fit.
+      label.scale.set(1);
+      label.scale.set(Math.min(1, (w - 8) / label.width));
     });
   }
 
@@ -134,6 +142,12 @@ export class Hud {
     this.lastLoadout = ''; // relayout the slots with the new size
   }
 
+  /** With touch controls, the weapon slots are left out: the buttons under the playfield show the same. */
+  setTouch(): void {
+    this.touch = true;
+    this.lastLoadout = '';
+  }
+
   sync(s: HudState): void {
     const l = this.last;
     if (l.score !== s.score) this.score.text = s.score.toString().padStart(7, '0');
@@ -147,17 +161,17 @@ export class Hud {
       this.layout(s);
     }
     if (l.weapon !== s.weapon || relayout) {
-      const w = slotWidth(s.loadout.length);
+      const { w } = slotRow(s.loadout.length, this.large);
       this.slots.forEach(({ box, label }, i) => {
         const on = i === s.weapon;
         const c = this.weapons[i].color;
         // Solid behind the name, so the grid doesn't run through it.
-        box.clear().roundRect(0, 0, w, 24, 4).fill({ color: mix(0x04050c, c, on ? 0.18 : 0.03), alpha: 0.9 });
+        box.clear().roundRect(0, 0, w, SLOT_H, 4).fill({ color: mix(0x04050c, c, on ? 0.18 : 0.03), alpha: 0.9 });
         if (on) {
           // A halo of its own: the HUD is drawn above the bloom.
-          for (const [width, alpha] of [[9, 0.1], [5, 0.18]]) box.roundRect(0, 0, w, 24, 4).stroke({ width, color: c, alpha });
-          neon(box, (p) => p.roundRect(0, 0, w, 24, 4), c);
-        } else box.roundRect(0, 0, w, 24, 4).stroke({ width: 1, color: c, alpha: 0.35 });
+          for (const [width, alpha] of [[9, 0.1], [5, 0.18]]) box.roundRect(0, 0, w, SLOT_H, 4).stroke({ width, color: c, alpha });
+          neon(box, (p) => p.roundRect(0, 0, w, SLOT_H, 4), c);
+        } else box.roundRect(0, 0, w, SLOT_H, 4).stroke({ width: 1, color: c, alpha: 0.35 });
         label.style.fill = on ? mix(c, 0xffffff, 0.4) : c;
         label.alpha = on ? 1 : 0.65;
       });
@@ -199,7 +213,7 @@ export class Hud {
   }
 
   private placeLives(): void {
-    this.lives.position.set(8, HEADER_H + (this.large ? 40 : 34));
+    this.lives.position.set(8, HEADER_H + (this.large ? 44 : 36));
     this.lives.scale.set(this.large ? 1.35 : 1);
   }
 

@@ -44,8 +44,8 @@ export class TouchControls {
     this.bomb.setAttribute('aria-label', `Bomb, ${left ?? 0} left`);
   }
 
-  /** Shows one button per weapon you own (indices into WEAPONS), or none. */
-  setWeapons(own: number[]): void {
+  /** Shows one button per weapon you own (indices into WEAPONS), or none. `levels` is by the same index. */
+  setWeapons(own: number[], levels: number[] = []): void {
     this.release();
     this.weapons.replaceChildren(
       ...own.map((w) => {
@@ -55,7 +55,7 @@ export class TouchControls {
         b.className = 'touch-weapon';
         b.style.setProperty('--weapon', `#${def.color.toString(16).padStart(6, '0')}`);
         b.innerHTML = `${iconSvg(def.id)}<span></span>`;
-        b.querySelector('span')!.textContent = def.name;
+        b.querySelector('span')!.textContent = levels[w] > 1 ? `${def.name} Lv${levels[w]}` : def.name;
         b.setAttribute('aria-label', `Fire ${def.name}`);
         b.addEventListener('pointerdown', (e) => {
           e.preventDefault();

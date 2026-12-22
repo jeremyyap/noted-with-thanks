@@ -18,7 +18,7 @@ export class DebugOverlay {
   private frames = 0;
 
   constructor() {
-    this.text.position.set(22, 74);
+    this.text.position.set(22, 124);
     this.view.addChild(this.shapes, this.text);
     this.view.visible = false;
   }

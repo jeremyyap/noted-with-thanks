@@ -385,6 +385,16 @@ export class Game implements Arena {
     this.hud.setLarge(on);
   }
 
+  /** The page shows weapon buttons under the playfield (touch screens). */
+  useTouchControls(): void {
+    this.hud.setTouch();
+  }
+
+  /** Level of each weapon, by index into WEAPONS (1 = base). */
+  weaponLevels(): number[] {
+    return WEAPONS.map((w) => this.run?.levels[w.id] ?? 1);
+  }
+
   /** Pauses or resumes play (P, Escape, or the pause button on touch screens). */
   togglePause(): void {
     if (this.state === 'playing') this.state = 'paused';
@@ -1024,7 +1034,7 @@ export class Game implements Arena {
       bombs: p.bombs,
       weapon: p.weapon,
       loadout: this.loadout(),
-      levels: WEAPONS.map((w) => this.run?.levels[w.id] ?? 1),
+      levels: this.weaponLevels(),
       windX: Math.round(this.wind.x * 20) / 20,
       windY: Math.round(this.wind.y * 20) / 20,
       banner: this.banner(),

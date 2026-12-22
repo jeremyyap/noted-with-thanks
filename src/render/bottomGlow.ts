@@ -2,8 +2,8 @@ import { FillGradient, Graphics } from 'pixi.js';
 import { H, W } from '../config';
 import { SHIELDS } from '../shields/shields';
 
-/** How far up the screen it reaches (px); the weapon slots cover the lowest 32. */
-const HEIGHT = 80;
+/** How far up the screen it reaches (px). */
+const HEIGHT = 50;
 /** Share of full brightness gained or lost each tick: half a second to fade in or out. */
 const FADE = 1 / 30;
 
@@ -26,7 +26,7 @@ export class BottomGlow {
       type: 'linear',
       start: { x: 0, y: 0 },
       end: { x: 0, y: 1 },
-      colorStops: [at(0, 0), at(0.4, 0.04), at(0.7, 0.13), at(0.88, 0.28), at(1, 0.5)],
+      colorStops: [at(0, 0), at(0.4, 0.04), at(0.7, 0.13), at(0.88, 0.24), at(1, 0.4)],
     });
     this.view.rect(0, H - HEIGHT, W, HEIGHT).fill(fade);
     this.view.rect(0, H - 2, W, 2).fill({ color, alpha: 0.9 });
