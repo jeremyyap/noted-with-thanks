@@ -1011,6 +1011,48 @@ export function fillerPool(name: string): FillerThread[] {
         m('Sunny Leong', 'Sustainability Lead', D + 2 * H + 30, "Hi everyone! 🌱 Great news! To boost our recycling efforts, we have ordered 20 more recycling bins, in a brighter shade of blue.\n\nStay green,\nSunny"),
       ],
     },
+    // ── Department vs department ────────────────────────────────────────────
+    {
+      subject: 'CORRECTION (3): [subject removed on the advice of Legal]',
+      unread: true,
+      emails: [
+        m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 7 * H, 'Hi everyone! ✨\n\nOur new pantry opens next week! Come by for free coffee with your colleagues! ☕\n\nMichelle'),
+        m('Grace Teo', 'Legal Counsel', 2 * D + 6 * H, 'Dear all,\n\nPlease disregard the email above, which was not cleared by Legal. "Next week" is a commitment, and "free" is a representation.\n\nMichelle, please reissue it with the following: "Opening date is indicative only. Coffee is subject to availability."\n\nBest regards,\nGrace Teo\nLegal Counsel'),
+        m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 5 * H + 40, 'Hi everyone! ✨ Take two!\n\nOur new pantry opens next week! Come by for free coffee with your colleagues! ☕\n\nOpening date is indicative only. Coffee is subject to availability.\n\nMichelle'),
+        m('Grace Teo', 'Legal Counsel', 2 * D + 5 * H, 'Dear all,\n\nPlease also disregard the corrected email. "Come by" may be read as an instruction to leave one\'s desk, and "colleagues" does not make clear whether the office cat is included.\n\nMichelle, please add: "Attendance is voluntary. No person or cat shall be prejudiced by not attending. Coffee may be hot."\n\nBest regards,\nGrace Teo\nLegal Counsel'),
+        m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 4 * H + 30, 'Thanks Grace! It\'s getting a tiny bit long. 😅 Could we trim something?\n\nMichelle'),
+        m('Grace Teo', 'Legal Counsel', 2 * D + 4 * H, 'Dear Michelle,\n\nCertainly. Please remove the announcement, including from the subject line, as that is where most of the risk is.\n\nBest regards,\nGrace Teo\nLegal Counsel'),
+        m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 3 * H, 'Hi everyone! ✨\n\nOpening date is indicative only. Coffee is subject to availability. Attendance is voluntary. No person or cat shall be prejudiced by not attending. Coffee may be hot.\n\nSee you there! (Not a commitment.)\n\nMichelle'),
+      ],
+    },
+    {
+      subject: 'RE: RE: RE: RE: Everyone back in the office on Monday! 😊',
+      unread: true,
+      emails: [
+        m('Priya Nair', 'HR Business Partner', D + 8 * H, "Hi everyone! 😊\n\nWe can't wait to see all 224 of you in the office on Monday! Attendance will be taken.\n\nWarm regards,\nPriya"),
+        m('Nur Aisyah', 'Facilities Manager', D + 7 * H + 30, 'Hi Priya,\n\nWe have 140 desks.\n\nNur Aisyah'),
+        m('Priya Nair', 'HR Business Partner', D + 7 * H, 'Hi everyone! 😊\n\nWe are excited to launch Desk Buddies, our new desk-sharing teambuilding initiative! You will be paired with a colleague from another department, and share one desk, one monitor and many laughs.\n\nWarm regards,\nPriya'),
+        m('Nur Aisyah', 'Facilities Manager', D + 6 * H + 30, 'Hi Priya,\n\nWe also only have 120 chairs.\n\nNur Aisyah'),
+        m('Priya Nair', 'HR Business Partner', D + 6 * H, 'Hi everyone! 😊\n\nDesk Buddies is now also a wellness initiative! Studies show that sitting is bad for you, so one buddy in each pair will enjoy the health benefits of standing. Please swap at lunchtime.\n\nWarm regards,\nPriya'),
+        m('Nur Aisyah', 'Facilities Manager', D + 5 * H + 40, 'Hi Priya,\n\nThe fire safety limit for our floors is 180 people.\n\nNur Aisyah'),
+        m('Priya Nair', 'HR Business Partner', D + 5 * H + 15, 'Hi Nur Aisyah! 😊\n\nThank you for flagging. That is a very helpful number. I will share it with the Restructuring Committee.\n\nWarm regards,\nPriya'),
+      ],
+    },
+    {
+      subject: 'RE: RE: RE: Service disruption: all systems (RESOLVED)',
+      unread: true,
+      emails: [
+        m('Farhan Ismail', 'IT Support', 9 * H, 'Hi all,\n\nEmail, the shared drive and TechKey were down from 7pm yesterday until 8.30am today. We are investigating the cause.\n\nRegards,\nFarhan\nIT Support'),
+        m('Sunny Leong', 'Sustainability Lead', 8 * H + 45, "Oh no, so sorry to hear that, Farhan! On a brighter note, last night was our first Lights Out Night! 🌱 I went round and switched off 63 idle machines.\n\nSunny"),
+        m('Farhan Ismail', 'IT Support', 8 * H + 43, 'Hi Sunny,\n\nWas one of them in the server room?\n\nFarhan'),
+        m('Sunny Leong', 'Sustainability Lead', 8 * H + 30, 'Yes! The big one! It was on all night with nobody using it. 😱\n\nSunny'),
+        m('Farhan Ismail', 'IT Support', 8 * H + 28, 'Hi Sunny,\n\nThat was the server. Everybody was using it.\n\nThere is a sign on it that says DO NOT SWITCH OFF.\n\nFarhan'),
+        m('Sunny Leong', 'Sustainability Lead', 8 * H + 10, "I saw! I took the sign down, as it was laminated. Laminated paper can't be recycled. 💚\n\nSunny"),
+        m('Farhan Ismail', 'IT Support', 8 * H, 'Hi all,\n\nThe server room is now locked.\n\nRegards,\nFarhan\nIT Support'),
+        m('Sunny Leong', 'Sustainability Lead', 7 * H + 20, "Hi everyone! 🌱 Amazing news! Our electricity usage last night was the lowest on record, and nobody printed a single page this morning!\n\nShall we make Lights Out Night a weekly thing?\n\nStay green,\nSunny"),
+      ],
+    },
+    // ── For the interns ─────────────────────────────────────────────────────
     {
       subject: 'Intern Vibe Check ✨ (no cap)',
       unread: true,
