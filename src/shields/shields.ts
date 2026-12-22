@@ -1,6 +1,6 @@
 import type { Bullet, ShotType } from '../bullets/bullet';
 import type { BulletPool } from '../bullets/pool';
-import { echoOf, SHOTS } from '../bullets/shots';
+import { CREAM, echoOf, SHOTS } from '../bullets/shots';
 import type { Rng } from '../core/rng';
 
 /**
@@ -77,7 +77,7 @@ export interface ShieldDef {
   id: ShieldId;
   name: string;
   /**
-   * Plain is white, and the seven special shields are the colours of the rainbow: Leverage red,
+   * Plain is cream, and the seven special shields are the colours of the rainbow: Leverage red,
    * Disruption orange, Granularity yellow, Resilience green, Blitz blue, Alignment indigo, Synergy violet.
    */
   color: number;
@@ -451,7 +451,7 @@ function copyOf(src: Bullet, pool: BulletPool): Bullet | null {
 export const PLAIN: ShieldDef = {
   id: 'plain',
   name: 'Plain',
-  color: 0xffffff,
+  color: CREAM,
   onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
     reflectAtTarget(b, cx, cy, s, this.color, ctx);

@@ -190,5 +190,5 @@ const KINDS: Formation[] = [
   single('cleaner', 5, suds, 26, (_, s) => sweepAcross(s, H - 45, 520)),
 ];
 
-/** Their bullets are the colour of their shields; a swarm's are white. */
+/** Their bullets are the colour of their shields; a swarm's are cream. */
 export const ESCORTS: Formation[] = KINDS.map((f) => ({ ...f, build: (k) => f.build(k.inShieldColour()) }));
