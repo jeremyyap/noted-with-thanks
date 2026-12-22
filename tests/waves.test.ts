@@ -111,6 +111,20 @@ describe('shields in a wave', () => {
     }
   });
 
+  it('Synergy always has other shields with it to protect, in squads and swarms', () => {
+    for (const lead of ['squad', 'swarm'] as const) {
+      // Waves of difficulty 1 are only in the intro, which is all Plain.
+      for (const difficulty of LEVELS.slice(1)) {
+        for (const seed of seeds(60)) {
+          const { a, enemies } = arena(seed);
+          const wave = pickWave(new Rng(seed), { difficulty, shields: ['synergy'], lead });
+          wave.spawn(a);
+          expect([...shieldsOf(enemies)].sort(), wave.parts[0].name).toEqual(['plain', 'synergy']);
+        }
+      }
+    }
+  });
+
   it('every escort and squad can wear every shield', () => {
     for (const f of [...SQUADS, ...ESCORTS]) {
       for (const shield of SPECIAL) {

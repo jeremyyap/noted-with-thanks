@@ -27,7 +27,7 @@ import type { Swarm } from './swarms';
 /**
  * What a formation asks an enemy to wear:
  * - main: the wave's main shield;
- * - other: Plain, or any shield the wave may use.
+ * - other: Plain, or any shield the wave may use (but no more Synergy, if that is the main one).
  */
 type Role = 'main' | 'other';
 type Pattern = NonNullable<Phase['pattern']>;
@@ -67,7 +67,8 @@ export class Kit {
 
   private wear(role: Role): ShieldId {
     if (role === 'main') return this.main;
-    const xs = this.shields;
+    // Synergy only does something for other shields, so those round a Synergy are something else.
+    const xs = this.main === 'synergy' ? this.shields.filter((s) => s !== 'synergy') : this.shields;
     return !xs.length || this.a.rng.next() < PLAIN_CHANCE ? 'plain' : xs[this.a.rng.int(0, xs.length - 1)];
   }
 
