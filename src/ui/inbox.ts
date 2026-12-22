@@ -1031,7 +1031,6 @@ export function fillerPool(name: string): FillerThread[] {
         m('Wei Ming Lee', 'Logistics', 6 * H + 31, 'I prefer the old one. The new one looks dated.'),
         m('Michelle Goh', 'Head of Corporate Communications', 6 * H + 15, 'So sorry everyone, the new one is on the right! 🙈\n\nMichelle'),
         m('Wei Ming Lee', 'Logistics', 6 * H + 12, 'Then I like the new one.'),
-        m('Michelle Goh', 'Head of Corporate Communications', 5 * H + 5, "Hi everyone! A small update: the agency has just told us that both of them are the old logo. 😅\n\nThank you for all the positive feedback on the new one!\n\nMichelle"),
       ],
     },
     {
