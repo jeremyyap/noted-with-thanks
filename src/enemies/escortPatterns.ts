@@ -103,7 +103,7 @@ function screenEdge(x: number, y: number, angle: number): [number, number] {
 
 /**
  * Legal: thin lines show where the lasers will be, the middle one through you; then all of them fire, and stay a while.
- * Where each one hits the edge of the screen, it throws sparks back.
+ * Where each one hits the edge of the screen, it throws sparks back, slowly, as they can come from behind you.
  */
 export const lasers = onArrival(function* (a, e) {
   const aim = angleTo(a, e);
@@ -113,7 +113,7 @@ export const lasers = onArrival(function* (a, e) {
   yield LAWYER_WARNING;
   for (const ang of angles) {
     const [ex, ey] = screenEdge(x, y, ang);
-    for (const off of [-0.7, -0.25, 0.25, 0.7]) fire(a, ex, ey, ang + Math.PI + off, 0.6, { radius: SMALL, motion: 'accel', accel: 0.012, maxSpeed: 1.7, windFactor: 0 });
+    for (const off of [-0.7, -0.25, 0.25, 0.7]) fire(a, ex, ey, ang + Math.PI + off, 0.4, { radius: SMALL, motion: 'accel', accel: 0.008, maxSpeed: 1.1, windFactor: 0 });
   }
 });
 
@@ -223,7 +223,7 @@ const BALL_RADIUS = 15;
 const BALL_GRAVITY = 0.025;
 const BALL_BOUNCE = 0.6;
 
-/** Two beach balls, one to each side, that bounce low along the floor and burst into confetti as they land the second time. */
+/** Two beach balls, one to each side, that bounce low along the floor and burst into slow confetti as they land the second time. */
 export const beachBalls = repeat((a, e) => {
   for (const side of [-1, 1]) {
     const ang = DOWN + side * a.rng.range(1.0, 1.5);
@@ -240,7 +240,7 @@ export const beachBalls = repeat((a, e) => {
       bounciness: BALL_BOUNCE,
       bounces: 3,
       look: 'ball',
-      emit: { shape: 'ring', count: 16, every: Math.round(second), times: 1, popAfter: true, child: { speed: 1.9, radius: SMALL, look: 'square' } },
+      emit: { shape: 'ring', count: 16, every: Math.round(second), times: 1, popAfter: true, child: { speed: 1.2, radius: SMALL, look: 'square' } },
     });
   }
 });
