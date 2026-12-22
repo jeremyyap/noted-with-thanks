@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BulletPool } from '../src/bullets/pool';
-import { lookOf, MINE_MIN_RADIUS, SHOTS, spawnImpact, tickBottomBurst } from '../src/bullets/shots';
+import { lookOf, MINE_MIN_RADIUS, SHOTS, spawnImpact, tickEdgeBurst } from '../src/bullets/shots';
 import { stepBullet } from '../src/bullets/motion';
 import { Rng } from '../src/core/rng';
 import { MAX_DRAFTS, savedDrafts, sendDrafts, type DraftTarget } from '../src/weapons/drafts';
@@ -135,7 +135,7 @@ describe('size tells you what echoes', () => {
   });
 });
 
-describe('Spam at the bottom of the screen', () => {
+describe('Spam at the top and bottom of the screen', () => {
   function shells() {
     const pool = new BulletPool(64);
     SPAM.fire({ x: 240, y: 560, focus: false, pool });
@@ -146,9 +146,9 @@ describe('Spam at the bottom of the screen', () => {
   it('the backward shell bursts there, its fragments all going up', () => {
     const { pool, down } = shells();
     down.y = 600;
-    expect(tickBottomBurst(down, pool, 640)).toBe(false);
+    expect(tickEdgeBurst(down, pool, 640)).toBe(false);
     down.y = 632;
-    expect(tickBottomBurst(down, pool, 640)).toBe(true);
+    expect(tickEdgeBurst(down, pool, 640)).toBe(true);
     const frags = pool.active.slice(0, pool.count).filter((b) => b.drainOnly);
     expect(frags).toHaveLength(SHOTS.spam.impact!.count);
     expect(frags.every((f) => f.vy < 0 && f.faction === 'player')).toBe(true);
@@ -156,16 +156,27 @@ describe('Spam at the bottom of the screen', () => {
     expect(frags.reduce((t, f) => t + f.vx, 0)).toBeCloseTo(0);
   });
 
-  it('the forward shell, an echo and other shots do not', () => {
+  it('the forward shell bursts at the top, its fragments all going down', () => {
+    const { pool, up } = shells();
+    up.y = 40;
+    expect(tickEdgeBurst(up, pool, 640)).toBe(false);
+    up.y = 8;
+    expect(tickEdgeBurst(up, pool, 640)).toBe(true);
+    const frags = pool.active.slice(0, pool.count).filter((b) => b.drainOnly);
+    expect(frags).toHaveLength(SHOTS.spam.impact!.count);
+    expect(frags.every((f) => f.vy > 0 && f.faction === 'player')).toBe(true);
+  });
+
+  it('a shell flying away from the edge, an echo and other shots do not', () => {
     const { pool, up, down } = shells();
     up.y = 632;
-    expect(tickBottomBurst(up, pool, 640)).toBe(false);
+    expect(tickEdgeBurst(up, pool, 640)).toBe(false);
     down.y = 632;
     down.faction = 'enemy';
-    expect(tickBottomBurst(down, pool, 640)).toBe(false);
+    expect(tickEdgeBurst(down, pool, 640)).toBe(false);
     down.faction = 'player';
     down.shot = 'ping';
-    expect(tickBottomBurst(down, pool, 640)).toBe(false);
+    expect(tickEdgeBurst(down, pool, 640)).toBe(false);
   });
 });
 

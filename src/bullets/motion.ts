@@ -140,6 +140,22 @@ export function wrapTop(b: Bullet, height: number): boolean {
 }
 
 /**
+ * Side wrap: a bullet that still has to wrap off the top, and has gone fully off one side,
+ * comes back in from the other at the same height and velocity. Returns true if it wrapped.
+ */
+export function wrapSides(b: Bullet, width: number): boolean {
+  if (b.sideWraps <= 0 || b.wraps <= 0) return false;
+  const left = b.x < -b.radius;
+  if (!left && b.x <= width + b.radius) return false;
+  b.sideWraps--;
+  const shift = (left ? 1 : -1) * (width + 2 * b.radius);
+  b.x += shift;
+  if (b.anchor === 'point') b.anchorX += shift;
+  b.trailN = 0;
+  return true;
+}
+
+/**
  * Bounces a bouncing bullet off the left and right edges, and off the bottom while it
  * has bounces left; then it falls off. Returns true if it bounced.
  */

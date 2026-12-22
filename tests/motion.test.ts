@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Bullet, TRAIL_LEN } from '../src/bullets/bullet';
-import { bounceEdges, distSqToBullet, pushTrail, RETURN_CATCH, steerToward, stepBullet, stepReturn, wrapTop } from '../src/bullets/motion';
+import { bounceEdges, distSqToBullet, pushTrail, RETURN_CATCH, steerToward, stepBullet, stepReturn, wrapSides, wrapTop } from '../src/bullets/motion';
 import { Rng } from '../src/core/rng';
 import { Wind } from '../src/stage/wind';
 
@@ -176,6 +176,27 @@ describe('screen wrap', () => {
   it('waits until the bullet is fully off screen', () => {
     const b = bullet({ y: -3, radius: 5, wraps: 1 });
     expect(wrapTop(b, 640)).toBe(false);
+  });
+});
+
+describe('side wrap', () => {
+  it('brings a bullet that leaves one side back in from the other', () => {
+    const b = bullet({ x: -6, y: 300, vx: -3, vy: -1, radius: 5, wraps: 1, sideWraps: 2 });
+    expect(wrapSides(b, 480)).toBe(true);
+    expect(b.x).toBe(484);
+    expect([b.y, b.vx, b.vy]).toEqual([300, -3, -1]);
+    b.x = 486;
+    expect(wrapSides(b, 480)).toBe(true);
+    expect(b.x).toBe(-4);
+    b.x = -6;
+    expect(wrapSides(b, 480)).toBe(false); // used up
+  });
+
+  it('stops once the bullet has wrapped off the top', () => {
+    const b = bullet({ x: 100, y: -10, vy: -3, radius: 5, wraps: 1, sideWraps: 3 });
+    wrapTop(b, 640);
+    b.x = -6;
+    expect(wrapSides(b, 480)).toBe(false);
   });
 });
 

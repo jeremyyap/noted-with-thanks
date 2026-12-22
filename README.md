@@ -13,7 +13,7 @@ drains a shield, and the shield sends something back:
 | Blitz | dashed blue ring | nothing, until it has stored its threshold (12 by default, set per enemy); then one ring of 12 per 4 damage of threshold (3 at 12), in quick succession, built from the shot that set it off. Its size is rounded up to a whole number of bursts, so the hit that empties it always sets off a final one |
 | Granularity | thick, slowly breathing yellow ring | 5 slow bullets fanned at you, for every shot |
 | Resilience | green ring; inner ring pulses while healing | your shot, like Plain; heals 15%/s after 1 s without being hit |
-| Disruption | solid orange ring; the bottom of the screen glows orange while one is out | your shot carries on upward, off the top, and comes back in from the bottom |
+| Disruption | solid orange ring; the bottom of the screen glows orange while one is out | your shot carries on upward, off the top, and comes back in from the bottom; before that, one that leaves by a side comes back in from the other, once |
 | Synergy | violet ring with a pulsing outer ring | your shot, like Plain; enemies within 110 px, tethered to it, take only 25% damage while it lives |
 
 In the game's text, echoes are called **pushback**; these notes and the code still say echo.
@@ -38,7 +38,7 @@ So the weapon you pick decides what you'll have to dodge:
 | 3 Payload | slow, very big (thick dark rim), weaves 30 px either way, rides the wind | as big, weaving as widely, but slow and readable; drifts in wind |
 | 4 Chaser | one big, slow homing shot with a comet tail; easy to aim | as big, homes on you gently for about 1.3 s |
 | 5 Draft | hold fire to save emails in the air around you (one every 8 ticks, up to 12); let go, or save the twelfth, and they are all sent, each straight at the enemy nearest to it, in front or behind, skipping any that the others will finish off | single bullets aimed loosely at you (up to 20° off), all in one wave too wide for one sidestep |
-| 6 Spam | two big studded mines, one forward and one backward; ride the wind and burst on impact into 6 fragments that fly on to the edge of the screen, draining shields without ever being reflected; the backward one bursts at the bottom of the screen if it hits nothing, its fragments fanned upward; for groups | echoes go back the way the shell came (at you from the front; from behind, up past you and maybe off the top and in from the bottom; Disruption sends them straight on), and each bursts after a random 90–380 px into a ring of 6 that flies to the screen edge (a Blitz ring bursts all at once) |
+| 6 Spam | two big studded mines, one forward and one backward; ride the wind and burst on impact into 6 fragments that fly on to the edge of the screen, draining shields without ever being reflected; one that hits nothing bursts at the top or bottom of the screen, its fragments fanned back in; for groups | echoes go back the way the shell came (at you from the front; from behind, up past you and maybe off the top and in from the bottom; Disruption sends them straight on), and each bursts after a random 90–380 px into a ring of 6 that flies to the screen edge (a Blitz ring bursts all at once) |
 | 7 Stream | continuous beam to the first shield in line | a lance that leaves as soon as the beam does damage and keeps growing while you hold it on, from 80 px at the shortest up to 200; Blitz fires rings of lances whose length scales with its threshold, within the same limits |
 
 ## Run

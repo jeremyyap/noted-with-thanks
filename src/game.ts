@@ -1,9 +1,9 @@
 import { Application, Container, Graphics } from 'pixi.js';
 import { applySpec, type Bullet } from './bullets/bullet';
 import { stepEmitter } from './bullets/emitter';
-import { bounceEdges, distSqToBullet, growLance, pushTrail, steerToward, stepBullet, stepReturn, wrapTop } from './bullets/motion';
+import { bounceEdges, distSqToBullet, growLance, pushTrail, steerToward, stepBullet, stepReturn, wrapSides, wrapTop } from './bullets/motion';
 import { canHit } from './bullets/laser';
-import { lookOf, PLAYER_SHOT, SHOTS, spawnImpact, tickBottomBurst, tickFuse } from './bullets/shots';
+import { lookOf, PLAYER_SHOT, SHOTS, spawnImpact, tickEdgeBurst, tickFuse } from './bullets/shots';
 import { BulletPool } from './bullets/pool';
 import { H, PLAYER, W } from './config';
 import { Input } from './core/input';
@@ -844,11 +844,12 @@ export class Game implements Arena {
         }
       }
       stepBullet(b, wind);
+      wrapSides(b, W);
       wrapTop(b, H);
       bounceEdges(b, W, H);
       growLance(b);
-      // A Spam shell that hit nothing on its way down bursts at the bottom.
-      if (tickBottomBurst(b, pool, H)) continue;
+      // A Spam shell that hit nothing bursts at the top or bottom.
+      if (tickEdgeBurst(b, pool, H)) continue;
       if (lookOf(b) === 'comet') pushTrail(b);
       // Spam echoes burst in mid-air into a ring that flies to the screen edge.
       if (b.fuse > 0 && b.shot) {

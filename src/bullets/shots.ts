@@ -75,8 +75,8 @@ export interface ShotDef {
   beam?: BeamSpec;
   /** Bursts into fragments when it hits a shield. */
   impact?: ImpactSpec;
-  /** One that reaches the bottom of the screen bursts there, its impact fragments fanned upward (Spam). */
-  burstsAtBottom?: boolean;
+  /** One that reaches the top or bottom of the screen bursts there, its impact fragments fanned back in (Spam). */
+  burstsAtEdge?: boolean;
   /**
    * Its echo goes back the way the shot came instead of at the player, and may wrap
    * once off the top to come in from the bottom (Spam). Disruption still sends it on.
@@ -210,8 +210,8 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     echoSpread: 0.35,
   },
   /**
-   * Big shells the wind carries, one forward and one backward. The backward one bursts at the
-   * bottom of the screen if it hits nothing. When it hits a shield it bursts into 6 fragments
+   * Big shells the wind carries, one forward and one backward. Each bursts at the edge of
+   * the screen, top or bottom, if it hits nothing. When it hits a shield it bursts into 6 fragments
    * that fly on to the edge of the screen, hitting enemies on the way: for groups.
    */
   spam: {
@@ -219,7 +219,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     spec: { radius: 10, speed: 6, power: 4, windFactor: 0.9, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     look: 'mine',
-    burstsAtBottom: true,
+    burstsAtEdge: true,
     echoBack: true,
     echoBurst: { minDist: 90, maxDist: 380, count: 6, speed: 2.2, radius: 3.5 },
     impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3.5, power: 1.5 },
@@ -248,22 +248,25 @@ export function launchShot(b: Bullet, def: ShotDef): void {
   if (def.emit) armEmitter(b, def.emit);
 }
 
-/** Angle covered by the fragments of a shell that bursts at the bottom of the screen, centred on straight up (radians). */
-export const BOTTOM_BURST_ARC = (Math.PI * 7) / 9;
+/** Angle covered by the fragments of a shell that bursts at the top or bottom of the screen, centred on straight back in (radians). */
+export const EDGE_BURST_ARC = (Math.PI * 7) / 9;
 
 /**
- * A player shell that has reached the bottom of the screen without hitting anything
- * bursts there, its impact fragments fanned upward. Returns true if it burst (the shell
+ * A player shell that has reached the top or bottom of the screen without hitting anything
+ * bursts there, its impact fragments fanned back in. Returns true if it burst (the shell
  * is released).
  */
-export function tickBottomBurst(b: Bullet, pool: BulletPool, height: number): boolean {
-  if (b.faction !== 'player' || !b.shot || b.vy <= 0 || b.y < height - b.radius) return false;
-  const { burstsAtBottom, impact } = SHOTS[b.shot];
-  if (!burstsAtBottom || !impact) return false;
+export function tickEdgeBurst(b: Bullet, pool: BulletPool, height: number): boolean {
+  if (b.faction !== 'player' || !b.shot) return false;
+  const top = b.vy < 0 && b.y <= b.radius;
+  if (!top && !(b.vy > 0 && b.y >= height - b.radius)) return false;
+  const { burstsAtEdge, impact } = SHOTS[b.shot];
+  if (!burstsAtEdge || !impact) return false;
   const { x, y } = b;
   pool.release(b);
+  const inward = top ? Math.PI / 2 : -Math.PI / 2;
   for (let i = 0; i < impact.count; i++) {
-    fragment(pool, impact, x, y, -Math.PI / 2 + (i / (impact.count - 1) - 0.5) * BOTTOM_BURST_ARC);
+    fragment(pool, impact, x, y, inward + (i / (impact.count - 1) - 0.5) * EDGE_BURST_ARC);
   }
   return true;
 }

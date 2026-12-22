@@ -649,6 +649,7 @@ describe('disruption shield', () => {
     expect(b.vy).toBeLessThan(0);
     expect(b.y).toBeLessThan(CY - 22); // placed above the shield
     expect(b.wraps).toBe(1);
+    expect(b.sideWraps).toBe(1);
     expect(b.speed()).toBeCloseTo(echoSpeed('ping'));
   });
 
@@ -975,6 +976,7 @@ describe('alignment shield', () => {
     expect(c.vx).toBeCloseTo(o.b.vx);
     expect(c.vy).toBeCloseTo(o.b.vy);
     expect(c.wraps).toBe(o.b.wraps);
+    expect(c.sideWraps).toBe(o.b.sideWraps);
   });
 
 });

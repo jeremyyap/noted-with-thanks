@@ -153,7 +153,7 @@ export const SPAM: WeaponDef = {
   bullet: SHOTS.spam.spec,
   fire(ctx) {
     shoot(ctx, this, ctx.x, UP);
-    // The backward one bursts at the bottom of the screen if it hits nothing.
+    // Each bursts at the top or bottom of the screen if it hits nothing.
     shoot(ctx, this, ctx.x, DOWN);
   },
 };

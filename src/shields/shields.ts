@@ -420,6 +420,7 @@ function copyOf(src: Bullet, pool: BulletPool): Bullet | null {
   b.anchorY = src.anchorY;
   b.returning = src.returning;
   b.wraps = src.wraps;
+  b.sideWraps = src.sideWraps;
   b.bounciness = src.bounciness;
   b.bounces = src.bounces;
   b.fuse = src.fuse;
@@ -640,7 +641,8 @@ export const RESILIENCE: ShieldDef = {
 
 /**
  * Disruption: sends the shot on the way it was going, out the far side, slowed. It
- * leaves the top of the screen and comes back in from the bottom, behind you.
+ * leaves the top of the screen and comes back in from the bottom, behind you. Before
+ * that, one that leaves by a side comes back in from the other, once.
  */
 export const DISRUPTION: ShieldDef = {
   id: 'disruption',
@@ -649,6 +651,7 @@ export const DISRUPTION: ShieldDef = {
   onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
     b.wraps = 1;
+    b.sideWraps = 1;
     reflectAtTarget(b, cx, cy, s, this.color, ctx, { through: true });
     return 'reflect';
   },

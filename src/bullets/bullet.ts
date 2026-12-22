@@ -79,6 +79,8 @@ export class Bullet {
 
   /** Times it can still leave the top of the screen and come back in from the bottom. */
   wraps = 0;
+  /** Times it can still leave one side and come back in from the other, until it has used up its wraps off the top (Disruption). */
+  sideWraps = 0;
   /**
    * Bouncing: the share of its falling speed it keeps when it bounces off the bottom of
    * the screen (0 = doesn't bounce), and how many of those bounces it has left. It
@@ -144,7 +146,7 @@ export class Bullet {
     this.anchor = null;
     this.anchorX = this.anchorY = 0;
     this.returning = false;
-    this.wraps = 0;
+    this.wraps = this.sideWraps = 0;
     this.bounciness = this.bounces = 0;
     this.fuse = 0;
     this.growTo = 0;
