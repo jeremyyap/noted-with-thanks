@@ -100,7 +100,10 @@ export class Bullet {
    */
   length = 0;
 
-  /** Ticks left before it fades out (Spam fragments); 0 = lasts until it leaves the screen. */
+  /** Can't hurt anyone: the line that warns of a laser. */
+  harmless = false;
+
+  /** Ticks left before it is removed; 0 = lasts until it leaves the screen. */
   life = 0;
 
   /** Recent positions for a comet tail: a ring buffer, newest at trailI - 1. */
@@ -145,6 +148,7 @@ export class Bullet {
     this.drainOnly = false;
     this.burstY = 0;
     this.length = 0;
+    this.harmless = false;
     this.life = 0;
     this.trailN = this.trailI = 0;
     this.emitTimer = this.emitLeft = this.emitAngle = 0;

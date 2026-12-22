@@ -16,6 +16,8 @@ export interface ChildStyle {
   maxSpeed?: number;
   amp?: number;
   freq?: number;
+  /** Ticks before it is removed (left out: it lasts until it leaves the screen). */
+  life?: number;
   /** Children can fire bullets of their own (keep nesting shallow: counts multiply). */
   emit?: EmitterSpec;
 }
@@ -105,6 +107,7 @@ function spawnChild(parent: Bullet, c: ChildStyle, angle: number, pool: BulletPo
   b.maxSpeed = c.maxSpeed ?? 0;
   b.amp = c.amp ?? 0;
   b.freq = c.freq ?? 0;
+  b.life = c.life ?? 0;
   b.power = c.power ?? parent.power;
   b.faction = parent.faction;
   if (parent.reflected) pool.markReflected(b);

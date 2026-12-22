@@ -15,6 +15,8 @@ export interface ShotStyle {
   maxSpeed?: number;
   amp?: number;
   freq?: number;
+  /** Where in its wave a sine shot starts (radians). */
+  phase?: number;
   tint?: number;
   /** Homing: turns toward the player by up to turnRate a tick, for homeTicks ticks. */
   turnRate?: number;
@@ -24,6 +26,10 @@ export interface ShotStyle {
   /** Bounces off the sides, and this many times off the bottom, keeping this share of its falling speed. */
   bounciness?: number;
   bounces?: number;
+  /** Ticks before it is removed (left out: it lasts until it leaves the screen). */
+  life?: number;
+  /** A line this long instead of a round shot: it grows out of where it was fired (a laser). */
+  length?: number;
   /** Makes the shot fire bullets of its own. */
   emit?: EmitterSpec;
 }
@@ -45,6 +51,7 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
   b.maxSpeed = st.maxSpeed ?? 0;
   b.amp = st.amp ?? 0;
   b.freq = st.freq ?? 0;
+  b.phase = st.phase ?? 0;
   b.faction = 'enemy';
   b.tint = st.tint ?? ENEMY_COLOR;
   b.turnRate = st.turnRate ?? 0;
@@ -52,13 +59,24 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
   b.homeDX = st.homeDX ?? 0;
   b.bounciness = st.bounciness ?? 0;
   b.bounces = st.bounces ?? 0;
+  b.life = st.life ?? 0;
+  if (st.length) {
+    b.length = 1;
+    b.growTo = st.length;
+  }
+  // A shot that returns flies back to where it was fired.
+  if (b.motion === 'return') {
+    b.anchor = 'point';
+    b.anchorX = x;
+    b.anchorY = y;
+  }
   if (st.emit) armEmitter(b, st.emit);
 }
 
 /** On screen and far enough in from the sides to be worth firing from. */
-const inView = (e: Enemy) => e.alive && e.x > 0 && e.x < W && e.y > 0 && e.y < 600;
+export const inView = (e: Enemy) => e.alive && e.x > 0 && e.x < W && e.y > 0 && e.y < 600;
 
-function angleTo(a: Arena, e: Enemy): number {
+export function angleTo(a: Arena, e: Enemy): number {
   return Math.atan2(a.player.y - e.y, a.player.x - e.x);
 }
 
@@ -117,7 +135,7 @@ export const dropper =
  * 4- or 6-way symmetry, no bullets that return, wave, split or home, no lasers.
  */
 
-const startDelay = (a: Arena, delay?: number) => delay ?? 50 + a.rng.int(0, 40);
+export const startDelay = (a: Arena, delay?: number) => delay ?? 50 + a.rng.int(0, 40);
 
 /** A short burst at you: `n` shots down one line, `gap` ticks apart. The aim is set as the burst starts. */
 export const burst =

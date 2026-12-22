@@ -18,8 +18,8 @@ import type { Arena } from './arena';
 import type { Swarm } from './swarms';
 
 /**
- * Groups of single enemies: squads, which make a whole wave, and escorts, which join a
- * swarm. They don't name shields, only roles (see Role); the wave fills them in from the
+ * Groups of single enemies: squads, which make a whole wave, and (in escorts.ts) escorts,
+ * which join a swarm. They don't name shields, only roles (see Role); the wave fills them in from the
  * shields it was given. To add one, add it to SQUADS or ESCORTS with a rating.
  */
 
@@ -32,7 +32,7 @@ import type { Swarm } from './swarms';
  */
 type Role = 'core' | 'main' | 'other';
 type Pattern = NonNullable<Phase['pattern']>;
-type Attack = (k: Kit) => Pattern;
+export type Attack = (k: Kit) => Pattern;
 
 /** Chance that an 'other' enemy is Plain. */
 const PLAIN_CHANCE = 0.4;
@@ -135,7 +135,7 @@ function blitzThreshold(max: number): number {
 }
 
 /** x, or its mirror image when s is -1. */
-const mx = (s: number, x: number) => (s > 0 ? x : W - x);
+export const mx = (s: number, x: number) => (s > 0 ? x : W - x);
 const flip = (s: -1 | 1): -1 | 1 => (s > 0 ? -1 : 1);
 
 // ------------------------------------------------------------------ attacks
@@ -172,7 +172,8 @@ export interface Formation {
   build(k: Kit): void;
 }
 
-const PAIR = [[-75, 10], [75, 10]] as const;
+/** Guards either side of a core. */
+export const PAIR = [[-75, 10], [75, 10]] as const;
 const DIAMOND = [[-62, -44], [62, -44], [-62, 44], [62, 44]] as const;
 
 /** Single enemies that make a whole wave. Ratings 1 and 2 are Procurement's. */
@@ -466,100 +467,6 @@ export const SQUADS: Formation[] = [
     build(k) {
       for (const x of [90, 240, 390]) k.hover('main', 32, x, 80, heavy);
       for (const x of [70, 185, 295, 410]) k.hover('other', 28, x, 170, light);
-    },
-  },
-];
-
-/** Escorts' bullets: over twice as big as a plain swarm bullet (4), and bigger than any other a swarm fires. */
-const BIG = 10;
-
-// Each kind of escort always has the same heavy attack, so you learn what each one does.
-const supervisor: Attack = (k) => sweep(k.a, { width: 1.9, steps: 7, gap: 8, speed: 2.0, rest: k.every(70), radius: BIG });
-const manager: Attack = (k) => doubleRing(k.a, { every: k.every(180), n: 8, speed: 1.6, gap: 20, radius: BIG });
-const messenger: Attack = (k) => scatter(k.a, { every: k.every(140), n: 4, spread: 0.75, speed: [1.6, 2.8], radius: BIG });
-const courier: Attack = (k) => stack(k.a, { every: k.every(180), n: 2, lanes: 3, spread: 0.8, speed: [1.7, 2.9], radius: BIG });
-/** The one in the middle of a meeting; supervisors sit either side. */
-const chair: Attack = (k) => surgeRing(k.a, { every: k.every(140), n: 9, speed: 0.6, maxSpeed: 2.8, radius: BIG });
-
-/** Single enemies that join a swarm. They stay near the top, above the swarm, or fly through. */
-export const ESCORTS: Formation[] = [
-  {
-    name: 'supervisor',
-    rating: 1,
-    build(k) {
-      k.hover('main', 28, mx(k.side(), 110), 60, supervisor);
-    },
-  },
-  {
-    name: 'messengers',
-    rating: 1,
-    build(k) {
-      k.passers('main', 2, 50, k.side(), messenger);
-    },
-  },
-  {
-    name: 'supervisors',
-    rating: 2,
-    build(k) {
-      k.hover('main', 28, 90, 60, supervisor);
-      k.hover('main', 28, 390, 60, supervisor);
-    },
-  },
-  {
-    name: 'manager',
-    rating: 2,
-    build(k) {
-      k.hover('main', 34, 240, 60, manager);
-    },
-  },
-  {
-    name: 'couriers',
-    rating: 2,
-    build(k) {
-      k.swoopers('main', 3, k.side(), 230, courier);
-    },
-  },
-  {
-    name: 'managers',
-    rating: 3,
-    build(k) {
-      k.hover('main', 32, 90, 60, manager);
-      k.hover('main', 32, 390, 60, manager);
-    },
-  },
-  {
-    name: 'meeting',
-    rating: 3,
-    core: true,
-    build(k) {
-      k.huddle(240, 55, chair, PAIR, supervisor);
-    },
-  },
-  {
-    name: 'supervisors and messengers',
-    rating: 3,
-    build(k) {
-      k.hover('main', 28, 90, 90, supervisor);
-      k.hover('main', 28, 390, 90, supervisor);
-      k.passers('other', 2, 45, k.side(), messenger);
-    },
-  },
-  {
-    name: 'management',
-    rating: 4,
-    build(k) {
-      k.hover('main', 30, 80, 70, manager);
-      k.hover('main', 32, 240, 50, manager);
-      k.hover('main', 30, 400, 70, manager);
-    },
-  },
-  {
-    name: 'meeting and couriers',
-    rating: 4,
-    core: true,
-    build(k) {
-      k.huddle(240, 55, chair, PAIR, supervisor);
-      k.swoopers('other', 2, k.side(), 240, courier);
     },
   },
 ];

@@ -742,7 +742,7 @@ export class Game implements Arena {
       }
       if (b.faction === 'player') {
         this.hitShields(b);
-      } else if (p.invuln === 0 && !this.god) {
+      } else if (p.invuln === 0 && !this.god && !b.harmless) {
         const r = b.radius + hitR;
         if (distSqToBullet(b, p.x, p.y) < r * r) {
           this.playerHit();

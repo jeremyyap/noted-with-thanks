@@ -8,7 +8,8 @@ import { SHIELDS, type ShieldId } from '../src/shields/shields';
 import type { Arena } from '../src/stage/arena';
 import { FORMATION_IDS, formation, groupCount } from '../src/enemies/formations';
 import { SWARMS } from '../src/stage/swarms';
-import { ESCORTS, Kit, SQUADS } from '../src/stage/squads';
+import { ESCORTS } from '../src/stage/escorts';
+import { Kit, SQUADS } from '../src/stage/squads';
 import { galleryWave, waveGalleryFromUrl } from '../src/stage/waveGallery';
 import { leadOf, MAX_DIFFICULTY, pickWave, pickWaves, type Wave } from '../src/stage/waves';
 
