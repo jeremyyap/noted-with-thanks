@@ -9,12 +9,12 @@ import { TEX_R, type Textures } from './textures';
 /** Drawn at half size: the trails are soft anyway. */
 const SCALE = 0.5;
 /** How bright the trails are as a whole. Faint, so the bullets themselves stay easy to read. */
-const BRIGHTNESS = 0.36;
+const BRIGHTNESS = 0.24;
 /**
  * Every FADE_EVERY ticks the picture loses this share of itself. Fading by less each
  * tick would round to nothing at the dark end, and leave ghosts that never go.
  */
-const FADE = 0.24;
+const FADE = 0.32;
 const FADE_EVERY = 3;
 
 /** Width of a trail, as a share of what leaves it, and how strongly each tick adds to it. */
