@@ -1039,10 +1039,8 @@ export function fillerPool(name: string): FillerThread[] {
       emails: [
         m('Nur Aisyah', 'Facilities Manager', 4 * D + 7 * H, 'Dear all,\n\nA packet of tissue on the table is not a meeting room booking. Neither is an umbrella, a lanyard or an intern.\n\nPlease book rooms through the system.\n\nRegards,\nNur Aisyah\nFacilities Manager'),
         m('Wei Ming Lee', 'Logistics', 4 * D + 6 * H + 40, 'Hi Nur Aisyah,\n\nI tried. Meeting Room 2 is booked every day until 2041 for something called "Sync (TBC)".\n\nWei Ming'),
-        m('Nur Aisyah', 'Facilities Manager', 4 * D + 6 * H, 'Hi Wei Ming,\n\nI have checked. The organiser left the company in 2019. Only the organiser can cancel it.\n\nNur Aisyah'),
-        m('Benjamin Ho', 'Strategy', 4 * D + 5 * H, "Hi all! Sounds like we need to get the right people in a room. I have set up a workshop to deep dive into the meeting room shortage.\n\nBenjamin"),
-        m('Benjamin Ho', 'Strategy', 4 * D + 3 * H, 'Hi all! The workshop on the meeting room shortage has been cancelled, as we could not get a room.\n\nBenjamin'),
-        m('Kelvin Ng', 'Sales', 4 * D + 2 * H + 50, 'I can lend you my tissue packet.'),
+        m('Nur Aisyah', 'Facilities Manager', 4 * D + 6 * H, 'Hi Wei Ming,\n\nI have checked. The organiser left the company in 2019.\n\nFacilities will hold a meeting to figure out how to remove the meeting series, once we can find a meeting room.\n\nNur Aisyah'),
+        m('Kelvin Ng', 'Sales', 4 * D + 5 * H + 50, 'I can lend you my tissue packet.'),
       ],
     },
     {
