@@ -4,7 +4,7 @@ import type { ShieldId } from '../shields/shields';
 import type { Arena } from './arena';
 import { ESCORTS } from './escorts';
 import { Kit, SQUADS, type Formation } from './squads';
-import { SWARMS, type Swarm } from './swarms';
+import { canWear, dressSwarm, SWARMS, type Swarm } from './swarms';
 
 /**
  * Random waves. pickWave draws one for a difficulty (1-7) and the shields it may use.
@@ -15,8 +15,8 @@ import { SWARMS, type Swarm } from './swarms';
  *   rest; or
  * - a squad of single enemies, rated for the whole wave.
  *
- * Swarms are designed with their shields (swarms.ts); only those whose shields are all
- * allowed are drawn. Squads (squads.ts) and escorts (escorts.ts) wear whatever the wave is given.
+ * Everything wears whatever shields the wave is given, except that swarms rated 1 are
+ * always Plain (see swarms.ts, squads.ts and escorts.ts).
  */
 
 export const MAX_DIFFICULTY = 7;
@@ -56,23 +56,15 @@ function fresh<T extends string>(xs: T[], avoid: readonly string[]): T[] {
   return left.length ? left : xs;
 }
 
-export const isPlain = (sw: Swarm) => sw.shields.every((s) => s === 'plain');
-
 /** The escorts that make up the rest of a swarm's wave. */
 const escortsFor = (rating: number) => ESCORTS.filter((f) => f.rating === rating);
 
-/**
- * The swarms a wave of this difficulty can have. A Plain swarm needs an escort to bring
- * the main shield; any other must wear it itself, and nothing that isn't allowed.
- */
-function swarmsFor(difficulty: number, main: ShieldId, shields: readonly ShieldId[]): Swarm[] {
-  return SWARMS.filter((sw) => {
-    const rest = difficulty - sw.rating;
-    if (rest < 0 || (rest > 0 && !escortsFor(rest).length)) return false;
-    if (isPlain(sw)) return true;
-    return sw.shields.includes(main) && sw.shields.every((s) => s === 'plain' || shields.includes(s));
+/** The swarms a wave of this difficulty can have: with an escort for the rest, and enough shields to go round. */
+const swarmsFor = (difficulty: number, specials: number) =>
+  SWARMS.filter(({ shape, rating }) => {
+    const rest = difficulty - rating;
+    return (rest === 0 || escortsFor(rest).length > 0) && (rating === 1 || (specials > 0 && canWear(shape, specials)));
   });
-}
 
 /** Draws a random wave whose formations add up to the difficulty, using only the shields given (and Plain). */
 export function pickWave(r: Rng, req: WaveRequest): Wave {
@@ -82,15 +74,14 @@ export function pickWave(r: Rng, req: WaveRequest): Wave {
   const main: ShieldId = shields.length ? one(r, shields) : 'plain';
 
   const squads = SQUADS.filter((f) => f.rating === difficulty);
-  const swarms = swarmsFor(difficulty, main, shields);
+  const swarms = swarmsFor(difficulty, shields.length);
   const wantSwarm = (req.lead ?? (r.next() < SWARM_CHANCE ? 'swarm' : 'squad')) === 'swarm';
 
   if (swarms.length && (wantSwarm || !squads.length)) {
-    // The shape first, then one of its versions, so shapes with many versions don't crowd out the rest.
-    const shape = one(r, fresh([...new Set(swarms.map((sw) => sw.shape))], avoid));
-    const swarm = one(r, swarms.filter((sw) => sw.shape === shape));
+    const shape = one(r, fresh(swarms.map((sw) => sw.shape), avoid));
+    const swarm = dressSwarm(r, swarms.find((sw) => sw.shape === shape)!, main, shields);
     const rest = difficulty - swarm.rating;
-    if (rest === 0) return makeWave(difficulty, isPlain(swarm) ? 'plain' : main, shields, swarm);
+    if (rest === 0) return makeWave(difficulty, swarm.rating === 1 ? 'plain' : main, shields, swarm);
     return makeWave(difficulty, main, shields, swarm, one(r, escortsFor(rest)));
   }
   const name = one(r, fresh(squads.map((f) => f.name), avoid));

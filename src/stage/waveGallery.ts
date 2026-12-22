@@ -4,8 +4,8 @@ import { FORMATION_IDS, type FormationId } from '../enemies/formations';
 import { SHIELDS, type ShieldId } from '../shields/shields';
 import type { Arena } from './arena';
 import { ESCORTS } from './escorts';
-import { SWARMS } from './swarms';
-import { isPlain, leadOf, makeWave, MAX_DIFFICULTY, one, pickWave, type Wave } from './waves';
+import { dressSwarm, SWARMS } from './swarms';
+import { leadOf, makeWave, MAX_DIFFICULTY, one, pickWave, type Wave } from './waves';
 
 /** What the preview draws waves from; 'random' draws afresh for each wave. */
 export interface WaveGallery {
@@ -50,9 +50,8 @@ function escortWave(r: Rng, g: WaveGallery, name: string): Wave {
   const escort = ESCORTS.find((e) => e.name === name)!;
   const shields = g.shields === 'random' ? randomShields(r) : g.shields;
   const main: ShieldId = shields.length ? one(r, shields) : 'plain';
-  const all = SWARMS.filter((sw) => sw.shape === g.swarm);
-  const fits = all.filter((sw) => isPlain(sw) || sw.shields.every((s) => s === 'plain' || shields.includes(s)));
-  const swarm = all.length ? one(r, fits.length ? fits : all) : undefined;
+  const shape = SWARMS.find((sw) => sw.shape === g.swarm);
+  const swarm = shape && dressSwarm(r, shape, main, shields);
   return makeWave(Math.min(MAX_DIFFICULTY, escort.rating + (swarm?.rating ?? 0)), main, shields, swarm, escort);
 }
 

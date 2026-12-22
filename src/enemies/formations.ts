@@ -9,7 +9,7 @@ import { SWARM_FIRE, swarmFire, swarmMines, type ShotStyle } from './patterns';
  * Swarm formations: many small, low-shield enemies, packed so wide shots hit
  * several at once. Each formation is a list of members, each with its own mover
  * (a pure function of the enemy's age, so the shapes are easy to test), split into
- * groups that can wear different shields (see swarms.ts for the pairings).
+ * groups that can wear different shields (see swarms.ts).
  */
 export const FORMATION_IDS = [
   'v', 'conga', 'pincer', 'cloud', 'block', 'ripple', 'wheel', 'minelayers', 'undertow', 'patrol',

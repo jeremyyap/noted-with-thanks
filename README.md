@@ -109,8 +109,7 @@ per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
 - `src/ui/`: the desktop around the game (`desktop.css`), the mail client (`mail.ts`), which follows the run through game events, and the choice dialog (`choice.ts`, icons in `icons.ts`)
 - `src/run/run.ts`: the run: route, cards, weapon levels and upgrades (pure logic)
 - `src/stage/`: wind, the run's levels (`levels.ts`), the random wave picker
-  (`waves.ts`) and what it draws from: rated squads (`squads.ts`) and escorts (`escorts.ts`), and the designed swarms with their
-  shield pairings (`swarms.ts`)
+  (`waves.ts`) and what it draws from: rated squads (`squads.ts`) and escorts (`escorts.ts`), and the swarms (`swarms.ts`)
 - `src/render/`: Pixi views (batched particle bullets, enemies, HUD, wind streaks, effects). The neon look:
   `gridField.ts` (the spreadsheet background's springs) and `gridView.ts` (its drawing), `bloom.ts` (the glow under
   enemies, effects and the ship), and `neon()` in `shapes.ts` (a glowing line). Bullets have a fixed glow instead, so they stay sharp
