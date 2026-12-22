@@ -5,8 +5,8 @@ import { PROS_CONS, WEAPONS, type WeaponId } from '../weapons/weapons';
 /**
  * A run: a fixed intro level, three of the seven department levels in random order,
  * then the final boss. You start with one weapon (chosen from three) and between
- * levels choose one of three cards: an extra life (rare), a weapon (new, or a level
- * up if you have it), or a game upgrade.
+ * levels choose one of three cards: a weapon (new, or a level up if you have it)
+ * or a game upgrade.
  */
 
 /** The department levels; three are drawn for each run, each featuring one shield. */
@@ -35,8 +35,6 @@ export const MAX_WEAPONS = 3;
 export const MAX_LEVEL = 5;
 /** Extra damage per weapon level above 1. */
 export const LEVEL_DAMAGE = 0.1;
-/** Chance that a choice includes an extra life. */
-export const EXTRA_LIFE_CHANCE = 1 / 6;
 
 export type UpgradeId = 'outOfOffice' | 'slowReply' | 'lowProfile';
 
@@ -55,7 +53,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
 };
 export const UPGRADE_IDS = Object.keys(UPGRADES) as UpgradeId[];
 
-export type Card = { kind: 'life' } | { kind: 'weapon'; weapon: WeaponId } | { kind: 'upgrade'; upgrade: UpgradeId };
+export type Card = { kind: 'weapon'; weapon: WeaponId } | { kind: 'upgrade'; upgrade: UpgradeId };
 
 export interface Run {
   /** Weapons you carry, in key order (1, 2, 3). */
@@ -153,30 +151,26 @@ function upgradeChoices(run: Run): UpgradeId[] {
 }
 
 /**
- * The three cards offered between levels. Usually a mix of weapons and upgrades (at
- * least one of each when both are available); now and then one is an extra life.
+ * The three cards offered between levels: a mix of weapons and upgrades, with at least one
+ * of each when both are available. Fewer only when you have maxed out nearly everything.
  */
 export function offerCards(run: Run, rng: Rng): Card[] {
   const cards: Card[] = [];
-  if (rng.next() < EXTRA_LIFE_CHANCE) cards.push({ kind: 'life' });
   const weapons = shuffled(weaponChoices(run), rng).map((weapon): Card => ({ kind: 'weapon', weapon }));
   const upgrades = shuffled(upgradeChoices(run), rng).map((upgrade): Card => ({ kind: 'upgrade', upgrade }));
   // One of each first, then fill from both at random.
   if (weapons.length) cards.push(weapons.shift()!);
-  if (upgrades.length && cards.length < 3) cards.push(upgrades.shift()!);
+  if (upgrades.length) cards.push(upgrades.shift()!);
   const rest = shuffled([...weapons, ...upgrades], rng);
   while (cards.length < 3 && rest.length) cards.push(rest.shift()!);
-  // Nothing left to offer: lives fill the gap.
-  while (cards.length < 3) cards.push({ kind: 'life' });
   return shuffled(cards, rng);
 }
 
-/** Takes a card. Returns lives to add (an extra life card gives one). */
-export function applyCard(run: Run, card: Card): number {
-  if (card.kind === 'life') return 1;
+/** Takes a card. */
+export function applyCard(run: Run, card: Card): void {
   if (card.kind === 'upgrade') {
     run.upgrades[card.upgrade] = Math.min(UPGRADES[card.upgrade].max, (run.upgrades[card.upgrade] ?? 0) + 1);
-    return 0;
+    return;
   }
   const w = card.weapon;
   if (run.weapons.includes(w)) run.levels[w] = Math.min(MAX_LEVEL, (run.levels[w] ?? 1) + 1);
@@ -184,12 +178,10 @@ export function applyCard(run: Run, card: Card): number {
     run.weapons.push(w);
     run.levels[w] = 1;
   }
-  return 0;
 }
 
 /** A card's title and a short line saying what it does. */
 export function cardText(run: Run, card: Card): [string, string] {
-  if (card.kind === 'life') return ['Extra life', 'one more heart'];
   if (card.kind === 'upgrade') {
     const u = UPGRADES[card.upgrade];
     const n = run.upgrades[card.upgrade] ?? 0;
@@ -246,10 +238,10 @@ export function recipientOf(id: LevelId): string {
   return levelName(id);
 }
 
-/** What a card shows: its icon (a weapon id, upgrade id or 'life'), title and detail. */
+/** What a card shows: its icon (a weapon id or upgrade id), title and detail. */
 export interface CardView {
   kind: Card['kind'];
-  icon: WeaponId | UpgradeId | 'life';
+  icon: WeaponId | UpgradeId;
   title: string;
   detail: string;
   /** For a weapon you carry: the level it would go up to. */
@@ -261,7 +253,6 @@ export interface CardView {
 
 export function cardView(run: Run, card: Card): CardView {
   const [title, detail] = cardText(run, card);
-  if (card.kind === 'life') return { kind: 'life', icon: 'life', title, detail };
   if (card.kind === 'upgrade') return { kind: 'upgrade', icon: card.upgrade, title, detail };
   const owned = run.weapons.includes(card.weapon);
   return {

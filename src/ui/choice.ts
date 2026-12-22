@@ -1,7 +1,7 @@
 import type { CardView } from '../run/run';
 import { iconSvg } from './icons';
 
-const KIND_LABEL: Record<CardView['kind'], string> = { weapon: 'Weapon', upgrade: 'Upgrade', life: 'Benefit' };
+const KIND_LABEL: Record<CardView['kind'], string> = { weapon: 'Weapon', upgrade: 'Upgrade' };
 
 /**
  * The choice between levels, as a dialog window that pops up over the desktop, like

@@ -29,7 +29,7 @@ import { exchangeAt, givingUpEmails, ITEM, writeStory, type Story } from '../src
 import { SHIELDS } from '../src/shields/shields';
 import type { LevelId } from '../src/run/run';
 
-const key = (c: Card) => (c.kind === 'life' ? 'life' : c.kind === 'weapon' ? c.weapon : c.upgrade);
+const key = (c: Card) => (c.kind === 'weapon' ? c.weapon : c.upgrade);
 
 describe('run route', () => {
   it('is the intro, three different departments, then the boss', () => {
@@ -70,15 +70,19 @@ describe('cards', () => {
     }
   });
 
-  it('extra lives are rare', () => {
-    let lives = 0;
+  it('there is always something to choose, for a whole run', () => {
     for (let seed = 1; seed <= 300; seed++) {
-      const run = newRun(new Rng(seed));
-      applyCard(run, { kind: 'weapon', weapon: 'ping' });
-      if (offerCards(run, new Rng(seed)).some((c) => c.kind === 'life')) lives++;
+      const rng = new Rng(seed);
+      const run = newRun(rng);
+      applyCard(run, startingOffer(rng)[rng.int(0, 2)]);
+      // Four levels with a choice after each of their four sections.
+      for (let i = 0; i < 16; i++) {
+        const cards = offerCards(run, rng);
+        expect(cards.length).toBeGreaterThan(0);
+        expect(new Set(cards.map(key)).size).toBe(cards.length);
+        applyCard(run, cards[rng.int(0, cards.length - 1)]);
+      }
     }
-    expect(lives).toBeGreaterThan(10);
-    expect(lives).toBeLessThan(100);
   });
 
   it('a weapon card adds a new weapon, or levels up one you carry', () => {
@@ -113,10 +117,6 @@ describe('cards', () => {
     for (let seed = 1; seed <= 30; seed++) {
       expect(offerCards(run, new Rng(seed)).some((c) => c.kind === 'upgrade' && c.upgrade === 'outOfOffice')).toBe(false);
     }
-  });
-
-  it('an extra life card gives a life', () => {
-    expect(applyCard(newRun(new Rng(1)), { kind: 'life' })).toBe(1);
   });
 });
 
@@ -232,7 +232,6 @@ describe('the run as an email chain', () => {
     expect(cardView(run, { kind: 'weapon', weapon: 'ping' })).toMatchObject({ icon: 'ping', level: 2 });
     expect(cardView(run, { kind: 'weapon', weapon: 'spam' })).toMatchObject({ icon: 'spam', level: undefined });
     expect(cardView(run, { kind: 'upgrade', upgrade: 'slowReply' }).icon).toBe('slowReply');
-    expect(cardView(run, { kind: 'life' }).icon).toBe('life');
   });
 
   it('new weapons show pros and cons; level-ups do not', () => {

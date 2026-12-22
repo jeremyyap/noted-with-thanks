@@ -66,7 +66,7 @@ Opening the page starts a **run**: choose 1 of 3 weapons (Ping, Broadcast and Ch
 of the seven departments (random each run) and the final boss. Waves are random: each level's difficulty is its
 place in the run (one higher in its later sections; the top of the 1–7 scale is for harder modes), and its waves use only shields introduced so far. A run is paced for 20 to 25 minutes: every wave of a section has the same total shield, whatever enemies it draws (but Resilience and Synergy shields are 15% smaller, for the healing and the protection), and leftovers fly off after 30 to 45 seconds (`PACE` in `src/stage/levels.ts`; the bosses' bars are in `src/stage/bosses.ts`). Each level ends in a boss, on its own: a department's wears
 its featured shield, and each fight draws three of its signature moves at random, one for each shield bar. After each section (not in the boss), choose one
-of three cards: an extra life (rare), a weapon (a new one, up to 3, or a level up,
+of three cards: a weapon (a new one, up to 3, or a level up,
 +10% damage, for one you carry), or a game upgrade (Out of office: 10% of hits make no
 echo; Slow reply: echoes 8% slower; Low profile: hitbox 20% smaller).
 

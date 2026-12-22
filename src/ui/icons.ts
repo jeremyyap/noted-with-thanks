@@ -1,8 +1,8 @@
 import type { CardView } from '../run/run';
 
 /**
- * Card icons: simple line drawings on a 48×48 grid in currentColor, one per weapon,
- * upgrade and the extra life.
+ * Card icons: simple line drawings on a 48×48 grid in currentColor, one per weapon
+ * and upgrade.
  */
 const PATHS: Record<CardView['icon'], string> = {
   // Ping: a dot sending out signal arcs.
@@ -25,8 +25,6 @@ const PATHS: Record<CardView['icon'], string> = {
   slowReply: '<path d="M12 6h24M12 42h24M15 6c0 12 18 12 18 18s-18 6-18 18M33 6c0 12-18 12-18 18s18 6 18 18"/><path d="M19 38h10l-5-5z" fill="currentColor"/>',
   // Low profile: arrows closing in on a small dot (a smaller hitbox).
   lowProfile: '<circle cx="24" cy="24" r="3" fill="currentColor"/><path d="M6 6l11 11M42 6L31 17M6 42l11-11M42 42L31 31"/><path d="M17 11v6h-6M31 11v6h6M17 37v-6h-6M31 37v-6h6"/>',
-  // Extra life: a heart.
-  life: '<path d="M24 40S7 29 7 17a8.5 8.5 0 0 1 17-2 8.5 8.5 0 0 1 17 2c0 12-17 23-17 23z"/>',
 };
 
 const svg = (paths: string) =>
