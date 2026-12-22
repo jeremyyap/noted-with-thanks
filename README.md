@@ -22,7 +22,7 @@ Every echo replays your shot's flight, just slower: the same path, curve and wob
 the echo's speed (a boomerang echo turns round as far out as the boomerang would have).
 
 Enemies' own bullets are white, and drawn like the weapon that behaves the same way: studded
-like Spam if they explode, spinning like Bounce while they can still bounce, with Chaser's tail
+like Spam if they explode, spinning like Bounce if they bounce, with Chaser's tail
 while they home, and with Payload's dark rim if they wobble.
 
 So the weapon you pick decides what you'll have to dodge:

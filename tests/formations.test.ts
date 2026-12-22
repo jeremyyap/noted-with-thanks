@@ -123,7 +123,7 @@ describe('swarm attacks', () => {
     expect(shot('minelayers').emit?.popAfter).toBe(true);
   });
 
-  it('are drawn like the weapon that behaves the same way, for as long as they do', () => {
+  it('are drawn like the weapon that behaves the same way', () => {
     const shot = (id: FormationId) => shotsOf(id, 60, 100, 240, 560)[0];
     expect(lookOf(shot('minelayers'))).toBe('mine');
     expect(lookOf(shot('undertow'))).toBe('spin');
@@ -132,7 +132,7 @@ describe('swarm attacks', () => {
     expect(lookOf(shot('v'))).toBeUndefined();
     const spent = shot('undertow');
     spent.bounces = 0;
-    expect(lookOf(spent)).toBeUndefined();
+    expect(lookOf(spent)).toBe('spin');
     const straight = shot('wheel');
     straight.homeTicks = 0;
     expect(lookOf(straight)).toBeUndefined();

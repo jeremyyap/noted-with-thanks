@@ -111,14 +111,14 @@ export const ORB_LOOKS: ReadonlySet<ShotLook> = new Set<ShotLook>(['ring', 'rim'
 export const MINE_MIN_RADIUS = 5;
 
 /**
- * How an enemy's own bullet is drawn: like the weapon that behaves the same way, for as
- * long as it does. Exploding = Spam's mine, bouncing = Bounce's spin, homing = Chaser's
- * comet, wobbling = Payload's rim. One that has used up its bounces or homing is plain.
+ * How an enemy's own bullet is drawn: like the weapon that behaves the same way.
+ * Exploding = Spam's mine, bouncing = Bounce's spin, homing = Chaser's
+ * comet, wobbling = Payload's rim. One that has finished homing is plain.
  */
 function behaviourLook(b: Bullet): ShotLook | undefined {
   if (b.faction !== 'enemy') return undefined;
   if (b.emit?.popAfter) return 'mine';
-  if (b.bounces > 0) return 'spin';
+  if (b.bounciness > 0) return 'spin';
   if (b.homeTicks > 0) return 'comet';
   if (b.motion === 'sine') return 'rim';
   return undefined;
