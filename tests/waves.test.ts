@@ -22,7 +22,6 @@ function arena(seed: number) {
   const a = {
     pool: new BulletPool(4000),
     rng: new Rng(seed),
-    wind: { x: 0, y: 0 },
     player: { x: W / 2, y: H - 80 },
     spawn: (e: Enemy) => (enemies.push(e), e),
   } as unknown as Arena;

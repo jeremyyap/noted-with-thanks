@@ -25,11 +25,9 @@ export interface HudState {
   levels: number[];
   /** Multitasking: how much of the current weapon's turn is left (0–1); 0 without it. */
   turnLeft: number;
-  windX: number;
-  windY: number;
   banner: string;
   caption: string;
-  /** Small status line under the wind gauge (the sandbox's settings). */
+  /** Small status line near the top (the sandbox's settings). */
   status: string;
 }
 
@@ -40,16 +38,16 @@ const RUN_SLOTS = 3;
 
 /**
  * Where n weapon slots go: at the top, so the bottom, where you dodge, stays clear. The 3 of
- * a run fit between the score and the wind gauge; the sandbox's 7 get a row under them.
+ * a run fit beside the score; the sandbox's 7 get a row under them.
  */
 function slotRow(n: number, large: boolean): { x: number; y: number; w: number } {
   if (n > RUN_SLOTS) return { x: 8, y: HEADER_H + 51, w: Math.floor((W - 16 - (n - 1) * SLOT_GAP) / n) };
   // The score is wider when its text is larger.
   const x = large ? 112 : 90;
-  return { x, y: HEADER_H + 5, w: Math.floor((W - 98 - x - (RUN_SLOTS - 1) * SLOT_GAP) / RUN_SLOTS) };
+  return { x, y: HEADER_H + 5, w: Math.floor((W - 8 - x - (RUN_SLOTS - 1) * SLOT_GAP) / RUN_SLOTS) };
 }
 
-/** Score, lives, bombs, weapon slots and a wind gauge. Text is only rebuilt when it changes. */
+/** Score, lives, bombs, and weapon slots. Text is only rebuilt when it changes. */
 export class Hud {
   readonly view = new Container();
   private score = new Text({ text: '', style: { fontFamily: FONT, fontSize: 16, fill: SCORE } });
@@ -58,8 +56,6 @@ export class Hud {
   private slots: { box: Graphics; label: Text }[] = [];
   /** A bar along the bottom of the current weapon's slot, running out with its turn (Multitasking). */
   private turn = new Graphics();
-  private wind = new Graphics();
-  private windLabel = new Text({ text: 'WIND', style: { fontFamily: FONT, fontSize: 10, fill: 0x8fa0c8 } });
   private banner = new Text({
     text: '',
     style: { fontFamily: MONO, fontSize: 16, fill: 0xdfe6ff, align: 'center' },
@@ -83,8 +79,6 @@ export class Hud {
   constructor(private weapons: WeaponDef[]) {
     this.score.position.set(8, HEADER_H + 4);
     this.placeLives();
-    this.windLabel.position.set(W - 86, HEADER_H + 14);
-    this.wind.position.set(W - 26, HEADER_H + 22);
     this.banner.anchor.set(0.5);
     this.banner.position.set(W / 2, H * 0.4);
     this.caption.anchor.set(0.5, 0);
@@ -92,7 +86,7 @@ export class Hud {
     this.caption.alpha = 0.9;
     this.status.anchor.set(0.5, 0);
     this.status.position.set(W / 2, 92);
-    this.view.addChild(this.score, this.lives, this.bombs, this.wind, this.windLabel, this.panel, this.banner, this.caption, this.status);
+    this.view.addChild(this.score, this.lives, this.bombs, this.panel, this.banner, this.caption, this.status);
     // One slot per weapon; only those in the loadout are shown (see layout).
     weapons.forEach((w) => {
       const box = new Graphics();
@@ -132,9 +126,6 @@ export class Hud {
     const k = (n: number) => (on ? Math.round(n * 1.35) : n);
     this.score.style.fontSize = k(16);
     this.placeLives();
-    this.windLabel.style.fontSize = k(10);
-    // Left of the gauge.
-    this.windLabel.position.set(on ? W - 92 : W - 86, HEADER_H + (on ? 13 : 14));
     this.banner.style.fontSize = on ? 20 : 16;
     this.banner.style.wordWrap = on;
     this.banner.style.wordWrapWidth = W - 32;
@@ -182,7 +173,6 @@ export class Hud {
       });
     }
     if (l.turnLeft !== s.turnLeft || l.weapon !== s.weapon || relayout) this.drawTurn(s);
-    if (l.windX !== s.windX || l.windY !== s.windY) this.drawWind(s.windX, s.windY);
     if (l.banner !== s.banner) this.banner.text = s.banner;
     if (l.caption !== s.caption) this.caption.text = s.caption;
     if (l.banner !== s.banner || l.caption !== s.caption) this.drawPanel();
@@ -248,25 +238,5 @@ export class Hud {
     const k = this.large ? 1.35 : 1;
     this.bombs.position.set(8 + (Math.max(lives, PLAYER.lives) * HEART_GAP + 14) * k, this.lives.y);
     this.bombs.scale.set(k);
-  }
-
-  private drawWind(x: number, y: number): void {
-    const g = this.wind.clear();
-    g.circle(0, 0, 16).stroke({ width: 1, color: 0x8fa0c8, alpha: 0.5 });
-    const mag = Math.hypot(x, y);
-    if (mag < 0.02) {
-      g.circle(0, 0, 2).fill(0x8fa0c8);
-      return;
-    }
-    const len = Math.min(16, 5 + mag * 7);
-    const a = Math.atan2(y, x);
-    const ex = Math.cos(a) * len;
-    const ey = Math.sin(a) * len;
-    g.moveTo(-ex, -ey).lineTo(ex, ey).stroke({ width: 2, color: 0xcfe0ff });
-    const hx = Math.cos(a + 2.6) * 6;
-    const hy = Math.sin(a + 2.6) * 6;
-    const kx = Math.cos(a - 2.6) * 6;
-    const ky = Math.sin(a - 2.6) * 6;
-    g.poly([ex, ey, ex + hx, ey + hy, ex + kx, ey + ky]).fill(0xcfe0ff);
   }
 }

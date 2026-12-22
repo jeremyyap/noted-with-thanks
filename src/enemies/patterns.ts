@@ -10,7 +10,6 @@ const TAU = Math.PI * 2;
 
 export interface ShotStyle {
   radius?: number;
-  windFactor?: number;
   motion?: Motion;
   accel?: number;
   maxSpeed?: number;
@@ -48,7 +47,6 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
   b.vx = Math.cos(angle) * speed;
   b.vy = Math.sin(angle) * speed;
   b.radius = st.radius ?? 5;
-  b.windFactor = st.windFactor ?? 0.25;
   b.motion = st.motion ?? 'straight';
   b.accel = st.accel ?? 0;
   b.maxSpeed = st.maxSpeed ?? 0;
@@ -335,13 +333,13 @@ export const bossAmplify = (a: Arena) =>
 
 /**
  * Phase 3 (burst shield): lobs shots upward that arc over and fall (boomerang),
- * carried by the wind, plus slow accelerating rings.
+ * plus slow accelerating rings.
  */
 export const bossBurst = (a: Arena) =>
   function* (e: Enemy): ScriptGen {
     yield 40;
     for (;;) {
-      fan(a, e, -Math.PI / 2, 9, 2.2, 3.2, { motion: 'boomerang', accel: 0.045, windFactor: 0.8, radius: 6 });
+      fan(a, e, -Math.PI / 2, 9, 2.2, 3.2, { motion: 'boomerang', accel: 0.045, radius: 6 });
       yield 45;
       ring(a, e, 16, 0.8, a.rng.range(0, TAU), { motion: 'accel', accel: 0.03, maxSpeed: 3.2 });
       yield 45;

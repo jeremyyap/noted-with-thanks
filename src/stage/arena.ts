@@ -1,13 +1,11 @@
 import type { BulletPool } from '../bullets/pool';
 import type { Rng } from '../core/rng';
 import type { Enemy } from '../enemies/enemy';
-import type { Wind } from './wind';
 
 /** What patterns and the stage script can see and do. Implemented by Game. */
 export interface Arena {
   readonly pool: BulletPool;
   readonly rng: Rng;
-  readonly wind: Wind;
   readonly player: { x: number; y: number };
   enemyCount(): number;
   /** Whether a destroyed Blitz shield's final burst is still playing out. */

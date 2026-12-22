@@ -24,12 +24,12 @@ export const wall = repeat((a, e) => {
     if (Math.abs(x - gap) < WALL_GAP / 2) continue;
     // Never on top of a player who is up there.
     if (Math.hypot(a.player.x - x, a.player.y - e.y) < 90) continue;
-    fire(a, x, e.y, DOWN, 0.3, { radius: BIG, motion: 'accel', accel: 0.016, maxSpeed: 1.8, windFactor: 0, look: 'square' });
+    fire(a, x, e.y, DOWN, 0.3, { radius: BIG, motion: 'accel', accel: 0.016, maxSpeed: 1.8, look: 'square' });
   }
 });
 
 /** They come in slowly from just off the screen, so none springs up beside you. */
-const FROM_EDGE = { radius: BIG, motion: 'accel', accel: 0.012, windFactor: 0, look: 'arrow' } as const;
+const FROM_EDGE = { radius: BIG, motion: 'accel', accel: 0.012, look: 'arrow' } as const;
 
 /** Rows of shots that rise from below the screen, each row filling the gaps of the one before. */
 export const risers = repeat(function* (a) {

@@ -58,7 +58,7 @@ const distance = (p: Spot, q: Spot) => Math.hypot(p.x - q.x, p.y - q.y);
 
 const CELL = 96;
 /** From just off the screen, slowly at first, so nothing springs up beside you. */
-const FROM_EDGE = { radius: BIG, motion: 'accel', accel: 0.012, maxSpeed: 1.15, windFactor: 0 } as const;
+const FROM_EDGE = { radius: BIG, motion: 'accel', accel: 0.012, maxSpeed: 1.15 } as const;
 
 /** Rows of cells fall while columns of them slide in from the left. Each lines up a third of a cell further on, so no cell stays safe. */
 const spreadsheet = (a: Arena): Pattern =>
@@ -77,7 +77,6 @@ const compoundInterest = repeat((a, e) => {
   const payout = (every: number, child: ChildStyle): EmitterSpec => ({ shape: 'ring', count: 4, every, times: 1, popAfter: true, child });
   ring(a, e, 4, 1.7, angleTo(a, e), {
     radius: 15,
-    windFactor: 0,
     emit: payout(105, { speed: 1.5, radius: 12, emit: payout(70, { speed: 1.6, radius: PART, look: 'dollar' }) }),
   });
 });
@@ -92,7 +91,7 @@ const fourQuarters = (a: Arena): Pattern =>
     function* (e) {
       yield 40;
       for (let t = 0; ; t += 8) {
-        ring(a, e, 4, 2.4, Math.PI / 4 + ARM_SWING * Math.sin((t / ARM_PERIOD) * TAU), { radius: BIG, windFactor: 0, look: 'dollar' });
+        ring(a, e, 4, 2.4, Math.PI / 4 + ARM_SWING * Math.sin((t / ARM_PERIOD) * TAU), { radius: BIG, look: 'dollar' });
         yield 8;
       }
     },
@@ -134,14 +133,13 @@ const risingTide = (a: Arena): Pattern =>
             amp: a.rng.range(150, 320),
             freq: Math.PI / SWELL_TICKS,
             life: SWELL_TICKS,
-            windFactor: 0,
             look: 'recycle',
           });
           yield 13;
         }
       }
     },
-    repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.7, 1.8, { radius: BIG, windFactor: 0, look: 'recycle' }))(a, 110, 90),
+    repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.7, 1.8, { radius: BIG, look: 'recycle' }))(a, 110, 90),
   );
 
 /** Wide fans that fly out past you, stop, and go back to where they were thrown from. */
@@ -154,7 +152,6 @@ const returnToSender = (a: Arena): Pattern =>
         motion: 'return',
         accel: 0.0098,
         maxSpeed: 1.6,
-        windFactor: 0,
         look: 'recycle',
       });
       yield 95;
@@ -172,7 +169,7 @@ const finePrint = (a: Arena): Pattern =>
       yield 20;
       for (;;) {
         for (let x = a.rng.range(-60, 0); x < W; ) {
-          for (let n = a.rng.int(3, 6); n > 0; n--, x += LETTER) if (x > 0 && x < W) fire(a, x, -10, DOWN, 0.95, { radius: SMALL, windFactor: 0, look: 'square' });
+          for (let n = a.rng.int(3, 6); n > 0; n--, x += LETTER) if (x > 0 && x < W) fire(a, x, -10, DOWN, 0.95, { radius: SMALL, look: 'square' });
           x += a.rng.range(65, 90);
         }
         yield 95;
@@ -202,7 +199,7 @@ const crossExamination = (a: Arena): Pattern =>
         yield 50;
       }
     },
-    repeat((_, e) => ring(a, e, 14, 1.6, a.rng.range(0, TAU), { radius: BIG, windFactor: 0 }))(a, 120, 110),
+    repeat((_, e) => ring(a, e, 14, 1.6, a.rng.range(0, TAU), { radius: BIG }))(a, 120, 110),
   );
 
 /** Lasers all round the boss, one of them through you, then again through the gaps. */
@@ -243,13 +240,12 @@ const wellnessWalk = (a: Arena): Pattern =>
             amp: AISLE_SWAY * AISLE_WIND,
             freq: AISLE_WIND,
             phase,
-            windFactor: 0,
           });
         }
         yield 11;
       }
     },
-    repeat((_, e) => fire(a, e.x, e.y, angleTo(a, e), 1.9, { radius: 13, windFactor: 0 }))(a, 100, 330),
+    repeat((_, e) => fire(a, e.x, e.y, angleTo(a, e), 1.9, { radius: 13 }))(a, 100, 330),
   );
 
 /** Braids from the boss, either side of you, with a big shot down the middle, then a braid at you from each top corner. */
@@ -258,7 +254,7 @@ const bondingSession = (a: Arena): Pattern =>
     yield 40;
     for (;;) {
       yield* braidFrom(a, e);
-      fire(a, e.x, e.y, angleTo(a, e), 2.2, { radius: 14, motion: 'sine', amp: 0.6, freq: 0.05, windFactor: 0 });
+      fire(a, e.x, e.y, angleTo(a, e), 2.2, { radius: 14, motion: 'sine', amp: 0.6, freq: 0.05 });
       yield 55;
       for (const x of [40, W - 40]) {
         yield* braidFrom(a, { x, y: -12 }, [a.rng.range(-0.15, 0.15)]);
@@ -274,7 +270,7 @@ const moodSwings = (a: Arena): Pattern =>
     const n = 15;
     for (;;) {
       const from = a.rng.range(0, TAU);
-      for (const phase of [0, Math.PI]) ring(a, e, n, 1.7, from, { radius: BIG, motion: 'sine', amp: 2, freq: 0.035, phase, windFactor: 0 });
+      for (const phase of [0, Math.PI]) ring(a, e, n, 1.7, from, { radius: BIG, motion: 'sine', amp: 2, freq: 0.035, phase });
       yield 80;
     }
   };
@@ -287,7 +283,6 @@ const split = (count: number, spread: number, every: number, child: ChildStyle):
 const pressRelease = repeat((a, e) =>
   fan(a, e, angleTo(a, e), 5, 1.9, 1.9, {
     radius: 14,
-    windFactor: 0,
     emit: split(3, 1.3, 110, { speed: 1.9, radius: BIG, emit: split(3, 0.8, 70, { speed: 1.9, radius: PART }) }),
   }),
 );
@@ -298,7 +293,7 @@ const goingViral = repeat((a, e) => {
     const [radius, ...rest] = radii;
     return split(2, 0.75, 52, { speed: 1.8, radius, ...(rest.length && { emit: share(rest) }) });
   };
-  fan(a, e, angleTo(a, e), 3, 1.5, 1.8, { radius: 15, windFactor: 0, emit: share([13, 11, 9, PART]) });
+  fan(a, e, angleTo(a, e), 3, 1.5, 1.8, { radius: 15, emit: share([13, 11, 9, PART]) });
 });
 
 /** Rockets keep this far to the side of you as they go up (px). */
@@ -315,7 +310,6 @@ const launchParty = repeat((a) => {
     const rise = H + 12 - a.rng.range(170, 330);
     fire(a, x, H + 12, -DOWN, speed, {
       radius: 14,
-      windFactor: 0,
       emit: {
         shape: 'ring',
         count: 11,
@@ -342,7 +336,7 @@ const nutsAndBolts = (a: Arena): Pattern =>
       for (let i = 0; i < 6 * NUT_SIDE; i++) {
         const along = ((i % NUT_SIDE) / NUT_SIDE - 0.5) * (Math.PI / 3);
         // Faster towards the corners, which have further to go.
-        fire(a, e.x, e.y, from + (i / (6 * NUT_SIDE)) * TAU, 1.55 / Math.cos(along), { radius: BIG, windFactor: 0, look: 'screw' });
+        fire(a, e.x, e.y, from + (i / (6 * NUT_SIDE)) * TAU, 1.55 / Math.cos(along), { radius: BIG, look: 'screw' });
       }
       yield 100;
     }
@@ -363,7 +357,6 @@ const sprinklerTest = repeat((a, e) => {
       radius: 15,
       motion: 'brake',
       accel: SPRINKLER_BRAKE,
-      windFactor: 0,
       look: 'hexagon',
       emit: { shape: 'ring', count: 6, delay: SPRINKLER_GLIDE + i * 12, every: 75, times: 4, turn: 0.26, popAfter: true, child: { speed: 1.4, radius: PART, look: 'screw' } },
     });
@@ -388,7 +381,7 @@ const lockdown = (a: Arena): Pattern =>
             const room = (at: number, dir: number, size: number) => (dir > 0 ? (size - 12 - at) / dir : dir < 0 ? (12 - at) / dir : Infinity);
             const reach = Math.min(LOCK_REACH, room(x, c, W), room(y, s, H));
             if (reach < 100 || distance(a.player, { x: x + c * reach, y: y + s * reach }) < 80) continue;
-            fire(a, x + c * reach, y + s * reach, ang + Math.PI, 0.3, { radius: 12, hold: 55, motion: 'accel', accel: 0.015, maxSpeed: 1.6, windFactor: 0, look: 'hexagon' });
+            fire(a, x + c * reach, y + s * reach, ang + Math.PI, 0.3, { radius: 12, hold: 55, motion: 'accel', accel: 0.015, maxSpeed: 1.6, look: 'hexagon' });
           }
           yield 60;
         }
@@ -398,7 +391,7 @@ const lockdown = (a: Arena): Pattern =>
     function* (e) {
       yield 80;
       for (let turn = 0; ; turn += 0.17) {
-        ring(a, e, 6, 1.9, angleTo(a, e) + turn, { radius: BIG, windFactor: 0, look: 'screw' });
+        ring(a, e, 6, 1.9, angleTo(a, e) + turn, { radius: BIG, look: 'screw' });
         yield 38;
       }
     },
@@ -413,11 +406,11 @@ const followUps = (a: Arena): Pattern =>
       yield 40;
       for (let side = a.rng.int(0, 1); ; side = 1 - side) {
         const from = { x: side ? W + 12 : -12, y: a.rng.range(90, 220) };
-        fire(a, from.x, from.y, angleTo(a, from), 1.9, { radius: 12, windFactor: 0, turnRate: 0.012, homeTicks: 300 });
+        fire(a, from.x, from.y, angleTo(a, from), 1.9, { radius: 12, turnRate: 0.012, homeTicks: 300 });
         yield 65;
       }
     },
-    repeat((_, e) => ring(a, e, 12, 1.5, a.rng.range(0, TAU), { radius: BIG, windFactor: 0 }))(a, 130, 100),
+    repeat((_, e) => ring(a, e, 12, 1.5, a.rng.range(0, TAU), { radius: BIG }))(a, 130, 100),
   );
 
 const SAMPLES = 9;
@@ -430,7 +423,7 @@ const randomSampling = repeat((a) => {
     if (distance(spot, a.player) < 150 || picked.some((p) => distance(p, spot) < 60)) continue;
     const hold = 60 + picked.length * 14;
     picked.push(spot);
-    fire(a, spot.x, spot.y, angleTo(a, spot), 0.4, { radius: BIG, hold, motion: 'accel', accel: 0.025, maxSpeed: 2.2, windFactor: 0, turnRate: 0.02, homeTicks: hold + 70 });
+    fire(a, spot.x, spot.y, angleTo(a, spot), 0.4, { radius: BIG, hold, motion: 'accel', accel: 0.025, maxSpeed: 2.2, turnRate: 0.02, homeTicks: hold + 70 });
   }
 });
 
@@ -441,7 +434,7 @@ const fullAudit = repeat((a, e) => {
     const ang = -DOWN + ((i + 0.5) / n) * TAU;
     // The first half goes out to the right, so it comes round on that side. One comes right at you.
     const beside = (n / 2 - i) * 42;
-    fire(a, e.x, e.y, ang, 2, { radius: BIG, windFactor: 0, turnRate: 0.02, homeTicks: 170, homeDX: beside });
+    fire(a, e.x, e.y, ang, 2, { radius: BIG, turnRate: 0.02, homeTicks: 170, homeDX: beside });
   }
 });
 
@@ -449,15 +442,15 @@ const fullAudit = repeat((a, e) => {
 
 /** Walls with one way through, and a ring behind each. */
 const openDoor = (a: Arena): Pattern =>
-  together(wall(a, 190, 40), repeat((_, e) => ring(a, e, 12, 1.7, a.rng.range(0, TAU), { radius: BIG, windFactor: 0 }))(a, 190, 135));
+  together(wall(a, 190, 40), repeat((_, e) => ring(a, e, 12, 1.7, a.rng.range(0, TAU), { radius: BIG }))(a, 190, 135));
 
 /** Rows rise from the floor while rings come down on them. */
 const bottomUp = (a: Arena): Pattern =>
-  together(risers(a, 80, 30), repeat((_, e) => ring(a, e, 14, 1.6, a.rng.range(0, TAU), { radius: BIG, windFactor: 0 }))(a, 120, 70));
+  together(risers(a, 80, 30), repeat((_, e) => ring(a, e, 14, 1.6, a.rng.range(0, TAU), { radius: BIG }))(a, 120, 70));
 
 /** Rows cross from both sides while the boss fires fans at you. */
 const crossFunctional = (a: Arena): Pattern =>
-  together(crossfire(a, 60, 30), repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.5, 2, { radius: BIG, windFactor: 0 }))(a, 100, 80));
+  together(crossfire(a, 60, 30), repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.5, 2, { radius: BIG }))(a, 100, 80));
 
 // ------------------------------------------------------------------
 

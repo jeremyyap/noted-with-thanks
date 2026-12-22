@@ -158,27 +158,26 @@ const SINGLE: EchoFan = { count: 1, gap: 0 };
  * also sets how hard its echo is to dodge.
  */
 export const SHOTS: Record<ShotType, ShotDef> = {
-  /** The fastest bullet, barely moved by wind. Bigger than any drain-only bullet, since it echoes: single bullets, the quickest echoes but dodgeable. */
+  /** The fastest bullet. Bigger than any drain-only bullet, since it echoes: single bullets, the quickest echoes but dodgeable. */
   ping: {
     id: 'ping',
-    spec: { radius: 5, speed: 8.75, power: 0.9, windFactor: 0.1, motion: 'straight', tint: PLAYER_SHOT },
+    spec: { radius: 5, speed: 8.75, power: 0.9, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
   },
-  /** Medium pellet with some drift. Comes back as a 5-way fan like its own, from mirrors and bursts alike. */
+  /** Medium pellet. Comes back as a 5-way fan like its own, from mirrors and bursts alike. */
   broadcast: {
     id: 'broadcast',
-    spec: { radius: 3.5, speed: 6.25, power: 0.8, windFactor: 0.5, motion: 'straight', tint: PLAYER_SHOT },
+    spec: { radius: 3.5, speed: 6.25, power: 0.8, motion: 'straight', tint: PLAYER_SHOT },
     echo: { count: 5, gap: (8 * Math.PI) / 180 },
     look: 'ring',
   },
-  /** Slow, big, weaving widely (30 px either way), carried by the wind. Comes back as single big bullets that weave as widely. */
+  /** Slow, big, weaving widely (30 px either way). Comes back as single big bullets that weave as widely. */
   payload: {
     id: 'payload',
     spec: {
       radius: 14,
       speed: 5,
       power: 8,
-      windFactor: 1,
       motion: 'sine',
       amp: 3,
       freq: 0.1,
@@ -190,7 +189,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
   /** Homes on the nearest enemy: big, slow and easy to aim. Its echo homes on you, gently. */
   chaser: {
     id: 'chaser',
-    spec: { radius: 8, speed: 5, power: 2.8, windFactor: 0.2, motion: 'straight', tint: PLAYER_SHOT },
+    spec: { radius: 8, speed: 5, power: 2.8, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     look: 'comet',
     homing: { turnRate: 0.09, ticks: 126 },
@@ -203,20 +202,20 @@ export const SHOTS: Record<ShotType, ShotDef> = {
    */
   draft: {
     id: 'draft',
-    spec: { radius: 6.5, speed: 8.4, power: 2.5, windFactor: 0.2, motion: 'straight', tint: PLAYER_SHOT },
+    spec: { radius: 6.5, speed: 8.4, power: 2.5, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     look: 'letter',
     // Aimed tightly, the whole wave misses after one sidestep (playtest).
     echoSpread: 0.35,
   },
   /**
-   * Big shells the wind carries, one forward and one backward. Each bursts at the edge of
+   * Big shells, one forward and one backward. Each bursts at the edge of
    * the screen, top or bottom, if it hits nothing. When it hits a shield it bursts into 6 fragments
    * that fly on to the edge of the screen, hitting enemies on the way: for groups.
    */
   spam: {
     id: 'spam',
-    spec: { radius: 10, speed: 6, power: 4, windFactor: 0.9, motion: 'straight', tint: PLAYER_SHOT },
+    spec: { radius: 10, speed: 6, power: 4, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     look: 'mine',
     burstsAtEdge: true,
@@ -227,7 +226,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
   /** A continuous beam: easiest to aim. Its echo is a lance, longer the longer you held it on. */
   stream: {
     id: 'stream',
-    spec: { radius: 3, speed: 10, power: 0, windFactor: 0, motion: 'straight', tint: PLAYER_SHOT },
+    spec: { radius: 3, speed: 10, power: 0, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     beam: { damagePerTick: 0.3, halfWidth: 3, echoMin: 80, echoMax: 200 },
   },
@@ -288,7 +287,6 @@ function fragment(pool: BulletPool, impact: ImpactSpec, x: number, y: number, a:
   b.radius = impact.radius * size;
   b.boost = boost;
   b.power = impact.power * boost;
-  b.windFactor = 0;
   b.motion = 'straight';
   b.tint = PLAYER_SHOT;
   b.faction = 'player';
@@ -359,7 +357,6 @@ export function tickFuse(
     f.vy = Math.sin(a) * spec.speed * pace;
     f.radius = spec.radius * size;
     f.power = 1;
-    f.windFactor = 0;
     f.motion = 'straight';
     f.tint = tint;
     f.faction = faction;

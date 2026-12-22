@@ -17,14 +17,11 @@ describe('sandbox', () => {
     expect(sb.shield).toBe('leverage');
   });
 
-  it('cycles formation and wind', () => {
+  it('cycles formations', () => {
     const sb = new Sandbox();
     const shapes = [sb.formation];
     for (let i = 0; i <= FORMATION_IDS.length; i++) (sb.toggleFormation(), shapes.push(sb.formation));
     expect(shapes).toEqual(['single', ...FORMATION_IDS, 'single']);
-    const seen = [sb.wind];
-    for (let i = 0; i < 4; i++) (sb.cycleWind(), seen.push(sb.wind));
-    expect(seen).toEqual(['off', 'left', 'right', 'gusting', 'off']);
   });
 
   it('cycles through all eight shields by default', () => {

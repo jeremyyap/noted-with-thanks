@@ -74,7 +74,7 @@ export function tideRing(a: Arena, e: Spot, reach = TIDE_REACH, ticks = TIDE_TIC
   const from = angleTo(a, e) - turn * (ticks / Math.PI) * Math.asin(Math.min(1, away / reach));
   for (let i = 0; i < n; i++) {
     const phase = from + (i / n) * TAU;
-    fire(a, e.x, e.y, phase, 1, { radius: BIG, motion: 'tide', phase, amp: reach, freq: Math.PI / ticks, accel: turn, life: ticks, windFactor: 0, look: 'recycle' });
+    fire(a, e.x, e.y, phase, 1, { radius: BIG, motion: 'tide', phase, amp: reach, freq: Math.PI / ticks, accel: turn, life: ticks, look: 'recycle' });
   }
 }
 
@@ -120,7 +120,7 @@ export function* sparkingLasers(a: Arena, { x, y }: Spot, angles: number[]): Scr
   yield LAWYER_WARNING;
   for (const ang of angles) {
     const [ex, ey] = screenEdge(x, y, ang);
-    for (const off of [-0.7, -0.25, 0.25, 0.7]) fire(a, ex, ey, ang + Math.PI + off, 0.4, { radius: SMALL, motion: 'accel', accel: 0.008, maxSpeed: 1.1, windFactor: 0 });
+    for (const off of [-0.7, -0.25, 0.25, 0.7]) fire(a, ex, ey, ang + Math.PI + off, 0.4, { radius: SMALL, motion: 'accel', accel: 0.008, maxSpeed: 1.1 });
   }
 }
 
@@ -151,7 +151,7 @@ export function* braidFrom(a: Arena, e: Spot, sides = [-0.32, 0.32]): ScriptGen 
   for (let i = 0; i < 4; i++) {
     for (const side of sides) {
       for (const phase of [0, Math.PI]) {
-        fire(a, x, y, ang + side, 2.5, { radius: BIG, motion: 'sine', amp: 3.2, freq: 0.05, phase, windFactor: 0 });
+        fire(a, x, y, ang + side, 2.5, { radius: BIG, motion: 'sine', amp: 3.2, freq: 0.05, phase });
       }
     }
     yield 13;
@@ -183,7 +183,6 @@ export const sprinkler = repeat((a, e) => {
     const [dx, dy] = [x - e.x, H - e.y];
     fire(a, e.x, e.y, Math.atan2(dy, dx), Math.hypot(dx, dy) / dy, {
       radius: 15,
-      windFactor: 0,
       look: 'hexagon',
       emit: { shape: 'ring', count: 6, every, delay, times: 0, turn: 0.3, child: { speed: 1.5, radius: PART, look: 'screw' } },
     });
@@ -194,7 +193,6 @@ export const sprinkler = repeat((a, e) => {
 export const shadower = repeat((a, e) =>
   fan(a, e, angleTo(a, e), 2, 2.2, 1.8, {
     radius: 12,
-    windFactor: 0,
     turnRate: 0.011,
     homeTicks: 360,
     emit: { shape: 'ring', count: 1, every: 36, times: 10, turn: 2.4, child: { speed: 0.05, motion: 'accel', accel: 0.008, maxSpeed: 1, hold: 180, radius: PART, look: 'ring' } },
@@ -225,7 +223,6 @@ export const turrets = repeat((a, e) => {
       radius: BIG,
       motion: 'brake',
       accel: TURRET_BRAKE,
-      windFactor: 0,
       look: 'target',
       life: glide + LASER_WARNING + 24,
       emit: { shape: 'laser', count: 1, every: glide, times: 1, child: { speed: 0 } },
@@ -248,7 +245,6 @@ export const beachBalls = repeat((a, e) => {
     const second = (landing - down) / BALL_GRAVITY + (2 * landing * BALL_BOUNCE) / BALL_GRAVITY;
     fire(a, e.x, e.y, ang, speed, {
       radius: BALL_RADIUS,
-      windFactor: 0,
       motion: 'boomerang',
       accel: BALL_GRAVITY,
       bounciness: BALL_BOUNCE,
@@ -279,12 +275,12 @@ const LIFT_CLEARANCE = 90;
 /** Pairs of nearly level shots across the screen, from an enemy riding up and down one side (see ride). */
 export const levelShots = repeat((a, e) => {
   if (Math.hypot(a.player.x - e.x, a.player.y - e.y) < LIFT_CLEARANCE) return;
-  fan(a, e, e.x < W / 2 ? 0 : Math.PI, 2, 0.16, 1.9, { radius: BIG, windFactor: 0 });
+  fan(a, e, e.x < W / 2 ? 0 : Math.PI, 2, 0.16, 1.9, { radius: BIG });
 });
 
 /** A bubble that falls, then bounces low along the floor `bounces` times before it drops out of sight. */
 const lob = (a: Arena, e: Enemy, vx: number, vy: number, bounces: number, bounciness = 0.5) =>
-  fire(a, e.x, e.y, Math.atan2(vy, vx), Math.hypot(vx, vy), { radius: BIG, windFactor: 0, motion: 'boomerang', accel: BALL_GRAVITY, bounciness, bounces, look: 'bubble' });
+  fire(a, e.x, e.y, Math.atan2(vy, vx), Math.hypot(vx, vy), { radius: BIG, motion: 'boomerang', accel: BALL_GRAVITY, bounciness, bounces, look: 'bubble' });
 
 /** Shots in one swing of a hose, and the ticks between them. */
 const HOSE_SHOTS = 7;
@@ -329,7 +325,7 @@ export const arcWall = repeat((a, e) => {
   const half = Math.atan2(ARC_GAP / 2, Math.hypot(dx, dy));
   for (let ang = 0; ang <= Math.PI; ang += ARC_STEP) {
     if (Math.abs(ang - gap) < half) continue;
-    fire(a, e.x, e.y, ang, 0.3, { radius: ARC_RADIUS, motion: 'accel', accel: 0.016, maxSpeed: 1.8, windFactor: 0, look: 'brick' });
+    fire(a, e.x, e.y, ang, 0.3, { radius: ARC_RADIUS, motion: 'accel', accel: 0.016, maxSpeed: 1.8, look: 'brick' });
   }
 });
 
@@ -345,7 +341,7 @@ export const arrivalRings = onArrival((a, e) => {
 /** Two biscuits up and two down at a time, from an enemy crossing the middle of the screen, and a bubble that falls off and bounces along the floor. */
 export const spills = repeat((a, e) => {
   if (Math.hypot(a.player.x - e.x, a.player.y - e.y) < RING_CLEARANCE) return;
-  for (const way of [-DOWN, DOWN]) fan(a, e, way, 2, 0.6, 2, { radius: BIG, windFactor: 0, look: 'biscuit' });
+  for (const way of [-DOWN, DOWN]) fan(a, e, way, 2, 0.6, 2, { radius: BIG, look: 'biscuit' });
   lob(a, e, a.rng.range(-1.8, 1.8), 0, 3, 0.6);
 });
 

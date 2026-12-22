@@ -2,9 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { Bullet, TRAIL_LEN } from '../src/bullets/bullet';
 import { bounceEdges, distSqToBullet, pushTrail, RETURN_CATCH, steerToward, stepBullet, stepReturn, wrapSides, wrapTop } from '../src/bullets/motion';
 import { Rng } from '../src/core/rng';
-import { Wind } from '../src/stage/wind';
-
-const still = { x: 0, y: 0 };
 
 function bullet(init: Partial<Bullet>): Bullet {
   return Object.assign(new Bullet(0), init);
@@ -16,7 +13,7 @@ describe('bouncing off the edges', () => {
     const tops: number[] = [];
     let top = Infinity;
     for (let t = 0; t < 2000 && b.y < 640 + 40; t++) {
-      stepBullet(b, still);
+      stepBullet(b);
       const before = b.bounces;
       bounceEdges(b, 480, 640);
       expect(b.x).toBeGreaterThan(0);
@@ -43,34 +40,10 @@ describe('bouncing off the edges', () => {
   });
 });
 
-describe('wind', () => {
-  it('pushes bullets in proportion to windFactor, up to the wind speed', () => {
-    const wind = { x: 2, y: 0 };
-    const heavy = bullet({ windFactor: 1 });
-    const light = bullet({ windFactor: 0.1 });
-    const immune = bullet({ windFactor: 0 });
-    for (let i = 0; i < 600; i++) [heavy, light, immune].forEach((b) => stepBullet(b, wind));
-    expect(heavy.dx).toBeCloseTo(2, 2);
-    expect(light.dx).toBeCloseTo(0.2, 2);
-    expect(immune.x).toBe(0);
-    expect(heavy.x).toBeGreaterThan(light.x * 5);
-  });
-
-  it('ramps smoothly to its target', () => {
-    const w = new Wind();
-    w.set(1.5, 0, 60);
-    w.step();
-    expect(w.x).toBeGreaterThan(0);
-    expect(w.x).toBeLessThan(0.1);
-    for (let i = 0; i < 100; i++) w.step();
-    expect(w.x).toBeCloseTo(1.5);
-  });
-});
-
 describe('motion', () => {
   it('straight moves by velocity', () => {
     const b = bullet({ vx: 1, vy: -2 });
-    stepBullet(b, still);
+    stepBullet(b);
     expect([b.x, b.y]).toEqual([1, -2]);
   });
 
@@ -78,7 +51,7 @@ describe('motion', () => {
     const b = bullet({ vy: -5, motion: 'sine', amp: 1.2, freq: 0.15 });
     let maxX = 0;
     for (let i = 0; i < 84; i++) {
-      stepBullet(b, still);
+      stepBullet(b);
       maxX = Math.max(maxX, Math.abs(b.x));
     }
     expect(maxX).toBeGreaterThan(3);
@@ -88,13 +61,13 @@ describe('motion', () => {
 
   it('accel speeds up to maxSpeed and no further', () => {
     const b = bullet({ vx: 1, motion: 'accel', accel: 0.5, maxSpeed: 4 });
-    for (let i = 0; i < 20; i++) stepBullet(b, still);
+    for (let i = 0; i < 20; i++) stepBullet(b);
     expect(b.speed()).toBeCloseTo(4);
   });
 
   it('boomerang reverses vertical direction', () => {
     const b = bullet({ vy: -4, motion: 'boomerang', accel: 0.2 });
-    for (let i = 0; i < 40; i++) stepBullet(b, still);
+    for (let i = 0; i < 40; i++) stepBullet(b);
     expect(b.vy).toBeGreaterThan(0);
   });
 });
@@ -125,7 +98,7 @@ describe('homing', () => {
     const b = bullet({ x: 0, y: 0, vx: 0, vy: -2, turnRate: 0.08, homeTicks: 60 });
     for (let i = 0; i < 60; i++) {
       steerToward(b, 200, 0);
-      stepBullet(b, still);
+      stepBullet(b);
     }
     expect(b.homeTicks).toBe(0);
     const aim = Math.atan2(0 - b.y, 200 - b.x);
@@ -145,7 +118,7 @@ describe('return flight', () => {
     for (let t = 0; t < 400 && arrived < 0; t++) {
       anchor.x += 0.5; // the ship moves while the shot is out
       if (stepReturn(b, anchor.x, anchor.y)) arrived = t;
-      else stepBullet(b, still);
+      else stepBullet(b);
       topY = Math.min(topY, b.y);
     }
     expect(topY).toBeLessThan(400); // went well out first

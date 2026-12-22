@@ -14,7 +14,6 @@ export interface RingSpec {
   radius: number;
   speed: number;
   power: number;
-  windFactor: number;
   motion: Bullet['motion'];
   amp: number;
   freq: number;
@@ -358,7 +357,6 @@ export function copyEcho(
   c.x = to.x + (ox / len) * reach;
   c.y = to.y + (oy / len) * reach;
   [c.vx, c.vy] = rot(o.b.vx, o.b.vy);
-  [c.dx, c.dy] = rot(o.b.dx, o.b.dy);
   [c.homeDX, c.homeDY] = rot(o.b.homeDX, o.b.homeDY);
   return c;
 }
@@ -399,7 +397,6 @@ export function beamHit(s: Shield, amount: number, cx: number, cy: number, ctx: 
     radius: spec.radius,
     speed: reflectSpeed(spec.speed),
     power: 0,
-    windFactor: 0,
     motion: 'straight',
     amp: 0,
     freq: 0,
@@ -418,11 +415,8 @@ function copyOf(src: Bullet, pool: BulletPool): Bullet | null {
   if (!b) return null;
   b.x = src.x;
   b.y = src.y;
-  b.dx = src.dx;
-  b.dy = src.dy;
   b.radius = src.radius;
   b.power = src.power;
-  b.windFactor = src.windFactor;
   b.motion = src.motion;
   b.amp = src.amp;
   b.freq = src.freq;
@@ -544,7 +538,6 @@ function ringFrom(src: Bullet, color: number): RingSpec {
     radius: spec ? spec.radius : src.radius,
     speed,
     power: src.power,
-    windFactor: src.windFactor,
     motion: src.motion,
     amp: (spec ? (spec.amp ?? 0) : src.amp) * k,
     freq: (spec ? (spec.freq ?? 0) : src.freq) * k,
@@ -606,7 +599,6 @@ function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield,
       b.vy = Math.sin(a) * speed;
       b.radius = r.radius * (ctx.shotSize ?? 1);
       b.power = r.power;
-      b.windFactor = r.windFactor;
       b.motion = r.motion;
       b.amp = r.amp;
       b.freq = r.freq;

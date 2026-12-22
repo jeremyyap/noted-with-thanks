@@ -6,12 +6,8 @@ import { BLITZ_THRESHOLD, burstRings, type ShieldId, SHIELDS } from '../shields/
 import type { Arena } from './arena';
 
 export type Formation = 'single' | FormationId;
-export type WindMode = 'off' | 'left' | 'right' | 'gusting';
 
 const FORMATIONS: Formation[] = ['single', ...FORMATION_IDS];
-const WIND_MODES: WindMode[] = ['off', 'left', 'right', 'gusting'];
-/** Steady wind strength for the left/right modes. */
-const SANDBOX_WIND = 1.5;
 
 /** Reads `?sandbox` from the page URL. */
 export function sandboxFromUrl(search: string): boolean {
@@ -19,8 +15,8 @@ export function sandboxFromUrl(search: string): boolean {
 }
 
 /**
- * Sandbox settings: which shield the targets wear, single target or swarm, and the
- * wind. The game calls the change methods from key presses and then restarts the
+ * Sandbox settings: which shield the targets wear, and single target or
+ * swarm. The game calls the change methods from key presses and then restarts the
  * script, so a change takes effect at once.
  */
 /** Blitz thresholds the sandbox steps through. */
@@ -29,7 +25,6 @@ const THRESHOLDS = [2, 4, 8, 12, 16, 20, 24];
 export class Sandbox {
   shieldIdx = 0;
   formation: Formation = 'single';
-  wind: WindMode = 'off';
 
   constructor(readonly shields: ShieldId[] = Object.keys(SHIELDS) as ShieldId[]) {}
 
@@ -53,10 +48,6 @@ export class Sandbox {
     this.burstThreshold = THRESHOLDS[Math.max(0, Math.min(THRESHOLDS.length - 1, (i < 0 ? 2 : i) + dir))];
   }
 
-  cycleWind(): void {
-    this.wind = WIND_MODES[(WIND_MODES.indexOf(this.wind) + 1) % WIND_MODES.length];
-  }
-
   /** Top-of-screen status line. */
   label(shotName: string): string {
     const shield = SHIELDS[this.shield].name.toUpperCase();
@@ -65,19 +56,13 @@ export class Sandbox {
         ? `\nbursts at ${this.burstThreshold} damage: ${burstRings(this.burstThreshold)} rings`
         : '';
     const shape = this.formation === 'single' ? 'single' : FORMATION_NAMES[this.formation];
-    return `SANDBOX  ${shield} × ${shotName.toUpperCase()}  ·  ${shape}  ·  wind ${this.wind}${burst}`;
+    return `SANDBOX  ${shield} × ${shotName.toUpperCase()}  ·  ${shape}${burst}`;
   }
 
-  /** The sandbox script: sets the wind, spawns targets (single ones attack-free, swarms firing back), respawns them when cleared. */
+  /** The sandbox script: spawns targets (single ones attack-free, swarms firing back), respawns them when cleared. */
   *script(a: Arena): ScriptGen {
-    a.wind.set(this.wind === 'left' ? -SANDBOX_WIND : this.wind === 'right' ? SANDBOX_WIND : 0, 0, 30);
-    let gustIn = 60;
     for (;;) {
       if (a.enemyCount() === 0) this.spawn(a);
-      if (this.wind === 'gusting' && --gustIn <= 0) {
-        a.wind.gust(a.rng.range(-3, 3), 90);
-        gustIn = 120 + a.rng.int(0, 60);
-      }
       yield 1;
     }
   }

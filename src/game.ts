@@ -29,7 +29,6 @@ import { BOMB_COLOR, Hud } from './render/hud';
 import { drawHitbox, drawPlayerShip, neon } from './render/shapes';
 import { makeTextures } from './render/textures';
 import { Trails } from './render/trails';
-import { WindView } from './render/windView';
 import {
   ALIGNMENT_RANGE,
   beamHit,
@@ -48,7 +47,6 @@ import { demoFromUrl, emitterDemo, practice, practiceShieldFromUrl } from './sta
 import { bossGallery, bossGalleryFromUrl } from './stage/bosses';
 import { waveGallery, waveGalleryFromUrl } from './stage/waveGallery';
 import { Sandbox, sandboxFromUrl } from './stage/sandbox';
-import { Wind } from './stage/wind';
 import { MAX_DRAFTS, savedDrafts, sendDrafts } from './weapons/drafts';
 import { SEND_COOLDOWN, WEAPONS, type WeaponId } from './weapons/weapons';
 import {
@@ -151,7 +149,6 @@ export class Game implements Arena {
   private loop = new FixedLoop(() => this.tick());
   rng = new Rng(SEED);
   readonly pool = new BulletPool(MAX_BULLETS);
-  readonly wind = new Wind();
   player: Player = createPlayer();
   private enemies: Enemy[] = [];
   /** Final bursts of emptied Blitz shields, firing their rings where the enemy was; each is kept for FINAL_BURST ticks. */
@@ -214,7 +211,6 @@ export class Game implements Arena {
   private shotLookView: ShotLookView;
   private bulletView: BulletView;
   private enemyView = new EnemyView();
-  private windView: WindView;
   private hud = new Hud(WEAPONS);
   private fx = new Effects(new Rng(7));
   private grid: GridView;
@@ -232,7 +228,6 @@ export class Game implements Arena {
     this.bulletView = new BulletView(this.pool, tex);
     this.lanceView = new LanceView(this.pool);
     this.shotLookView = new ShotLookView(this.pool);
-    this.windView = new WindView(tex, new Rng(99));
     this.grid = new GridView(tex);
     this.trails = new Trails(app.renderer, this.pool, tex);
     drawPlayerShip(this.playerShip);
@@ -248,7 +243,6 @@ export class Game implements Arena {
       this.grid.view,
       this.bottomGlow.view,
       this.trails.view,
-      this.windView.view,
       this.bloom.view,
       glowing,
       this.bulletView.glowView,
@@ -273,7 +267,6 @@ export class Game implements Arena {
     this.pool.clear();
     this.finalBursts = [];
     this.enemies = [];
-    this.wind.reset();
     this.player = createPlayer();
     this.shieldCtx.target = this.player;
     this.score = 0;
@@ -409,7 +402,6 @@ export class Game implements Arena {
     this.finalBursts = [];
     this.enemies = [];
     this.fx.clear();
-    this.wind.reset();
     this.clearIn = -1;
     this.captionTicks = 0;
     this.part = 0;
@@ -509,7 +501,6 @@ export class Game implements Arena {
     if (input.wasPressed('Comma')) (sb.cycleShield(-1), (restart = true));
     if (input.wasPressed('Period')) (sb.cycleShield(1), (restart = true));
     if (input.wasPressed('KeyF')) (sb.toggleFormation(), (restart = true));
-    if (input.wasPressed('KeyV')) (sb.cycleWind(), (restart = true));
     if (input.wasPressed('Minus')) (sb.stepThreshold(-1), (restart = true));
     if (input.wasPressed('Equal')) (sb.stepThreshold(1), (restart = true));
     if (input.wasPressed('KeyR')) restart = true;
@@ -614,7 +605,6 @@ export class Game implements Arena {
     if (this.debug.enabled) this.debugKeys();
     this.sandboxKeys();
     this.stage?.step();
-    this.wind.step();
     const t = this.touch;
     const { x, y } = this.player;
     movePlayer(this.player, input, t ? { x: t.moveX, y: t.moveY } : undefined);
@@ -878,7 +868,7 @@ export class Game implements Arena {
   }
 
   private updateBullets(): void {
-    const { pool, wind, player: p } = this;
+    const { pool, player: p } = this;
     const hitR = PLAYER.hitbox;
     for (let i = pool.count - 1; i >= 0; i--) {
       const b = pool.active[i];
@@ -899,7 +889,7 @@ export class Game implements Arena {
           continue;
         }
       }
-      stepBullet(b, wind);
+      stepBullet(b);
       wrapSides(b, W);
       wrapTop(b, H);
       bounceEdges(b, W, H);
@@ -1066,8 +1056,6 @@ export class Game implements Arena {
 
   private debugKeys(): void {
     const input = this.input;
-    if (input.wasPressed('BracketLeft')) this.wind.set(this.wind.x - 0.75);
-    if (input.wasPressed('BracketRight')) this.wind.set(this.wind.x + 0.75);
     if (input.wasPressed('KeyB')) this.stress();
     if (input.wasPressed('KeyG') && !this.sandbox) this.god = !this.god;
     if (input.wasPressed('KeyN')) this.enemies.forEach((e) => (e.alive = false));
@@ -1086,7 +1074,6 @@ export class Game implements Arena {
         b.vx = Math.cos(a) * s;
         b.vy = Math.sin(a) * s;
         b.tint = ENEMY_COLOR;
-        b.windFactor = 0.3;
       }
     }
   }
@@ -1161,7 +1148,6 @@ export class Game implements Arena {
     this.drawBeam();
     this.drawTethers();
     this.enemyView.sync(this.enemies, this.tickCount);
-    this.windView.sync(this.wind);
     this.fx.draw();
     this.grid.draw(playing ? p : null);
     this.bottomGlow.draw();
@@ -1174,12 +1160,10 @@ export class Game implements Arena {
       loadout: this.loadout(),
       levels: this.weaponLevels(),
       turnLeft: this.state !== 'title' && takesTurns(this.run) ? Math.ceil((this.turnTicks / MULTITASKING.ticks) * 60) / 60 : 0,
-      windX: Math.round(this.wind.x * 20) / 20,
-      windY: Math.round(this.wind.y * 20) / 20,
       banner: this.banner(),
       caption: this.state === 'playing' && this.captionTicks > 0 ? this.captionText : '',
       status: this.sandbox && playing
-        ? `${this.sandbox.label(WEAPONS[p.weapon].name)}\n1-${WEAPONS.length} shot  , . shield  F formation  V wind  - = burst  R reset  G god ${this.god ? 'ON' : 'off'}`
+        ? `${this.sandbox.label(WEAPONS[p.weapon].name)}\n1-${WEAPONS.length} shot  , . shield  F formation  - = burst  R reset  G god ${this.god ? 'ON' : 'off'}`
         : '',
     });
     this.debug.update({
@@ -1187,9 +1171,9 @@ export class Game implements Arena {
       tickMs: this.loop.lastTickMs,
       lines: [
         `bullets ${this.pool.count}  reflected ${this.pool.reflectedCount}`,
-        `enemies ${this.enemies.length}  wind ${this.wind.x.toFixed(2)}`,
+        `enemies ${this.enemies.length}`,
         `god ${this.god ? 'ON' : 'off'}`,
-        `[ ] wind  B stress  G god  N kill wave`,
+        `B stress  G god  N kill wave`,
       ],
     });
   }

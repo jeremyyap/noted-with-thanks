@@ -12,7 +12,6 @@ export interface ChildStyle {
   radius?: number;
   power?: number;
   tint?: number;
-  windFactor?: number;
   motion?: Motion;
   accel?: number;
   maxSpeed?: number;
@@ -88,7 +87,7 @@ function volley(b: Bullet, spec: EmitterSpec, pool: BulletPool, target: { x: num
   const n = Math.max(1, spec.count);
   if (spec.shape === 'aimed' || spec.shape === 'forward') {
     const aim =
-      spec.shape === 'aimed' ? Math.atan2(target.y - b.y, target.x - b.x) : Math.atan2(b.vy + b.dy, b.vx + b.dx);
+      spec.shape === 'aimed' ? Math.atan2(target.y - b.y, target.x - b.x) : Math.atan2(b.vy, b.vx);
     const spread = spec.spread ?? 0;
     for (let i = 0; i < n; i++) {
       const t = n === 1 ? 0 : i / (n - 1) - 0.5;
@@ -109,7 +108,6 @@ function spawnChild(parent: Bullet, c: ChildStyle, angle: number, pool: BulletPo
   b.vy = Math.sin(angle) * c.speed;
   b.radius = c.radius ?? parent.radius;
   b.tint = c.tint ?? parent.tint;
-  b.windFactor = c.windFactor ?? parent.windFactor;
   b.motion = c.motion ?? 'straight';
   b.accel = c.accel ?? 0;
   b.maxSpeed = c.maxSpeed ?? 0;
