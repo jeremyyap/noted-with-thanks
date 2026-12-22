@@ -14,7 +14,7 @@ import {
   surgeRing,
   sweep,
 } from '../enemies/patterns';
-import { BLITZ_THRESHOLD, type ShieldId } from '../shields/shields';
+import { blitzThreshold, type ShieldId } from '../shields/shields';
 import type { Arena } from './arena';
 import type { Swarm } from './swarms';
 
@@ -131,10 +131,6 @@ export class Kit {
   }
 }
 
-/** A Blitz shield too small for the usual threshold would die before its first burst, so it bursts at half. */
-function blitzThreshold(max: number): number {
-  return Math.min(BLITZ_THRESHOLD, Math.ceil(max / 2));
-}
 
 /** x, or its mirror image when s is -1. */
 export const mx = (s: number, x: number) => (s > 0 ? x : W - x);

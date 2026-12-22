@@ -3,12 +3,12 @@ import { BulletPool } from '../src/bullets/pool';
 import { H, W } from '../src/config';
 import { Rng } from '../src/core/rng';
 import { BOSS_MOVES } from '../src/enemies/bossMoves';
-import type { Enemy } from '../src/enemies/enemy';
+import { totalShield, type Enemy } from '../src/enemies/enemy';
 import { DEPARTMENTS, FEATURED, newRun, type LevelId } from '../src/run/run';
 import { SHIELDS } from '../src/shields/shields';
 import type { Arena } from '../src/stage/arena';
 import { bossGalleryFromUrl, MOVES_PER_FIGHT, pickMoves, spawnBoss } from '../src/stage/bosses';
-import { levelScript } from '../src/stage/levels';
+import { levelScript, PACE } from '../src/stage/levels';
 
 const LEVELS = Object.keys(BOSS_MOVES) as LevelId[];
 
@@ -66,7 +66,7 @@ describe('boss moves', () => {
   const moves = LEVELS.filter((id) => id !== 'intro').flatMap((id) => BOSS_MOVES[id].map((m) => ({ id, m, name: m.name })));
   it.each(moves)("$name: keeps firing, in the colour of the boss's shield, and never on top of you", ({ id, m }) => {
     const { a, log } = arena();
-    const e = spawnBoss(a, id, ['finance', 'legal', 'audit'], [m]);
+    const e = spawnBoss(a, id, ['finance', 'legal', 'audit'], 1, [m]);
     let last = 0;
     for (let t = 0; t < 1200; t++) {
       e.t++;
@@ -104,6 +104,44 @@ describe('the last section of a level', () => {
     const shields = (id: LevelId) => spawnBoss(arena().a, id, ['hr', 'comms', 'audit']).phases.map((p) => p.shield);
     expect(shields('boss')).toEqual(['synergy', 'alignment', 'disruption']);
     expect(shields('intro')).toEqual(['plain', 'plain', 'plain']);
+  });
+});
+
+describe('how long a run lasts', () => {
+  it.each([0, 1, 2, 3])('level %i: every wave has the shield set for its section', (at) => {
+    for (let seed = 1; seed <= 15; seed++) {
+      const { a, log } = arena(seed);
+      // Each wave is one build(); keep them apart.
+      const waves: Enemy[][] = [];
+      const build = a.build;
+      a.build = (wave) => {
+        const built = build(wave);
+        waves.push(built);
+        return built;
+      };
+      const script = levelScript(a, { ...newRun(new Rng(seed)), at });
+      while (!log.cleared) script.next();
+      expect(waves).toHaveLength(10);
+      waves.slice(0, 9).forEach((wave, i) => {
+        const total = wave.reduce((t, e) => t + totalShield(e), 0);
+        const target = PACE[at].shield[Math.floor(i / 3)];
+        // Rounding, and Blitz shields rounded up to whole bursts.
+        expect(total).toBeGreaterThan(target * 0.9);
+        expect(total).toBeLessThan(target * 1.35);
+        for (const e of wave) {
+          expect(e.shield.value).toBe(e.phases[0].max);
+          expect(e.shield.burstThreshold).toBe(e.phases[0].burstThreshold);
+        }
+      });
+    }
+  });
+
+  it('bosses have more shield the later they come, and Resilience ones less, which heals slower', () => {
+    const boss = (id: LevelId, at?: number) => spawnBoss(arena().a, id, ['hr', 'comms', 'audit'], at);
+    const totals = [boss('intro'), boss('legal', 1), boss('legal', 2), boss('legal', 3), boss('boss')].map(totalShield);
+    expect(totals).toEqual([270, 480, 510, 540, 720]);
+    expect(totalShield(boss('sustainability', 1))).toBe(288);
+    expect(boss('sustainability', 1).shield.regenScale).toBeCloseTo(1 / 3);
   });
 });
 

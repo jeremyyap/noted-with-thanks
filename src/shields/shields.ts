@@ -46,6 +46,8 @@ export interface Shield {
   bursts: PendingBurst[];
   /** Ticks during which hits are absorbed and do nothing (boss phase changes). */
   locked: number;
+  /** Multiplies how fast a Resilience shield regenerates (bosses' are slower). */
+  regenScale: number;
   /** Ticks since it last took a hit (Resilience regenerates once this passes its delay). */
   sinceHit: number;
   /** Blitz shields: damage needed to set off a burst; also sets its rings and lance length. */
@@ -156,8 +158,9 @@ export function makeShield(
   max: number,
   radius: number,
   burstThreshold = BLITZ_THRESHOLD,
+  regenScale = 1,
 ): Shield {
-  return { type, value: max, max, radius, charge: 0, bursts: [], locked: 0, sinceHit: 0, burstThreshold };
+  return { type, value: max, max, radius, charge: 0, bursts: [], locked: 0, sinceHit: 0, burstThreshold, regenScale };
 }
 
 /** Advances a shield one tick; burst shields fire any rings that are due. */
@@ -166,7 +169,7 @@ export function tickShield(s: Shield, cx: number, cy: number, ctx: ShieldCtx): v
   s.sinceHit++;
   const regen = SHIELDS[s.type].regen;
   if (regen && s.sinceHit > regen.delay && s.value > 0 && s.value < s.max) {
-    s.value = Math.min(s.max, s.value + (s.max * regen.perSecond) / 60);
+    s.value = Math.min(s.max, s.value + (s.max * regen.perSecond * s.regenScale) / 60);
   }
   for (let i = s.bursts.length - 1; i >= 0; i--) {
     const p = s.bursts[i];
@@ -196,6 +199,11 @@ function damage(s: Shield, amount: number): void {
  */
 export function shieldSize(type: ShieldId, max: number, burstThreshold = BLITZ_THRESHOLD): number {
   return type === 'blitz' ? Math.ceil(max / burstThreshold - ROUNDING) * burstThreshold : max;
+}
+
+/** A Blitz shield too small for the usual threshold would die before its first burst, so it bursts at half. */
+export function blitzThreshold(max: number): number {
+  return Math.min(BLITZ_THRESHOLD, Math.ceil(max / 2));
 }
 
 /** Shared start of every hit: locked shields swallow the shot, otherwise take damage. */

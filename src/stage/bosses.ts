@@ -15,11 +15,16 @@ import type { Arena } from './arena';
 
 export const MOVES_PER_FIGHT = 3;
 
-/** Shield in each bar: enough to see each move out. */
-const BAR = 220;
-/** Less for Sustainability, whose shield heals by a share of its whole. */
-const HEALING_BAR = 160;
-const PROCUREMENT_BARS = [80, 100, 120];
+/** Shield in each bar. A department boss's grows with the department's place in the run (1 to 3). */
+const PROCUREMENT_BARS = [80, 90, 100];
+const DEPARTMENT_BARS = [160, 170, 180];
+const DIRECTOR_BAR = 240;
+/**
+ * A Resilience bar is smaller and heals at a third of the usual speed: it heals by a share
+ * of its whole, which on a boss is more than some weapons can drain.
+ */
+const HEALING_BAR = 0.6;
+const HEALING_SPEED = 1 / 3;
 
 /** Three different moves of this boss, in random order. */
 export function pickMoves(r: Rng, id: LevelId): BossMove[] {
@@ -33,21 +38,24 @@ function barShield(id: LevelId, i: number, departments: readonly Department[]): 
   return FEATURED[id === 'boss' ? departments[i % departments.length] : id];
 }
 
-function barSize(shield: ShieldId, id: LevelId, i: number): number {
+function barSize(shield: ShieldId, id: LevelId, i: number, at: number): number {
   if (id === 'intro') return PROCUREMENT_BARS[i];
-  return shield === 'resilience' ? HEALING_BAR : BAR;
+  const bar = id === 'boss' ? DIRECTOR_BAR : DEPARTMENT_BARS[at - 1];
+  return shield === 'resilience' ? Math.round(bar * HEALING_BAR) : bar;
 }
 
-export function spawnBoss(a: Arena, id: LevelId, departments: readonly Department[], moves = pickMoves(a.rng, id)): Enemy {
+/** Spawns a level's boss. `at` is a department's place in the run, 1 to 3 (it doesn't matter for the others). */
+export function spawnBoss(a: Arena, id: LevelId, departments: readonly Department[], at = 1, moves = pickMoves(a.rng, id)): Enemy {
   return a.spawn(
     createEnemy({
       kind: 'boss',
       radius: 46,
+      regenScale: HEALING_SPEED,
       score: id === 'boss' ? 10000 : 5000,
       move: enterHover(W / 2, 130, 110, 420, 120),
       phases: moves.map((m, i) => {
         const shield = barShield(id, i, departments);
-        return { shield, max: barSize(shield, id, i), pattern: m.pattern(a) };
+        return { shield, max: barSize(shield, id, i, at), pattern: m.pattern(a) };
       }),
     }),
   );
@@ -84,7 +92,7 @@ export function* bossGallery(a: Arena, g: BossGallery): ScriptGen {
     const moves = g.move ? BOSS_MOVES[id].filter((m) => m.name === g.move) : pickMoves(a.rng, id);
     // Any three departments will do for the Director's shields.
     const from = a.rng.int(0, DEPARTMENTS.length - 1);
-    const boss = spawnBoss(a, id, [0, 1, 2].map((i) => DEPARTMENTS[(from + i) % DEPARTMENTS.length]), moves);
+    const boss = spawnBoss(a, id, [0, 1, 2].map((i) => DEPARTMENTS[(from + i) % DEPARTMENTS.length]), 1, moves);
     for (let named = -1; a.enemyCount() > 0; ) {
       if (boss.phase !== named) {
         named = boss.phase;
