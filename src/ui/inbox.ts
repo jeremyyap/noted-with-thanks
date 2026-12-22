@@ -1052,7 +1052,7 @@ export function fillerPool(name: string): FillerThread[] {
         m('Farhan Ismail', 'IT Support', 2 * D + 8 * H, 'Hi all,\n\nPlease change your password by tomorrow. For your security, your new password must:\n\n• have at least 20 characters\n• have uppercase and lowercase letters, numbers, symbols and 1 emoji\n• not contain any word, name, date or pattern\n• not resemble your last 24 passwords, or anyone else\'s\n• be easy to remember\n• not be written down\n\nRegards,\nFarhan\nIT Support'),
         m('Kelvin Ng', 'Sales', 2 * D + 7 * H, 'I have tried 31 times. It says my password is too similar to Hui Min\'s. How does it know??'),
         m('Hui Min Chan', 'Finance', 2 * D + 7 * H - 5, 'KELVIN'),
-        m('Farhan Ismail', 'IT Support', D + 7 * H + 30, 'Hi all,\n\nAs of this morning, 0 out of 224 staff have managed to change their password.\n\nThe good news is that IT has found one password that meets all the requirements. To save time, everyone will be using that one.\n\nPlease do not share it with anyone.\n\nRegards,\nFarhan\nIT Support'),
+        m('Farhan Ismail', 'IT Support', D + 7 * H + 30, 'Hi all,\n\nIT has received 1,163 password reset requests since yesterday. We have 224 staff.\n\nThe new password policy has been reverted with immediate effect. Please go back to using your old password.\n\nIf you have forgotten your old password, please do not submit a password reset request.\n\nRegards,\nFarhan\nIT Support'),
       ],
     },
     {
