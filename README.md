@@ -73,8 +73,8 @@ of three cards: a weapon (a new one, up to 3, or a level up,
 |---|---|---|
 | Out of office | 3 | 10% of hits make no echo |
 | Slow reply | 3 | echoes 8% slower |
-| Focus time | 3 | +20% damage while you stay still (after a sixth of a second) |
-| Hot-desking | 3 | +15% damage while you keep moving |
+| Focus time | 3 | +15% damage while you stay still (after a sixth of a second) |
+| Hot-desking | 3 | +10% damage while you keep moving |
 | Spam filter | 3 | 10% of echo bullets never appear |
 | Face to face | 1 | +40% damage within 60 px of the shield you hit, fading to nothing at 300 px |
 | Behind their back | 1 | +40% damage to enemies below you |

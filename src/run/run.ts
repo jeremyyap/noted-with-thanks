@@ -50,9 +50,9 @@ export type UpgradeId =
   | 'reorg';
 
 /** Focus time: extra damage per stack while you stay still. */
-export const STILL_DAMAGE = 0.2;
+export const STILL_DAMAGE = 0.15;
 /** Hot-desking: extra damage per stack while you keep moving. */
-export const MOVING_DAMAGE = 0.15;
+export const MOVING_DAMAGE = 0.1;
 /** Ticks without moving before you count as staying still, so a small dodge or a slow finger doesn't flicker between the two. */
 export const STILL_AFTER = 10;
 /** Spam filter: share of pushback bullets that never appear, per stack. */
@@ -82,8 +82,8 @@ export interface UpgradeDef {
 export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
   outOfOffice: { name: 'Out of office', blurb: '10% of hits drain the shield with no pushback', max: 3 },
   slowReply: { name: 'Slow reply', blurb: 'pushback flies 8% slower', max: 3 },
-  focusTime: { name: 'Focus time', blurb: '+20% damage while you stay still', max: 3 },
-  hotDesking: { name: 'Hot-desking', blurb: '+15% damage while you keep moving', max: 3 },
+  focusTime: { name: 'Focus time', blurb: '+15% damage while you stay still', max: 3 },
+  hotDesking: { name: 'Hot-desking', blurb: '+10% damage while you keep moving', max: 3 },
   spamFilter: { name: 'Spam filter', blurb: '10% of pushback bullets never appear', max: 3 },
   faceToFace: { name: 'Face to face', blurb: 'up to +40% damage the closer you are to the enemy you hit', max: 1 },
   behindTheirBack: { name: 'Behind their back', blurb: '+40% damage to enemies below you', max: 1 },

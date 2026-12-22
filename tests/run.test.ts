@@ -183,8 +183,8 @@ describe('upgrade effects', () => {
     run.levels.ping = 3;
     expect(damageScale(run, 'ping')).toBeCloseTo(1.4);
     run.upgrades = { focusTime: 3, hotDesking: 2 };
-    expect(damageScale(run, 'ping', true)).toBeCloseTo(2);
-    expect(damageScale(run, 'ping', false)).toBeCloseTo(1.7);
+    expect(damageScale(run, 'ping', true)).toBeCloseTo(1.85);
+    expect(damageScale(run, 'ping', false)).toBeCloseTo(1.6);
     run.upgrades = { stronglyWorded: 1, workLife: 1, multitasking: 1 };
     expect(damageScale(run, 'ping')).toBeCloseTo(1.8);
     expect(shotSize(run)).toBe(1.5);
