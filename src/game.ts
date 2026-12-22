@@ -1011,7 +1011,7 @@ export class Game implements Arena {
     const top = this.beamTop;
     const bottom = p.y - 12;
     if (bottom <= top) return;
-    neon(g, (b) => b.moveTo(p.x, bottom).lineTo(p.x, top), PLAYER_SHOT, 0.6, 4);
+    neon(g, (b) => b.moveTo(p.x, bottom).lineTo(p.x, top), PLAYER_SHOT, 0.4, 4);
     if (top > 0) g.circle(p.x, top, 5 + (this.tickCount % 4)).fill({ color: 0xffffff, alpha: 0.5 });
   }
 
