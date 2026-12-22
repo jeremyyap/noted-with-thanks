@@ -28,6 +28,7 @@ import { ShotLookView } from './render/shotLookView';
 import { BOMB_COLOR, Hud } from './render/hud';
 import { drawHitbox, drawPlayerShip, neon } from './render/shapes';
 import { makeTextures } from './render/textures';
+import { Trails } from './render/trails';
 import { WindView } from './render/windView';
 import {
   ALIGNMENT_RANGE,
@@ -194,6 +195,7 @@ export class Game implements Arena {
   private fx = new Effects(new Rng(7));
   private grid: GridView;
   private bottomGlow = new BottomGlow();
+  private trails: Trails;
   private bloom: Bloom;
   private sfx = new Sfx();
 
@@ -208,6 +210,7 @@ export class Game implements Arena {
     this.shotLookView = new ShotLookView(this.pool);
     this.windView = new WindView(tex, new Rng(99));
     this.grid = new GridView(tex);
+    this.trails = new Trails(app.renderer, this.pool, tex);
     drawPlayerShip(this.playerShip);
     drawHitbox(this.playerHitbox, PLAYER.hitbox);
 
@@ -220,6 +223,7 @@ export class Game implements Arena {
     world.addChild(
       this.grid.view,
       this.bottomGlow.view,
+      this.trails.view,
       this.windView.view,
       this.bloom.view,
       glowing,
@@ -253,6 +257,7 @@ export class Game implements Arena {
     this.fx.clear();
     this.grid.reset();
     this.bottomGlow.reset();
+    this.trails.reset();
     if (this.sandbox) {
       this.god = true;
       this.restartSandbox();
@@ -599,6 +604,7 @@ export class Game implements Arena {
     }));
     this.grid.step(pulls);
     this.bottomGlow.step(this.enemies.some((e) => e.shield.type === 'disruption'));
+    this.trails.step(this.enemies);
   }
 
   /** Clears every enemy and reflected bullet. With none on screen the bomb is kept. */
@@ -1012,7 +1018,7 @@ export class Game implements Arena {
     const top = this.beamTop;
     const bottom = p.y - 12;
     if (bottom <= top) return;
-    neon(g, (b) => b.moveTo(p.x, bottom).lineTo(p.x, top), PLAYER_SHOT, 0.6, 4);
+    neon(g, (b) => b.moveTo(p.x, bottom).lineTo(p.x, top), PLAYER_SHOT, 0.4, 4);
     if (top > 0) g.circle(p.x, top, 5 + (this.tickCount % 4)).fill({ color: 0xffffff, alpha: 0.5 });
   }
 

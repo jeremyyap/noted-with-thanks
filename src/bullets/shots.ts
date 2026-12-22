@@ -144,7 +144,7 @@ export function lookOf(b: Bullet): ShotLook | undefined {
 }
 
 /** All player shots share one muted colour: they can't hurt you, so they shouldn't draw the eye. */
-export const PLAYER_SHOT = 0xbfd4ff;
+export const PLAYER_SHOT = 0x7f9ce0;
 
 const SINGLE: EchoFan = { count: 1, gap: 0 };
 
