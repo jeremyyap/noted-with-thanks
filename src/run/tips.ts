@@ -29,6 +29,14 @@ export const TIPS: readonly Tip[] = [
   { text: 'Break violet shields first. Enemies\ntethered to them take far\nless damage.' },
   { text: 'Green shields heal when you stop\nhitting them. Finish one off before\nyou move on.' },
   { text: 'Indigo shields copy the pushback of\nenemies near them. Break them early.' },
+  // Weapons that are bad against a shield, one for each special shield.
+  { text: 'Yellow shields turn every shot into\nfive. Avoid rapid fire like Ping.\nPayload needs far fewer hits.' },
+  { text: 'Avoid Broadcast on dashed blue\nshields. Every bullet in the burst\nbecomes a fan of five.' },
+  { text: 'Avoid Payload on red shields.\nIts pushback is big already, and\nthey make it almost twice the size.' },
+  { text: 'Avoid Chaser on orange shields.\nIts pushback comes back from below,\nthen homes in on you.' },
+  { text: 'Avoid Broadcast near indigo shields.\nThey copy its whole fan\nof pushback.' },
+  { text: 'Green shields heal while you save up\nDraft. Send small batches, or use\nanother weapon.' },
+  { text: 'Break violet shields with a weapon\nyou aim. Chaser and Draft just go\nfor the nearest enemy.' },
 ];
 
 /** A random tip, never the same one twice in a row. */
