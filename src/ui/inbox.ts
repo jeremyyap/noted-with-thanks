@@ -1039,21 +1039,6 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      subject: 'RE: RE: RE: RE: [ALL-STAFF] anyone seen a receipt? ($2.10)',
-      unread: false,
-      emails: [
-        m('Darren Lim', 'Internal Audit', 3 * D + 6 * H, 'hi all, doing the petty cash review for finance. all good, just missing one receipt. kopi, $2.10. if you find it lying around, let me know. no rush\n\ndarren'),
-        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 3 * D + 6 * H - 1, 'Darren,\n\nFinance does not have missing receipts.\n\nMdm Koh'),
-        m('Darren Lim', 'Internal Audit', 3 * D + 5 * H + 30, 'haha ok. it\'s just the one. i can put it down as "low"'),
-        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 3 * D + 5 * H, 'Darren,\n\n25 years. 41,306 receipts. 0 missing.\n\nPls do not put it down as anything.\n\nMdm Koh'),
-        m('Hui Min Chan', 'Finance', 3 * D + 2 * H, 'Hi all,\n\nFinance is closed until further notice. We are looking for a receipt.\n\nPls check your pockets.\n\nHui Min'),
-        m('Darren Lim', 'Internal Audit', 2 * D + 8 * H, 'mdm koh it\'s really ok. i can just pay the $2.10'),
-        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 2 * D + 8 * H - 2, 'Darren,\n\nThen there will be $2.10 extra. With no receipt.\n\nMdm Koh'),
-        m('Darren Lim', 'Internal Audit', 2 * D + 6 * H + 20, 'found it. it was under my mug. sorry\n\nfinding closed'),
-        m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 2 * D + 6 * H + 19, 'Darren,\n\nFinance would like to raise a finding on Internal Audit.\n\nRating: High.\n\nMdm Koh'),
-      ],
-    },
-    {
       subject: 'RE: RE: RE: Service disruption: all systems (RESOLVED)',
       unread: true,
       emails: [
