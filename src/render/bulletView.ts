@@ -10,7 +10,7 @@ const BOUNDS = new Rectangle(-50, -50, W + 100, H + 100);
  * Your own shots are faint (playtest): they can't hurt you, so the eye should go to
  * the enemy shots and echoes, which are drawn at full strength.
  */
-export const PLAYER_SHOT_ALPHA = 0.35;
+export const PLAYER_SHOT_ALPHA = 0.28;
 
 /** The glow behind a bullet: how far it reaches (its radius times this, plus GLOW_PAD px), and how bright. */
 const GLOW_SCALE = 2.5;
@@ -18,11 +18,10 @@ const GLOW_PAD = 3;
 const GLOW_ALPHA = 0.7;
 /** White bullets glow less: white light would spread furthest and hide the shapes. */
 const WHITE_GLOW_ALPHA = 0.42;
-const OWN_GLOW_ALPHA = 0.22;
 
 /**
  * Draws the bullet pool as plain orbs in one batched particle layer, over a second one
- * of soft glows (every round bullet has one). Colour alone
+ * of soft glows (every round bullet that can hurt you has one). Colour alone
  * says what a bullet is. Each pool slot owns one particle in each layer, so the GPU-side data never
  * needs adding or removing; dead slots are just hidden.
  */
@@ -71,8 +70,8 @@ export class BulletView {
       }
       this.wasAlive[i] = 1;
       const own = b.faction === 'player';
-      // A lance has its own halo (LanceView).
-      glow.alpha = b.length > 0 ? 0 : own ? OWN_GLOW_ALPHA : b.tint === 0xffffff ? WHITE_GLOW_ALPHA : GLOW_ALPHA;
+      // Your shots don't glow; a lance has its own halo (LanceView).
+      glow.alpha = own || b.length > 0 ? 0 : b.tint === 0xffffff ? WHITE_GLOW_ALPHA : GLOW_ALPHA;
       glow.x = b.x;
       glow.y = b.y;
       glow.scaleX = glow.scaleY = (b.radius * GLOW_SCALE + GLOW_PAD) / GLOW_R;

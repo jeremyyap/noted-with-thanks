@@ -102,7 +102,7 @@ per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
 - `src/run/run.ts`: the run: route, cards, weapon levels and upgrades (pure logic)
 - `src/stage/`: wind, the run's placeholder levels (`levels.ts`) and the old stage 1 timeline (`stage1.ts`), all generator scripts
 - `src/render/`: Pixi views (batched particle bullets, enemies, HUD, wind streaks, effects). The neon look:
-  `gridField.ts` (the spreadsheet background's springs) and `gridView.ts` (its drawing), `bloom.ts` (the glow under
+  `gridField.ts` (the spreadsheet background's springs) and `gridView.ts` (its drawing), `trails.ts` (the faint light trails), `bloom.ts` (the glow under
   enemies, effects and the ship), and `neon()` in `shapes.ts` (a glowing line). Bullets have a fixed glow instead, so they stay sharp
 - `src/audio/sfx.ts`: sound effects synthesised at startup (no audio files)
 
