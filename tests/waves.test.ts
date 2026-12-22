@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { H, W } from '../src/config';
 import { BulletPool } from '../src/bullets/pool';
 import { Rng } from '../src/core/rng';
-import { SYNERGY_RANGE, type Enemy } from '../src/enemies/enemy';
+import type { Enemy } from '../src/enemies/enemy';
 import { newRun, shieldsForWave } from '../src/run/run';
 import { SHIELDS, type ShieldId } from '../src/shields/shields';
 import type { Arena } from '../src/stage/arena';
@@ -65,10 +65,9 @@ describe('picking a wave', () => {
     expect(pickWave(new Rng(1), { difficulty: 9, shields: [] }).difficulty).toBe(7);
   });
 
-  it('has squads of every rating, escorts up to 4, and room for Synergy from 3 up', () => {
+  it('has squads of every rating, and escorts up to 4', () => {
     for (const d of LEVELS) expect(SQUADS.filter((f) => f.rating === d).length).toBeGreaterThanOrEqual(3);
     for (const d of [1, 2, 3, 4]) expect(ESCORTS.filter((f) => f.rating === d).length).toBeGreaterThanOrEqual(2);
-    for (const d of [3, 4, 5, 6, 7]) expect(SQUADS.some((f) => f.rating === d && f.core)).toBe(true);
     const names = [...SQUADS, ...ESCORTS].map((f) => f.name);
     expect(new Set(names).size).toBe(names.length);
   });
@@ -111,14 +110,12 @@ describe('shields in a wave', () => {
     }
   });
 
-  it('a Synergy enemy always has someone to protect', () => {
-    for (const difficulty of LEVELS) {
-      for (const seed of seeds(40)) {
-        const { enemies } = play(pickWave(new Rng(seed), { difficulty, shields: ['synergy'] }), seed, 200);
-        for (const s of enemies.filter((e) => e.shield.type === 'synergy')) {
-          const near = enemies.some((e) => e.shield.type !== 'synergy' && Math.hypot(e.x - s.x, e.y - s.y) <= SYNERGY_RANGE);
-          expect(near, `difficulty ${difficulty}, seed ${seed}`).toBe(true);
-        }
+  it('every escort and squad can wear every shield', () => {
+    for (const f of [...SQUADS, ...ESCORTS]) {
+      for (const shield of SPECIAL) {
+        const { a, enemies } = arena(1);
+        f.build(new Kit(a, f.rating, shield, [shield]));
+        expect(shieldsOf(enemies), f.name).toContain(shield);
       }
     }
   });

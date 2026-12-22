@@ -25,12 +25,10 @@ import type { Swarm } from './swarms';
 
 /**
  * What a formation asks an enemy to wear:
- * - core: the wave's main shield, in the middle of a tight group (the only place for
- *   Synergy, which is no use on its own);
- * - main: the wave's main shield (a stand-in if that is Synergy);
- * - other: Plain, or any shield the wave may use except Synergy.
+ * - main: the wave's main shield;
+ * - other: Plain, or any shield the wave may use.
  */
-type Role = 'core' | 'main' | 'other';
+type Role = 'main' | 'other';
 type Pattern = NonNullable<Phase['pattern']>;
 export type Attack = (k: Kit) => Pattern;
 
@@ -60,15 +58,10 @@ export class Kit {
     return Math.round(shield * (1 + SHIELD_STEP * Math.max(0, this.difficulty - 2)));
   }
 
-  /** A random special shield other than Synergy (Plain if there is none). */
-  private special(): ShieldId {
-    const xs = this.shields.filter((s) => s !== 'synergy');
-    return xs.length ? xs[this.a.rng.int(0, xs.length - 1)] : 'plain';
-  }
-
   private wear(role: Role): ShieldId {
-    if (role === 'core' || (role === 'main' && this.main !== 'synergy')) return this.main;
-    return role === 'other' && this.a.rng.next() < PLAIN_CHANCE ? 'plain' : this.special();
+    if (role === 'main') return this.main;
+    const xs = this.shields;
+    return !xs.length || this.a.rng.next() < PLAIN_CHANCE ? 'plain' : xs[this.a.rng.int(0, xs.length - 1)];
   }
 
   spawn(role: Role, max: number, move: Mover, attack: Attack, leaves = false, radius?: number): void {
@@ -98,7 +91,7 @@ export class Kit {
    */
   huddle(x: number, y: number, core: Attack, guards: readonly (readonly [number, number])[], guard: Attack): void {
     const period = 220 + this.a.rng.int(0, 100);
-    this.spawn('core', 30, enterHover(x, y, 24, period), core);
+    this.spawn('main', 30, enterHover(x, y, 24, period), core);
     for (const [dx, dy] of guards) this.spawn('other', 24, enterHover(x + dx, y + dy, 24, period), guard);
   }
 
@@ -167,8 +160,6 @@ const heavy = anyOf([ring, wiper, pellets, surge, twoRings, stack3]);
 export interface Formation {
   name: string;
   rating: number;
-  /** Has a 'core' enemy, so it can be built around Synergy. */
-  core?: boolean;
   build(k: Kit): void;
 }
 
@@ -317,7 +308,6 @@ export const SQUADS: Formation[] = [
   {
     name: 'huddle',
     rating: 3,
-    core: true,
     build(k) {
       k.huddle(240, 130, heavy, PAIR, light);
     },
@@ -345,7 +335,6 @@ export const SQUADS: Formation[] = [
   {
     name: 'diamond',
     rating: 4,
-    core: true,
     build(k) {
       k.huddle(240, 140, heavy, DIAMOND, light);
     },
@@ -375,7 +364,6 @@ export const SQUADS: Formation[] = [
   {
     name: 'two huddles',
     rating: 5,
-    core: true,
     build(k) {
       k.huddle(125, 130, light, [[-62, 25], [62, 25]], light);
       k.huddle(355, 130, heavy, [[-62, 25], [62, 25]], light);
@@ -395,7 +383,6 @@ export const SQUADS: Formation[] = [
   {
     name: 'huddle and swoopers',
     rating: 5,
-    core: true,
     build(k) {
       const s = k.side();
       k.huddle(240, 110, heavy, PAIR, light);
@@ -407,7 +394,6 @@ export const SQUADS: Formation[] = [
   {
     name: 'flanked diamond',
     rating: 6,
-    core: true,
     build(k) {
       k.huddle(240, 150, heavy, DIAMOND, light);
       k.hover('main', 30, 70, 110, heavy);
@@ -417,7 +403,6 @@ export const SQUADS: Formation[] = [
   {
     name: 'two huddles and passers',
     rating: 6,
-    core: true,
     build(k) {
       k.passers('other', 5, 60, k.side(), drop);
       k.huddle(125, 140, heavy, [[-62, 25], [62, 25]], light);
@@ -440,7 +425,6 @@ export const SQUADS: Formation[] = [
   {
     name: 'diamond and swoopers',
     rating: 7,
-    core: true,
     build(k) {
       const s = k.side();
       k.huddle(240, 140, heavy, DIAMOND, light);
@@ -453,7 +437,6 @@ export const SQUADS: Formation[] = [
   {
     name: 'two huddles and a heavy',
     rating: 7,
-    core: true,
     build(k) {
       k.hover('main', 34, 240, 75, heavy);
       k.huddle(125, 150, heavy, [[-62, 25], [62, 25]], light);

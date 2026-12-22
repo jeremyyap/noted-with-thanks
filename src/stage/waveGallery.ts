@@ -49,9 +49,7 @@ function randomShields(r: Rng): ShieldId[] {
 function escortWave(r: Rng, g: WaveGallery, name: string): Wave {
   const escort = ESCORTS.find((e) => e.name === name)!;
   const shields = g.shields === 'random' ? randomShields(r) : g.shields;
-  // Synergy is no use to an escort without a group to protect.
-  const wearable = shields.filter((s) => s !== 'synergy' || escort.core);
-  const main: ShieldId = wearable.length ? one(r, wearable) : 'plain';
+  const main: ShieldId = shields.length ? one(r, shields) : 'plain';
   const all = SWARMS.filter((sw) => sw.shape === g.swarm);
   const fits = all.filter((sw) => isPlain(sw) || sw.shields.every((s) => s === 'plain' || shields.includes(s)));
   const swarm = all.length ? one(r, fits.length ? fits : all) : undefined;

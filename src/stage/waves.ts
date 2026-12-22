@@ -58,9 +58,8 @@ function fresh<T extends string>(xs: T[], avoid: readonly string[]): T[] {
 
 export const isPlain = (sw: Swarm) => sw.shields.every((s) => s === 'plain');
 
-/** An escort that makes up the rest of a swarm's wave and shows the main shield. */
-const escortsFor = (rating: number, main: ShieldId) =>
-  ESCORTS.filter((f) => f.rating === rating && (main !== 'synergy' || f.core));
+/** The escorts that make up the rest of a swarm's wave. */
+const escortsFor = (rating: number) => ESCORTS.filter((f) => f.rating === rating);
 
 /**
  * The swarms a wave of this difficulty can have. A Plain swarm needs an escort to bring
@@ -69,8 +68,8 @@ const escortsFor = (rating: number, main: ShieldId) =>
 function swarmsFor(difficulty: number, main: ShieldId, shields: readonly ShieldId[]): Swarm[] {
   return SWARMS.filter((sw) => {
     const rest = difficulty - sw.rating;
-    if (rest < 0 || (rest > 0 && !ESCORTS.some((f) => f.rating === rest))) return false;
-    if (isPlain(sw)) return rest === 0 || escortsFor(rest, main).length > 0;
+    if (rest < 0 || (rest > 0 && !escortsFor(rest).length)) return false;
+    if (isPlain(sw)) return true;
     return sw.shields.includes(main) && sw.shields.every((s) => s === 'plain' || shields.includes(s));
   });
 }
@@ -82,8 +81,7 @@ export function pickWave(r: Rng, req: WaveRequest): Wave {
   const shields = req.shields.filter((s) => s !== 'plain');
   const main: ShieldId = shields.length ? one(r, shields) : 'plain';
 
-  // Synergy needs a group to sit in the middle of, which not every squad has.
-  const squads = SQUADS.filter((f) => f.rating === difficulty && (main !== 'synergy' || f.core));
+  const squads = SQUADS.filter((f) => f.rating === difficulty);
   const swarms = swarmsFor(difficulty, main, shields);
   const wantSwarm = (req.lead ?? (r.next() < SWARM_CHANCE ? 'swarm' : 'squad')) === 'swarm';
 
@@ -93,9 +91,7 @@ export function pickWave(r: Rng, req: WaveRequest): Wave {
     const swarm = one(r, swarms.filter((sw) => sw.shape === shape));
     const rest = difficulty - swarm.rating;
     if (rest === 0) return makeWave(difficulty, isPlain(swarm) ? 'plain' : main, shields, swarm);
-    const fitting = escortsFor(rest, main);
-    const escort = one(r, fitting.length ? fitting : ESCORTS.filter((f) => f.rating === rest));
-    return makeWave(difficulty, main, shields, swarm, escort);
+    return makeWave(difficulty, main, shields, swarm, one(r, escortsFor(rest)));
   }
   const name = one(r, fresh(squads.map((f) => f.name), avoid));
   return makeWave(difficulty, main, shields, undefined, squads.find((f) => f.name === name)!);

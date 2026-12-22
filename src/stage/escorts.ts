@@ -82,7 +82,6 @@ export const ESCORTS: Formation[] = [
   {
     name: 'meeting',
     rating: 3,
-    core: true,
     build(k) {
       k.huddle(240, 55, chair, PAIR, supervisor);
     },
