@@ -51,7 +51,10 @@ function square(g: Graphics, b: Bullet, half: number, color: number, alpha: numb
 
 const isSquareMark = (look: ShotLook): look is SquareMark => look in SQUARE_MARKS;
 
-const markOf = (g: Graphics, b: Bullet): Mark => ({ g, x: b.x, y: b.y, r: b.radius, tint: b.tint, dark: shade(b.tint, MARK_SHADE), roll: b.age * MARK_ROLL, heading: Math.atan2(b.vy, b.vx) });
+/** The turn that points a mark's foot the way the bullet flies. */
+const facing = (b: Bullet) => Math.atan2(b.vy, b.vx) - Math.PI / 2;
+
+const markOf = (g: Graphics, b: Bullet, turn: number): Mark => ({ g, x: b.x, y: b.y, r: b.radius, tint: b.tint, dark: shade(b.tint, MARK_SHADE), roll: b.age * MARK_ROLL, turn });
 
 function hexagon(g: Graphics, b: Bullet, r: number, color: number, alpha: number): void {
   const pts: number[] = [];
@@ -88,11 +91,9 @@ export class ShotLookView {
       const solid = own ? PLAYER_SHOT_ALPHA : 1;
       const r = b.radius;
       if (isSquareMark(look)) {
-        // Upright whichever way it flies, so its mark can be read.
-        const [half, edge] = [r * SQUARE_SIDE, r * (SQUARE_SIDE + EDGE_WIDTH)];
-        g.rect(b.x - edge, b.y - edge, edge * 2, edge * 2).fill(EDGE);
-        g.rect(b.x - half, b.y - half, half * 2, half * 2).fill(b.tint);
-        SQUARE_MARKS[look](markOf(g, b));
+        square(g, b, r * (SQUARE_SIDE + EDGE_WIDTH), EDGE, 1);
+        square(g, b, r * SQUARE_SIDE, b.tint, 1);
+        SQUARE_MARKS[look](markOf(g, b, facing(b)));
         continue;
       }
       if (look !== 'comet' && !own) {
@@ -129,7 +130,7 @@ export class ShotLookView {
         hexagon(g, b, r * 0.5, shade(b.tint, MARK_SHADE), solid);
       } else {
         g.circle(b.x, b.y, r).fill({ color: b.tint, alpha: solid });
-        ROUND_MARKS[look](markOf(g, b));
+        ROUND_MARKS[look](markOf(g, b, look === 'arrow' ? facing(b) : 0));
       }
     }
   }

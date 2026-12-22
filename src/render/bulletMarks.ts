@@ -11,22 +11,28 @@ export interface Mark {
   dark: number;
   /** Radians, for marks that roll as they fly. */
   roll: number;
-  /** Which way it flies (radians). */
-  heading: number;
+  /** How far the whole mark is turned, so that its foot points the way the bullet flies. 0 for most round ones. */
+  turn: number;
 }
 
 type Pt = readonly [number, number];
 
 const WHITE = 0xffffff;
 
-/** A line through points given in radii from the centre. */
+/** A point given in radii from the centre, turned with the bullet. */
+function at(m: Mark, [u, v]: Pt): Pt {
+  const [c, s] = [Math.cos(m.turn) * m.r, Math.sin(m.turn) * m.r];
+  return [m.x + u * c - v * s, m.y + u * s + v * c];
+}
+
+/** A line through points. */
 function path(m: Mark, pts: readonly Pt[], width: number, color = m.dark): void {
-  pts.forEach(([u, v], i) => (i ? m.g.lineTo(m.x + u * m.r, m.y + v * m.r) : m.g.moveTo(m.x + u * m.r, m.y + v * m.r)));
+  pts.forEach((p, i) => (i ? m.g.lineTo(...at(m, p)) : m.g.moveTo(...at(m, p))));
   m.g.stroke({ width: width * m.r, color, cap: 'round', join: 'round' });
 }
 
-const dot = (m: Mark, u: number, v: number, size: number, color = m.dark) => m.g.circle(m.x + u * m.r, m.y + v * m.r, size * m.r).fill(color);
-const poly = (m: Mark, pts: readonly Pt[], color = m.dark) => m.g.poly(pts.flatMap(([u, v]) => [m.x + u * m.r, m.y + v * m.r])).fill(color);
+const dot = (m: Mark, u: number, v: number, size: number, color = m.dark) => m.g.circle(...at(m, [u, v]), size * m.r).fill(color);
+const poly = (m: Mark, pts: readonly Pt[], color = m.dark) => m.g.poly(pts.flatMap((p) => at(m, p))).fill(color);
 
 /** Marks for round bullets, drawn on a disc of the bullet's colour. */
 export const ROUND_MARKS: Record<RoundMark, (m: Mark) => void> = {
@@ -77,9 +83,7 @@ export const ROUND_MARKS: Record<RoundMark, (m: Mark) => void> = {
   },
   /** For bosses: a chevron pointing the way it flies. */
   arrow(m: Mark) {
-    const [c, s] = [Math.cos(m.heading), Math.sin(m.heading)];
-    const at = (f: number, w: number): Pt => [c * f - s * w, s * f + c * w];
-    path(m, [at(-0.2, -0.55), at(0.45, 0), at(-0.2, 0.55)], 0.24);
+    path(m, [[-0.55, -0.2], [0, 0.45], [0.55, -0.2]], 0.24);
   },
   /** Event organiser: a beach ball, rolling. White panels between coloured ones, meeting at a cap that is off to one side. */
   ball(m: Mark) {
@@ -102,7 +106,7 @@ export const ROUND_MARKS: Record<RoundMark, (m: Mark) => void> = {
   },
 };
 
-/** Marks for square bullets, drawn on an upright square of the bullet's colour, 0.9 radii from centre to side. */
+/** Marks for square bullets, drawn on a square of the bullet's colour that faces the way it flies, 0.9 radii from centre to side. */
 export const SQUARE_MARKS: Record<SquareMark, (m: Mark) => void> = {
   /** Messengers: an envelope. */
   letter(m: Mark) {
