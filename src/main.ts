@@ -100,9 +100,13 @@ async function boot(): Promise<void> {
     if (e.type === 'level') {
       pause.hidden = false;
       controls?.setWeapons(game.loadout());
+      controls?.setBombs(game.player.bombs);
+    } else if (e.type === 'bomb') {
+      controls?.setBombs(game.player.bombs);
     } else if (e.type === 'sent' || e.type === 'gameover' || e.type === 'clear' || e.type === 'run') {
       pause.hidden = true;
       controls?.setWeapons([]);
+      controls?.setBombs(null);
     }
     switch (e.type) {
       case 'run':
@@ -150,10 +154,14 @@ async function boot(): Promise<void> {
     }
   };
   const game = new Game(app, onEvent);
-  // Touch: drag to move (core/touch.ts); hold a weapon button to fire it.
+  // Touch: drag to move (core/touch.ts); hold a weapon button to fire it; tap the bomb button to bomb.
   game.touch = new Touch(host, () => host.querySelector('canvas') ?? host, W);
   if (touchScreen) {
-    controls = new TouchControls(host, (w) => (game.touchFire = w));
+    controls = new TouchControls(
+      host,
+      (w) => (game.touchFire = w),
+      () => (game.touchBomb = true),
+    );
     host.classList.add('has-touch-controls');
     window.addEventListener('blur', () => controls?.release());
   }

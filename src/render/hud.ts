@@ -4,9 +4,12 @@ import type { WeaponDef } from '../weapons/weapons';
 
 const FONT = 'ui-monospace, Menlo, Consolas, monospace';
 
+export const BOMB_COLOR = 0xffd76a;
+
 export interface HudState {
   score: number;
   lives: number;
+  bombs: number;
   weapon: number;
   /** Indices of the weapons you can use, in key order (all of them outside a run). */
   loadout: number[];
@@ -35,6 +38,7 @@ export class Hud {
   readonly view = new Container();
   private score = new Text({ text: '', style: { fontFamily: FONT, fontSize: 14, fill: 0xffffff } });
   private lives = new Text({ text: '', style: { fontFamily: FONT, fontSize: 14, fill: 0xff8fb0 } });
+  private bombs = new Graphics();
   private slots: { box: Graphics; label: Text }[] = [];
   private wind = new Graphics();
   private windLabel = new Text({ text: 'WIND', style: { fontFamily: FONT, fontSize: 10, fill: 0x8fa0c8 } });
@@ -68,7 +72,7 @@ export class Hud {
     this.caption.alpha = 0.9;
     this.status.anchor.set(0.5, 0);
     this.status.position.set(W / 2, 48);
-    this.view.addChild(this.score, this.lives, this.wind, this.windLabel, this.banner, this.caption, this.status);
+    this.view.addChild(this.score, this.lives, this.bombs, this.wind, this.windLabel, this.banner, this.caption, this.status);
     // One slot per weapon; only those in the loadout are shown (see layout).
     this.fontSize = slotWidth(weapons.length) < 80 ? 9 : 12;
     weapons.forEach((w) => {
@@ -116,6 +120,7 @@ export class Hud {
     this.caption.style.lineHeight = on ? 23 : 18;
     this.status.style.fontSize = k(10);
     this.status.style.lineHeight = on ? 18 : 14;
+    this.placeBombs();
     this.lastLoadout = ''; // relayout the slots with the new size
   }
 
@@ -123,6 +128,8 @@ export class Hud {
     const l = this.last;
     if (l.score !== s.score) this.score.text = `SCORE ${s.score.toString().padStart(7, '0')}`;
     if (l.lives !== s.lives) this.lives.text = '♥ '.repeat(Math.max(0, s.lives)).trim() || '—';
+    if (l.bombs !== s.bombs) this.drawBombs(s.bombs);
+    if (l.lives !== s.lives) this.placeBombs();
     const loadout = `${s.loadout.join(',')}|${s.levels.join(',')}`;
     const relayout = loadout !== this.lastLoadout;
     if (relayout) {
@@ -147,6 +154,24 @@ export class Hud {
     if (l.caption !== s.caption) this.caption.text = s.caption;
     if (l.status !== s.status) this.status.text = s.status;
     Object.assign(this.last, s);
+  }
+
+  /** One small bomb (a ball with a lit fuse) per bomb left. */
+  private drawBombs(n: number): void {
+    const g = this.bombs.clear();
+    for (let i = 0; i < n; i++) {
+      const x = 5 + i * 16;
+      g.circle(x, 0, 5).fill(BOMB_COLOR);
+      g.moveTo(x + 3, -4).lineTo(x + 6, -7).stroke({ width: 1.5, color: BOMB_COLOR });
+      g.circle(x + 6.5, -7.5, 1.5).fill(0xffffff);
+    }
+  }
+
+  /** The bombs sit just right of the lives. */
+  private placeBombs(): void {
+    const { x, y, width, height } = this.lives;
+    this.bombs.position.set(x + width + 14, y + height / 2 + 1);
+    this.bombs.scale.set(this.large ? 1.35 : 1);
   }
 
   private drawWind(x: number, y: number): void {

@@ -14,4 +14,8 @@ export const PLAYER = {
   margin: 12,
   lives: 3,
   invulnTicks: 120,
+  /** Bombs at the start of a run; they are not refilled. */
+  bombs: 3,
+  /** Ticks you can't be hit after using a bomb. */
+  bombInvulnTicks: 90,
 };
