@@ -194,16 +194,20 @@ export const shadower = repeat((a, e) =>
 /** Ticks for a turret to glide nearly to a stop, and how quickly it slows. */
 const TURRET_GLIDE = 140;
 const TURRET_BRAKE = 0.02;
+const TURRETS = 6;
+/** Ticks between one turret's laser and the next's. */
+const TURRET_STAGGER = 16;
 
 /** Turrets land at least this far from you and from each other (px). */
 const TURRET_CLEARANCE = 100;
 
-/** Four shots that glide to a stop at random spots in the lower half, and then each fire a laser at you. */
+/** Six shots that glide to a stop at random spots in the lower half, and then fire a laser at you one after another, so you can't stand still. */
 export const turrets = repeat((a, e) => {
   const taken = [{ x: a.player.x, y: a.player.y }];
-  for (let tries = 0; taken.length < 5 && tries < 60; tries++) {
+  for (let tries = 0; taken.length <= TURRETS && tries < 90; tries++) {
     const spot = { x: a.rng.range(30, W - 30), y: a.rng.range(H * 0.48, H - 40) };
     if (taken.some((o) => Math.hypot(o.x - spot.x, o.y - spot.y) < TURRET_CLEARANCE)) continue;
+    const glide = TURRET_GLIDE + (taken.length - 1) * TURRET_STAGGER;
     taken.push(spot);
     const [dx, dy] = [spot.x - e.x, spot.y - e.y];
     // Braking, it covers its first tick's distance over TURRET_BRAKE.
@@ -213,8 +217,8 @@ export const turrets = repeat((a, e) => {
       accel: TURRET_BRAKE,
       windFactor: 0,
       look: 'target',
-      life: TURRET_GLIDE + LASER_WARNING + 24,
-      emit: { shape: 'laser', count: 1, every: TURRET_GLIDE, times: 1, child: { speed: 0 } },
+      life: glide + LASER_WARNING + 24,
+      emit: { shape: 'laser', count: 1, every: glide, times: 1, child: { speed: 0 } },
     });
   }
 });
