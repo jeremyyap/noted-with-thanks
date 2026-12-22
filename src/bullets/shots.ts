@@ -207,7 +207,8 @@ export const SHOTS: Record<ShotType, ShotDef> = {
   },
   /**
    * Fired six at a time, in all directions. Each bounces off the sides and the top until
-   * it falls off the bottom, bent by the wind. Its echo comes at you and bounces the same way.
+   * it falls off the bottom, bent by the wind. Its echo isn't aimed: it rebounds off the
+   * shield like a ball, and bounces off the walls the same way.
    */
   bounce: {
     id: 'bounce',

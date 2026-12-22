@@ -66,7 +66,7 @@ export interface ShieldCtx {
 /** An echo just sent by a shield, and whether it was aimed at the player. */
 export interface EchoOut {
   b: Bullet;
-  /** False for one sent through (Disruption) or back the way it came (Spam). */
+  /** False for one sent through (Disruption), back the way it came (Spam) or bounced off the shield (Bounce). */
   aimed: boolean;
 }
 
@@ -222,6 +222,13 @@ function goesBack(b: Bullet, opts: ReflectOptions): boolean {
   return !opts.through && !!b.shot && !!SHOTS[b.shot].echoBack;
 }
 
+/** The direction a ball flying at `heading` takes off a round shield it hits on the side at angle `side`. */
+function rebound(heading: number, side: number): number {
+  // Already on its way out (it only grazed the shield): it carries on.
+  if (Math.cos(heading - side) >= 0) return heading;
+  return 2 * side + Math.PI - heading;
+}
+
 /**
  * A player bullet touching a shield. Usually the shield's own onHit, but a drain-only
  * bullet (Spam fragments, Broadcast's side pellets) just drains it: it is never
@@ -245,6 +252,7 @@ export function hitShield(s: Shield, b: Bullet, cx: number, cy: number, ctx: Shi
  * moving makes the returns trail behind you. The shot type's echo rule decides
  * whether it comes back as one bullet or a fan of copies centred on that aim.
  * With `through`, it instead carries on the way it was heading, out the far side.
+ * A bouncing shot (Bounce) isn't aimed either: it rebounds off the shield where it hit.
  */
 export function reflectAtTarget(
   b: Bullet,
@@ -258,6 +266,8 @@ export function reflectAtTarget(
   const { target } = ctx;
   const heading = Math.atan2(b.vy, b.vx);
   const back = goesBack(b, opts);
+  const side = Math.atan2(b.y - cy, b.x - cx);
+  const bounces = b.ricochet && !opts.through;
   b.faction = 'enemy';
   // An echo never inherits the shell's bottom wrap. One sent back the way it came
   // may leave the top once and come in from the bottom, like the shell did the other way.
@@ -274,13 +284,13 @@ export function reflectAtTarget(
   timeScale(b, outSpeed > 0 ? speed / outSpeed : 1);
   // Start just outside the shield, on the line from its centre toward the player
   // (or, going through, on the far side), so the bullet can't clip the shield.
-  const toward = opts.through ? heading : back ? heading + Math.PI : Math.atan2(target.y - cy, target.x - cx);
+  const toward = opts.through ? heading : bounces ? side : back ? heading + Math.PI : Math.atan2(target.y - cy, target.x - cx);
   const reach = s.radius + b.radius + 1;
   b.x = cx + Math.cos(toward) * reach;
   b.y = cy + Math.sin(toward) * reach;
   const aim =
-    (opts.through ? heading : back ? heading + Math.PI : Math.atan2(target.y - b.y, target.x - b.x)) +
-    (exact(b.shot) ? 0 : ctx.rng.range(-REFLECT_SPREAD, REFLECT_SPREAD));
+    (opts.through ? heading : bounces ? rebound(heading, side) : back ? heading + Math.PI : Math.atan2(target.y - b.y, target.x - b.x)) +
+    (exact(b.shot) || bounces ? 0 : ctx.rng.range(-REFLECT_SPREAD, REFLECT_SPREAD));
 
   const { count, gap } = opts.fan ?? echoOf(b.shot);
   for (let i = 0; i < count; i++) {
@@ -299,7 +309,7 @@ export function reflectAtTarget(
     // Spam: each echo bursts after its own random distance.
     const burst = def?.echoBurst;
     e.fuse = burst && speed > 0 ? Math.max(1, Math.round(ctx.rng.range(burst.minDist, burst.maxDist) / speed)) : 0;
-    ctx.echoes?.push({ b: e, aimed: !opts.through && !back });
+    ctx.echoes?.push({ b: e, aimed: !opts.through && !back && !bounces });
   }
 }
 

@@ -377,13 +377,24 @@ describe('new shot type echoes', () => {
     expect(b.homeTicks).toBe(0);
   });
 
-  it('a bounce echo comes at you and bounces like the ball', () => {
-    const { pool, ctx } = setup();
-    const b = shot(pool, BOUNCE);
-    PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
-    expect(b.ricochet).toBe(true);
-    expect(aimError(b, ctx.target)).toBeLessThanOrEqual(REFLECT_SPREAD + 1e-9);
-    expect(b.speed()).toBeCloseTo(reflectSpeed(SHOTS.bounce.spec.speed));
+  it('a bounce echo rebounds off the shield where it hit, wherever you are', () => {
+    // Straight up into the bottom, the lower right (45°) and a graze past the right side.
+    for (const [side, out] of [[90, 90], [45, 0], [0, -90]]) {
+      for (const target of [{ x: 20, y: 500 }, { x: 400, y: 300 }]) {
+        const { pool, ctx } = setup();
+        ctx.target = target;
+        ctx.echoes = [];
+        const b = shot(pool, BOUNCE);
+        b.x = CX + 25 * Math.cos((side * Math.PI) / 180);
+        b.y = CY + 25 * Math.sin((side * Math.PI) / 180);
+        PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
+        const speed = reflectSpeed(SHOTS.bounce.spec.speed);
+        expect(b.vx).toBeCloseTo(speed * Math.cos((out * Math.PI) / 180));
+        expect(b.vy).toBeCloseTo(speed * Math.sin((out * Math.PI) / 180));
+        expect(b.ricochet).toBe(true);
+        expect(ctx.echoes[0].aimed).toBe(false);
+      }
+    }
   });
 
   it('so do all the bullets of a Granularity fan and of a Blitz ring', () => {
