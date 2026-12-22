@@ -172,7 +172,7 @@ const KINDS: Formation[] = [
   single('tea lady', 4, spills, 78, (_, s) => sweepAcross(s, H * 0.48, 640)),
   // ---- 5
   // Looks over your shoulder wherever you go.
-  single('auditor', 5, shadower, 320, (k, s) => shadow(k.a.player, mx(s, 330), TOP, 1.3)),
+  single('auditor', 5, shadower, 390, (k, s) => shadow(k.a.player, mx(s, 330), TOP, 1.3)),
   // Darts in for a closer look, and out again.
   single('micromanager', 5, turrets, 230, (_, s) => dash([[mx(s, 90), TOP], [W / 2, H * 0.42], [mx(s, W - 90), TOP], [W / 2, H * 0.3]], 75, 45)),
   // Bounces about like its beach balls.
