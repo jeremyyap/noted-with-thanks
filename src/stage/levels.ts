@@ -1,5 +1,5 @@
 import type { ScriptGen } from '../core/script';
-import { totalShield } from '../enemies/enemy';
+import { fitShields, totalShield } from '../enemies/enemy';
 import { difficultyOf, levelName, shieldsForWave, type Department, type LevelId, type Run } from '../run/run';
 import type { Arena } from './arena';
 import { spawnBoss } from './bosses';
@@ -16,8 +16,27 @@ import { pickWaves, type WaveRequest } from './waves';
 /** How much harder a level's later sections are than the level itself. */
 const HARDER = 1;
 
+/**
+ * How long each level's waves last. These, and the bosses' bars (bosses.ts), are set for a
+ * run of 20 to 25 minutes: waves of about 16 seconds in Procurement, growing to 26.
+ */
+interface Pace {
+  /** The whole shield of each wave in sections 1, 2 and 3, whatever enemies it draws. */
+  shield: readonly [number, number, number];
+  /** Seconds before a wave's survivors fly off. */
+  limit: number;
+}
+
+/** By place in the run: Procurement, then the three departments. */
+export const PACE: readonly Pace[] = [
+  { shield: [105, 120, 145], limit: 30 },
+  { shield: [145, 160, 185], limit: 35 },
+  { shield: [170, 185, 215], limit: 40 },
+  { shield: [195, 215, 245], limit: 45 },
+];
+
 /** Waits until every enemy is gone; after `limit` ticks the survivors fly off. */
-function* waitClear(a: Arena, limit = 60 * 30): ScriptGen {
+function* waitClear(a: Arena, limit = Infinity): ScriptGen {
   let t = 0;
   while (a.enemyCount() > 0) {
     if (t++ === limit) a.retreatAll();
@@ -28,25 +47,29 @@ function* waitClear(a: Arena, limit = 60 * 30): ScriptGen {
 /**
  * A section of a level: its waves one after another (each waits until the last is
  * gone). Every wave is built up front so the game knows the section's whole shield,
- * and your email types out as that much is drained, however many waves it takes.
+ * and your email types out as that much is drained, however many waves it takes. With a
+ * `shield`, each wave's enemies are resized to have that much between them.
  */
-function* section(a: Arena, waves: ((a: Arena) => void)[]): ScriptGen {
+function* section(a: Arena, waves: ((a: Arena) => void)[], shield?: number, limit?: number): ScriptGen {
   const built = waves.map((w) => a.build(() => w(a)));
+  if (shield) for (const wave of built) fitShields(wave, shield);
   a.beginSection(built.flat().reduce((t, e) => t + totalShield(e), 0));
   for (let i = 0; i < built.length; i++) {
     if (i > 0) yield 40;
     for (const e of built[i]) a.spawn(e);
-    yield* waitClear(a);
+    yield* waitClear(a, limit);
   }
   // The end of a section clears the screen: let the last Blitz shield's burst play out first.
   while (a.finalBursting()) yield 1;
 }
 
-/** A section of random waves (see waves.ts), one for each request, all led by different formations. */
-const randomSection = (a: Arena, reqs: WaveRequest[]) =>
+/** Section `s` (from 1) of the level the run is at: random waves (see waves.ts), one for each request, all led by different formations. */
+const randomSection = (a: Arena, run: Run, s: number, reqs: WaveRequest[]) =>
   section(
     a,
     pickWaves(a.rng, reqs).map((w) => (arena) => w.spawn(arena)),
+    PACE[run.at].shield[s - 1],
+    PACE[run.at].limit * 60,
   );
 
 /** The departments of the run, in order. */
@@ -66,15 +89,15 @@ function* intro(a: Arena, run: Run): ScriptGen {
     difficulties.map((d) => ({ difficulty: d, lead, shields: [] }));
   const harder = difficulty + HARDER;
   // 1. A few Plain shields.
-  yield* randomSection(a, waves('squad', difficulty, difficulty, difficulty));
+  yield* randomSection(a, run, 1, waves('squad', difficulty, difficulty, difficulty));
   a.sectionClear();
   yield 60;
   // 2. Swarms: three different formations, the last one harder.
-  yield* randomSection(a, waves('swarm', difficulty, difficulty, harder));
+  yield* randomSection(a, run, 2, waves('swarm', difficulty, difficulty, harder));
   a.sectionClear();
   yield 60;
   // 3. A harder mix: swarms, some with an escort, and squads.
-  yield* randomSection(a, waves(undefined, harder, harder, harder));
+  yield* randomSection(a, run, 3, waves(undefined, harder, harder, harder));
   a.sectionClear();
   yield 60;
   // 4. Procurement's sign-off: its boss.
@@ -85,7 +108,7 @@ function* intro(a: Arena, run: Run): ScriptGen {
 function* bossSection(a: Arena, run: Run, title: string): ScriptGen {
   a.caption(title, 200);
   yield 120;
-  yield* section(a, [() => void spawnBoss(a, run.route[run.at], departmentsOf(run))]);
+  yield* section(a, [() => void spawnBoss(a, run.route[run.at], departmentsOf(run), run.at)]);
 }
 
 /** Waves in each of a department's sections before its boss. */
@@ -106,6 +129,8 @@ function* department(a: Arena, run: Run, dept: Department): ScriptGen {
     const difficulty = difficultyOf(run) + (s > 2 ? HARDER : 0);
     yield* randomSection(
       a,
+      run,
+      s,
       Array.from({ length: DEPARTMENT_WAVES[s - 1] }, (_, i) => ({ difficulty, shields: shieldsForWave(run, s, i + 1) })),
     );
   }
@@ -118,7 +143,7 @@ function* boss(a: Arena, run: Run): ScriptGen {
   a.caption(stageTitle(run.at + 1, 'boss'), 200);
   yield 120;
   spawnBoss(a, 'boss', departmentsOf(run));
-  yield* waitClear(a, Infinity);
+  yield* waitClear(a);
 }
 
 /** The script for the level the run is at. */

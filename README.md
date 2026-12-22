@@ -64,7 +64,7 @@ demo: Procurement only (three sections, then a boss), ending on an END OF DEMO s
 
 Opening the page starts a **run**: choose 1 of 3 weapons (Ping, Broadcast and Chaser on your first run, random after), then play the intro, three
 of the seven departments (random each run) and the final boss. Waves are random: each level's difficulty is its
-place in the run (one higher in its later sections; the top of the 1–7 scale is for harder modes), and its waves use only shields introduced so far. Each level ends in a boss, on its own: a department's wears
+place in the run (one higher in its later sections; the top of the 1–7 scale is for harder modes), and its waves use only shields introduced so far. A run is paced for 20 to 25 minutes: every wave of a section has the same total shield, whatever enemies it draws, and leftovers fly off after 30 to 45 seconds (`PACE` in `src/stage/levels.ts`; the bosses' bars are in `src/stage/bosses.ts`). Each level ends in a boss, on its own: a department's wears
 its featured shield, and each fight draws three of its signature moves at random, one for each shield bar. After each section (not in the boss), choose one
 of three cards: an extra life (rare), a weapon (a new one, up to 3, or a level up,
 +20% damage, for one you carry), or a game upgrade (Out of office: 10% of hits make no

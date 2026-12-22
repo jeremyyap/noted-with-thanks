@@ -1,7 +1,7 @@
 import type { Bullet } from '../bullets/bullet';
 import { W } from '../config';
 import { Script, type ScriptGen } from '../core/script';
-import { BLITZ_THRESHOLD, makeShield, shieldSize, type Shield, type ShieldId } from '../shields/shields';
+import { BLITZ_THRESHOLD, blitzThreshold, makeShield, shieldSize, type Shield, type ShieldId } from '../shields/shields';
 
 export type Mover = (e: Enemy) => void;
 
@@ -49,6 +49,8 @@ export interface EnemyOptions {
   kind?: 'grunt' | 'boss';
   phases: Phase[];
   radius?: number;
+  /** Multiplies how fast its Resilience shields regenerate (default 1). */
+  regenScale?: number;
   move: Mover;
   score?: number;
   leaves?: boolean;
@@ -59,6 +61,24 @@ let nextId = 1;
 /** An enemy's whole shield: every phase's maximum. */
 export function totalShield(e: Enemy): number {
   return e.phases.reduce((t, p) => t + p.max, 0);
+}
+
+/**
+ * Resizes the shields of a wave that hasn't started yet, all by the same factor, so that
+ * together they come to about `total` (rounding, and Blitz's whole bursts, move it a little).
+ */
+export function fitShields(enemies: readonly Enemy[], total: number): void {
+  const scale = total / enemies.reduce((t, e) => t + totalShield(e), 0);
+  for (const e of enemies) {
+    for (const p of e.phases) {
+      const max = Math.max(1, Math.round(p.max * scale));
+      p.burstThreshold = blitzThreshold(max);
+      p.max = shieldSize(p.shield, max, p.burstThreshold);
+    }
+    const first = e.phases[0];
+    e.shield.max = e.shield.value = first.max;
+    e.shield.burstThreshold = first.burstThreshold!;
+  }
 }
 
 export function createEnemy(o: EnemyOptions): Enemy {
@@ -73,7 +93,7 @@ export function createEnemy(o: EnemyOptions): Enemy {
     vx: 0,
     vy: 0,
     t: 0,
-    shield: makeShield(first.shield, first.max, o.radius ?? 22, first.burstThreshold),
+    shield: makeShield(first.shield, first.max, o.radius ?? 22, first.burstThreshold, o.regenScale),
     phases,
     phase: 0,
     move: o.move,
