@@ -13,7 +13,7 @@ drains a shield, and the shield sends something back:
 | Blitz | dashed blue ring | nothing, until it has stored its threshold (12 by default, set per enemy); then one ring of 12 per 4 damage of threshold (3 at 12), in quick succession, built from the shot that set it off |
 | Granularity | thick, slowly breathing yellow ring | 5 slow bullets fanned at you, for every shot |
 | Resilience | green ring; inner ring pulses while healing | your shot, like Plain; heals 15%/s after 1 s without being hit |
-| Disruption | orange ring with a crown | your shot carries on upward, off the top, and comes back in from the bottom |
+| Disruption | solid orange ring; the bottom of the screen glows orange while one is out | your shot carries on upward, off the top, and comes back in from the bottom |
 | Synergy | pink ring with a pulsing outer ring | nothing (it swallows shots); enemies within 110 px, tethered to it, take no damage while it lives |
 
 In the game's text, echoes are called **pushback**; these notes and the code still say echo.
@@ -79,10 +79,13 @@ http://localhost:5173/?demo=emitters.
 
 ## Controls
 
-Arrows/WASD move · **Shift** focus (slow, shows hitbox) · **Z** fire · **1–3** or **Q/E** weapon (1–7 in the sandbox) · **1–3** choose a card ·
+Arrows/WASD move · **Shift** focus (slow, shows hitbox) · **Z** fire · **X** bomb · **1–3** or **Q/E** weapon (1–7 in the sandbox) · **1–3** choose a card ·
 **P** pause · **M** mute · **F3** debug overlay
 
-On a phone (portrait), a strip under the game has your weapons on the left and a move pad on the
+You start a run with 3 **bombs**, and they are not refilled. A bomb clears every enemy bullet and echo on
+screen and makes you invulnerable for 1.5 seconds; it does no damage. Pressing it with nothing to clear doesn't use it up.
+
+On a phone (portrait), a strip under the game has your weapons and the bomb in a 2 × 2 square on the left, and a move pad on the
 right. Press and hold a weapon to fire it (that also switches to it); drag on the right, or anywhere
 else, to move without firing. The ship moves as far as your finger does, so your finger never
 covers it. Tap to start, **II** to pause. There is no focus on touch screens.
@@ -108,7 +111,9 @@ per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
 - `src/stage/`: wind, the run's levels (`levels.ts`), the random wave picker
   (`waves.ts`) and what it draws from: rated squads (`squads.ts`) and escorts (`escorts.ts`), and the designed swarms with their
   shield pairings (`swarms.ts`)
-- `src/render/`: Pixi views (batched particle bullets, enemies, HUD, wind streaks, effects)
+- `src/render/`: Pixi views (batched particle bullets, enemies, HUD, wind streaks, effects). The neon look:
+  `gridField.ts` (the spreadsheet background's springs) and `gridView.ts` (its drawing), `bloom.ts` (the glow under
+  enemies, effects and the ship), and `neon()` in `shapes.ts` (a glowing line). Bullets have a fixed glow instead, so they stay sharp
 - `src/audio/sfx.ts`: sound effects synthesised at startup (no audio files)
 
 Tuning lives in the data: shot types in `shots.ts`, shield constants (`LEVERAGE_*`, `BLITZ_*`,

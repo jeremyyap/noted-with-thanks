@@ -21,6 +21,9 @@ const SPOT_R = 0.52;
 const SPOT_AT = 0.4;
 const SPOT_ALPHA = 0.8;
 const SPIN_RATE = 0.12;
+/** A dark edge outside the hitbox, as orbs have, so the shape stands clear of the glow behind. */
+const EDGE = 0x05060c;
+const EDGE_WIDTH = 0.2;
 
 /** The colour `c` darkened: each channel times k. */
 function shade(c: number, k: number): number {
@@ -54,6 +57,11 @@ export class ShotLookView {
       // Drawn in place of the orb, so as bright as an orb would be.
       const solid = own ? PLAYER_SHOT_ALPHA : 1;
       const r = b.radius;
+      if (look !== 'comet' && !own) {
+        // Broadcast's ring stays see-through in the middle.
+        if (look === 'ring') g.circle(b.x, b.y, r * (1 - RING_WIDTH / 2)).stroke({ width: r * (RING_WIDTH + 2 * EDGE_WIDTH), color: EDGE });
+        else g.circle(b.x, b.y, r * (1 + EDGE_WIDTH)).fill(EDGE);
+      }
       if (look === 'comet') {
         this.comet(g, b, alpha);
       } else if (look === 'ring') {

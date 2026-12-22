@@ -73,7 +73,7 @@ body {
 .app-icon--mail { background: #fff; box-shadow: inset 0 0 0 2px #2f6fbd; }
 
 #game-window { flex: none; }
-#game-host { flex: 1; min-height: 0; background: #0a0c18; display: flex; align-items: center; justify-content: center; }
+#game-host { flex: 1; min-height: 0; background: #04060f; display: flex; align-items: center; justify-content: center; }
 #game-host canvas { display: block; }
 
 /* On the left (before the game), taking the width the game window leaves, up to a cap. */
@@ -228,6 +228,7 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
 #game-host.has-touch-controls { flex-direction: column; justify-content: flex-start; }
 .touch-controls {
   flex: 1;
+  min-height: 0;
   width: 100%;
   display: flex;
   gap: 8px;
@@ -236,9 +237,21 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
   background: #11142a;
   border-top: 1px solid #262b48;
 }
-.touch-weapons { display: flex; gap: 8px; }
+/* A 2 x 2 square: three weapons and the bomb, which keeps its corner whatever you carry. */
+.touch-buttons {
+  flex: none;
+  min-height: 0;
+  display: grid;
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, 78px);
+  gap: 6px;
+}
+.touch-buttons[hidden] { display: none; }
+.touch-weapons { display: contents; }
 .touch-weapon {
-  width: 88px;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -254,10 +267,33 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.touch-weapon svg { width: 34px; height: 34px; }
+.touch-bomb {
+  grid-area: 2 / 2;
+  min-height: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 2px solid #8a7540;
+  border-radius: 12px;
+  background: #211d18;
+  color: #ffd76a;
+  font: 600 13px/1 var(--font);
+  touch-action: none;
+}
+.touch-bomb[hidden] { display: none; }
+.touch-bomb:disabled { opacity: 0.35; }
+.touch-bomb:active:enabled { background: #5a4c28; transform: scale(0.96); }
+/* The icons shrink when the strip is short. */
+.touch-weapon svg, .touch-bomb svg { flex: 0 1 32px; width: 32px; height: 0; min-height: 0; }
+.touch-weapon b { position: absolute; top: 4px; right: 6px; font-size: 11px; }
 .touch-weapon--held { background: color-mix(in srgb, var(--weapon) 35%, #0a0c18); border-color: var(--weapon); transform: scale(0.96); }
 .touch-pad {
-  flex: 1;
+  flex: 1 0 40px;
+  min-width: 0;
+  text-align: center;
   display: flex;
   align-items: center;
   justify-content: center;
