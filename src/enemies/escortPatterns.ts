@@ -63,7 +63,7 @@ const TIDE_TURN = 0.002;
 /** Sustainability: a slowly turning ring that swells out to the edges, eases to a stop, and shrinks back to where it came from. */
 export const returningRing = repeat((a, e) => {
   if (Math.hypot(a.player.x - e.x, a.player.y - e.y) < RING_CLEARANCE) return;
-  const n = 14;
+  const n = 20;
   const from = a.rng.range(0, TAU);
   // One on each side turns each way.
   const turn = e.x < W / 2 ? TIDE_TURN : -TIDE_TURN;

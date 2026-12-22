@@ -151,15 +151,8 @@ const KINDS: Formation[] = [
   single('technician', 4, sprinkler, 400, (_, s) =>
     dash([0, 1, 2, 3, 4, 5].map((i) => [W / 2 + s * 80 * Math.sin((i / 3) * Math.PI), TOP + 65 * (1 - Math.cos((i / 3) * Math.PI))]), 45, 45),
   ),
-  {
-    // One each side at mid-height, going round and round, opposite ways, and firing in turn.
-    name: 'recyclers',
-    rating: 4,
-    build(k) {
-      const every = k.every(330);
-      for (const s of [-1, 1]) k.spawn('main', 32, roam(mx(s, 110), H * 0.45, oval(40, 40, s * 300, Math.PI / 2)), (kit) => returningRing(kit.a, every, s < 0 ? 70 : 70 + Math.round(every / 2)));
-    },
-  },
+  // Darts in for a closer look, and out again.
+  single('micromanager', 4, turrets, 230, (_, s) => dash([[mx(s, 90), TOP], [W / 2, H * 0.42], [mx(s, W - 90), TOP], [W / 2, H * 0.3]], 75, 45)),
   {
     // One each side, riding up and down and firing across at every floor.
     name: 'lift operators',
@@ -173,8 +166,15 @@ const KINDS: Formation[] = [
   // ---- 5
   // Looks over your shoulder wherever you go.
   single('auditor', 5, shadower, 390, (k, s) => shadow(k.a.player, mx(s, 330), TOP, 1.3)),
-  // Darts in for a closer look, and out again.
-  single('micromanager', 5, turrets, 230, (_, s) => dash([[mx(s, 90), TOP], [W / 2, H * 0.42], [mx(s, W - 90), TOP], [W / 2, H * 0.3]], 75, 45)),
+  {
+    // One each side at mid-height, going round and round, opposite ways, and firing in turn.
+    name: 'recyclers',
+    rating: 5,
+    build(k) {
+      const every = k.every(330);
+      for (const s of [-1, 1]) k.spawn('main', 32, roam(mx(s, 110), H * 0.45, oval(40, 40, s * 300, Math.PI / 2)), (kit) => returningRing(kit.a, every, s < 0 ? 70 : 70 + Math.round(every / 2)));
+    },
+  },
   // Bounces about like its beach balls.
   single('event organiser', 5, beachBalls, 220, () => roam(W / 2, TOP + 80, hop(150, 75, 620, 3))),
   {
