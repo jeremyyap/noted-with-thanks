@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { H, W } from '../src/config';
 import type { Enemy } from '../src/enemies/enemy';
 import { BulletPool } from '../src/bullets/pool';
+import { lookOf } from '../src/bullets/shots';
 import { stepBullet } from '../src/bullets/motion';
 import { Rng } from '../src/core/rng';
 import { FORMATION_IDS, formation, SWARM_RADIUS, SWARM_SHIELD, swarmAttack, type FormationId } from '../src/enemies/formations';
@@ -120,6 +121,21 @@ describe('swarm attacks', () => {
     expect(shot('wheel').homeTicks).toBeGreaterThan(0);
     expect(shot('undertow').bounces).toBeGreaterThan(0);
     expect(shot('minelayers').emit?.popAfter).toBe(true);
+  });
+
+  it('are drawn like the weapon that behaves the same way, for as long as they do', () => {
+    const shot = (id: FormationId) => shotsOf(id, 60, 100, 240, 560)[0];
+    expect(lookOf(shot('minelayers'))).toBe('mine');
+    expect(lookOf(shot('undertow'))).toBe('spin');
+    expect(lookOf(shot('wheel'))).toBe('comet');
+    expect(lookOf(shot('ripple'))).toBe('rim');
+    expect(lookOf(shot('v'))).toBeUndefined();
+    const spent = shot('undertow');
+    spent.bounces = 0;
+    expect(lookOf(spent)).toBeUndefined();
+    const straight = shot('wheel');
+    straight.homeTicks = 0;
+    expect(lookOf(straight)).toBeUndefined();
   });
 
   it('mines stop in the lower part of the screen, then burst', () => {

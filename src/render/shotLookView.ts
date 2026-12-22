@@ -15,10 +15,6 @@ const RIM_SHADE = 0.4;
 const MINE_STUDS = 8;
 const STUD_R = 0.2;
 const STUD_AT = 0.86;
-const MINE_LIGHT = 0xff3b3b;
-/** Ticks per blink of a mine's light; an echo's speeds up as its fuse runs down. */
-const BLINK_SLOW = 16;
-const BLINK_FAST = 3;
 /** Bounce: body shade, the spot's size and distance from the centre (radii), its alpha, and spin (radians a tick). */
 const SPIN_BODY = 0.45;
 const SPOT_R = 0.52;
@@ -35,10 +31,11 @@ function shade(c: number, k: number): number {
 }
 
 /**
- * Drawing for shot types with a look. Behind the orb: Chaser's comet tail (along
+ * Drawing for bullets with a look (see lookOf: weapons' shots, their echoes, and enemy
+ * bullets that behave like one). Behind the orb: Chaser's comet tail (along
  * the path it really flew, so you can see it turn). In place of the orb, each a
  * circle the size of the hitbox: Broadcast's centre pellet a hollow ring, Payload a
- * thick dark rim, Spam a studded mine with a red light, Bounce a spinning spot.
+ * thick dark rim, Spam a studded mine, Bounce a spinning spot.
  */
 export class ShotLookView {
   readonly view = new Graphics();
@@ -80,7 +77,7 @@ export class ShotLookView {
     }
   }
 
-  /** A studded mine: a body, studs round the rim (all inside the hitbox) and a red light. */
+  /** A studded mine: a body and studs round the rim (all inside the hitbox). */
   private mine(g: Graphics, b: Bullet, alpha: number): void {
     const r = b.radius;
     g.circle(b.x, b.y, r * (STUD_AT - STUD_R * 0.3)).fill({ color: b.tint, alpha });
@@ -88,10 +85,6 @@ export class ShotLookView {
       const a = (k / MINE_STUDS) * Math.PI * 2;
       g.circle(b.x + Math.cos(a) * r * STUD_AT, b.y + Math.sin(a) * r * STUD_AT, r * STUD_R).fill({ color: b.tint, alpha });
     }
-    // A fused echo blinks faster and faster until it bursts.
-    const every = b.fuse > 0 ? Math.max(BLINK_FAST, Math.min(BLINK_SLOW, Math.round(b.fuse / 4))) : BLINK_SLOW;
-    const on = Math.floor(b.age / every) % 2 === 0;
-    g.circle(b.x, b.y, r * 0.32).fill({ color: on ? MINE_LIGHT : shade(MINE_LIGHT, 0.35), alpha });
   }
 
   /**

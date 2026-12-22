@@ -96,8 +96,8 @@ export interface ShotDef {
    * How it is drawn, if not as a plain orb. Extras behind the orb: 'comet' = a short
    * fading tail along the path it actually flew (so turns show). In place of the
    * orb, always a circle the size of the hitbox: 'ring' = hollow; 'rim' = a thick dark
-   * rim; 'mine' = a studded rim with a red light that blinks faster as an echo's fuse
-   * runs down; 'spin' = a dark body with a lighter spot orbiting its centre.
+   * rim; 'mine' = a studded rim; 'spin' = a dark body with a lighter spot
+   * orbiting its centre.
    */
   look?: ShotLook;
 }
@@ -111,11 +111,25 @@ export const ORB_LOOKS: ReadonlySet<ShotLook> = new Set<ShotLook>(['ring', 'rim'
 export const MINE_MIN_RADIUS = 5;
 
 /**
- * How this bullet is drawn. Drain-only bullets (Broadcast's side pellets, Spam's
+ * How an enemy's own bullet is drawn: like the weapon that behaves the same way, for as
+ * long as it does. Exploding = Spam's mine, bouncing = Bounce's spin, homing = Chaser's
+ * comet, wobbling = Payload's rim. One that has used up its bounces or homing is plain.
+ */
+function behaviourLook(b: Bullet): ShotLook | undefined {
+  if (b.faction !== 'enemy') return undefined;
+  if (b.emit?.popAfter) return 'mine';
+  if (b.bounces > 0) return 'spin';
+  if (b.homeTicks > 0) return 'comet';
+  if (b.motion === 'sine') return 'rim';
+  return undefined;
+}
+
+/**
+ * How this bullet is drawn: by its shot type, or by its behaviour if it is an enemy's own. Drain-only bullets (Broadcast's side pellets, Spam's
  * impact fragments) are always plain, so only Broadcast's centre pellet is a ring.
  */
 export function lookOf(b: Bullet): ShotLook | undefined {
-  const look = b.shot ? SHOTS[b.shot].look : undefined;
+  const look = b.shot ? SHOTS[b.shot].look : behaviourLook(b);
   if (!look || b.drainOnly) return undefined;
   if (look === 'mine' && b.radius < MINE_MIN_RADIUS) return undefined;
   return look;

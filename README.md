@@ -21,6 +21,10 @@ In the game's text, echoes are called **pushback**; these notes and the code sti
 Every echo replays your shot's flight, just slower: the same path, curve and wobble at
 the echo's speed (a boomerang echo turns round as far out as the boomerang would have).
 
+Enemies' own bullets are white, and drawn like the weapon that behaves the same way: studded
+like Spam if they explode, spinning like Bounce while they can still bounce, with Chaser's tail
+while they home, and with Payload's dark rim if they wobble.
+
 So the weapon you pick decides what you'll have to dodge:
 
 | Weapon | Shot | Echo |
@@ -30,7 +34,7 @@ So the weapon you pick decides what you'll have to dodge:
 | 3 Payload | slow, big (thick dark rim), wobbles, rides the wind | big but slow and readable; drifts in wind |
 | 4 Chaser | two big homing shots with comet tails; easy to aim, low damage | quicker than a plain echo, homes on you gently for 1 s |
 | 5 Bounce | heavy, spinning (a dark body with a lighter spot going round); flies out and comes back to you; bent by wind | comes at you, turns round as far out as the boomerang would have (~400 px), flies back to the shield |
-| 6 Spam | a studded mine with a red light (blinking faster as an echo's fuse runs down), fired **backward**: hits what's behind you, leaves the bottom and falls from the top; rides the wind and bursts on impact into 6 fragments (~110 px) that drain nearby shields without ever being reflected; a shell that hits nothing bursts anyway in a full ring as it falls past a random height (y 140–260); for groups | echoes go back the way the shell came (usually up, off the top and in from the bottom at you; Disruption sends them straight on at you), and each bursts after a random 90–380 px into a ring of 6 that flies to the screen edge (a Blitz ring bursts all at once) |
+| 6 Spam | a studded mine, fired **backward**: hits what's behind you, leaves the bottom and falls from the top; rides the wind and bursts on impact into 6 fragments (~110 px) that drain nearby shields without ever being reflected; a shell that hits nothing bursts anyway in a full ring as it falls past a random height (y 140–260); for groups | echoes go back the way the shell came (usually up, off the top and in from the bottom at you; Disruption sends them straight on at you), and each bursts after a random 90–380 px into a ring of 6 that flies to the screen edge (a Blitz ring bursts all at once) |
 | 7 Stream | continuous beam to the first shield in line | a lance that leaves as soon as the beam does damage and keeps growing while you hold it on; Blitz fires rings of lances whose length scales with its threshold, up to 200 px |
 
 ## Run
