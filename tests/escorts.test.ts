@@ -19,10 +19,9 @@ import { galleryWave, waveGalleryFromUrl } from '../src/stage/waveGallery';
 const PLAIN_SWARM_BULLET = 4;
 
 /** Plays an escort or a squad on its own for `ticks`, calling `look` with every bullet on every tick, and `shot` with each bullet an enemy fires. */
-function watch(formation: string | Formation, ticks: number, look: (b: Bullet, t: number) => void, shot?: (b: Bullet, e: Enemy) => void, seen?: (e: Enemy) => void, difficulty = 2): void {
+function watch(formation: string | Formation, ticks: number, look: (b: Bullet, t: number) => void, shot?: (b: Bullet, e: Enemy) => void, seen?: (e: Enemy) => void, difficulty = 2, player = { x: W / 2, y: H - 80 }): void {
   const enemies: Enemy[] = [];
   const pool = new BulletPool(4000);
-  const player = { x: W / 2, y: H - 80 };
   const a = { pool, rng: new Rng(1), wind: { x: 0, y: 0 }, player, spawn: (e: Enemy) => (enemies.push(e), e) } as unknown as Arena;
   const f = typeof formation === 'string' ? ESCORTS.find((e) => e.name === formation)! : formation;
   f.build(new Kit(a, difficulty, 'plain', []));
@@ -242,6 +241,17 @@ describe('escorts', () => {
     });
     expect(lowest).toBeGreaterThan(H - 40);
     expect(back).toBeGreaterThan(0);
+  });
+
+  it.each([[PLAYER.margin, H - PLAYER.margin], [W - PLAYER.margin, H - PLAYER.margin], [PLAYER.margin, H / 2]])("the recyclers' rings go through you wherever you hide: %d, %d", (x, y) => {
+    let hits = 0;
+    let last = -100;
+    watch('recyclers', 1200, (b, t) => {
+      if (Math.hypot(b.x - x, b.y - y) > b.radius) return;
+      if (t - last > 20) hits++;
+      last = t;
+    }, undefined, undefined, 5, { x, y });
+    expect(hits).toBeGreaterThanOrEqual(3);
   });
 
   it("none of the auditor's bullets vanish: they all fly off the screen", () => {

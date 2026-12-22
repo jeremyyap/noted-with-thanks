@@ -56,17 +56,19 @@ export const squareBlocks = repeat((a, e) => {
 const RING_CLEARANCE = 80;
 
 /** How far a returning ring goes, how long it is away (ticks), and how fast it turns (radians a tick). */
-const TIDE_REACH = 360;
-const TIDE_TICKS = 490;
+const TIDE_REACH = 410;
+const TIDE_TICKS = 540;
 const TIDE_TURN = 0.002;
 
-/** Sustainability: a slowly turning ring that swells out to the edges, eases to a stop, and shrinks back to where it came from. */
+/** Sustainability: a slowly turning ring that swells out to the edges, eases to a stop, and shrinks back to where it came from. One of its bullets goes through where you are, so no corner is safe. */
 export const returningRing = repeat((a, e) => {
-  if (Math.hypot(a.player.x - e.x, a.player.y - e.y) < RING_CLEARANCE) return;
+  const away = Math.hypot(a.player.x - e.x, a.player.y - e.y);
+  if (away < RING_CLEARANCE) return;
   const n = 20;
-  const from = a.rng.range(0, TAU);
   // One on each side turns each way.
   const turn = e.x < W / 2 ? TIDE_TURN : -TIDE_TURN;
+  // Allows for how far the ring turns before it gets to you.
+  const from = angleTo(a, e) - turn * (TIDE_TICKS / Math.PI) * Math.asin(Math.min(1, away / TIDE_REACH));
   for (let i = 0; i < n; i++) {
     const phase = from + (i / n) * TAU;
     fire(a, e.x, e.y, phase, 1, { radius: BIG, motion: 'tide', phase, amp: TIDE_REACH, freq: Math.PI / TIDE_TICKS, accel: turn, life: TIDE_TICKS, windFactor: 0, look: 'recycle' });
