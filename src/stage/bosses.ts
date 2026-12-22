@@ -17,8 +17,8 @@ export const MOVES_PER_FIGHT = 3;
 
 /** Shield in each bar. A department boss's grows with the department's place in the run (1 to 3). */
 const PROCUREMENT_BARS = [80, 90, 100];
-const DEPARTMENT_BARS = [160, 170, 180];
-const DIRECTOR_BAR = 240;
+const DEPARTMENT_BARS = [185, 220, 280];
+const DIRECTOR_BAR = 335;
 /**
  * A Resilience bar is smaller and heals at a third of the usual speed: it heals by a share
  * of its whole, which on a boss is more than some weapons can drain.
