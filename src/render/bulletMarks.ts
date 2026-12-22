@@ -34,10 +34,11 @@ const poly = (m: Mark, pts: readonly Pt[], color = m.dark) => m.g.poly(pts.flatM
 
 /** Marks for round bullets, drawn on a disc of the bullet's colour. */
 export const ROUND_MARKS: Record<RoundMark, (m: Mark) => void> = {
-  /** Consultant: a pie chart. */
+  /** Consultant: a pie chart, its slice facing the way it flies. */
   pie(m: Mark) {
     const { g, x, y, r } = m;
-    g.moveTo(x, y).arc(x, y, 0.84 * r, -Math.PI / 2, 0.15 * Math.PI).closePath().fill(m.dark);
+    const [mid, half] = [m.turn + Math.PI / 2, 0.32 * Math.PI];
+    g.moveTo(x, y).arc(x, y, 0.84 * r, mid - half, mid + half).closePath().fill(m.dark);
   },
   /** Technician: the head of a screw, turning. */
   screw(m: Mark) {

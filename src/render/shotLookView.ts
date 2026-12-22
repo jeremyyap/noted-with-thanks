@@ -130,7 +130,7 @@ export class ShotLookView {
         hexagon(g, b, r * 0.5, shade(b.tint, MARK_SHADE), solid);
       } else {
         g.circle(b.x, b.y, r).fill({ color: b.tint, alpha: solid });
-        ROUND_MARKS[look](markOf(g, b, look === 'arrow' ? facing(b) : 0));
+        ROUND_MARKS[look](markOf(g, b, look === 'arrow' || look === 'pie' ? facing(b) : 0));
       }
     }
   }
