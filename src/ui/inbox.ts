@@ -1013,7 +1013,7 @@ export function fillerPool(name: string): FillerThread[] {
     },
     // ── Department vs department ────────────────────────────────────────────
     {
-      subject: 'CORRECTION (3): Our new pantry opens next week! ☕',
+      subject: 'CORRECTION (3): [subject removed on the advice of Legal]',
       unread: true,
       emails: [
         m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 7 * H, 'Hi everyone! ✨\n\nOur new pantry opens next week! Come by for free coffee with your colleagues! ☕\n\nMichelle'),
@@ -1021,7 +1021,7 @@ export function fillerPool(name: string): FillerThread[] {
         m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 5 * H + 40, 'Hi everyone! ✨ Take two!\n\nOur new pantry opens next week! Come by for free coffee with your colleagues! ☕\n\nOpening date is indicative only. Coffee is subject to availability.\n\nMichelle'),
         m('Grace Teo', 'Legal Counsel', 2 * D + 5 * H, 'Dear all,\n\nPlease also disregard the corrected email. "Come by" may be read as an instruction to leave one\'s desk, and "colleagues" does not make clear whether the office cat is included.\n\nMichelle, please add: "Attendance is voluntary. No person or cat shall be prejudiced by not attending. Coffee may be hot."\n\nBest regards,\nGrace Teo\nLegal Counsel'),
         m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 4 * H + 30, 'Thanks Grace! It\'s getting a tiny bit long. 😅 Could we trim something?\n\nMichelle'),
-        m('Grace Teo', 'Legal Counsel', 2 * D + 4 * H, 'Dear Michelle,\n\nCertainly. Please remove the announcement, as that is where most of the risk is.\n\nBest regards,\nGrace Teo\nLegal Counsel'),
+        m('Grace Teo', 'Legal Counsel', 2 * D + 4 * H, 'Dear Michelle,\n\nCertainly. Please remove the announcement, including from the subject line, as that is where most of the risk is.\n\nBest regards,\nGrace Teo\nLegal Counsel'),
         m('Michelle Goh', 'Head of Corporate Communications', 2 * D + 3 * H, 'Hi everyone! ✨\n\nOpening date is indicative only. Coffee is subject to availability. Attendance is voluntary. No person or cat shall be prejudiced by not attending. Coffee may be hot.\n\nSee you there! (Not a commitment.)\n\nMichelle'),
       ],
     },
