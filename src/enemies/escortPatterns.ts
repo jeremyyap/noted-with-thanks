@@ -167,17 +167,24 @@ export const levelShots = repeat((a, e) => {
   fire(a, e.x, e.y, e.x < W / 2 ? 0 : Math.PI, 1.9, { radius: BIG, windFactor: 0 });
 });
 
-/** A hose at one side of the screen: a stream that swings from nearly level down to the floor, and back. `every` is the pause between swings. */
+/** Shots in one swing of a hose, and the ticks between them. */
+const HOSE_SHOTS = 10;
+const HOSE_STEP = 9;
+
+/**
+ * A hose at one side of the screen: a stream that swings from nearly level down to the
+ * floor, and back. `every` is the pause between swings. The hose on the right starts
+ * half a turn late, so a pair, one on each side, take turns.
+ */
 export const hose: EscortAttack = (a, every) =>
   function* (e) {
-    const shots = 13;
-    yield 70;
+    yield 70 + (e.x < W / 2 ? 0 : Math.round((HOSE_SHOTS * HOSE_STEP + every) / 2));
     for (let down = true; ; down = !down) {
-      for (let i = 0; i <= shots; i++) {
-        const k = down ? i / shots : 1 - i / shots;
-        const ang = 0.2 + k * 1.45;
-        if (inView(e)) fire(a, e.x, e.y, e.x < W / 2 ? ang : Math.PI - ang, 2.3, { radius: BIG });
-        yield 7;
+      for (let i = 0; i < HOSE_SHOTS; i++) {
+        const k = i / (HOSE_SHOTS - 1);
+        const ang = 0.2 + (down ? k : 1 - k) * 1.45;
+        if (inView(e)) fire(a, e.x, e.y, e.x < W / 2 ? ang : Math.PI - ang, 2, { radius: BIG });
+        yield HOSE_STEP;
       }
       yield every;
     }

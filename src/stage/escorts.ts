@@ -121,12 +121,12 @@ const KINDS: Formation[] = [
       k.hover('main', 30, 400, TOP, manager);
     },
   },
-  // Two, hosing down the floor from both sides.
+  // Two, taking turns to hose down the floor from either side.
   {
     name: 'fire wardens',
     rating: 4,
     build(k) {
-      for (const s of [-1, 1]) k.hover('main', 34, mx(s, 45), 190, (kit) => hose(kit.a, kit.every(45)));
+      for (const s of [-1, 1]) k.hover('main', 34, mx(s, 45), 190, (kit) => hose(kit.a, kit.every(130)));
     },
   },
   // One enemy each, with a special bullet (escortPatterns.ts). The next seven follow the departments' themes.
