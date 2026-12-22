@@ -57,7 +57,7 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
 
 const onScreen = (e: Enemy) => e.alive && e.y > 0 && e.y < 600;
 
-export function angleTo(a: Arena, e: Enemy): number {
+function angleTo(a: Arena, e: Enemy): number {
   return Math.atan2(a.player.y - e.y, a.player.x - e.x);
 }
 
@@ -98,19 +98,6 @@ export const ringPulse =
     }
   };
 
-/** A slowly turning spiral of single shots. */
-export const spiral =
-  (a: Arena, o: { arms: number; every: number; turn: number; speed: number; delay?: number }) =>
-  function* (e: Enemy): ScriptGen {
-    yield o.delay ?? 70;
-    let ang = a.rng.range(0, TAU);
-    for (;;) {
-      if (onScreen(e)) ring(a, e, o.arms, o.speed, ang);
-      ang += o.turn;
-      yield o.every;
-    }
-  };
-
 /** For enemies passing through: drop a shot straight down now and then. */
 export const dropper =
   (a: Arena, o: { every: number; speed: number }) =>
@@ -122,12 +109,11 @@ export const dropper =
     }
   };
 
-// ------------------------------------------------------------------ Procurement patterns
+// ------------------------------------------------------------------ squad patterns
 
 /*
- * Attacks for Procurement's Plain-shield grunts. They stay off the departments' themes
- * (no 4- or 6-way symmetry, no bullets that return, wave, split or home, no lasers),
- * and they're gentle: this is the level where you learn the game.
+ * Attacks for single enemies (see squads.ts). They stay off the departments' themes: no
+ * 4- or 6-way symmetry, no bullets that return, wave, split or home, no lasers.
  */
 
 /** On screen and far enough in from the sides to be worth firing from. */
@@ -263,7 +249,7 @@ export interface SwarmFireOptions {
 export const SWARM_FIRE = { speed: 2.2, every: 120 };
 
 /** A swarm member this close to the player holds its fire, so none fires point-blank as it passes. */
-export const SWARM_HOLD_FIRE = 140;
+const SWARM_HOLD_FIRE = 140;
 
 const canFire = (a: Arena, e: Enemy) =>
   inView(e) && Math.hypot(a.player.x - e.x, a.player.y - e.y) > SWARM_HOLD_FIRE;

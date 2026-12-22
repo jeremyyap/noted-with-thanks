@@ -36,9 +36,8 @@ import {
 } from './shields/shields';
 import type { Arena } from './stage/arena';
 import { demoFromUrl, emitterDemo, practice, practiceShieldFromUrl } from './stage/practice';
-import { waveGallery, waveGalleryFromUrl } from './stage/waves';
+import { waveGallery, waveGalleryFromUrl } from './stage/waveGallery';
 import { Sandbox, sandboxFromUrl } from './stage/sandbox';
-import { stage1 } from './stage/stage1';
 import { Wind } from './stage/wind';
 import { WEAPONS, type WeaponId } from './weapons/weapons';
 import {
@@ -249,16 +248,15 @@ export class Game implements Arena {
       this.shieldCtx.rng = this.rng;
     }
     this.run = null;
-    if (demoFromUrl(search) || practiceShield || waves || new URLSearchParams(search).has('stage1')) {
-      this.stage = new Script(
-        demoFromUrl(search)
-          ? emitterDemo(this)
-          : practiceShield
-            ? practice(this, practiceShield)
-            : waves
-              ? waveGallery(this, waves)
-              : stage1(this),
-      );
+    const preview = demoFromUrl(search)
+      ? emitterDemo(this)
+      : practiceShield
+        ? practice(this, practiceShield)
+        : waves
+          ? waveGallery(this, waves)
+          : null;
+    if (preview) {
+      this.stage = new Script(preview);
       this.state = 'playing';
       return;
     }

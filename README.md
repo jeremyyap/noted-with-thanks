@@ -64,7 +64,7 @@ of the seven departments (random each run) and the final boss. Waves are random:
 place in the run (one higher in its later sections; the top of the 1–7 scale is for harder modes), and its waves use only shields introduced so far. After each section (not in the boss), choose one
 of three cards: an extra life (rare), a weapon (a new one, up to 3, or a level up,
 +20% damage, for one you carry), or a game upgrade (Out of office: 10% of hits make no
-echo; Slow reply: echoes 8% slower; Low profile: hitbox 20% smaller). The old tutorial stage is at `?stage1`.
+echo; Slow reply: echoes 8% slower; Low profile: hitbox 20% smaller).
 
 Practice against a single shield type, with no enemy attacks (only your own shots come back):
 `http://localhost:5173/?practice=blitz` (or any shield id: `plain`, `alignment`, `leverage`,
@@ -106,9 +106,10 @@ per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
 - `src/ui/`: the desktop around the game (`desktop.css`), the mail client (`mail.ts`), which follows the run through game events, and the choice dialog (`choice.ts`, icons in `icons.ts`)
 - `src/run/run.ts`: the run: route, cards, weapon levels and upgrades (pure logic)
 - `src/stage/`: wind, the run's levels (`levels.ts`), the random wave picker
-  and its rated squads and escorts (`waves.ts`), the designed swarms with their shield pairings (`swarms.ts`) and the old stage 1 timeline (`stage1.ts`), all generator scripts
+  (`waves.ts`) and what it draws from: rated squads and escorts (`squads.ts`) and the designed swarms with their
+  shield pairings (`swarms.ts`)
 - `src/render/`: Pixi views (batched particle bullets, enemies, HUD, wind streaks, effects)
 - `src/audio/sfx.ts`: sound effects synthesised at startup (no audio files)
 
-Tuning lives in the data: shot types in `shots.ts`, shield constants (`AMPLIFY_*`, `BURST_*`,
-`REFLECT_*`), and the formations in `waves.ts`.
+Tuning lives in the data: shot types in `shots.ts`, shield constants (`LEVERAGE_*`, `BLITZ_*`,
+`REFLECT_*`), the swarms' shapes and bullets in `formations.ts`, and the squads in `squads.ts`.

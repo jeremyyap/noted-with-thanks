@@ -27,12 +27,12 @@ export function* practice(a: Arena, shield: ShieldId): ScriptGen {
 }
 
 /** Reads `?demo=emitters` from the page URL. */
-export function demoFromUrl(search: string): 'emitters' | null {
-  return new URLSearchParams(search).get('demo') === 'emitters' ? 'emitters' : null;
+export function demoFromUrl(search: string): boolean {
+  return new URLSearchParams(search).get('demo') === 'emitters';
 }
 
 /**
- * Demo of bullets that fire bullets: one Alignment-shield enemy cycles through
+ * Demo of bullets that fire bullets: one Plain-shield enemy cycles through
  * sprinklers, mines and cluster shells, about 8 seconds each.
  */
 export function* emitterDemo(a: Arena): ScriptGen {
