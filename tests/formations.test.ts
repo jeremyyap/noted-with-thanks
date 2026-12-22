@@ -100,7 +100,7 @@ describe('swarms that use the bottom', () => {
     }
     const ys = Array.from({ length: 1000 }, (_, t) => at('patrol', t + 300)[0].y);
     expect(Math.max(...ys)).toBeGreaterThan(H - 40);
-    expect(Math.min(...ys)).toBeLessThan(40);
+    expect(Math.min(...ys)).toBeLessThan(100);
   });
 });
 

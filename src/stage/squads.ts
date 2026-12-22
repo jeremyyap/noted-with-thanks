@@ -1,6 +1,7 @@
 import { W } from '../config';
 import { createEnemy, crossing, enterHover, swoop, type Mover, type Phase } from '../enemies/enemy';
 import { spawnFormation, SWARM_SHIELD, swarmAttack } from '../enemies/formations';
+import { inShieldColour } from '../enemies/escortPatterns';
 import {
   aimedVolley,
   burst,
@@ -47,7 +48,13 @@ export class Kit {
     private readonly difficulty: number,
     private readonly main: ShieldId,
     private readonly shields: readonly ShieldId[],
+    private readonly shieldColour = false,
   ) {}
+
+  /** The same, for enemies whose bullets are the colour of their shield. */
+  inShieldColour(): Kit {
+    return new Kit(this.a, this.difficulty, this.main, this.shields, true);
+  }
 
   /** Ticks between attacks, shorter in harder waves. */
   every(ticks: number): number {
@@ -67,9 +74,10 @@ export class Kit {
   spawn(role: Role, max: number, move: Mover, attack: Attack, leaves = false, radius?: number): void {
     const shield = this.wear(role);
     const m = this.max(max);
+    const pattern = attack(this);
     this.a.spawn(
       createEnemy({
-        phases: [{ shield, max: m, burstThreshold: blitzThreshold(m), pattern: attack(this) }],
+        phases: [{ shield, max: m, burstThreshold: blitzThreshold(m), pattern: this.shieldColour ? inShieldColour(this.a, pattern) : pattern }],
         move,
         leaves,
         radius,
@@ -101,9 +109,9 @@ export class Kit {
     for (let i = 0; i < n; i++) this.spawn(role, 10, crossing(dir > 0 ? -1 : 1, y, speed, (i * 50) / speed), attack, true, 16);
   }
 
-  /** Swoopers: `n` small grunts diving in a curve from one top corner to the other and back, one after another. */
-  swoopers(role: Role, n: number, side: -1 | 1, depth: number, attack: Attack): void {
-    for (let i = 0; i < n; i++) this.spawn(role, 12, swoop(side, depth, 300, i * 40), attack, true, 16);
+  /** Swoopers: `n` small grunts diving in a curve from one top corner to the other and back, one after another. `i` counts them. */
+  swoopers(role: Role, n: number, side: -1 | 1, depth: number, attack: (k: Kit, i: number) => Pattern, ticks = 300): void {
+    for (let i = 0; i < n; i++) this.spawn(role, 12, swoop(side, depth, ticks, (i * ticks) / 7.5), (k) => attack(k, i), true, 16);
   }
 
   swarm(sw: Swarm): void {
@@ -164,7 +172,7 @@ export interface Formation {
 }
 
 /** Guards either side of a core. */
-export const PAIR = [[-75, 10], [75, 10]] as const;
+const PAIR = [[-75, 10], [75, 10]] as const;
 const DIAMOND = [[-62, -44], [62, -44], [-62, 44], [62, 44]] as const;
 
 /** Single enemies that make a whole wave. Ratings 1 and 2 are Procurement's. */
@@ -174,42 +182,42 @@ export const SQUADS: Formation[] = [
     name: 'aiming pair',
     rating: 1,
     build(k) {
-      k.hover('main', 24, 140, 140, aim);
-      k.hover('main', 24, 340, 140, aim);
+      k.hover('main', 24, 140, 170, aim);
+      k.hover('main', 24, 340, 170, aim);
     },
   },
   {
     name: 'aiming trio',
     rating: 1,
     build(k) {
-      k.hover('main', 24, 100, 150, aim);
-      k.hover('main', 24, 240, 110, aim);
-      k.hover('main', 24, 380, 150, aim);
+      k.hover('main', 24, 100, 180, aim);
+      k.hover('main', 24, 240, 140, aim);
+      k.hover('main', 24, 380, 180, aim);
     },
   },
   {
     name: 'burst pair',
     rating: 1,
     build(k) {
-      k.hover('main', 24, 150, 130, bursts);
-      k.hover('main', 24, 330, 130, bursts);
+      k.hover('main', 24, 150, 160, bursts);
+      k.hover('main', 24, 330, 160, bursts);
     },
   },
   {
     name: 'rain and aimers',
     rating: 1,
     build(k) {
-      k.hover('main', 28, 240, 110, drizzle);
-      k.hover('other', 22, 100, 160, aim);
-      k.hover('other', 22, 380, 160, aim);
+      k.hover('main', 28, 240, 140, drizzle);
+      k.hover('other', 22, 100, 190, aim);
+      k.hover('other', 22, 380, 190, aim);
     },
   },
   {
     name: 'stack pair',
     rating: 1,
     build(k) {
-      k.hover('main', 26, 130, 120, stacks);
-      k.hover('main', 26, 350, 120, stacks);
+      k.hover('main', 26, 130, 150, stacks);
+      k.hover('main', 26, 350, 150, stacks);
     },
   },
   {
@@ -217,16 +225,16 @@ export const SQUADS: Formation[] = [
     rating: 1,
     build(k) {
       const s = k.side();
-      k.hover('main', 30, mx(s, 340), 120, ring);
-      k.hover('other', 26, mx(s, 130), 150, aim);
+      k.hover('main', 30, mx(s, 340), 150, ring);
+      k.hover('other', 26, mx(s, 130), 180, aim);
     },
   },
   {
     name: 'passers and aimer',
     rating: 1,
     build(k) {
-      k.passers('other', 4, 90, k.side(), drop);
-      k.hover('main', 26, 240, 170, aim);
+      k.passers('other', 4, 120, k.side(), drop);
+      k.hover('main', 26, 240, 200, aim);
     },
   },
   // 2: a mix.
@@ -234,36 +242,36 @@ export const SQUADS: Formation[] = [
     name: 'aim, ring, aim',
     rating: 2,
     build(k) {
-      k.hover('other', 26, 100, 160, aim);
-      k.hover('main', 32, 240, 110, ring);
-      k.hover('other', 26, 380, 160, aim);
+      k.hover('other', 26, 100, 190, aim);
+      k.hover('main', 32, 240, 140, ring);
+      k.hover('other', 26, 380, 190, aim);
     },
   },
   {
     name: 'wiper and bursts',
     rating: 2,
     build(k) {
-      k.hover('main', 32, 240, 100, wiper);
-      k.hover('other', 26, 100, 160, bursts);
-      k.hover('other', 26, 380, 160, bursts);
+      k.hover('main', 32, 240, 130, wiper);
+      k.hover('other', 26, 100, 190, bursts);
+      k.hover('other', 26, 380, 190, bursts);
     },
   },
   {
     name: 'scatters and rain',
     rating: 2,
     build(k) {
-      k.hover('main', 28, 120, 130, pellets);
-      k.hover('main', 28, 360, 130, pellets);
-      k.hover('other', 30, 240, 90, drizzle);
+      k.hover('main', 28, 120, 160, pellets);
+      k.hover('main', 28, 360, 160, pellets);
+      k.hover('other', 30, 240, 120, drizzle);
     },
   },
   {
     name: 'surge and stacks',
     rating: 2,
     build(k) {
-      k.hover('main', 34, 240, 110, surge);
-      k.hover('other', 26, 110, 160, stacks);
-      k.hover('other', 26, 370, 160, stacks);
+      k.hover('main', 34, 240, 140, surge);
+      k.hover('other', 26, 110, 190, stacks);
+      k.hover('other', 26, 370, 190, stacks);
     },
   },
   {
@@ -271,9 +279,9 @@ export const SQUADS: Formation[] = [
     rating: 2,
     build(k) {
       const s = k.side();
-      k.hover('main', 30, mx(s, 140), 110, twoRings);
-      k.hover('main', 30, mx(s, 330), 140, twoRings);
-      k.hover('other', 24, mx(s, 420), 190, aim);
+      k.hover('main', 30, mx(s, 140), 140, twoRings);
+      k.hover('main', 30, mx(s, 330), 170, twoRings);
+      k.hover('other', 24, mx(s, 420), 220, aim);
     },
   },
   {
@@ -281,7 +289,7 @@ export const SQUADS: Formation[] = [
     rating: 2,
     build(k) {
       k.swoopers('other', 4, k.side(), 230, bursts);
-      k.hover('main', 30, 240, 100, ring);
+      k.hover('main', 30, 240, 130, ring);
     },
   },
   {
@@ -289,19 +297,19 @@ export const SQUADS: Formation[] = [
     rating: 2,
     build(k) {
       const s = k.side();
-      k.passers('other', 3, 150, s, drop);
-      k.passers('other', 3, 200, flip(s), aim);
-      k.hover('main', 32, 240, 90, wiper);
+      k.passers('other', 3, 180, s, drop);
+      k.passers('other', 3, 230, flip(s), aim);
+      k.hover('main', 32, 240, 120, wiper);
     },
   },
   {
     name: 'stacks and scatters',
     rating: 2,
     build(k) {
-      k.hover('other', 24, 80, 170, pellets);
-      k.hover('main', 28, 190, 110, stack3);
-      k.hover('main', 28, 290, 110, stack3);
-      k.hover('other', 24, 400, 170, pellets);
+      k.hover('other', 24, 80, 200, pellets);
+      k.hover('main', 28, 190, 140, stack3);
+      k.hover('main', 28, 290, 140, stack3);
+      k.hover('other', 24, 400, 200, pellets);
     },
   },
   // 3
@@ -309,17 +317,17 @@ export const SQUADS: Formation[] = [
     name: 'huddle',
     rating: 3,
     build(k) {
-      k.huddle(240, 130, heavy, PAIR, light);
+      k.huddle(240, 160, heavy, PAIR, light);
     },
   },
   {
     name: 'trident and passers',
     rating: 3,
     build(k) {
-      k.passers('other', 3, 60, k.side(), drop);
-      k.hover('main', 32, 240, 130, heavy);
-      k.hover('main', 26, 100, 170, light);
-      k.hover('main', 26, 380, 170, light);
+      k.passers('other', 3, 90, k.side(), drop);
+      k.hover('main', 32, 240, 160, heavy);
+      k.hover('main', 26, 100, 200, light);
+      k.hover('main', 26, 380, 200, light);
     },
   },
   {
@@ -327,8 +335,8 @@ export const SQUADS: Formation[] = [
     rating: 3,
     build(k) {
       k.swoopers('other', 4, k.side(), 230, light);
-      k.hover('main', 28, 150, 110, heavy);
-      k.hover('main', 28, 330, 110, light);
+      k.hover('main', 28, 150, 140, heavy);
+      k.hover('main', 28, 330, 140, light);
     },
   },
   // 4
@@ -336,17 +344,17 @@ export const SQUADS: Formation[] = [
     name: 'diamond',
     rating: 4,
     build(k) {
-      k.huddle(240, 140, heavy, DIAMOND, light);
+      k.huddle(240, 170, heavy, DIAMOND, light);
     },
   },
   {
     name: 'four across',
     rating: 4,
     build(k) {
-      k.hover('main', 30, 80, 110, heavy);
-      k.hover('other', 28, 190, 160, light);
-      k.hover('other', 28, 290, 160, light);
-      k.hover('main', 30, 400, 110, heavy);
+      k.hover('main', 30, 80, 140, heavy);
+      k.hover('other', 28, 190, 190, light);
+      k.hover('other', 28, 290, 190, light);
+      k.hover('main', 30, 400, 140, heavy);
     },
   },
   {
@@ -354,10 +362,10 @@ export const SQUADS: Formation[] = [
     rating: 4,
     build(k) {
       const s = k.side();
-      k.passers('other', 4, 170, s, drop);
-      k.passers('other', 4, 215, flip(s), aim);
-      k.hover('main', 32, 150, 95, heavy);
-      k.hover('main', 32, 330, 95, heavy);
+      k.passers('other', 4, 200, s, drop);
+      k.passers('other', 4, 245, flip(s), aim);
+      k.hover('main', 32, 150, 125, heavy);
+      k.hover('main', 32, 330, 125, heavy);
     },
   },
   // 5
@@ -365,19 +373,19 @@ export const SQUADS: Formation[] = [
     name: 'two huddles',
     rating: 5,
     build(k) {
-      k.huddle(125, 130, light, [[-62, 25], [62, 25]], light);
-      k.huddle(355, 130, heavy, [[-62, 25], [62, 25]], light);
+      k.huddle(125, 160, light, [[-62, 25], [62, 25]], light);
+      k.huddle(355, 160, heavy, [[-62, 25], [62, 25]], light);
     },
   },
   {
     name: 'arc of five',
     rating: 5,
     build(k) {
-      k.hover('other', 26, 60, 180, light);
-      k.hover('main', 30, 150, 130, heavy);
-      k.hover('main', 30, 240, 95, light);
-      k.hover('main', 30, 330, 130, heavy);
-      k.hover('other', 26, 420, 180, light);
+      k.hover('other', 26, 60, 210, light);
+      k.hover('main', 30, 150, 160, heavy);
+      k.hover('main', 30, 240, 125, light);
+      k.hover('main', 30, 330, 160, heavy);
+      k.hover('other', 26, 420, 210, light);
     },
   },
   {
@@ -385,7 +393,7 @@ export const SQUADS: Formation[] = [
     rating: 5,
     build(k) {
       const s = k.side();
-      k.huddle(240, 110, heavy, PAIR, light);
+      k.huddle(240, 140, heavy, PAIR, light);
       k.swoopers('other', 3, s, 240, light);
       k.swoopers('other', 3, flip(s), 200, light);
     },
@@ -395,30 +403,30 @@ export const SQUADS: Formation[] = [
     name: 'flanked diamond',
     rating: 6,
     build(k) {
-      k.huddle(240, 150, heavy, DIAMOND, light);
-      k.hover('main', 30, 70, 110, heavy);
-      k.hover('main', 30, 410, 110, heavy);
+      k.huddle(240, 180, heavy, DIAMOND, light);
+      k.hover('main', 30, 70, 140, heavy);
+      k.hover('main', 30, 410, 140, heavy);
     },
   },
   {
     name: 'two huddles and passers',
     rating: 6,
     build(k) {
-      k.passers('other', 5, 60, k.side(), drop);
-      k.huddle(125, 140, heavy, [[-62, 25], [62, 25]], light);
-      k.huddle(355, 140, heavy, [[-62, 25], [62, 25]], light);
+      k.passers('other', 5, 90, k.side(), drop);
+      k.huddle(125, 170, heavy, [[-62, 25], [62, 25]], light);
+      k.huddle(355, 170, heavy, [[-62, 25], [62, 25]], light);
     },
   },
   {
     name: 'two rows',
     rating: 6,
     build(k) {
-      k.hover('main', 32, 120, 80, heavy);
-      k.hover('main', 32, 360, 80, heavy);
-      k.hover('other', 28, 70, 175, light);
-      k.hover('main', 28, 240, 175, light);
-      k.hover('other', 28, 410, 175, light);
-      k.passers('other', 3, 125, k.side(), drop);
+      k.hover('main', 32, 120, 110, heavy);
+      k.hover('main', 32, 360, 110, heavy);
+      k.hover('other', 28, 70, 205, light);
+      k.hover('main', 28, 240, 205, light);
+      k.hover('other', 28, 410, 205, light);
+      k.passers('other', 3, 155, k.side(), drop);
     },
   },
   // 7
@@ -427,9 +435,9 @@ export const SQUADS: Formation[] = [
     rating: 7,
     build(k) {
       const s = k.side();
-      k.huddle(240, 140, heavy, DIAMOND, light);
-      k.hover('main', 30, 70, 110, heavy);
-      k.hover('main', 30, 410, 110, heavy);
+      k.huddle(240, 170, heavy, DIAMOND, light);
+      k.hover('main', 30, 70, 140, heavy);
+      k.hover('main', 30, 410, 140, heavy);
       k.swoopers('other', 3, s, 260, light);
       k.swoopers('other', 3, flip(s), 220, light);
     },
@@ -438,18 +446,18 @@ export const SQUADS: Formation[] = [
     name: 'two huddles and a heavy',
     rating: 7,
     build(k) {
-      k.hover('main', 34, 240, 75, heavy);
-      k.huddle(125, 150, heavy, [[-62, 25], [62, 25]], light);
-      k.huddle(355, 150, heavy, [[-62, 25], [62, 25]], light);
-      k.passers('other', 4, 220, k.side(), aim);
+      k.hover('main', 34, 240, 105, heavy);
+      k.huddle(125, 180, heavy, [[-62, 25], [62, 25]], light);
+      k.huddle(355, 180, heavy, [[-62, 25], [62, 25]], light);
+      k.passers('other', 4, 250, k.side(), aim);
     },
   },
   {
     name: 'the whole office',
     rating: 7,
     build(k) {
-      for (const x of [90, 240, 390]) k.hover('main', 32, x, 80, heavy);
-      for (const x of [70, 185, 295, 410]) k.hover('other', 28, x, 170, light);
+      for (const x of [90, 240, 390]) k.hover('main', 32, x, 110, heavy);
+      for (const x of [70, 185, 295, 410]) k.hover('other', 28, x, 200, light);
     },
   },
 ];

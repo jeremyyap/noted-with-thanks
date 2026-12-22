@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { H, W } from '../src/config';
+import { H, PLAYER, W } from '../src/config';
 import { stepEmitter } from '../src/bullets/emitter';
 import { canHit, laserStrength } from '../src/bullets/laser';
 import { bounceEdges, growLance, stepBullet, stepReturn } from '../src/bullets/motion';
@@ -12,12 +12,14 @@ import type { Enemy } from '../src/enemies/enemy';
 import type { Arena } from '../src/stage/arena';
 import { ESCORTS } from '../src/stage/escorts';
 import { Kit, SQUADS, type Formation } from '../src/stage/squads';
+import { SHIELDS } from '../src/shields/shields';
+import { dressSwarm, SWARMS } from '../src/stage/swarms';
 import { galleryWave, waveGalleryFromUrl } from '../src/stage/waveGallery';
 
 const PLAIN_SWARM_BULLET = 4;
 
 /** Plays an escort or a squad on its own for `ticks`, calling `look` with every bullet on every tick, and `shot` with each bullet an enemy fires. */
-function watch(formation: string | Formation, ticks: number, look: (b: Bullet, t: number) => void, shot?: (b: Bullet, e: Enemy) => void): void {
+function watch(formation: string | Formation, ticks: number, look: (b: Bullet, t: number) => void, shot?: (b: Bullet, e: Enemy) => void, seen?: (e: Enemy) => void): void {
   const enemies: Enemy[] = [];
   const pool = new BulletPool(4000);
   const player = { x: W / 2, y: H - 80 };
@@ -28,6 +30,7 @@ function watch(formation: string | Formation, ticks: number, look: (b: Bullet, t
     for (const e of enemies) {
       e.t++;
       e.move(e);
+      seen?.(e);
       const before = pool.count;
       e.script?.step();
       for (let i = before; i < pool.count; i++) shot?.(pool.active[i], e);
@@ -70,7 +73,7 @@ describe('escorts', () => {
         ends.set(b, { angle, from: t });
       } else if (b.arming === 0) {
         fired++;
-        expect(t - line.from).toBeGreaterThan(55);
+        expect(t - line.from).toBeGreaterThan(name === 'lawyer' ? 85 : 55);
         expect(angle).toBeCloseTo(line.angle, 5);
         // Longer than the screen from the first moment.
         expect(b.length).toBeGreaterThanOrEqual(Math.hypot(W, H) - 1);
@@ -80,21 +83,21 @@ describe('escorts', () => {
     expect(fired).toBeGreaterThan(0);
   });
 
-  it('a laser fades in and out, and can only hit you in between, for about as long as before (24 ticks)', () => {
+  it("a laser fades in and out, and can only hit you in between, the lawyer's for about 48 ticks", () => {
     const seen: { strength: number; hits: boolean }[] = [];
     let laser: Bullet | null = null;
-    watch('lawyer', 330, (b) => {
+    watch('lawyer', 400, (b) => {
       if (b.length === 0 || (laser && b !== laser)) return;
       if (laser && b.age === 0) return;
       laser = b;
       seen.push({ strength: laserStrength(b), hits: canHit(b) });
     });
-    const first = seen.slice(0, 110);
+    const first = seen.slice(0, 153);
     expect(first.filter((s) => s.strength > 0 && s.strength < 1).length).toBeGreaterThan(20);
     expect(first.every((s) => s.hits === (s.strength === 1))).toBe(true);
     const window = first.filter((s) => s.hits).length;
-    expect(window).toBeGreaterThanOrEqual(23);
-    expect(window).toBeLessThanOrEqual(26);
+    expect(window).toBeGreaterThanOrEqual(46);
+    expect(window).toBeLessThanOrEqual(50);
   });
 
   it('the consultant never stops firing', () => {
@@ -122,8 +125,35 @@ describe('escorts', () => {
     expect(shots).toBeGreaterThan(0);
   });
 
-  it("the lift operator's and fire wardens' shots reach the lower half from the side", () => {
-    for (const name of ['lift operator', 'fire wardens']) {
+  it.each(ESCORTS)('$name: every bullet, and what it fires, is the colour of its shield', (f) => {
+    watch(f, 900, (b) => expect(b.tint).toBe(SHIELDS.plain.color));
+  });
+
+  it("the technician's nut keeps firing until it leaves at the bottom", () => {
+    let nut: Bullet | undefined;
+    let last = 0;
+    watch('technician', 700, (b) => {
+      if (b.look !== 'hexagon' || (nut && b !== nut)) return;
+      if (nut && b.age < last) return;
+      nut = b;
+      last = b.age;
+      if (b.y < H) expect(b.emit).not.toBeNull();
+    });
+    // About as long as when it hung in place (9 rings, 60 ticks apart).
+    expect(last).toBeGreaterThan(500);
+  });
+
+  it('the hot desker fires each time it stops, and never from the bottom', () => {
+    const stops = new Set<string>();
+    watch('hot desker', 900, () => {}, (_, e) => {
+      stops.add(`${Math.round(e.x)} ${Math.round(e.y)}`);
+      expect(e.y).toBeLessThan(H * 0.55);
+    });
+    expect(stops.size).toBeGreaterThanOrEqual(5);
+  });
+
+  it("the lift operators' and fire wardens' shots reach the lower half from the side", () => {
+    for (const name of ['lift operators', 'fire wardens']) {
       let low = 0;
       watch(name, 900, (b) => {
         if (b.y > H * 0.7 && b.x > 60 && b.x < W - 60) low++;
@@ -134,18 +164,23 @@ describe('escorts', () => {
 
   it("the security guard's arcs are shut from side to side but for one way through, on the screen", () => {
     const arcs = new Map<number, number[]>();
+    let radius = 0;
     watch('security guard', 1200, (b, t) => {
       if (b.age === 0) arcs.set(t, [...(arcs.get(t) ?? []), Math.atan2(b.vy, b.vx)]);
-      expect(b.radius).toBeGreaterThan(10);
+      radius = b.radius;
+      expect(radius).toBeGreaterThan(10);
     });
     expect(arcs.size).toBeGreaterThan(3);
     // At the player's height, below the guard: the way through is wide enough, and the rest too tight.
-    const depth = H - 80 - 60;
+    const depth = H - 80 - 105;
     for (const angles of arcs.values()) {
       angles.sort((x, y) => x - y);
       expect(angles[0]).toBeLessThan(0.06);
       expect(angles[angles.length - 1]).toBeGreaterThan(Math.PI - 0.06);
-      const gaps = angles.slice(1).map((x, i) => [angles[i], x]).filter(([from, to]) => to - from > 0.051);
+      const gaps = angles.slice(1).map((x, i) => [angles[i], x]).filter(([from, to]) => to - from > 0.066);
+      // Too tight to slip through anywhere you can go.
+      const furthest = Math.hypot(W / 2 - PLAYER.margin, H - PLAYER.margin - 105);
+      expect((angles[1] - angles[0]) * furthest).toBeLessThan(2 * (radius + PLAYER.hitbox));
       expect(gaps).toHaveLength(1);
       const [from, to] = gaps[0];
       expect((to - from) * depth).toBeGreaterThan(120);
@@ -216,6 +251,24 @@ describe('attacks kept for bosses', () => {
       const gaps = xs.slice(1).map((x, i) => x - xs[i]).filter((d) => d > 20);
       expect(gaps).toHaveLength(1);
       expect(gaps[0]).toBeGreaterThan(140);
+    }
+  });
+});
+
+describe('the lives and bombs', () => {
+  /** Below the hearts, and room for an enemy's own shield bar. */
+  const CLEAR = 60 + 10;
+
+  it('no enemy stays in front of them', () => {
+    const groups: [string, (k: Kit) => void][] = [
+      ...[...ESCORTS, ...SQUADS].map((f) => [f.name, f.build] as [string, (k: Kit) => void]),
+      ...SWARMS.map((sw) => [sw.shape, (k: Kit) => k.swarm(dressSwarm(new Rng(1), sw, 'plain', []))] as [string, (k: Kit) => void]),
+    ];
+    for (const [name, build] of groups) {
+      // Swoopers dip in and out of the top corners; everything else holds or crosses below.
+      watch({ name, rating: 1, build }, 900, () => {}, undefined, (e) => {
+        if (e.t > 300 && !(e.shield.radius === 16 && /swoop|courier/.test(name)) && e.x > 0 && e.x < W) expect(e.y - e.shield.radius, name).toBeGreaterThan(CLEAR);
+      });
     }
   });
 });

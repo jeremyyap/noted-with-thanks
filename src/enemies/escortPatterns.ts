@@ -1,7 +1,8 @@
 import type { ChildStyle, EmitterSpec } from '../bullets/emitter';
 import { fireLaser, LASER_WARNING } from '../bullets/laser';
 import type { ScriptGen } from '../core/script';
-import { H, W } from '../config';
+import { W } from '../config';
+import { SHIELDS } from '../shields/shields';
 import type { Arena } from '../stage/arena';
 import type { Enemy } from './enemy';
 import { angleTo, ENEMY_COLOR, fan, fire, inView, ring, startDelay } from './patterns';
@@ -54,13 +55,13 @@ const RING_CLEARANCE = 80;
 /** Sustainability: a ring that flies out to the edges, slows to a stop, and returns to where it came from. */
 export const returningRing = repeat((a, e) => {
   if (Math.hypot(a.player.x - e.x, a.player.y - e.y) < RING_CLEARANCE) return;
-  ring(a, e, 16, 3, a.rng.range(0, TAU), { radius: BIG, motion: 'return', accel: 0.0125, maxSpeed: 2.4, windFactor: 0, look: 'recycle' });
+  ring(a, e, 16, 3, a.rng.range(0, TAU), { radius: BIG, motion: 'return', accel: 0.0125, maxSpeed: 2.4, windFactor: 0, look: 'spin' });
 });
 
-/** Legal: thin lines show where the lasers will be, the middle one through you; then all of them fire. */
+/** Legal: thin lines show where the lasers will be, the middle one through you; then all of them fire, and stay a while. */
 export const lasers = repeat((a, e) => {
   const aim = angleTo(a, e);
-  for (const off of [-0.38, 0, 0.38]) fireLaser(a.pool, e.x, e.y, aim + off, ENEMY_COLOR);
+  for (const off of [-0.38, 0, 0.38]) fireLaser(a.pool, e.x, e.y, aim + off, ENEMY_COLOR, 90, 48);
 });
 
 /** HR: pairs of waves that weave across each other, leaving a gap wherever they part. */
@@ -92,27 +93,24 @@ export const splitter = repeat((a, e) => {
   });
 });
 
-/** Facilities: a big nut that glides down to the lower half and hangs there, giving off six-way rings. */
-export const sprinkler = repeat((a, e) => {
-  const fall = a.rng.range(H * 0.55, H * 0.7) - e.y;
-  fire(a, e.x, e.y, DOWN + a.rng.range(-0.45, 0.45), fall * 0.01, {
+/** Facilities: a big nut that drifts down the screen, giving off six-way rings until it leaves at the bottom. */
+export const sprinkler = repeat((a, e) =>
+  fire(a, e.x, e.y, DOWN + a.rng.range(-0.25, 0.25), 1, {
     radius: 15,
     windFactor: 0,
-    motion: 'brake',
-    accel: 0.01,
     look: 'hexagon',
-    emit: { shape: 'ring', count: 6, every: 60, times: 9, turn: 0.3, popAfter: true, child: { speed: 1.5, radius: PART } },
-  });
-});
+    emit: { shape: 'ring', count: 6, every: 60, times: 0, turn: 0.3, child: { speed: 1.5, radius: PART } },
+  }),
+);
 
-/** Internal Audit: a shot that follows you for nine seconds, then flies on, leaving smaller ones that wait, then slowly drift away. */
+/** Internal Audit: a shot that follows you for nine seconds, then flies on, leaving hollow ones that wait, then slowly drift away. */
 export const shadower = repeat((a, e) =>
   fire(a, e.x, e.y, angleTo(a, e), 1.7, {
     radius: 12,
     windFactor: 0,
     turnRate: 0.011,
     homeTicks: 540,
-    emit: { shape: 'ring', count: 1, every: 36, times: 15, turn: 2.4, child: { speed: 0.05, motion: 'accel', accel: 0.01, maxSpeed: 1.2, hold: 180, radius: PART } },
+    emit: { shape: 'ring', count: 1, every: 36, times: 15, turn: 2.4, child: { speed: 0.05, motion: 'accel', accel: 0.01, maxSpeed: 1.2, hold: 180, radius: PART, look: 'ring' } },
   }),
 );
 
@@ -166,7 +164,7 @@ const LIFT_CLEARANCE = 90;
 /** Level shots across the screen, from an enemy riding up and down one side (see ride). */
 export const levelShots = repeat((a, e) => {
   if (Math.hypot(a.player.x - e.x, a.player.y - e.y) < LIFT_CLEARANCE) return;
-  fire(a, e.x, e.y, e.x < W / 2 ? 0 : Math.PI, 1.9, { radius: BIG, windFactor: 0, look: 'arrow' });
+  fire(a, e.x, e.y, e.x < W / 2 ? 0 : Math.PI, 1.9, { radius: BIG, windFactor: 0 });
 });
 
 /** A hose at one side of the screen: a stream that swings from nearly level down to the floor, and back. `every` is the pause between swings. */
@@ -188,10 +186,10 @@ export const hose: EscortAttack = (a, every) =>
 /** The way through a guard's arc: how wide it is where you are, and how far from you it can be (px). */
 const ARC_GAP = 190;
 const ARC_REACH = 130;
-/** Between shots (radians): close enough that the arc is still shut when it reaches the bottom corners. */
-const ARC_STEP = 0.05;
+/** Between shots (radians): as far apart as they can be with the arc still shut when it reaches the bottom corners. */
+const ARC_STEP = 0.065;
 /** Bigger still than the other escorts' bullets. */
-const ARC_RADIUS = 14;
+const ARC_RADIUS = 16;
 
 /** A dense arc from one side to the other, with one way through. It sets off slowly. */
 export const arcWall = repeat((a, e) => {
@@ -207,3 +205,36 @@ export const arcWall = repeat((a, e) => {
     fire(a, e.x, e.y, ang, 0.3, { radius: ARC_RADIUS, motion: 'accel', accel: 0.016, maxSpeed: 1.8, windFactor: 0, look: 'square' });
   }
 });
+
+/** Two rings, a quick one and a slow one in its gaps, each time an enemy that dashes about (see dash) comes to a stop. */
+export const arrivalRings: EscortAttack = (a) =>
+  function* (e) {
+    let [x, y] = [e.x, e.y];
+    let moving = true;
+    for (;;) {
+      yield 1;
+      const still = e.x === x && e.y === y;
+      [x, y] = [e.x, e.y];
+      if (still && moving && inView(e) && Math.hypot(a.player.x - x, a.player.y - y) > RING_CLEARANCE) {
+        const n = 13;
+        const from = a.rng.range(0, TAU);
+        ring(a, e, n, 2.6, from, { radius: BIG });
+        ring(a, e, n, 1.7, from + Math.PI / n, { radius: BIG });
+      }
+      moving = !still;
+    }
+  };
+
+/** An attack whose bullets, and any they fire in turn, are the colour of its enemy's shield. */
+export const inShieldColour = (a: Arena, pattern: (e: Enemy) => ScriptGen) =>
+  function* (e: Enemy): ScriptGen {
+    const script = pattern(e);
+    for (;;) {
+      const before = a.pool.count;
+      const step = script.next();
+      // New bullets go at the end of the pool.
+      for (let i = before; i < a.pool.count; i++) a.pool.active[i].tint = SHIELDS[e.shield.type].color;
+      if (step.done) return;
+      yield step.value;
+    }
+  };

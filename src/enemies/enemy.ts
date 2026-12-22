@@ -153,6 +153,23 @@ export function ride(x: number, top: number, bottom: number, period: number, ent
   };
 }
 
+/** Come in above the first spot, then dash from each to the next, waiting `rest` ticks at every one, over and over. */
+export function dash(spots: readonly (readonly [number, number])[], rest: number, enterTicks = 60): Mover {
+  const enter = enterHover(spots[0][0], spots[0][1], 0, 1, enterTicks);
+  return (e) => {
+    enter(e);
+    const t = e.t - enterTicks - rest;
+    if (t < 0) return;
+    const n = Math.floor(t / (DASH_TICKS + rest));
+    const [x, y] = spots[n % spots.length];
+    const [tx, ty] = spots[(n + 1) % spots.length];
+    const k = ease(Math.min(1, (t % (DASH_TICKS + rest)) / DASH_TICKS));
+    e.x = x + (tx - x) * k;
+    e.y = y + (ty - y) * k;
+  };
+}
+const DASH_TICKS = 35;
+
 /** Leave upward from wherever the enemy is now (used when a wave runs out of time). */
 export function retreat(e: Enemy): void {
   const x0 = e.x;

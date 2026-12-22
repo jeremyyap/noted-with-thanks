@@ -98,7 +98,7 @@ export function groupCount(id: FormationId): number {
 
 /** V: a wedge of 9 that flies in from the top and hovers, swaying. Apex at the bottom. */
 function vee(): Member[] {
-  const apexY = 200;
+  const apexY = 230;
   const members: Member[] = [];
   const offsets: [number, number][] = [[0, 0]];
   for (let k = 1; k <= 4; k++) offsets.push([-k * 30, -k * 26], [k * 30, -k * 26]);
@@ -141,11 +141,11 @@ function conga(): Member[] {
         const u = CONGA_SPEED * (e.t - 90 - i * CONGA_LAG);
         if (u < 0) {
           e.x = W / 2;
-          e.y = 160 + u * 180;
+          e.y = 190 + u * 180;
           return;
         }
         e.x = W / 2 + 170 * Math.sin(u);
-        e.y = 160 + 70 * Math.sin(2 * u);
+        e.y = 190 + 70 * Math.sin(2 * u);
       },
     });
   }
@@ -172,7 +172,7 @@ function block(): Member[] {
         move: (e) => {
           e.x = W / 2 + (col - 1.5) * 32 + 30 * Math.sin((e.t / 400) * TAU);
           // A quick entry (the whole grid on screen within 1.5 s), then the slow drift.
-          e.y = -40 - (3 - row) * 32 + BLOCK_DRIFT * e.t + Math.min(e.t, 90) * 2.2;
+          e.y = -10 - (3 - row) * 32 + BLOCK_DRIFT * e.t + Math.min(e.t, 90) * 2.2;
         },
       });
     }
@@ -201,7 +201,7 @@ function cloud(): Member[] {
         move: (e) => {
           const enter = ease(Math.min(1, e.t / 120));
           const cx = W / 2 + (e.t > 120 ? 60 * Math.sin(((e.t - 120) / 500) * TAU) : 0);
-          const cy = -160 + (190 + 160) * enter;
+          const cy = -160 + (220 + 160) * enter;
           const a = phase + spin * e.t;
           e.x = cx + Math.cos(a) * r;
           e.y = cy + Math.sin(a) * r;
@@ -253,7 +253,7 @@ function ripple(): Member[] {
         move: (e) => {
           const enter = ease(Math.min(1, e.t / 90));
           e.x = W / 2 + (col - 2) * 72 + 24 * Math.sin((e.t / 300) * TAU);
-          e.y = -80 + (100 + 80) * enter + row * 50 + 24 * Math.sin((e.t / 150) * TAU - col * 0.9);
+          e.y = -80 + (130 + 80) * enter + row * 50 + 24 * Math.sin((e.t / 150) * TAU - col * 0.9);
         },
       });
     }
@@ -272,7 +272,7 @@ function wheel(): Member[] {
         move: (e) => {
           const enter = ease(Math.min(1, e.t / 120));
           const cx = W / 2 + (e.t > 120 ? 90 * Math.sin(((e.t - 120) / 520) * TAU) : 0);
-          const cy = -130 + (180 + 130) * enter;
+          const cy = -130 + (210 + 130) * enter;
           const a = (k / n) * TAU + spin * e.t;
           e.x = cx + Math.cos(a) * r;
           e.y = cy + Math.sin(a) * r;
@@ -298,7 +298,7 @@ function minelayers(): Member[] {
           // In from the side for the first 90 ticks, then to and fro.
           const u = (e.t - 90 - i * 22) * 0.013;
           e.x = u < 0 ? W / 2 + dir * u * 260 : W / 2 + dir * 195 * Math.sin(u * 1.33);
-          e.y = 75 + file * 50;
+          e.y = 105 + file * 50;
         },
       });
     }
@@ -320,7 +320,7 @@ function undertow(): Member[] {
         move: (e) => {
           const rise = Math.min(1, e.t / 260);
           const k = rise * rise * (3 - 2 * rise);
-          const hold = 100 + j * 36;
+          const hold = 120 + j * 36;
           const from = H + 40 + j * 36;
           e.x = W / 2 + side * (W / 2 - 28);
           e.y = from + (hold - from) * k + (e.t > 260 ? 14 * Math.sin(((e.t - 260) / 240) * TAU) : 0);
@@ -331,8 +331,9 @@ function undertow(): Member[] {
   return members;
 }
 
-/** The patrol's circuit: this far in from the edges of the screen, at this speed. */
+/** The patrol's circuit: this far in from the edges of the screen (below the lives and bombs at the top), at this speed. */
 const PATROL_INSET = 30;
+const PATROL_TOP = 95;
 const PATROL_SPEED = 2.2;
 
 /**
@@ -341,7 +342,7 @@ const PATROL_SPEED = 2.2;
  */
 function patrol(): Member[] {
   const w = W - 2 * PATROL_INSET;
-  const h = H - 2 * PATROL_INSET;
+  const h = H - PATROL_INSET - PATROL_TOP;
   const lap = 2 * (w + h);
   const members: Member[] = [];
   for (const file of [0, 1]) {
@@ -363,7 +364,7 @@ function patrol(): Member[] {
             else [x, y] = [0, h - (u - 2 * w - h)];
           }
           e.x = PATROL_INSET + (file === 0 ? x : w - x);
-          e.y = PATROL_INSET + (file === 0 ? y : h - y);
+          e.y = PATROL_TOP + (file === 0 ? y : h - y);
         },
       });
     }

@@ -35,7 +35,7 @@ export interface ShotStyle {
   emit?: EmitterSpec;
 }
 
-/** Enemies' own bullets are white; reflected ones take their shield's colour instead. */
+/** Enemies' own bullets are white, except escorts' (escorts.ts); reflected ones take their shield's colour instead. */
 export const ENEMY_COLOR = 0xffffff;
 
 export function fire(a: Arena, x: number, y: number, angle: number, speed: number, st: ShotStyle = {}): void {

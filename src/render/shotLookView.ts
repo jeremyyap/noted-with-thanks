@@ -132,12 +132,6 @@ export class ShotLookView {
       const [c, n] = [b.vx / s, b.vy / s];
       const at = (f: number, w: number) => [x + (c * f - n * w) * r, y + (n * f + c * w) * r] as const;
       g.moveTo(...at(-0.2, -0.55)).lineTo(...at(0.45, 0)).lineTo(...at(-0.2, 0.55)).stroke(line);
-    } else if (look === 'recycle') {
-      // Two arcs chasing each other, the other way round once it turns back.
-      const turn = b.age * 0.07 * (b.returning ? -1 : 1);
-      for (const from of [turn, turn + Math.PI]) {
-        g.moveTo(x + Math.cos(from) * r * 0.55, y + Math.sin(from) * r * 0.55).arc(x, y, r * 0.55, from, from + 2.1).stroke(line);
-      }
     } else if (look === 'ball') {
       // A beach ball: three dark panels, spinning.
       for (let k = 0; k < 3; k++) {

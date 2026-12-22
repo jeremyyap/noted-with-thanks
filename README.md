@@ -21,7 +21,7 @@ In the game's text, echoes are called **pushback**; these notes and the code sti
 Every echo replays your shot's flight, just slower: the same path, curve and wobble at
 the echo's speed (a boomerang echo turns round as far out as the boomerang would have).
 
-Enemies' own bullets are white, and drawn like the weapon that behaves the same way: studded
+Enemies' own bullets are white (an escort's are the colour of its shield), and drawn like the weapon that behaves the same way: studded
 like Spam if they explode, spinning like Bounce if they bounce, with Chaser's tail
 while they home, and with Payload's dark rim if they wobble.
 

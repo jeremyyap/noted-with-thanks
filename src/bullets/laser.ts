@@ -14,7 +14,7 @@ const LASER_RADIUS = 7;
  * An enemy laser from (x, y): a thin line shows where it will be, then the whole length
  * fires at once. It stays where it was aimed, whatever happens to whoever fired it.
  */
-export function fireLaser(pool: BulletPool, x: number, y: number, angle: number, tint: number, warning = LASER_WARNING): void {
+export function fireLaser(pool: BulletPool, x: number, y: number, angle: number, tint: number, warning = LASER_WARNING, ticks = LASER_TICKS): void {
   const b = pool.alloc();
   if (!b) return;
   const c = Math.cos(angle);
@@ -28,7 +28,7 @@ export function fireLaser(pool: BulletPool, x: number, y: number, angle: number,
   b.radius = LASER_RADIUS;
   b.tint = tint;
   b.arming = warning;
-  b.life = warning + LASER_TICKS + LASER_FADE;
+  b.life = warning + ticks + LASER_FADE;
 }
 
 /** How brightly a laser is drawn: 0 while it is only a warning line, 1 while it can hit you. */
