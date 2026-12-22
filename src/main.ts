@@ -5,7 +5,7 @@ import { Touch } from './core/touch';
 import { TouchControls } from './ui/touchControls';
 
 /** Height of the touch control strip under the playfield (CSS px). */
-const TOUCH_STRIP = 108;
+const TOUCH_STRIP = 116;
 import { DEMO, recipientOf } from './run/run';
 import { MANAGER } from './run/story';
 import { MailClient, type GameEvent } from './ui/mail';
@@ -14,6 +14,7 @@ import { MailPopup } from './ui/mailPopup';
 import { drawDesktopIcons } from './ui/desktopIcons';
 import { NameDialog } from './ui/nameDialog';
 import { hasPlayerName, playerName } from './ui/playerName';
+import '@fontsource/chakra-petch/latin-600.css';
 import './ui/desktop.css';
 
 /** Ticks the taskbar clock: Singapore time and date. */
@@ -30,13 +31,15 @@ function startClock(el: HTMLElement): void {
 }
 
 async function boot(): Promise<void> {
+  // Text on the canvas is drawn once, so its font has to be there first. Without it the game uses the system font.
+  await document.fonts.load("600 16px 'Chakra Petch'").catch(() => {});
   const host = document.getElementById('game-host')!;
   const gameWindow = document.getElementById('game-window')!;
   const app = new Application();
   await app.init({
     width: W,
     height: H,
-    background: '#0a0c18',
+    background: '#04060f',
     antialias: true,
     resolution: window.devicePixelRatio || 1,
     autoDensity: true,
@@ -99,7 +102,7 @@ async function boot(): Promise<void> {
     // The pause button only during a level: shown when one starts, hidden when it ends.
     if (e.type === 'level') {
       pause.hidden = false;
-      controls?.setWeapons(game.loadout());
+      controls?.setWeapons(game.loadout(), game.weaponLevels());
       controls?.setBombs(game.player.bombs);
     } else if (e.type === 'bomb') {
       controls?.setBombs(game.player.bombs);
@@ -163,6 +166,7 @@ async function boot(): Promise<void> {
       () => (game.touchBomb = true),
     );
     host.classList.add('has-touch-controls');
+    game.useTouchControls();
     window.addEventListener('blur', () => controls?.release());
   }
   const choice = new ChoiceDialog(

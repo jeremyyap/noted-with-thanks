@@ -1,20 +1,47 @@
-import { Graphics, Renderer, Texture } from 'pixi.js';
+import { FillGradient, Graphics, Renderer, Texture } from 'pixi.js';
 
 /** Texture radius in px. Bullets scale these by radius / TEX_R. */
 export const TEX_R = 16;
+/** Width of the dark edge round each bullet, outside its hitbox (at texture size). */
+const EDGE = 3.5;
+/** Radius of the glow texture. */
+export const GLOW_R = 32;
+/** Length of the grid line texture. */
+export const LINE_LENGTH = 16;
 
 export interface Textures {
   orb: Texture;
   streak: Texture;
+  /** A soft round glow, drawn behind bullets. */
+  glow: Texture;
+  /** A piece of grid line: a thin core in a faint halo. */
+  line: Texture;
 }
 
 /** Builds every texture once from code; there are no image assets. */
 export function makeTextures(renderer: Renderer): Textures {
-  // A plain orb: white fill (tinted per bullet) with a thin dark rim for contrast.
+  // A plain orb: a white disc (tinted per bullet) the size of the hitbox, on a dark edge
+  // that keeps it clear of the glow behind.
   const orb = new Graphics()
-    .circle(TEX_R, TEX_R, TEX_R)
-    .fill(0x1a1d26)
-    .circle(TEX_R, TEX_R, TEX_R - 2.5)
+    .circle(0, 0, TEX_R + EDGE)
+    .fill(0x05060c)
+    .circle(0, 0, TEX_R)
+    .fill(0xffffff);
+  const fade = new FillGradient({
+    type: 'radial',
+    colorStops: [
+      { offset: 0, color: 'rgba(255,255,255,0.75)' },
+      { offset: 0.4, color: 'rgba(255,255,255,0.28)' },
+      { offset: 1, color: 'rgba(255,255,255,0)' },
+    ],
+  });
+  const glow = new Graphics().circle(0, 0, GLOW_R).fill(fade);
+  const line = new Graphics()
+    .rect(0, 0, LINE_LENGTH, 5)
+    .fill({ color: 0xffffff, alpha: 0.12 })
+    .rect(0, 1.5, LINE_LENGTH, 2)
+    .fill({ color: 0xffffff, alpha: 0.2 })
+    .rect(0, 2, LINE_LENGTH, 1)
     .fill(0xffffff);
   const streak = new Graphics().rect(0, 0, 10, 1.5).fill(0xffffff);
   const make = (g: Graphics) => {
@@ -22,5 +49,5 @@ export function makeTextures(renderer: Renderer): Textures {
     g.destroy();
     return t;
   };
-  return { orb: make(orb), streak: make(streak) };
+  return { orb: make(orb), streak: make(streak), glow: make(glow), line: make(line) };
 }

@@ -2,12 +2,14 @@ import { WEAPONS } from '../weapons/weapons';
 import { BOMB_SVG, iconSvg } from './icons';
 
 /**
- * The control strip under the playfield on touch screens: weapon buttons on the left
- * (press and hold one to fire it), then the bomb button, and a move pad on the right. A drag anywhere outside
+ * The control strip under the playfield on touch screens. On the left, a 2 × 2 square of
+ * buttons: up to three weapons (press and hold one to fire it) and the bomb, always in the
+ * bottom right corner. The rest is the move pad. A drag anywhere outside
  * the buttons moves the ship (core/touch.ts); only the weapon buttons fire.
  */
 export class TouchControls {
   readonly el: HTMLElement;
+  private buttons: HTMLElement;
   private weapons: HTMLElement;
   private bomb: HTMLButtonElement;
   /** The weapon (index into WEAPONS) whose button is held, by pointer. */
@@ -23,9 +25,12 @@ export class TouchControls {
     this.el = document.createElement('div');
     this.el.className = 'touch-controls';
     this.el.innerHTML = `
-      <div class="touch-weapons" aria-label="Weapons: press and hold to fire"></div>
-      <button type="button" class="touch-bomb" hidden>${BOMB_SVG}<span></span></button>
+      <div class="touch-buttons" hidden>
+        <div class="touch-weapons" aria-label="Weapons: press and hold to fire"></div>
+        <button type="button" class="touch-bomb" hidden>${BOMB_SVG}<span></span></button>
+      </div>
       <div class="touch-pad" aria-hidden="true"><span>drag to move</span></div>`;
+    this.buttons = this.el.querySelector('.touch-buttons')!;
     this.weapons = this.el.querySelector('.touch-weapons')!;
     this.bomb = this.el.querySelector('.touch-bomb')!;
     this.bomb.addEventListener('pointerdown', (e) => {
@@ -44,9 +49,11 @@ export class TouchControls {
     this.bomb.setAttribute('aria-label', `Bomb, ${left ?? 0} left`);
   }
 
-  /** Shows one button per weapon you own (indices into WEAPONS), or none. */
-  setWeapons(own: number[]): void {
+  /** Shows one button per weapon you own (indices into WEAPONS), or none. `levels` is by the same index. */
+  setWeapons(own: number[], levels: number[] = []): void {
     this.release();
+    // With no buttons, the pad takes the whole strip.
+    this.buttons.hidden = own.length === 0;
     this.weapons.replaceChildren(
       ...own.map((w) => {
         const def = WEAPONS[w];
@@ -54,9 +61,9 @@ export class TouchControls {
         b.type = 'button';
         b.className = 'touch-weapon';
         b.style.setProperty('--weapon', `#${def.color.toString(16).padStart(6, '0')}`);
-        b.innerHTML = `${iconSvg(def.id)}<span></span>`;
+        b.innerHTML = `${iconSvg(def.id)}<span></span>${levels[w] > 1 ? `<b>Lv${levels[w]}</b>` : ''}`;
         b.querySelector('span')!.textContent = def.name;
-        b.setAttribute('aria-label', `Fire ${def.name}`);
+        b.setAttribute('aria-label', `Fire ${def.name}${levels[w] > 1 ? `, level ${levels[w]}` : ''}`);
         b.addEventListener('pointerdown', (e) => {
           e.preventDefault();
           b.setPointerCapture(e.pointerId);

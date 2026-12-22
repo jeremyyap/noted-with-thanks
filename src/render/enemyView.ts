@@ -1,17 +1,18 @@
 import { Container, Graphics } from 'pixi.js';
 import type { Enemy } from '../enemies/enemy';
 import { SHIELDS } from '../shields/shields';
-import { drawEnvelope } from './shapes';
+import { drawEnvelope, mix, NEON_LINE, neon } from './shapes';
 
 interface Sprite {
   root: Container;
   body: Graphics;
   ring: Graphics;
   bar: Graphics;
+  /** The shield it was last drawn for. */
   type: string;
 }
 
-/** One small container per enemy: envelope icon, shield ring (style per shield type), shield bar. */
+/** One small container per enemy: envelope in its shield's colour, shield ring (style per shield type), shield bar. */
 export class EnemyView {
   readonly view = new Container();
   private sprites = new Map<number, Sprite>();
@@ -23,7 +24,7 @@ export class EnemyView {
       seen.add(e.id);
       let sp = this.sprites.get(e.id);
       if (!sp) {
-        sp = this.make(e);
+        sp = this.make();
         this.sprites.set(e.id, sp);
       }
       sp.root.position.set(e.x, e.y);
@@ -37,20 +38,12 @@ export class EnemyView {
     }
   }
 
-  private make(e: Enemy): Sprite {
+  private make(): Sprite {
     const root = new Container();
     const body = new Graphics();
     const ring = new Graphics();
     const bar = new Graphics();
-    const r = e.shield.radius;
-    // Enemies are emails: an envelope icon inside a circular shield.
-    if (e.kind === 'boss') drawEnvelope(body, 60, 40);
-    else {
-      // Small (swarm) enemies get a smaller envelope so it stays inside the shield.
-      const w = Math.min(26, r * 1.2);
-      drawEnvelope(body, w, w * 0.7);
-    }
-    bar.position.set(-r, -r - 10);
+    // Enemies are emails: an envelope inside a circular shield (drawn in drawShield).
     root.addChild(body, ring, bar);
     this.view.addChild(root);
     return { root, body, ring, bar, type: '' };
@@ -64,60 +57,63 @@ export class EnemyView {
     const frac = s.max > 0 ? s.value / s.max : 0;
     const flash = e.flash > 0 ? 0.5 : 0;
     const locked = s.locked > 0;
-    const alpha = locked ? 0.25 + 0.25 * Math.sin(tick * 0.5) : 0.35 + 0.5 * frac + flash;
+    const alpha = locked ? 0.25 + 0.25 * Math.sin(tick * 0.5) : Math.min(1, 0.5 + 0.45 * frac + flash);
+
+    if (sp.type !== s.type) {
+      // A new sprite, or a boss changing shields: the envelope takes the shield's colour.
+      sp.type = s.type;
+      // Small (swarm) enemies get a smaller envelope so it stays inside the shield.
+      const w = e.kind === 'boss' ? 58 : Math.min(26, r * 1.2);
+      drawEnvelope(sp.body, w, w * 0.68, mix(c, 0xffffff, 0.3));
+      sp.bar.position.set(-r, -r - 10);
+    }
+    sp.body.alpha = Math.min(1, alpha + 0.15);
 
     const g = sp.ring.clear();
-    g.circle(0, 0, r).fill({ color: c, alpha: 0.06 + flash * 0.3 });
-    if (s.type === 'plain') {
-      g.circle(0, 0, r).stroke({ width: 2.5, color: c, alpha });
+    const line = r < 18 ? NEON_LINE * 0.8 : e.kind === 'boss' ? NEON_LINE * 1.3 : NEON_LINE;
+    /** A neon circle: radius, share of the shield's alpha, width. */
+    const ring = (radius: number, k = 1, width = line) => neon(g, (p) => p.circle(0, 0, radius), c, alpha * k, width);
+    g.circle(0, 0, r).fill({ color: c, alpha: 0.07 + flash * 0.4 });
+    if (s.type === 'plain' || s.type === 'disruption') {
+      // Disruption: told from Plain by its orange.
+      ring(r);
     } else if (s.type === 'alignment') {
       // Alignment: a double ring, an echo of an echo.
-      g.circle(0, 0, r).stroke({ width: 2, color: c, alpha });
-      g.circle(0, 0, r * 0.78).stroke({ width: 1.5, color: c, alpha: alpha * 0.7 });
+      ring(r);
+      ring(r * 0.78, 0.7, line * 0.7);
     } else if (s.type === 'granularity') {
       // Granularity: a heavy ring that breathes slowly.
-      g.circle(0, 0, r).stroke({ width: 4 + Math.sin(tick * 0.03), color: c, alpha });
+      ring(r, 1, line * 2 + 0.6 * Math.sin(tick * 0.03));
     } else if (s.type === 'resilience') {
       // Resilience: a ring, plus a pulsing inner ring while it is regenerating.
-      g.circle(0, 0, r).stroke({ width: 2.5, color: c, alpha });
+      ring(r);
       const regen = SHIELDS.resilience.regen!;
       if (s.sinceHit > regen.delay && s.value < s.max) {
         const k = (tick % 30) / 30;
-        g.circle(0, 0, r * (0.4 + 0.55 * k)).stroke({ width: 2, color: c, alpha: 0.7 * (1 - k) });
-      }
-    } else if (s.type === 'disruption') {
-      // Disruption: a ring with a little crown of three points on top.
-      g.circle(0, 0, r).stroke({ width: 2.5, color: c, alpha });
-      for (const dx of [-0.45, 0, 0.45]) {
-        const x = dx * r;
-        const y = -Math.sqrt(r * r - x * x);
-        g.poly([x - 3, y + 1, x, y - (dx === 0 ? 8 : 6), x + 3, y + 1]).fill({ color: c, alpha });
+        ring(r * (0.4 + 0.55 * k), 1 - k);
       }
     } else if (s.type === 'synergy') {
       // Synergy: two rings, the outer one slowly pulsing outward.
-      g.circle(0, 0, r).stroke({ width: 2.5, color: c, alpha });
+      ring(r);
       const k = (tick % 60) / 60;
-      g.circle(0, 0, r + 2 + 8 * k).stroke({ width: 1.5, color: c, alpha: alpha * (1 - k) });
+      ring(r + 2 + 8 * k, 1 - k, line * 0.6);
     } else if (s.type === 'leverage') {
-      g.circle(0, 0, r).stroke({ width: 2, color: c, alpha });
-      g.circle(0, 0, r - 5).stroke({ width: 1, color: c, alpha: alpha * 0.7 });
+      ring(r);
+      ring(r - 5, 0.7, line * 0.6);
     } else {
       // Blitz: dashed ring that slowly turns, plus an inner arc showing stored charge.
       const dashes = 12;
       const rot = tick * 0.01;
-      for (let i = 0; i < dashes; i++) {
-        const a0 = rot + (i / dashes) * Math.PI * 2;
-        g.moveTo(Math.cos(a0) * r, Math.sin(a0) * r)
-          .arc(0, 0, r, a0, a0 + (Math.PI * 2) / dashes / 2)
-          .stroke({ width: 2.5, color: c, alpha });
-      }
+      const path = (p: Graphics) => {
+        for (let i = 0; i < dashes; i++) {
+          const a0 = rot + (i / dashes) * Math.PI * 2;
+          p.moveTo(Math.cos(a0) * r, Math.sin(a0) * r).arc(0, 0, r, a0, a0 + (Math.PI * 2) / dashes / 2);
+        }
+      };
+      neon(g, path, c, alpha, line);
       const ch = s.charge / s.burstThreshold;
       if (ch > 0) {
-        g.moveTo(0, -(r - 5)).arc(0, 0, r - 5, -Math.PI / 2, -Math.PI / 2 + ch * Math.PI * 2).stroke({
-          width: 3,
-          color: 0xffffff,
-          alpha: 0.4 + 0.5 * ch,
-        });
+        neon(g, (p) => p.moveTo(0, -(r - 5)).arc(0, 0, r - 5, -Math.PI / 2, -Math.PI / 2 + ch * Math.PI * 2), 0xdfe4ff, 0.4 + 0.5 * ch, line);
       }
     }
     const w = r * 2;

@@ -15,13 +15,17 @@ import { ENEMY_COLOR } from './enemies/patterns';
 import { createPlayer, movePlayer, spendBomb, type Player } from './player';
 import type { Touch } from './core/touch';
 import { Sfx } from './audio/sfx';
+import { Bloom } from './render/bloom';
+import { BottomGlow } from './render/bottomGlow';
 import { BulletView } from './render/bulletView';
 import { Effects } from './render/effects';
 import { EnemyView } from './render/enemyView';
+import type { Pull } from './render/gridField';
+import { GridView } from './render/gridView';
 import { LanceView } from './render/lanceView';
 import { ShotLookView } from './render/shotLookView';
 import { BOMB_COLOR, Hud } from './render/hud';
-import { drawHitbox, drawPlayerShip } from './render/shapes';
+import { drawHitbox, drawPlayerShip, neon } from './render/shapes';
 import { makeTextures } from './render/textures';
 import { WindView } from './render/windView';
 import {
@@ -187,7 +191,10 @@ export class Game implements Arena {
   private enemyView = new EnemyView();
   private windView: WindView;
   private hud = new Hud(WEAPONS);
-  private fx = new Effects();
+  private fx = new Effects(new Rng(7));
+  private grid: GridView;
+  private bottomGlow = new BottomGlow();
+  private bloom: Bloom;
   private sfx = new Sfx();
 
   constructor(
@@ -200,17 +207,23 @@ export class Game implements Arena {
     this.lanceView = new LanceView(this.pool);
     this.shotLookView = new ShotLookView(this.pool);
     this.windView = new WindView(tex, new Rng(99));
+    this.grid = new GridView(tex);
     drawPlayerShip(this.playerShip);
     drawHitbox(this.playerHitbox, PLAYER.hitbox);
 
+    // Everything that glows. Bullets don't go in: theirs is a fixed glow drawn under
+    // them, so however much is on screen their shapes stay sharp.
+    const glowing = new Container();
+    glowing.addChild(this.tetherView, this.enemyView.view, this.fx.view, this.beamView, this.playerShip);
+    this.bloom = new Bloom(app.renderer, glowing);
     const world = new Container();
     world.addChild(
+      this.grid.view,
+      this.bottomGlow.view,
       this.windView.view,
-      this.tetherView,
-      this.enemyView.view,
-      this.fx.view,
-      this.beamView,
-      this.playerShip,
+      this.bloom.view,
+      glowing,
+      this.bulletView.glowView,
       this.shotLookView.view,
       this.bulletView.view,
       this.lanceView.view,
@@ -238,6 +251,8 @@ export class Game implements Arena {
     this.captionTicks = 0;
     this.clearIn = -1;
     this.fx.clear();
+    this.grid.reset();
+    this.bottomGlow.reset();
     if (this.sandbox) {
       this.god = true;
       this.restartSandbox();
@@ -368,6 +383,16 @@ export class Game implements Arena {
   /** Larger text for a playfield drawn small (phones, small windows). */
   setLargeText(on: boolean): void {
     this.hud.setLarge(on);
+  }
+
+  /** The page shows weapon buttons under the playfield (touch screens). */
+  useTouchControls(): void {
+    this.hud.setTouch();
+  }
+
+  /** Level of each weapon, by index into WEAPONS (1 = base). */
+  weaponLevels(): number[] {
+    return WEAPONS.map((w) => this.run?.levels[w.id] ?? 1);
   }
 
   /** Pauses or resumes play (P, Escape, or the pause button on touch screens). */
@@ -502,6 +527,9 @@ export class Game implements Arena {
     if (input.wasPressed('F3', 'Backquote')) this.debug.toggle();
     if (input.wasPressed('KeyM')) this.sfx.muted = !this.sfx.muted;
 
+    // The background keeps settling between levels.
+    if (this.state !== 'paused') this.stepBackground();
+
     if (this.state === 'title' || this.state === 'gameover' || this.state === 'clear') {
       if (input.wasPressed('KeyZ', 'Enter', 'Space') || tapped) this.start();
       return;
@@ -555,6 +583,19 @@ export class Game implements Arena {
 
   // ---------------------------------------------------------------- update
 
+  /** The background: enemies pull the grid in, and Disruption shields light the bottom edge. The ship leaves it alone: bending it as you move was distracting (playtest). */
+  private stepBackground(): void {
+    const pulls: Pull[] = this.enemies.map((e) => ({
+      x: e.x,
+      y: e.y,
+      reach: e.shield.radius * 3.5,
+      force: e.kind === 'boss' ? 1.7 : 0.75,
+      color: SHIELDS[e.shield.type].color,
+    }));
+    this.grid.step(pulls);
+    this.bottomGlow.step(this.enemies.some((e) => e.shield.type === 'disruption'));
+  }
+
   /** Clears every enemy and reflected bullet. With none on screen the bomb is kept. */
   private useBomb(): void {
     const p = this.player;
@@ -564,6 +605,7 @@ export class Game implements Arena {
     this.fx.ring(p.x, p.y, 10, H * 1.2, 45, 0xffffff, 8);
     this.fx.ring(p.x, p.y, 10, H * 0.9, 45, BOMB_COLOR, 5);
     this.fx.ring(p.x, p.y, 10, H * 0.5, 35, BOMB_COLOR, 3);
+    this.grid.field.push(p.x, p.y, 5);
     this.sfx.play('bomb', this.tickCount);
     this.onEvent({ type: 'bomb' });
   }
@@ -840,9 +882,11 @@ export class Game implements Arena {
     }
     if (result === 'reflect') {
       this.fx.ring(hx, hy, 2, 12, 12, color);
+      this.fx.sparks(hx, hy, color);
       this.sfx.play('reflect', this.tickCount);
     } else if (result === 'burst') {
       this.fx.ring(e.x, e.y, e.shield.radius, e.shield.radius + 30, 18, color, 3);
+      this.grid.field.push(e.x, e.y, 1.3);
       this.sfx.play('burst', this.tickCount);
     }
     this.checkBreak(e);
@@ -854,6 +898,8 @@ export class Game implements Arena {
     if (e.alive && e.shield.value <= 0 && e.shield.locked === 0) {
       this.fx.ring(e.x, e.y, e.shield.radius * 0.5, e.shield.radius * 2.6, 30, color, 4);
       this.fx.ring(e.x, e.y, 4, e.shield.radius * 1.6, 22, 0xffffff, 2);
+      this.fx.shatter(e.x, e.y, color);
+      this.grid.field.push(e.x, e.y, e.kind === 'boss' ? 4 : 2.5);
       if (advancePhase(e)) {
         this.sfx.play('phase', this.tickCount);
         if (e.kind === 'boss') {
@@ -863,6 +909,7 @@ export class Game implements Arena {
         }
       } else {
         e.alive = false;
+        this.grid.markError(e.x, e.y, color);
         this.score += e.score;
         this.sfx.play('break', this.tickCount);
       }
@@ -875,6 +922,7 @@ export class Game implements Arena {
     p.invuln = PLAYER.invulnTicks;
     this.fx.ring(p.x, p.y, 4, 120, 40, 0xffffff, 3);
     this.fx.ring(p.x, p.y, 4, 70, 30, 0xff6b8a, 2);
+    this.grid.field.push(p.x, p.y, 4);
     this.sfx.play('hit', this.tickCount);
     // Clear every enemy and reflected bullet so the respawn is fair.
     this.clearEnemyBullets();
@@ -957,8 +1005,7 @@ export class Game implements Arena {
     const top = this.beamTop;
     const bottom = p.y - 12;
     if (bottom <= top) return;
-    g.rect(p.x - 3, top, 6, bottom - top).fill({ color: PLAYER_SHOT, alpha: 0.45 });
-    g.rect(p.x - 1, top, 2, bottom - top).fill({ color: 0xffffff, alpha: 0.8 });
+    neon(g, (b) => b.moveTo(p.x, bottom).lineTo(p.x, top), PLAYER_SHOT, 0.6, 4);
     if (top > 0) g.circle(p.x, top, 5 + (this.tickCount % 4)).fill({ color: 0xffffff, alpha: 0.5 });
   }
 
@@ -978,13 +1025,16 @@ export class Game implements Arena {
     this.enemyView.sync(this.enemies, this.tickCount);
     this.windView.sync(this.wind);
     this.fx.draw();
+    this.grid.draw(playing ? p : null);
+    this.bottomGlow.draw();
+    this.bloom.update();
     this.hud.sync({
       score: this.score,
       lives: p.lives,
       bombs: p.bombs,
       weapon: p.weapon,
       loadout: this.loadout(),
-      levels: WEAPONS.map((w) => this.run?.levels[w.id] ?? 1),
+      levels: this.weaponLevels(),
       windX: Math.round(this.wind.x * 20) / 20,
       windY: Math.round(this.wind.y * 20) / 20,
       banner: this.banner(),

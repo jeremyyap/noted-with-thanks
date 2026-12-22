@@ -21,6 +21,8 @@ export class LanceView {
       const ty = b.y - (b.vy / s) * b.length;
       g.moveTo(tx, ty).lineTo(b.x, b.y).stroke({ width: b.radius * 2, color: b.tint, cap: 'round' });
       g.moveTo(tx, ty).lineTo(b.x, b.y).stroke({ width: Math.max(1, b.radius * 0.7), color: 0xffffff, alpha: 0.7, cap: 'round' });
+      // A faint halo.
+      g.moveTo(tx, ty).lineTo(b.x, b.y).stroke({ width: b.radius * 2 + 7, color: b.tint, alpha: 0.18, cap: 'round' });
     }
   }
 }
