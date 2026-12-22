@@ -1012,13 +1012,13 @@ export function fillerPool(name: string): FillerThread[] {
       ],
     },
     {
-      subject: 'RE: RE: Goodbye and thank you! (Desmond) 👋',
+      subject: 'RE: RE: RE: Goodbye and thank you! (Desmond) 👋',
       unread: false,
       emails: [
         m('Desmond Chua', 'Strategy', 5 * D + 2 * H, "Dear all,\n\nAfter 11 wonderful years, today is my last day. I came here for a job, and I leave with a family.\n\nThank you for the laughs, the lessons and the laksa. This is not goodbye, but see you again!\n\nDesmond"),
         m('Desmond Chua', 'Strategy', 4 * D + 2 * H, "Dear all,\n\nSee you again! My Exit Clearance Form needs 9 signatures, and I have 2. I am back at my desk until it is done.\n\nThank you for the farewell lunch yesterday.\n\nDesmond"),
-        m('Jasmine Teo', 'Executive Assistant', 3 * D + 2 * H, "Dear all,\n\nThis is Desmond. My account has been deactivated, so I am using Jasmine's. I have 8 signatures. The last one is from my reporting officer, whose post is vacant.\n\nDoes anyone know who is covering?\n\nDesmond"),
-        m('HR Onboarding', 'Human Resources', D + 2 * H, 'Hi all,\n\nPlease join us in welcoming Desmond Chua, who rejoins Strategy today as the reporting officer for his previous post. His first task will be to sign a form.\n\nRegards,\nHR Onboarding'),
+        m('Jasmine Teo', 'Executive Assistant', 3 * D + 2 * H, "Dear all,\n\nThis is Desmond. My account has been deactivated, so I am using Jasmine's. I have 8 signatures. The last one is from Patrick, who left in March. His own form is still pending, so he should be around.\n\nHas anyone seen Patrick?\n\nDesmond"),
+        m('Social Committee', 'Staff Recreation Club', D + 2 * H, "Hi all,\n\nDesmond's farewell lunch will now be held every Friday, until further notice.\n\nDesmond, we would also like to borrow back your farewell gift, as Mei Ling is leaving this week.\n\nCheers,\nSocial Committee"),
       ],
     },
     {
