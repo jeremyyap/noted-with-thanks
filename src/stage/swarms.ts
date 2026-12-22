@@ -56,13 +56,17 @@ function shuffled<T>(r: Rng, xs: readonly T[]): T[] {
  * Dresses a swarm. It is split into 1 to 3 groups, from the inside out (as many as its
  * formation has parts, or fewer, with neighbouring parts joined), and each group wears a
  * shield of its own: the main one, and others drawn from the special shields given and
- * Plain. Which goes where is random, but Synergy and Alignment take the inner groups.
+ * Plain. Which goes where is random, but Synergy and Alignment take the inner groups, and
+ * Synergy is never alone.
  */
 export function dressSwarm(r: Rng, { shape, rating }: (typeof SWARMS)[number], main: ShieldId, specials: readonly ShieldId[]): Swarm {
   const parts = groupCount(shape);
   const others = shuffled(r, [...new Set<ShieldId>(['plain', ...specials])].filter((s) => s !== main));
-  const groups = r.int(1, Math.min(parts, others.length + 1));
-  const drawn = shuffled(r, [main, ...others.slice(0, groups - 1)]);
+  const count = r.int(1, Math.min(parts, others.length + 1));
+  // Synergy only does something for other shields, so on its own it gets Plain ones to protect.
+  const lonely = count === 1 && main === 'synergy';
+  const drawn = lonely ? [main, 'plain' as const] : shuffled(r, [main, ...others.slice(0, count - 1)]);
+  const groups = drawn.length;
   const worn = [...drawn.filter((s) => INNER_FIRST.includes(s)), ...drawn.filter((s) => !INNER_FIRST.includes(s))];
 
   // Where one group ends and the next begins: at a random choice of the borders between parts.

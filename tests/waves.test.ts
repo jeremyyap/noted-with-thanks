@@ -193,6 +193,17 @@ describe('swarms', () => {
     }
   });
 
+  it('Synergy is never the only shield: on its own it is on the inside, with Plain round it', () => {
+    for (const sw of SWARMS) {
+      for (const d of [...dressed(sw, ['synergy']), ...dressed(sw, ['synergy', 'blitz', 'leverage'])]) {
+        expect(new Set(d.shields).size).toBeGreaterThanOrEqual(2);
+        expect(d.shields[0]).toBe('synergy');
+      }
+      // The others still can be.
+      expect(dressed(sw, ['blitz']).some((d) => new Set(d.shields).size === 1)).toBe(true);
+    }
+  });
+
   it('is all Plain when no special shield is allowed', () => {
     for (const sw of SWARMS) expect(new Set(dressSwarm(new Rng(1), sw, 'plain', []).shields)).toEqual(new Set(['plain']));
   });
