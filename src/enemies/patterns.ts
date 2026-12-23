@@ -18,9 +18,9 @@ export interface ShotStyle {
   /** Where in its wave a sine shot starts (radians). */
   phase?: number;
   tint?: number;
-  /** Homing: turns toward the player by up to turnRate a tick, for homeTicks ticks. */
-  turnRate?: number;
-  homeTicks?: number;
+  /** Homing: turns toward the player, in a circle of radius turnRadius (px) at the tightest, for the first homeDist px of its flight. */
+  turnRadius?: number;
+  homeDist?: number;
   /** Homes on a point this far to the side of the player. */
   homeDX?: number;
   /** Bounces off the sides, and this many times off the bottom, keeping this share of its falling speed. */
@@ -55,8 +55,8 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
   b.phase = st.phase ?? 0;
   b.faction = 'enemy';
   b.tint = st.tint ?? ENEMY_COLOR;
-  b.turnRate = st.turnRate ?? 0;
-  b.homeTicks = st.homeTicks ?? 0;
+  b.turnRadius = st.turnRadius ?? 0;
+  b.homeDist = st.homeDist ?? 0;
   b.homeDX = st.homeDX ?? 0;
   b.bounciness = st.bounciness ?? 0;
   b.bounces = st.bounces ?? 0;

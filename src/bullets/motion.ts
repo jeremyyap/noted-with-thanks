@@ -55,18 +55,26 @@ export function stepBullet(b: Bullet): void {
 }
 
 /**
- * Homing: turns the bullet toward (tx, ty) by at most turnRate radians, keeping its
- * speed, while it has homing ticks left. Does nothing for non-homing bullets.
+ * Homing: turns the bullet toward (tx, ty), keeping its speed, while it has homing distance
+ * left. It turns by the distance it flies, not by the tick, so a slower bullet follows the
+ * same curve, just later. One that speeds up homes at its top speed's pace all along, even
+ * while it waits. Does nothing for non-homing bullets.
  */
 export function steerToward(b: Bullet, tx: number, ty: number): void {
-  if (b.turnRate <= 0 || b.homeTicks <= 0) return;
-  b.homeTicks--;
+  if (b.turnRadius <= 0 || b.homeDist <= 0) return;
+  const pace = b.motion === 'accel' ? b.maxSpeed : Math.hypot(b.vx, b.vy);
+  // Only as far as it still homes, so where it stops doesn't depend on its speed either.
+  const flown = Math.min(pace, b.homeDist);
+  b.homeDist -= flown;
+  // Sums of many small steps aren't exact.
+  if (b.homeDist < 1e-6) b.homeDist = 0;
+  const most = flown / b.turnRadius;
   const s = Math.hypot(b.vx, b.vy);
   if (s === 0) return;
   const cur = Math.atan2(b.vy, b.vx);
   const want = Math.atan2(ty - b.y, tx - b.x);
   const diff = Math.atan2(Math.sin(want - cur), Math.cos(want - cur));
-  const a = cur + Math.max(-b.turnRate, Math.min(b.turnRate, diff));
+  const a = cur + Math.max(-most, Math.min(most, diff));
   b.vx = Math.cos(a) * s;
   b.vy = Math.sin(a) * s;
 }

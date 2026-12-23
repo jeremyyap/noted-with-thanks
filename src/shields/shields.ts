@@ -366,21 +366,10 @@ export function copyEcho(
  * player homing stops; a type with echoHoming homes on the player instead.
  */
 function armEcho(e: Bullet): void {
-  const def = e.shot ? SHOTS[e.shot] : null;
-  const h = def?.echoHoming;
+  const h = e.shot ? SHOTS[e.shot].echoHoming : undefined;
   e.homeDX = e.homeDY = 0;
-  if (h && def) {
-    // echoHoming is tuned for a plain echo. A slower or faster echo turns in
-    // proportion to its speed, so it curves the same way (and homes over the same
-    // distance), just slower or faster: the replay rule applied to homing.
-    const plain = reflectSpeed(def.spec.speed);
-    const k = plain > 0 ? Math.hypot(e.vx, e.vy) / plain : 1;
-    e.turnRate = h.turnRate * k;
-    e.homeTicks = k > 0 ? Math.round(h.ticks / k) : h.ticks;
-  } else {
-    e.turnRate = 0;
-    e.homeTicks = 0;
-  }
+  e.turnRadius = h?.turnRadius ?? 0;
+  e.homeDist = h?.dist ?? 0;
 }
 
 /**
@@ -429,8 +418,8 @@ function copyOf(src: Bullet, pool: BulletPool): Bullet | null {
   b.shot = src.shot;
   b.tint = src.tint;
   b.emit = src.emit;
-  b.turnRate = src.turnRate;
-  b.homeTicks = src.homeTicks;
+  b.turnRadius = src.turnRadius;
+  b.homeDist = src.homeDist;
   b.anchor = src.anchor;
   b.anchorX = src.anchorX;
   b.anchorY = src.anchorY;

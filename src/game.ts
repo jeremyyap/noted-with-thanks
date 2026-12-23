@@ -873,7 +873,7 @@ export class Game implements Arena {
     for (let i = pool.count - 1; i >= 0; i--) {
       const b = pool.active[i];
       // A Disruption echo holds its homing until it has wrapped, so it flies off the top first.
-      if (b.homeTicks > 0 && b.wraps === 0) {
+      if (b.homeDist > 0 && b.wraps === 0) {
         // Player shots home on the nearest enemy; enemy bullets on the player, plus
         // their own offset if they're in a fan.
         if (b.faction === 'player') {
