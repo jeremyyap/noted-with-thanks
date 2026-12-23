@@ -3,9 +3,10 @@ import { BulletPool } from '../src/bullets/pool';
 import { H, W } from '../src/config';
 import { Rng } from '../src/core/rng';
 import { cleanSeed } from '../src/core/seed';
-import type { Enemy } from '../src/enemies/enemy';
+import { advancePhase, type Enemy } from '../src/enemies/enemy';
 import { applyCard, filteredChance, newRun, offerCards, type Run } from '../src/run/run';
 import { runSeed, SECRETS, secretOf } from '../src/run/secrets';
+import { pickTip } from '../src/run/tips';
 import { hitShield, makeShield, SHIELDS, type ShieldId } from '../src/shields/shields';
 import type { Arena } from '../src/stage/arena';
 import { levelScript } from '../src/stage/levels';
@@ -72,6 +73,52 @@ describe('secret seeds', () => {
       for (const at of [1, 2, 3]) expect(worn(at), name).not.toContain('plain');
     }
     expect(new Set(enemiesOf(secretRun('')).map((e) => e.shield.type))).toEqual(new Set(['plain']));
+  });
+
+  it('waiting enemies out: every wave and each boss bar is gone after 20 seconds, with nothing to shoot', () => {
+    const secret = SECRETS.find((s) => s.waitOut)!;
+    const run = secretRun(secret.seed);
+    const limit = secret.waitOut! * 60;
+    /** How long each wave lasted, and how many bars its enemies had. */
+    const waves: { ticks: number; bars: number }[] = [];
+    const captions: string[] = [];
+    const clocks: number[] = [];
+    let enemies: Enemy[] = [];
+    let building: Enemy[] | null = null;
+    const a = {
+      pool: new BulletPool(10),
+      rng: new Rng(3),
+      player: { x: W / 2, y: H - 80 },
+      enemyCount: () => enemies.length,
+      finalBursting: () => false,
+      spawn: (e: Enemy) => ((building ?? enemies).push(e), e),
+      build(spawnWave: () => void) {
+        const built: Enemy[] = (building = []);
+        spawnWave();
+        building = null;
+        return built;
+      },
+      retreatAll: () => expect.unreachable('they should not fly off'),
+      runDown(left: number) {
+        expect(left).toBeLessThan(1);
+        expect(left).toBeGreaterThanOrEqual(0);
+        waves[waves.length - 1].ticks++;
+        if (left === 0) enemies = enemies.filter((e) => advancePhase(e));
+      },
+      caption: (text: string) => captions.push(text),
+      beginSection() {},
+      beginWave: (clock: number) => (clocks.push(clock), waves.push({ ticks: 0, bars: Math.max(...enemies.map((e) => e.phases.length)) })),
+      waveClear() {},
+      sectionClear() {},
+      stageClear() {},
+    } as unknown as Arena;
+    for (run.at = 0; run.at < run.route.length; run.at++) for (const _ of levelScript(a, run));
+    expect(waves.length).toBeGreaterThan(30);
+    for (const w of waves) expect(w.ticks).toBe(limit * w.bars);
+    // Waiting earns no speed bonus, and nothing explains what happens when you shoot.
+    expect(new Set(clocks)).toEqual(new Set([0]));
+    expect(captions.filter((c) => /shoot|NEW SHIELD/i.test(c))).toEqual([]);
+    for (let i = 0; i < 200; i++) expect(pickTip(new Rng(i), null, false).firing).toBeFalsy();
   });
 
   it('UNSUBSCRIBE: no shield sends anything back', () => {

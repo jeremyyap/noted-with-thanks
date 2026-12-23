@@ -934,7 +934,7 @@ export function fillerPool(name: string): FillerThread[] {
           'Michelle Goh',
           'Head of Corporate Communications',
           3 * D + 7 * H,
-          "Hi everyone! 🔥\n\nJoin us for a cosy, unscripted fireside chat with our Director, Mr Ong Boon Keat, on leadership, **resilience** and the power of showing up in person.\n\nAsk him anything! Please submit your questions by Wednesday at questionnaire.gov.sg/fireside, so that we can approve them and prepare the unscripted answers.\n\nMichelle",
+          "Hi everyone! 🔥\n\nJoin us for a cosy, unscripted fireside chat with our Director, Mr Ong Boon Keat, on leadership, **resilience** and the power of showing up in person.\n\nAsk him anything! Please submit your questions by Wednesday at questionnaire.gov.sg/fireside, so that we can approve them and prepare the unscripted answers.\n\nThose joining on Teams will be kept **on mute** throughout, so that the conversation can flow.\n\nMichelle",
         ),
         m('Nur Aisyah', 'Facilities Manager', 3 * D + 6 * H, 'Hi Michelle,\n\nPls note that fires are not allowed in the Training Room.\n\nRegards,\nNur Aisyah\nFacilities Manager'),
         m('Michelle Goh', 'Head of Corporate Communications', 3 * D + 6 * H - 15, "Thanks for flagging! 🙌 We'll play a video of a fireplace instead.\n\nMichelle"),

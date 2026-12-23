@@ -13,6 +13,8 @@ export interface Arena {
   spawn(e: Enemy): Enemy;
   /** Sends every enemy still on screen away (wave timed out). */
   retreatAll(): void;
+  /** Leaves every shield on screen this share of its size (0-1); at 0 they break. */
+  runDown(left: number): void;
   caption(text: string, ticks?: number): void;
   /** Runs `spawnWave`, collecting what it spawns instead of putting it on screen. */
   build(spawnWave: () => void): Enemy[];

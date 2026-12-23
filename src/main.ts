@@ -136,7 +136,7 @@ async function boot(): Promise<void> {
         pick = e;
         if (mailWindow.offsetParent === null) {
           if (!popNew('Reply', () => game.openForm())) game.openForm();
-        } else mail.showReply(`or press Z · then ${e.first ? 'choose your weapon' : 'choose 1 of 3 on the request form'}`, () => game.openForm());
+        } else mail.showReply(`or press Z${!e.cards.length ? '' : e.first ? ' · then choose your weapon' : ' · then choose 1 of 3 on the request form'}`, () => game.openForm());
         break;
       }
       case 'form':
@@ -145,6 +145,9 @@ async function boot(): Promise<void> {
         if (pick) choice.show(pick.cards, pick.first ? 'CHOOSE YOUR WEAPON' : 'CHOOSE ONE', pick.next);
         break;
       case 'picked':
+        // With nothing to choose, the form never opened.
+        mail.hideReply();
+        popup.hide();
         choice.hide();
         break;
       case 'gameover':

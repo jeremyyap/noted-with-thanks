@@ -40,9 +40,21 @@ const SECTIONS = 3;
 /** Seconds on the clock for each level's boss, by place in the run: only for the speed bonus, as bosses never leave. */
 const BOSS_CLOCK = [45, 60, 70, 80, 90];
 
-/** Waits until every enemy is gone; after `limit` ticks the survivors fly off. */
-function* waitClear(a: Arena, limit = Infinity): ScriptGen {
+/** The same in ticks. Waiting a boss out earns no speed bonus. */
+const bossClock = (run: Run) => (run.secret?.waitOut ? 0 : BOSS_CLOCK[run.at] * 60);
+
+/**
+ * Waits until every enemy is gone; after `limit` ticks the survivors fly off. With a secret seed
+ * that has you wait them out, their shields run down by themselves instead, a boss's one by one.
+ */
+function* waitClear(a: Arena, run: Run, limit = Infinity): ScriptGen {
   let t = 0;
+  const waitOut = (run.secret?.waitOut ?? 0) * 60;
+  while (waitOut && a.enemyCount() > 0) {
+    t++;
+    a.runDown(1 - (t % waitOut || waitOut) / waitOut);
+    yield 1;
+  }
   while (a.enemyCount() > 0) {
     if (t++ === limit) a.retreatAll();
     yield 1;
@@ -54,9 +66,9 @@ function* waitClear(a: Arena, limit = Infinity): ScriptGen {
  * gone). Every wave is built up front so the game knows the section's whole shield,
  * and your email types out as that much is drained, however many waves it takes. With a
  * `shield`, each wave's enemies are resized to have that much between them. `plain` is
- * worn in place of Plain, if given. `boss`: its place in the run, if the section is a boss.
+ * worn in place of Plain, if given. `boss`: the section is a boss.
  */
-function* section(a: Arena, waves: ((a: Arena) => void)[], shield?: number, limit?: number, plain?: ShieldId, boss?: number): ScriptGen {
+function* section(a: Arena, run: Run, waves: ((a: Arena) => void)[], shield?: number, limit?: number, plain?: ShieldId, boss = false): ScriptGen {
   const built = waves.map((w) => a.build(() => w(a)));
   if (plain) for (const e of built.flat()) replacePlain(e, plain);
   if (shield) for (const wave of built) fitShields(wave, shield);
@@ -64,9 +76,9 @@ function* section(a: Arena, waves: ((a: Arena) => void)[], shield?: number, limi
   for (let i = 0; i < built.length; i++) {
     if (i > 0) yield 40;
     for (const e of built[i]) a.spawn(e);
-    if (boss !== undefined) a.beginWave(BOSS_CLOCK[boss] * 60, true);
-    else a.beginWave(limit ?? 0);
-    yield* waitClear(a, limit);
+    if (boss) a.beginWave(bossClock(run), true);
+    else a.beginWave(run.secret?.waitOut ? 0 : (limit ?? 0));
+    yield* waitClear(a, run, limit);
     // The end of a section clears the screen: let the last Blitz shield's burst play out first.
     if (i === built.length - 1) while (a.finalBursting()) yield 1;
     a.waveClear();
@@ -80,6 +92,7 @@ const randomSection = (a: Arena, run: Run, s: number, reqs: WaveRequest[]) => {
   const allowed = plain && NEEDS_SWARM.includes(plain) ? reqs.map((q) => ({ ...q, squadsOnly: false })) : reqs;
   return section(
     a,
+    run,
     pickWaves(a.rng, allowed).map((w) => (arena) => w.spawn(arena)),
     PACE[run.at].shield[s - 1],
     PACE[run.at].limit * 60,
@@ -97,6 +110,8 @@ function stageTitle(n: number, id: LevelId): string {
 
 /** Shown at the start of every run. */
 const HOW_TO_PLAY = 'Shoot at enemies to deplete their shields.\nBut beware - they will shoot back!';
+/** Instead, when you have nothing to shoot with. */
+const HOW_TO_WAIT = "You can't fire. Dodge until\ntheir shields run out!";
 
 /** Shown before the first wave with each special shield. Lines are broken by hand to fit phones: at most 46 characters. */
 export const SHIELD_INTRO: Record<Exclude<ShieldId, 'plain'>, string> = {
@@ -122,7 +137,7 @@ const introduce = (a: Arena, shield: Exclude<ShieldId, 'plain'>) =>
 function* intro(a: Arena, run: Run): ScriptGen {
   a.caption(stageTitle(1, 'intro'), 120);
   yield 120;
-  yield* explain(a, HOW_TO_PLAY);
+  yield* explain(a, run.secret?.waitOut ? HOW_TO_WAIT : HOW_TO_PLAY);
   // Every enemy wears the Plain shield: no shields are introduced yet, unless a secret seed put one in its place.
   const plain = run.secret?.plain;
   if (plain && plain !== 'plain') yield* introduce(a, plain);
@@ -140,7 +155,7 @@ function* intro(a: Arena, run: Run): ScriptGen {
 function* bossSection(a: Arena, run: Run, title: string): ScriptGen {
   a.caption(title, 200);
   yield 120;
-  yield* section(a, [() => void spawnBoss(a, run.route[run.at], departmentsOf(run), run.at, undefined, run.secret?.plain)], undefined, undefined, undefined, run.at);
+  yield* section(a, run, [() => void spawnBoss(a, run.route[run.at], departmentsOf(run), run.at, undefined, run.secret?.plain)], undefined, undefined, undefined, true);
 }
 
 /**
@@ -157,7 +172,8 @@ function* department(a: Arena, run: Run, dept: Department): ScriptGen {
       yield 60;
     }
     const shield = [FEATURED[dept], run.secondary[dept]][s - 1];
-    if (shield && shield !== 'plain' && shield !== run.secret?.plain) yield* introduce(a, shield);
+    // What a shield does only matters if you shoot at it.
+    if (shield && shield !== 'plain' && shield !== run.secret?.plain && !run.secret?.waitOut) yield* introduce(a, shield);
     yield* randomSection(
       a,
       run,
@@ -174,8 +190,8 @@ function* boss(a: Arena, run: Run): ScriptGen {
   a.caption(stageTitle(run.at + 1, 'boss'), 200);
   yield 120;
   spawnBoss(a, 'boss', departmentsOf(run));
-  a.beginWave(BOSS_CLOCK[run.at] * 60, true);
-  yield* waitClear(a);
+  a.beginWave(bossClock(run), true);
+  yield* waitClear(a, run);
   a.waveClear();
 }
 
