@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { applySpec } from '../src/bullets/bullet';
 import { BulletPool } from '../src/bullets/pool';
-import { hasTail, lookOf, WHITE } from '../src/bullets/shots';
+import { hasTail, isPale, launchShot, lookOf, SHOTS, WHITE, type ShotType } from '../src/bullets/shots';
 import { H, W } from '../src/config';
 import { Rng } from '../src/core/rng';
 import { BOSS_MOVES } from '../src/enemies/bossMoves';
-import { totalShield, WAVE_SHARE, type Enemy } from '../src/enemies/enemy';
+import { advancePhase, createEnemy, totalShield, WAVE_SHARE, type Enemy } from '../src/enemies/enemy';
 import { DEPARTMENTS, FEATURED, newRun, type LevelId } from '../src/run/run';
+import { beamHit, hitShield, SHIELDS, tickShield, type ShieldId } from '../src/shields/shields';
 import type { Arena } from '../src/stage/arena';
 import { bossGalleryFromUrl, MOVES_PER_FIGHT, pickMoves, spawnBoss } from '../src/stage/bosses';
 import { levelScript, PACE } from '../src/stage/levels';
@@ -62,7 +64,7 @@ describe('boss moves', () => {
     expect(orders.size).toBeGreaterThan(2);
   });
 
-  const moves = LEVELS.filter((id) => id !== 'intro').flatMap((id) => BOSS_MOVES[id].map((m) => ({ id, m, name: m.name })));
+  const moves = LEVELS.flatMap((id) => BOSS_MOVES[id].map((m) => ({ id, m, name: m.name })));
   it.each(moves)("$name: keeps firing, in a few colours, and never on top of you", ({ id, m }) => {
     const { a, log } = arena();
     const e = spawnBoss(a, id, ['finance', 'legal', 'audit'], 1, [m]);
@@ -86,11 +88,40 @@ describe('boss moves', () => {
     }
     expect(log.spawned).toEqual([e]);
     expect(last).toBeGreaterThan(800);
-    // White is for ordinary enemies.
-    expect(colours).not.toContain(WHITE);
+    // White is for its pushback, and cream is too close to it.
+    expect([...colours].some(isPale)).toBe(false);
     expect(colours.size).toBeGreaterThan(1);
     // Going viral has one for each time it doubles.
     expect(colours.size).toBeLessThanOrEqual(m.name === 'going viral' ? 5 : 4);
+  });
+});
+
+describe("a boss's pushback", () => {
+  const TYPES = Object.keys(SHIELDS) as ShieldId[];
+  /** Hits an enemy of this kind until its shield breaks; returns the colours of all that comes back. */
+  const pushback = (kind: 'boss' | 'grunt', shield: ShieldId, shot: ShotType) => {
+    const pool = new BulletPool(3000);
+    const ctx = { pool, rng: new Rng(1), target: { x: W / 2, y: H - 80 } };
+    // Its second bar, to check that the colour outlasts the first.
+    const e = createEnemy({ kind, phases: [{ shield: 'plain', max: 10 }, { shield, max: 40 }], move: () => {} });
+    advancePhase(e, 0);
+    for (let n = 0; n < 60 && e.shield.value > 0; n++) {
+      if (shot === 'stream') beamHit(e.shield, 3, 200, 100, ctx);
+      const b = pool.alloc()!;
+      applySpec(b, SHOTS[shot].spec, -Math.PI / 2);
+      b.faction = 'player';
+      launchShot(b, SHOTS[shot]);
+      hitShield(e.shield, b, 200, 100, ctx);
+      for (let t = 0; t < 15; t++) tickShield(e.shield, 200, 100, ctx);
+    }
+    return new Set(pool.active.slice(0, pool.count).filter((b) => b.faction === 'enemy').map((b) => b.tint));
+  };
+
+  it.each(TYPES)('%s: is white whatever you shoot, and an ordinary enemy keeps its colour', (shield) => {
+    for (const shot of Object.keys(SHOTS) as ShotType[]) {
+      expect([...pushback('boss', shield, shot)], shot).toEqual([WHITE]);
+      expect([...pushback('grunt', shield, shot)], shot).toEqual([SHIELDS[shield].color]);
+    }
   });
 });
 

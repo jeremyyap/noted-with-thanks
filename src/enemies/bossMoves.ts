@@ -3,7 +3,6 @@ import type { ChildStyle, EmitterSpec } from '../bullets/emitter';
 import { fireLaser } from '../bullets/laser';
 import { Script, type ScriptGen } from '../core/script';
 import { H, W } from '../config';
-import { CREAM } from '../bullets/shots';
 import { SHIELDS } from '../shields/shields';
 import type { LevelId } from '../run/run';
 import type { Arena } from '../stage/arena';
@@ -22,7 +21,7 @@ import {
   squareBlock,
   tideRing,
 } from './escortPatterns';
-import { angleTo, bossAmplify, bossBurst, bossMirror, CYAN, ENEMY_COLOR, fan, fire, GOLD, PINK, ring, type Spot } from './patterns';
+import { angleTo, bossAmplify, bossBurst, bossMirror, CYAN, ENEMY_COLOR, fan, fire, GOLD, GREEN, PINK, ring, type Spot } from './patterns';
 
 /*
  * The bosses' signature moves: a pool for each boss, on its department's firing theme.
@@ -32,7 +31,7 @@ import { angleTo, bossAmplify, bossBurst, bossMirror, CYAN, ENEMY_COLOR, fan, fi
  * whatever appears near you waits first.
  *
  * Each move has its own shapes, and one or two colours besides the shield's. A colour goes
- * with a shape or a part of the move, never at random. Pushback is always the shield's.
+ * with a shape or a part of the move, never at random. None is white or cream: a boss's pushback is white.
  *
  * These are all the moves' first level.
  */
@@ -49,9 +48,6 @@ const TAU = Math.PI * 2;
 
 const RED = SHIELDS.leverage.color;
 const ORANGE = SHIELDS.disruption.color;
-const GREEN = SHIELDS.resilience.color;
-/** Paper. */
-const PAPER = CREAM;
 
 /** Several patterns at once. */
 const together =
@@ -173,7 +169,7 @@ const returnToSender = (a: Arena): Pattern =>
         accel: 0.0098,
         maxSpeed: 1.6,
         look: 'letter',
-        ...(n % 2 && { tint: PAPER }),
+        ...(n % 2 && { tint: GOLD }),
       });
       yield 95;
     }
@@ -190,7 +186,7 @@ const finePrint = (a: Arena): Pattern =>
       yield 20;
       for (;;) {
         for (let x = a.rng.range(-60, 0); x < W; ) {
-          for (let n = a.rng.int(3, 6); n > 0; n--, x += LETTER) if (x > 0 && x < W) fire(a, x, -10, DOWN, 0.95, { radius: SMALL, look: 'square', tint: PAPER });
+          for (let n = a.rng.int(3, 6); n > 0; n--, x += LETTER) if (x > 0 && x < W) fire(a, x, -10, DOWN, 0.95, { radius: SMALL, look: 'square', tint: CYAN });
           x += a.rng.range(65, 90);
         }
         yield 95;
@@ -485,7 +481,7 @@ const openDoor = (a: Arena): Pattern =>
   together(dressed(a, wall(a, 190, 40), (b) => {
     b.look = 'brick';
     b.tint = ORANGE;
-  }), repeat((_, e) => ring(a, e, 12, 1.7, a.rng.range(0, TAU), { radius: BIG, look: 'page', tint: PAPER }))(a, 190, 135));
+  }), repeat((_, e) => ring(a, e, 12, 1.7, a.rng.range(0, TAU), { radius: BIG, look: 'page', tint: CYAN }))(a, 190, 135));
 
 /** Rows rise from the floor while rings come down on them. */
 const bottomUp = (a: Arena): Pattern =>
@@ -507,7 +503,6 @@ const move = (name: string, pattern: (a: Arena) => Pattern): BossMove => ({ name
 }) });
 
 export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
-  // Most of Procurement's bullets are white, as they are in the rest of its level.
   intro: [
     { name: 'rings and triples', pattern: bossMirror },
     { name: 'spiral', pattern: bossAmplify },

@@ -1,6 +1,7 @@
 import type { Bullet } from '../bullets/bullet';
 import { W } from '../config';
 import { Script, type ScriptGen } from '../core/script';
+import { WHITE } from '../bullets/shots';
 import { BLITZ_THRESHOLD, blitzThreshold, makeShield, shieldSize, type Shield, type ShieldId } from '../shields/shields';
 
 export type Mover = (e: Enemy) => void;
@@ -129,6 +130,8 @@ export function createEnemy(o: EnemyOptions): Enemy {
     lances: [],
     tethered: false,
   };
+  // A boss fires in so many colours that its shield's would be lost among them.
+  if (e.kind === 'boss') e.shield.echoColor = WHITE;
   e.move(e);
   if (first.pattern) e.script = new Script(first.pattern(e));
   return e;

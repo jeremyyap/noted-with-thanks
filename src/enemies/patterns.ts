@@ -304,13 +304,14 @@ export const swarmFire = (a: Arena, o: SwarmFireOptions, m: { heading?: (e: Enem
 
 // ------------------------------------------------------------------ boss patterns
 
-/** Bosses' second colours, besides white and their shield's. */
+/** Bosses' colours, besides their shield's. White is for pushback. */
 export const GOLD = 0xffc02e;
 export const CYAN = 0x4fe3f0;
 export const PINK = 0xff7fc4;
+export const GREEN = 0x7fd18b;
 
 /** Procurement's three quotations, one to each arm of its spiral. */
-const QUOTES = [ENEMY_COLOR, CYAN, PINK];
+const QUOTES = [GREEN, CYAN, PINK];
 
 /** Rings alternated with aimed triples. */
 export const bossMirror = (a: Arena) =>
@@ -318,10 +319,10 @@ export const bossMirror = (a: Arena) =>
     yield 40;
     let off = 0;
     for (;;) {
-      ring(a, e, 22, 2.1, off);
+      ring(a, e, 22, 2.1, off, { tint: CYAN });
       off += 0.13;
       yield 35;
-      fan(a, e, angleTo(a, e), 3, 0.3, 3.2, { look: 'page', tint: CYAN });
+      fan(a, e, angleTo(a, e), 3, 0.3, 3.2, { look: 'page', tint: GOLD });
       yield 35;
     }
   };
@@ -353,7 +354,7 @@ export const bossBurst = (a: Arena) =>
     for (;;) {
       fan(a, e, -Math.PI / 2, 9, 2.2, 3.2, { motion: 'boomerang', accel: 0.045, radius: 6, look: 'coin', tint: GOLD });
       yield 45;
-      ring(a, e, 16, 0.8, a.rng.range(0, TAU), { motion: 'accel', accel: 0.03, maxSpeed: 3.2 });
+      ring(a, e, 16, 0.8, a.rng.range(0, TAU), { motion: 'accel', accel: 0.03, maxSpeed: 3.2, tint: CYAN });
       yield 45;
     }
   };
