@@ -43,7 +43,8 @@ export class Beam {
       if (target.beamTicks === 0) this.startLance(target, ctx);
       else this.growLances(target, spec, ctx);
       target.beamTicks++;
-    }
+      // A boss that has just changed shield: its lances are gone, so contact starts afresh once it can be hit.
+    } else this.release(target);
     return { enemy: target, result, damage: before - s.value };
   }
 
