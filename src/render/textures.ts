@@ -34,7 +34,7 @@ export function makeTextures(renderer: Renderer): Textures {
     .fill(0xffffff);
   const skinned = (skin: keyof typeof BULLET_SKINS) => {
     const g = new Graphics();
-    BULLET_SKINS[skin].plain(g, 0, 0, TEX_R, 0xffffff, 1);
+    BULLET_SKINS[skin](g, 0, 0, TEX_R);
     return g;
   };
   const dot = new Graphics().circle(0, 0, TEX_R).fill(0xffffff);
