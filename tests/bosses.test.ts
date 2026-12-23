@@ -88,6 +88,8 @@ describe('boss moves', () => {
         if (b.length > 0) expect(b.arming).toBeGreaterThan(55);
         else expect(Math.hypot(b.x - a.player.x, b.y - a.player.y)).toBeGreaterThan(70);
       }
+      // Some change colour later.
+      if (t % 30 === 0) for (const b of a.pool.active.slice(0, a.pool.count)) colours.add(b.tint);
     }
     expect(log.spawned).toEqual([e]);
     expect(last).toBeGreaterThan(800);

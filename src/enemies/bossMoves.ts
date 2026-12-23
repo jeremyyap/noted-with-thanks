@@ -286,21 +286,20 @@ const LOAN = 8;
 const LOAN_BRAKE = 0.03;
 
 /**
- * Small notes are lent out all over the screen, where they stay. Then every one is called in at
- * once: they turn red and swell, and fly back to the boss, faster than they came. It pays the lot
- * out again as a ring of big squares. Harder: more loans, called in sooner and faster, then a
- * second ring.
+ * Small notes are lent out all over the screen, bottom included, where they stay. Then they are
+ * called in: they all turn red and swell, and one after another they come for you, from every
+ * side. Harder: more loans, called in sooner, faster and closer together.
  */
 const marginCall = (a: Arena, level: number): Pattern => {
   const columns = byLevel(level, 4, 4, 5, 5, 6);
   const rows = byLevel(level, 3, 4, 4, 5, 5);
-  const back = byLevel(level, 2.8, 3, 3.3, 3.6, 3.9);
-  const isLoan = (b: Bullet) => b.faction === 'enemy' && !b.reflected && b.motion === 'brake';
-  const loans = () => a.pool.active.slice(0, a.pool.count).filter(isLoan);
+  const top = byLevel(level, 2.4, 2.6, 2.8, 3, 3.2);
+  const isLoan = (b: Bullet) => b.alive && b.faction === 'enemy' && b.motion === 'brake';
   return together(
     function* (e) {
       yield 30;
       for (;;) {
+        const lent: Bullet[] = [];
         for (let i = 0; i < rows * columns; i++) {
           const spot = {
             x: ((i % columns) + 0.5) * (W / columns) + a.rng.range(-22, 22),
@@ -308,11 +307,14 @@ const marginCall = (a: Arena, level: number): Pattern => {
           };
           if (distance(spot, a.player) < 100) continue;
           // Braking, it covers its first tick's distance over the brake.
-          fire(a, e.x, e.y, Math.atan2(spot.y - e.y, spot.x - e.x), distance(spot, e) * LOAN_BRAKE, { radius: LOAN, motion: 'brake', accel: LOAN_BRAKE, look: 'slip', tint: finance.third });
+          const b = fire(a, e.x, e.y, Math.atan2(spot.y - e.y, spot.x - e.x), distance(spot, e) * LOAN_BRAKE, { radius: LOAN, motion: 'brake', accel: LOAN_BRAKE, look: 'slip', tint: finance.third });
+          if (b) lent.push(b);
           yield 4;
         }
-        yield byLevel(level, 120, 115, 110, 100, 90);
-        for (const b of loans()) {
+        yield byLevel(level, 100, 90, 80, 70, 60);
+        // Those a bomb hasn't cleared since.
+        const loans = lent.filter(isLoan);
+        for (const b of loans) {
           b.look = 'square';
           b.tint = finance.main;
           b.grow = CALL_SIZE ** (1 / CALL_WARNING) - 1;
@@ -320,21 +322,18 @@ const marginCall = (a: Arena, level: number): Pattern => {
         }
         yield CALL_WARNING;
         const k = a.pool.enemyPace;
-        for (const b of loans()) {
-          b.motion = 'return';
-          b.returning = true;
-          b.anchor = 'point';
-          b.anchorX = e.x;
-          b.anchorY = e.y;
-          b.accel = 0.06 * k * k;
-          b.maxSpeed = back * k;
+        while (loans.length) {
+          const [b] = loans.splice(a.rng.int(0, loans.length - 1), 1);
+          if (!isLoan(b)) continue;
+          const ang = angleTo(a, b);
+          b.motion = 'accel';
+          b.vx = Math.cos(ang) * 0.2 * k;
+          b.vy = Math.sin(ang) * 0.2 * k;
+          b.accel = 0.05 * k * k;
+          b.maxSpeed = top * k;
+          yield byLevel(level, 12, 10, 8, 6, 5);
         }
-        yield 150;
-        for (let r = 0; r < byLevel(level, 1, 1, 1, 2, 2); r++) {
-          ring(a, e, byLevel(level, 14, 16, 18, 18, 20), 2.3, angleTo(a, e) + (r * Math.PI) / 18, { radius: LOAN * CALL_SIZE, look: 'square' });
-          yield 45;
-        }
-        yield 30;
+        yield 40;
       }
     },
     repeat((_, e) => fan(a, e, angleTo(a, e), byLevel(level, 1, 3, 3, 3, 5), byLevel(level, 0, 0.5, 0.5, 0.5, 0.9), 2, { radius: BIG, look: 'coin', tint: finance.second }))(a, byLevel(level, 75, 85, 75, 70, 70), 90),
