@@ -13,7 +13,7 @@ export class BulletPool {
   reflectedCount = 0;
   /** How fast enemies' own bullets fly, as a share of normal (see stage/trial.ts). Shots, pushback and lasers aren't affected. */
   enemyPace = 1;
-  /** How many times as soon as usual enemies' lasers fire. */
+  /** How many times as fast as usual enemies' lasers fire, and then go out. */
   laserPace = 1;
   private free: number[];
 

@@ -24,7 +24,7 @@ export interface Secret {
   nonstop?: boolean;
   /** You have no weapons and are offered no cards; instead, each wave, and each of a boss's shield bars, is gone after this many seconds. */
   waitOut?: number;
-  /** How many times as fast as usual enemies move and fire, and their bullets fly. Their lasers fire that much sooner too. */
+  /** How many times as fast as usual enemies move and fire, and their bullets fly. Their lasers fire that much sooner, and stay that much shorter. */
   enemyPace?: number;
   /** What every Plain shield is instead. */
   plain?: ShieldId;

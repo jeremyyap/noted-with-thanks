@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { canHit } from '../src/bullets/laser';
 import { BulletPool } from '../src/bullets/pool';
 import { H, W } from '../src/config';
 import { Rng } from '../src/core/rng';
@@ -201,6 +202,41 @@ describe('faster enemies', () => {
     const { places } = play(spawnWave, 1.2, 1, 1200);
     const there = places[places.length - 1];
     expect(there.some((v, i) => i % 2 === 0 && v > -60 && v < W + 60)).toBe(true);
+  });
+
+  /** Plays an attack at this pace; returns the most lasers that can hit you at once, and the share of the time that any can. */
+  function lasersOf(spawnWave: (a: Arena) => void, pace: number) {
+    const enemies: Enemy[] = [];
+    const pool = new BulletPool(6000);
+    pool.laserPace = pace;
+    const a = { pool, rng: new Rng(1), player: { x: W / 2, y: H - 80 }, spawn: (e: Enemy) => (enemies.push(Object.assign(e, { pace })), e) } as unknown as Arena;
+    spawnWave(a);
+    let [most, on] = [0, 0];
+    const ticks = Math.round(3000 / pace);
+    for (let t = 0; t < ticks; t++) {
+      for (const e of enemies) {
+        e.t += pace;
+        e.move(e);
+        e.script?.step(pace);
+      }
+      let hot = 0;
+      for (let i = pool.count - 1; i >= 0; i--) {
+        const b = pool.active[i];
+        if (b.arming > 0) b.arming--;
+        if (b.length === 0 || (b.life > 0 && --b.life === 0)) pool.release(b);
+        else if (canHit(b)) hot++;
+      }
+      most = Math.max(most, hot);
+      if (hot) on++;
+    }
+    return { most, on: on / ticks };
+  }
+
+  it.each(waves.filter(([, spawnWave]) => lasersOf(spawnWave, 1).most > 0))('%s: no more lasers at once, nor for more of the time', (_, spawnWave) => {
+    const usual = lasersOf(spawnWave, 1);
+    const fast = lasersOf(spawnWave, 1.2);
+    expect(fast.most).toBe(usual.most);
+    expect(Math.abs(fast.on - usual.on)).toBeLessThan(0.02);
   });
 
   it('keeps a tempo exactly, though waits are whole ticks', () => {
