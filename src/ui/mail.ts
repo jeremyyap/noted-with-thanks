@@ -289,10 +289,12 @@ export class MailClient {
   }
 }
 
-/** An email's text, with its bold words. */
+/** An email's text, with its bold words, and in small print any footer (what follows a line of --). */
 function bodyView(text: string): HTMLElement {
+  const [message, footer] = text.split('\n\n--\n');
   const body = el('div', 'body');
-  body.append(...boldParts(text).map(({ text, bold }) => (bold ? el('b', '', text) : text)));
+  body.append(...boldParts(message).map(({ text, bold }) => (bold ? el('b', '', text) : text)));
+  if (footer) body.append(el('div', 'sig', `--\n${footer}`));
   return body;
 }
 
