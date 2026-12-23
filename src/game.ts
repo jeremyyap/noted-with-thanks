@@ -86,7 +86,7 @@ import { pausedControls } from './ui/controls';
 import type { GameEvent } from './ui/mail';
 
 
-const MAX_BULLETS = 6144;
+const MAX_BULLETS = 3200;
 const OFFSCREEN = 40;
 /** Extra room a returning bullet gets off screen before it is dropped. */
 const RETURN_OFFSCREEN = 600;
@@ -1211,9 +1211,9 @@ export class Game implements Arena {
     if (input.wasPressed('KeyN')) this.enemies.forEach((e) => (e.alive = false));
   }
 
-  /** Spawns ~5000 slow enemy bullets in rings to test rendering throughput. */
+  /** Spawns 2500 slow enemy bullets in rings to test rendering throughput. */
   private stress(): void {
-    for (let ring = 0; ring < 50; ring++) {
+    for (let ring = 0; ring < 25; ring++) {
       for (let k = 0; k < 100; k++) {
         const b = this.pool.alloc();
         if (!b) return;

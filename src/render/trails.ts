@@ -1,9 +1,10 @@
-import { Container, Graphics, Matrix, Particle, ParticleContainer, Rectangle, RenderTexture, Sprite, type Renderer } from 'pixi.js';
+import { Container, Graphics, Matrix, Rectangle, RenderTexture, Sprite, type Renderer } from 'pixi.js';
 import type { BulletPool } from '../bullets/pool';
 import { isPale } from '../bullets/shots';
 import { H, W } from '../config';
 import type { Enemy } from '../enemies/enemy';
 import { SHIELDS } from '../shields/shields';
+import { LiveParticles } from './liveParticles';
 import { mix } from './shapes';
 import { TEX_R, type Textures } from './textures';
 
@@ -38,9 +39,7 @@ export class Trails {
   private stamp = new Container();
   private fade = new Graphics().rect(0, 0, W, H).fill(0xffffff);
   private rings = new Graphics();
-  private dots: Particle[] = [];
-  /** How many dots the last stamp used. */
-  private used = 0;
+  private dots: LiveParticles;
   private ticks = 0;
 
   constructor(
@@ -48,16 +47,13 @@ export class Trails {
     private pool: BulletPool,
     tex: Textures,
   ) {
-    const layer = new ParticleContainer({
-      texture: tex.dot,
+    this.dots = new LiveParticles(tex.dot, {
       dynamicProperties: { position: true, vertex: true, rotation: true, color: true, uvs: false },
+      boundsArea: new Rectangle(0, 0, W, H),
     });
-    layer.boundsArea = new Rectangle(0, 0, W, H);
-    for (let i = 0; i < pool.capacity; i++) this.dots.push(new Particle({ texture: tex.dot, anchorX: 0.5, anchorY: 0.5, alpha: 0 }));
-    layer.addParticle(...this.dots);
     this.fade.blendMode = 'erase';
     this.fade.alpha = FADE;
-    this.stamp.addChild(this.fade, this.rings, layer);
+    this.stamp.addChild(this.fade, this.rings, this.dots.view);
     this.view = new Sprite(this.picture);
     this.view.scale.set(1 / SCALE);
     this.view.alpha = BRIGHTNESS;
@@ -77,12 +73,12 @@ export class Trails {
     }
 
     const { active, count } = this.pool;
-    let n = 0;
+    this.dots.begin();
     for (let i = 0; i < count; i++) {
       const b = active[i];
       // Lances are streaks already.
       if (b.faction === 'player' || b.length > 0) continue;
-      const d = this.dots[n++];
+      const d = this.dots.next();
       const width = (b.radius * WIDTH) / TEX_R;
       d.x = b.x;
       d.y = b.y;
@@ -93,8 +89,7 @@ export class Trails {
       d.tint = isPale(b.tint) ? PALE_TRAIL : mix(b.tint, 0, 0.3);
       d.alpha = BULLET_ALPHA;
     }
-    for (let i = n; i < this.used; i++) this.dots[i].alpha = 0;
-    this.used = n;
+    this.dots.end();
     this.renderer.render({ container: this.stamp, target: this.picture, transform: this.transform, clear: false });
   }
 }
