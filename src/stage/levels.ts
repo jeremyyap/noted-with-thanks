@@ -81,10 +81,16 @@ function stageTitle(n: number, id: LevelId): string {
   return `STAGE ${n}\n${levelName(id).toUpperCase()}`;
 }
 
+/** Shown at the start of every run. */
+const HOW_TO_PLAY = 'Shoot at enemies to deplete their shields.\nBut beware - they will shoot back!';
+
 function* intro(a: Arena, run: Run): ScriptGen {
   const difficulty = difficultyOf(run);
-  a.caption(stageTitle(1, 'intro'), 200);
+  a.caption(stageTitle(1, 'intro'), 120);
   yield 120;
+  // Long enough to read before the first wave comes.
+  a.caption(HOW_TO_PLAY, 240);
+  yield 210;
   // Every enemy wears the Plain shield: no shields are introduced yet.
   const waves = (lead: WaveRequest['lead'], ...difficulties: number[]): WaveRequest[] =>
     difficulties.map((d) => ({ difficulty: d, lead, shields: [] }));
