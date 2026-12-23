@@ -30,7 +30,7 @@ const SPIN_RATE = 0.12;
 const EDGE = 0x05060c;
 const EDGE_WIDTH = 0.2;
 
-/** How bright a saved draft is: fainter than a shot in flight (playtest), as up to 12 sit around the ship. */
+/** How bright a saved draft is: fainter than a shot in flight (playtest), as up to 18 sit around the ship. */
 const SAVED_ALPHA = 0.14;
 
 /** Half the side of a square bullet, in radii: as big as its hitbox, give or take the corners. */
@@ -75,7 +75,7 @@ function hexagon(g: Graphics, b: Bullet, r: number, color: number, alpha: number
  * Drawing for bullets with a look (see lookOf: weapons' shots, their echoes, and enemy
  * bullets that behave like one). Behind the orb: Chaser's comet tail (along
  * the path it really flew, so you can see it turn). In place of the orb, each a
- * circle the size of the hitbox: Broadcast's centre pellet a hollow ring, Payload a
+ * circle the size of the hitbox: Broadcast's pellets a hollow ring, Payload a
  * thick dark rim, Spam a studded mine, Draft an envelope, bouncing bullets a spinning spot. The squads' own looks are
  * solid shapes of the same size with marks on them (see bulletMarks.ts).
  */

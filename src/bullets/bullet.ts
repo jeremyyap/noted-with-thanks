@@ -91,7 +91,7 @@ export class Bullet {
   fuse = 0;
   /** A lance still growing to this length (Blitz lances); 0 = done. */
   growTo = 0;
-  /** Drains shields but is never reflected (Spam fragments, Broadcast's side pellets). */
+  /** Drains shields but is never reflected (Spam fragments). */
   drainOnly = false;
 
   /**

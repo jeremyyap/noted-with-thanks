@@ -829,7 +829,7 @@ export class Game implements Arena {
     }
     if (p.firing && p.fireTimer === 0) {
       const w = WEAPONS[p.weapon];
-      w.fire({ x: p.x, y: p.y, focus: p.focus, pool: this.pool, power: this.firePower(w.id), size: shotSize(this.run) });
+      w.fire({ x: p.x, y: p.y, focus: p.focus, pool: this.pool, power: this.firePower(w.id), size: shotSize(this.run), fired: p.fired++ });
       p.fireTimer = w.fireInterval;
       this.sfx.play('shoot', this.tickCount);
     }

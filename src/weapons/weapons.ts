@@ -14,6 +14,8 @@ interface FireContext {
   power?: number;
   /** Multiplies each shot's size (Strongly worded email). */
   size?: number;
+  /** Shots fired before this one (Payload's weave alternates). */
+  fired?: number;
 }
 
 export interface WeaponDef {
@@ -66,10 +68,7 @@ export const PING: WeaponDef = {
   },
 };
 
-/** Broadcast's centre pellet: bigger and stronger than the rest, and the only one that echoes. */
-export const BROADCAST_CENTRE = { ...SHOTS.broadcast.spec, radius: 5.5, power: 1.4 };
-
-/** A 5-way fan: the side pellets only drain shields; the bigger centre one comes back as a fan. */
+/** A wide fan of 3 pellets, each of which echoes. */
 export const BROADCAST: WeaponDef = {
   id: 'broadcast',
   name: 'Broadcast',
@@ -80,25 +79,22 @@ export const BROADCAST: WeaponDef = {
   bullet: SHOTS.broadcast.spec,
   fire(ctx) {
     const step = (ctx.focus ? 4 : 8) * DEG;
-    for (let i = -2; i <= 2; i++) {
-      const b = shoot(ctx, this, ctx.x, UP + i * step, i === 0 ? BROADCAST_CENTRE : this.bullet);
-      // Only the centre pellet is reflected (as a 5-way fan); the rest just drain.
-      if (b && i !== 0) b.drainOnly = true;
-    }
+    for (let i = -1; i <= 1; i++) shoot(ctx, this, ctx.x, UP + i * step);
   },
 };
 
-/** One orb shot at a time: big, slow and weaving, so its echoes are big but easy to read. */
+/** One orb shot at a time: big, slow and weaving, first one way and then the other, and so do its echoes. */
 export const PAYLOAD: WeaponDef = {
   id: 'payload',
   name: 'Payload',
-  fireInterval: 16,
+  fireInterval: 8,
   color: 0xd59bff,
-  blurb: 'big · heavy · weaves',
+  blurb: 'big · weaves both ways',
   shot: 'payload',
   bullet: SHOTS.payload.spec,
   fire(ctx) {
-    shoot(ctx, this, ctx.x, UP);
+    const b = shoot(ctx, this, ctx.x, UP);
+    if (b && (ctx.fired ?? 0) % 2 === 1) b.phase = Math.PI;
   },
 };
 
@@ -127,7 +123,7 @@ export const DRAFT: WeaponDef = {
   id: 'draft',
   name: 'Draft',
   shot: 'draft',
-  fireInterval: 8,
+  fireInterval: 5,
   color: 0xffc46b,
   blurb: 'hold to save up · let go to send them all',
   bullet: SHOTS.draft.spec,
@@ -151,7 +147,7 @@ export const SPAM: WeaponDef = {
   id: 'spam',
   name: 'Spam',
   shot: 'spam',
-  fireInterval: 24,
+  fireInterval: 33,
   color: 0xff8fd0,
   blurb: 'fires both ways · bursts on impact',
   bullet: SHOTS.spam.spec,
@@ -183,11 +179,11 @@ export const PROS_CONS: Record<WeaponId, { pros: string[]; cons: string[] }> = {
     cons: ['low damage per shot', 'hits only what is straight ahead'],
   },
   broadcast: {
-    pros: ['wide fan hits whole groups', 'side pellets never get pushback'],
-    cons: ['centre pellet comes back as a fan', 'fewer hits from far away'],
+    pros: ['wide fan hits whole groups', 'pushback comes back as single bullets'],
+    cons: ['every pellet that hits gets pushback', 'fewer hits from far away'],
   },
   payload: {
-    pros: ['heavy hits drain shields fast', 'big, and sweeps from side to side'],
+    pros: ['high, steady damage', 'big shots that sweep both sides'],
     cons: ['its pushback weaves widely too', 'hard to aim from far away'],
   },
   chaser: {

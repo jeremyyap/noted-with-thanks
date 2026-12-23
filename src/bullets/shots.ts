@@ -134,8 +134,8 @@ function behaviourLook(b: Bullet): ShotLook | undefined {
 }
 
 /**
- * How this bullet is drawn: by its shot type, or by its behaviour if it is an enemy's own. Drain-only bullets (Broadcast's side pellets, Spam's
- * impact fragments) are always plain, so only Broadcast's centre pellet is a ring.
+ * How this bullet is drawn: by its shot type, or by its behaviour if it is an enemy's own. Drain-only bullets (Spam's
+ * impact fragments) are always plain.
  */
 export function lookOf(b: Bullet): ShotLook | undefined {
   const look = b.shot ? SHOTS[b.shot].look : behaviourLook(b);
@@ -172,20 +172,20 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     spec: { radius: 5, speed: 8.75, power: 0.9, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
   },
-  /** Medium pellet. Comes back as a 5-way fan like its own, from mirrors and bursts alike. */
+  /** Hollow pellets, fired as a fan of 3. Each comes back as a single bullet like itself. */
   broadcast: {
     id: 'broadcast',
-    spec: { radius: 3.5, speed: 6.25, power: 0.8, motion: 'straight', tint: PLAYER_SHOT },
-    echo: { count: 5, gap: (8 * Math.PI) / 180 },
+    spec: { radius: 5.5, speed: 6.25, power: 1.4, motion: 'straight', tint: PLAYER_SHOT },
+    echo: SINGLE,
     look: 'ring',
   },
-  /** Slow, big, weaving widely (30 px either way). Comes back as single big bullets that weave as widely. */
+  /** Slow, big, weaving widely (30 px either way), each shot the other way from the last. Comes back as single big bullets that weave as widely. */
   payload: {
     id: 'payload',
     spec: {
       radius: 14,
       speed: 5,
-      power: 8,
+      power: 3.4,
       motion: 'sine',
       amp: 3,
       freq: 0.1,
@@ -209,7 +209,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
    */
   draft: {
     id: 'draft',
-    spec: { radius: 6.5, speed: 8.4, power: 2.5, motion: 'straight', tint: PLAYER_SHOT },
+    spec: { radius: 6.5, speed: 8.4, power: 1.5, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     look: 'letter',
     // Aimed tightly, the whole wave misses after one sidestep (playtest).
@@ -222,13 +222,13 @@ export const SHOTS: Record<ShotType, ShotDef> = {
    */
   spam: {
     id: 'spam',
-    spec: { radius: 10, speed: 6, power: 4, motion: 'straight', tint: PLAYER_SHOT },
+    spec: { radius: 10, speed: 6, power: 6, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     look: 'mine',
     burstsAtEdge: true,
     echoBack: true,
-    echoBurst: { minDist: 90, maxDist: 380, count: 6, speed: 1.65, radius: 3.5 },
-    impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3.5, power: 1.5 },
+    echoBurst: { minDist: 80, maxDist: 340, count: 6, speed: 1.65, radius: 3.5 },
+    impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3.5, power: 3 },
   },
   /** A continuous beam: easiest to aim. Its echo is a lance, longer the longer you held it on. */
   stream: {

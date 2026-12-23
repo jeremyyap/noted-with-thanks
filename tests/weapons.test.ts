@@ -33,10 +33,10 @@ describe('weapons', () => {
     expect(shots[0].radius).toBeLessThan(PAYLOAD.bullet.radius);
   });
 
-  it('spread fires a 5-way fan that narrows in focus mode', () => {
+  it('spread fires a 3-way fan that narrows in focus mode', () => {
     const wide = fire(BROADCAST);
     const narrow = fire(BROADCAST, true);
-    expect(wide).toHaveLength(5);
+    expect(wide).toHaveLength(3);
     const width = (s: typeof wide) => Math.max(...s.map((b) => b.vx)) - Math.min(...s.map((b) => b.vx));
     expect(width(narrow)).toBeLessThan(width(wide));
   });
@@ -46,6 +46,17 @@ describe('weapons', () => {
     expect(b.speed()).toBeLessThan(PING.bullet.speed);
     for (const w of WEAPONS) if (w !== PAYLOAD) expect(b.radius).toBeGreaterThan(w.bullet.radius);
     expect(b.motion).toBe('sine');
+  });
+
+  it('payload shots weave to alternate sides', () => {
+    const pool = new BulletPool(8);
+    for (let fired = 0; fired < 3; fired++) PAYLOAD.fire({ x: 100, y: 500, focus: false, pool, fired });
+    const shots = pool.active.slice(0, 3);
+    for (let t = 0; t < 12; t++) shots.forEach((b) => stepBullet(b));
+    const [a, b, c] = shots.map((s) => s.x - 100);
+    expect(Math.abs(a)).toBeGreaterThan(10);
+    expect(b).toBeCloseTo(-a);
+    expect(c).toBeCloseTo(a);
   });
 
   it('has one weapon per shot type, seven in all', () => {
@@ -96,10 +107,8 @@ describe('shot looks', () => {
     return pool.active.slice(0, pool.count);
   }
 
-  it("only Broadcast's centre pellet is a ring; the side pellets are plain", () => {
-    const looks = fire(BROADCAST).map(lookOf);
-    expect(looks.filter((l) => l === 'ring')).toHaveLength(1);
-    expect(looks.filter((l) => l === undefined)).toHaveLength(4);
+  it("Broadcast's pellets are all rings", () => {
+    expect(fire(BROADCAST).map(lookOf)).toEqual(['ring', 'ring', 'ring']);
   });
 
   it('Payload has a dark rim, Spam is a mine', () => {
@@ -121,7 +130,7 @@ describe('shot looks', () => {
 
 describe('size tells you what echoes', () => {
   it('every shot that echoes is bigger than every drain-only bullet', () => {
-    const drainOnly = Math.max(BROADCAST.bullet.radius, SHOTS.spam.impact!.radius);
+    const drainOnly = SHOTS.spam.impact!.radius;
     for (const w of WEAPONS) {
       if (w.shot === 'stream') continue; // a beam, drawn as a line
       const pool = new BulletPool(64);
@@ -235,9 +244,10 @@ describe('Draft', () => {
   });
 
   it('moves on to the next enemy once one is sure to be finished off', () => {
-    const pool = save(6, 1);
+    const pool = save(6);
+    const left = SHOTS.draft.spec.power * 2;
     // Two drafts are enough for each.
-    sendDrafts(pool, [at(240, 200, { left: 5 }), at(240, 620, { left: 5 }), at(240, 20)]);
+    sendDrafts(pool, [at(240, 200, { left }), at(240, 620, { left }), at(240, 20)]);
     const down = pool.active.slice(0, pool.count).filter((b) => b.vy > 0);
     expect(down).toHaveLength(2);
   });
