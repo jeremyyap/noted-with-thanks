@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanSeed, MAX_SEED, randomSeed, rngFor, seedText } from '../src/core/seed';
 import { dailyDate, dailyMode, dailyRecord, dailySeed, dateLabel, recordDaily } from '../src/run/daily';
 import { MODE_IDS, MODES } from '../src/run/modes';
-import { DEPARTMENTS_PER_RUN, difficultyOf, FEATURED, newRun, offerCards, startingOffer, type Department } from '../src/run/run';
+import { DEPARTMENTS_PER_RUN, FEATURED, newRun, offerCards, startingOffer, waveDifficulties, type Department } from '../src/run/run';
 import { BulletPool } from '../src/bullets/pool';
 import { Rng } from '../src/core/rng';
 import { Script } from '../src/core/script';
@@ -46,15 +46,21 @@ describe('seeds', () => {
 });
 
 describe('difficulties', () => {
+  const curve = (mode: (typeof MODE_IDS)[number]) => {
+    const run = newRun(new Rng(1), mode);
+    return Array.from({ length: DEPARTMENTS_PER_RUN + 1 }, (_, at) => [1, 2, 3].map((s) => waveDifficulties({ ...run, at }, s))).flat(2);
+  };
+
+  it('never drop from one wave to the next, and rise by one at a time', () => {
+    const waves = curve('office');
+    expect(waves).toHaveLength(36);
+    waves.slice(1).forEach((d, i) => expect([0, 1]).toContain(d - waves[i]));
+    expect(waves.slice(0, 9)).toEqual([1, 1, 1, 1, 2, 2, 2, 2, 2]);
+  });
+
   it('raise every wave by one each, up to the top of the scale', () => {
-    const peaks = MODE_IDS.map((mode) => {
-      const run = newRun(new Rng(1), mode);
-      expect(difficultyOf(run)).toBe(1 + MODES[mode].harder);
-      run.at = DEPARTMENTS_PER_RUN;
-      // A department's third section is one harder.
-      return difficultyOf(run) + 1;
-    });
-    expect(peaks).toEqual([5, 6, MAX_DIFFICULTY]);
+    for (const mode of MODE_IDS) expect(curve(mode)).toEqual(curve('office').map((d) => d + MODES[mode].harder));
+    expect(MODE_IDS.map((mode) => Math.max(...curve(mode)))).toEqual([5, 6, MAX_DIFFICULTY]);
   });
 });
 

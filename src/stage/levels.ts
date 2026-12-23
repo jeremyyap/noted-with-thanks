@@ -1,6 +1,6 @@
 import type { ScriptGen } from '../core/script';
 import { fitShields, replacePlain, totalShield } from '../enemies/enemy';
-import { difficultyOf, FEATURED, levelName, shieldsForWave, type Department, type LevelId, type Run } from '../run/run';
+import { FEATURED, levelName, shieldsForWave, waveDifficulties, type Department, type LevelId, type Run } from '../run/run';
 import { SHIELDS, type ShieldId } from '../shields/shields';
 import type { Arena } from './arena';
 import { spawnBoss } from './bosses';
@@ -13,9 +13,6 @@ import { pickWaves, type WaveRequest } from './waves';
  * the departments, each section but the last ends with a.sectionClear(): in a run,
  * that section's email goes out, the reply comes, then a choice of cards.
  */
-
-/** How much harder a level's later sections are than the level itself. */
-const HARDER = 1;
 
 /**
  * How long each level's waves last. These, and the bosses' bars (bosses.ts), are set for a
@@ -116,26 +113,24 @@ const introduce = (a: Arena, shield: Exclude<ShieldId, 'plain'>) =>
   explain(a, `NEW SHIELD: ${SHIELDS[shield].name.toUpperCase()}\n${SHIELD_INTRO[shield]}`);
 
 function* intro(a: Arena, run: Run): ScriptGen {
-  const difficulty = difficultyOf(run);
   a.caption(stageTitle(1, 'intro'), 120);
   yield 120;
   yield* explain(a, HOW_TO_PLAY);
   // Every enemy wears the Plain shield: no shields are introduced yet, unless a secret seed put one in its place.
   const plain = run.secret?.plain;
   if (plain && plain !== 'plain') yield* introduce(a, plain);
-  const waves = (lead: WaveRequest['lead'], ...difficulties: number[]): WaveRequest[] =>
-    difficulties.map((d) => ({ difficulty: d, lead, shields: [] }));
-  const harder = difficulty + HARDER;
+  const waves = (s: number, lead?: WaveRequest['lead']): WaveRequest[] =>
+    waveDifficulties(run, s).map((difficulty) => ({ difficulty, lead, shields: [] }));
   // 1. A few Plain shields.
-  yield* randomSection(a, run, 1, waves('squad', difficulty, difficulty, difficulty));
+  yield* randomSection(a, run, 1, waves(1, 'squad'));
   a.sectionClear();
   yield 60;
-  // 2. Swarms: three different formations, the last one harder.
-  yield* randomSection(a, run, 2, waves('swarm', difficulty, difficulty, harder));
+  // 2. Swarms: three different formations, harder after the first.
+  yield* randomSection(a, run, 2, waves(2, 'swarm'));
   a.sectionClear();
   yield 60;
   // 3. A harder mix: swarms, some with an escort, and squads.
-  yield* randomSection(a, run, 3, waves(undefined, harder, harder, harder));
+  yield* randomSection(a, run, 3, waves(3));
   a.sectionClear();
   yield 60;
   // 4. Procurement's sign-off: its boss.
@@ -149,29 +144,28 @@ function* bossSection(a: Arena, run: Run, title: string): ScriptGen {
   yield* section(a, [() => void spawnBoss(a, run.route[run.at], departmentsOf(run), run.at, undefined, run.secret?.plain)], undefined, undefined, undefined, run.at);
 }
 
-/** Waves in each of a department's sections before its boss. */
-const DEPARTMENT_WAVES = [3, 3, 3];
+/** A department's sections before its boss. */
+const DEPARTMENT_SECTIONS = 3;
 
 /**
  * A department: section 1 introduces its featured shield, section 2 a secondary one
- * (see shieldsForWave), section 3 is harder, and section 4, the approval, is the boss.
+ * (see shieldsForWave) and ends harder, section 3 stays harder, and section 4, the approval, is the boss.
  */
 function* department(a: Arena, run: Run, dept: Department): ScriptGen {
   a.caption(stageTitle(run.at + 1, dept), 120);
   yield 120;
-  for (let s = 1; s <= DEPARTMENT_WAVES.length; s++) {
+  for (let s = 1; s <= DEPARTMENT_SECTIONS; s++) {
     if (s > 1) {
       a.sectionClear();
       yield 60;
     }
     const shield = [FEATURED[dept], run.secondary[dept]][s - 1];
     if (shield && shield !== 'plain' && shield !== run.secret?.plain) yield* introduce(a, shield);
-    const difficulty = difficultyOf(run) + (s > 2 ? HARDER : 0);
     yield* randomSection(
       a,
       run,
       s,
-      Array.from({ length: DEPARTMENT_WAVES[s - 1] }, (_, i) => ({ difficulty, shields: shieldsForWave(run, s, i + 1) })),
+      waveDifficulties(run, s).map((difficulty, i) => ({ difficulty, shields: shieldsForWave(run, s, i + 1) })),
     );
   }
   a.sectionClear();
