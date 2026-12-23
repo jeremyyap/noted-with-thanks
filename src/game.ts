@@ -85,6 +85,8 @@ const OFFSCREEN = 40;
 /** Extra room a returning bullet gets off screen before it is dropped. */
 const RETURN_OFFSCREEN = 600;
 const SEED = 1234;
+/** Ticks the ship blinks after a hit in god mode, before the next one counts. */
+const GOD_HIT_TICKS = 30;
 /** Set once a player has chosen their first weapon in a run, so later runs offer random weapons. */
 const PLAYED_KEY = 'noted-with-thanks.played';
 
@@ -169,6 +171,8 @@ export class Game implements Arena {
   private state: State = 'title';
   private debug = new DebugOverlay();
   private god = false;
+  /** Hits god mode has let you off since it was turned on. */
+  private godHits = 0;
   private tickCount = 0;
   private score = 0;
   /** The tip on the game over screen; kept afterwards so the next one differs. */
@@ -277,6 +281,7 @@ export class Game implements Arena {
     this.player = createPlayer();
     this.shieldCtx.target = this.player;
     this.score = 0;
+    this.godHits = 0;
     this.captionTicks = 0;
     this.clearIn = -1;
     this.fx.clear();
@@ -525,7 +530,7 @@ export class Game implements Arena {
     if (input.wasPressed('Minus')) (sb.stepThreshold(-1), (restart = true));
     if (input.wasPressed('Equal')) (sb.stepThreshold(1), (restart = true));
     if (input.wasPressed('KeyR')) restart = true;
-    if (input.wasPressed('KeyG')) this.god = !this.god;
+    if (input.wasPressed('KeyG')) this.toggleGod();
     if (restart) this.restartSandbox();
   }
 
@@ -883,7 +888,7 @@ export class Game implements Arena {
   /** Flying into an enemy costs a life, as a bullet does. */
   private touchEnemies(): void {
     const p = this.player;
-    if (p.invuln > 0 || this.god) return;
+    if (p.invuln > 0) return;
     const hitR = PLAYER.hitbox;
     if (this.enemies.some((e) => touches(e, p.x, p.y, hitR))) this.playerHit();
   }
@@ -941,11 +946,11 @@ export class Game implements Arena {
       }
       if (b.faction === 'player') {
         this.hitShields(b);
-      } else if (p.invuln === 0 && !this.god && canHit(b)) {
+      } else if (p.invuln === 0 && canHit(b)) {
         const r = b.radius + hitR;
         if (distSqToBullet(b, p.x, p.y) < r * r) {
           this.playerHit();
-          return; // the pool was cleared; stop iterating it
+          if (!this.god) return; // the pool was cleared; stop iterating it
         }
       }
     }
@@ -1069,11 +1074,17 @@ export class Game implements Arena {
 
   private playerHit(): void {
     const p = this.player;
-    const alive = loseLife(p);
     this.fx.ring(p.x, p.y, 4, 120, 40, 0xffffff, 3);
     this.fx.ring(p.x, p.y, 4, 70, 30, 0xff6b8a, 2);
     this.grid.field.push(p.x, p.y, 4);
     this.sfx.play('hit', this.tickCount);
+    if (this.god) {
+      // Only shown and counted; the bullets fly on.
+      this.godHits++;
+      p.invuln = GOD_HIT_TICKS;
+      return;
+    }
+    const alive = loseLife(p);
     // Clear every enemy and reflected bullet so the respawn is fair.
     this.clearEnemyBullets();
     if (alive) this.onEvent({ type: 'bombs' });
@@ -1084,10 +1095,15 @@ export class Game implements Arena {
     }
   }
 
+  private toggleGod(): void {
+    this.god = !this.god;
+    this.godHits = 0;
+  }
+
   private debugKeys(): void {
     const input = this.input;
     if (input.wasPressed('KeyB')) this.stress();
-    if (input.wasPressed('KeyG') && !this.sandbox) this.god = !this.god;
+    if (input.wasPressed('KeyG') && !this.sandbox) this.toggleGod();
     if (input.wasPressed('KeyN')) this.enemies.forEach((e) => (e.alive = false));
   }
 
@@ -1195,6 +1211,7 @@ export class Game implements Arena {
       status: this.sandbox && playing
         ? `${this.sandbox.label(WEAPONS[p.weapon].name)}\n1-${WEAPONS.length} shot  , . shield  F formation  - = burst  R reset  G god ${this.god ? 'ON' : 'off'}`
         : '',
+      note: this.god && playing ? `god mode · hits ${this.godHits}` : '',
     });
     this.debug.update({
       fps: this.app.ticker.FPS,

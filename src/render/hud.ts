@@ -29,6 +29,8 @@ export interface HudState {
   caption: string;
   /** Small status line near the top (the sandbox's settings). */
   status: string;
+  /** At the top right, under the weapons (god mode's hits). */
+  note: string;
 }
 
 const SLOT_H = 20;
@@ -70,6 +72,10 @@ export class Hud {
     text: '',
     style: { fontFamily: FONT, fontSize: 10, fill: 0xb8c4e0, align: 'center', lineHeight: 14 },
   });
+  private note = new Text({
+    text: '',
+    style: { fontFamily: FONT, fontSize: 13, fill: HEART },
+  });
   private last: Partial<HudState> = {};
   private lastLoadout = '';
   /** Larger text, for when the playfield is drawn small (phones); see setLarge. */
@@ -86,7 +92,9 @@ export class Hud {
     this.caption.alpha = 0.9;
     this.status.anchor.set(0.5, 0);
     this.status.position.set(W / 2, 92);
-    this.view.addChild(this.score, this.lives, this.bombs, this.panel, this.banner, this.caption, this.status);
+    this.note.anchor.set(1, 0);
+    this.note.position.set(W - 10, 44);
+    this.view.addChild(this.score, this.lives, this.bombs, this.panel, this.banner, this.caption, this.status, this.note);
     // One slot per weapon; only those in the loadout are shown (see layout).
     weapons.forEach((w) => {
       const box = new Graphics();
@@ -177,6 +185,7 @@ export class Hud {
     if (l.caption !== s.caption) this.caption.text = s.caption;
     if (l.banner !== s.banner || l.caption !== s.caption) this.drawPanel();
     if (l.status !== s.status) this.status.text = s.status;
+    if (l.note !== s.note) this.note.text = s.note;
     Object.assign(this.last, s);
   }
 
