@@ -18,7 +18,7 @@ drains a shield, and the shield sends something back:
 
 In the game's text, echoes are called **pushback**; these notes and the code still say echo.
 
-Echoes fly at 30% of the shot's speed, times 1.2 from Leverage, 0.8 from Disruption and 0.5 from Granularity.
+Echoes fly at 30% of the shot's speed, times 1.2 from Leverage, 0.8 from Disruption and Blitz, and 0.5 from Granularity.
 Every echo replays your shot's flight, just slower: the same path, curve and wobble at
 the echo's speed (a Payload echo weaves as widely as the Payload did).
 

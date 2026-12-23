@@ -36,6 +36,7 @@ import {
   makeShield,
   tickShield,
   reflectSpeed,
+  BLITZ_SPEED,
   type ShieldCtx,
 } from '../src/shields/shields';
 import { DRAFT, SPAM, PING, PAYLOAD, CHASER, BROADCAST, BROADCAST_CENTRE, type WeaponDef } from '../src/weapons/weapons';
@@ -998,14 +999,17 @@ describe('echo speeds', () => {
 });
 
 describe('blitz ring speeds', () => {
-  it('match the shot type echo speed', () => {
+  it('are a share of the shot type echo speed', () => {
     for (const w of [PING, BROADCAST]) {
       const { pool, ctx } = setup();
       const s = makeShield('blitz', 100, 22);
       s.charge = BLITZ_THRESHOLD - 0.01;
       BLITZ.onHit(s, shot(pool, w), CX, CY, ctx);
-      expect(pool.active[0].speed()).toBeCloseTo(echoSpeed(w === PING ? 'ping' : 'broadcast'));
+      expect(pool.active[0].speed()).toBeCloseTo(echoSpeed(w === PING ? 'ping' : 'broadcast') * BLITZ_SPEED);
     }
+    const { pool, ctx } = setup();
+    beamHit(makeShield('blitz', 100, 20), BLITZ_THRESHOLD, CX, CY, ctx);
+    expect(pool.active[0].speed()).toBeCloseTo(reflectSpeed(SHOTS.stream.spec.speed) * BLITZ_SPEED);
   });
 });
 
@@ -1104,7 +1108,7 @@ describe('upgrades that change pushback', () => {
     BLITZ.onHit(makeShield('blitz', 1e6, 22), b, CX, CY, ctx);
     expect(pool.count).toBe(BLITZ_COUNT);
     for (const e of echoes(pool)) {
-      expect(e.speed()).toBeCloseTo(echoSpeed('ping') * 0.75);
+      expect(e.speed()).toBeCloseTo(echoSpeed('ping') * BLITZ_SPEED * 0.75);
       expect(e.radius).toBe(SHOTS.ping.spec.radius * 1.5);
     }
   });
