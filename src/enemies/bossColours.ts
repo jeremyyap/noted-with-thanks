@@ -34,7 +34,7 @@ export const SCHEMES: Record<LevelId, Scheme> = {
   /** Highlighter, blue ink, red pen. */
   legal: { main: granularity.color, second: BLUE, third: RED },
   /** Hearts and sunshine. */
-  hr: { main: synergy.color, second: PINK, third: GOLD },
+  hr: { main: synergy.color, second: RED, third: granularity.color },
   /** A brand's palette. */
   comms: { main: alignment.color, second: CYAN, third: PINK },
   /** Tools, safety orange, water. */
