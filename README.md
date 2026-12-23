@@ -81,8 +81,8 @@ The page opens on the **main menu** (arrows and Z, mouse or touch):
   shield. Hits are only counted, and bombs don't run out (`src/stage/drills.ts`).
 
 In a **run**: choose 1 of 3 weapons (Ping, Broadcast and Chaser on your first run, random after), then play the intro, three
-of the seven departments (random each run) and the final boss. Waves are random: each level starts at its
-place in the run on the 1–7 scale and goes one higher partway through its second section (`WAVE_DIFFICULTY` in `src/run/run.ts`; the harder difficulties add to it), and its waves use only shields introduced so far. A run is paced for 20 to 25 minutes: every wave of a section has the same total shield, whatever enemies it draws (but Resilience and Synergy shields are 15% smaller, for the healing and the protection), and leftovers fly off after 30 to 45 seconds (`PACE` in `src/stage/levels.ts`; the bosses' bars are in `src/stage/bosses.ts`). Each level ends in a boss, on its own: a department's wears
+of the seven departments (random each run) and the final boss. Waves are random: Procurement is
+difficulty 2 on the 1–7 scale and each department one more than the level before, but the first two waves of the run and each wave that introduces a shield are one easier (`WAVE_DIFFICULTY` in `src/run/run.ts`; the harder difficulties add to it), and a level's waves use only shields introduced so far. A run is paced for 20 to 25 minutes: every wave of a section has the same total shield, whatever enemies it draws (but Resilience and Synergy shields are 15% smaller, for the healing and the protection), and leftovers fly off after 30 to 45 seconds (`PACE` in `src/stage/levels.ts`; the bosses' bars are in `src/stage/bosses.ts`). Each level ends in a boss, on its own: a department's wears
 its featured shield, and each fight draws three of its signature moves at random, one for each shield bar. After each section (not in the boss), choose one
 of three cards: a weapon (a new one, up to 3, or a level up,
 +20% damage, up to level 3, for one you carry), or a game upgrade:

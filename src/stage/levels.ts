@@ -125,11 +125,11 @@ function* intro(a: Arena, run: Run): ScriptGen {
   yield* randomSection(a, run, 1, waves(1, 'squad'));
   a.sectionClear();
   yield 60;
-  // 2. Swarms: three different formations, harder after the first.
+  // 2. Swarms: three different formations.
   yield* randomSection(a, run, 2, waves(2, 'swarm'));
   a.sectionClear();
   yield 60;
-  // 3. A harder mix: swarms, some with an escort, and squads.
+  // 3. A mix: swarms, some with an escort, and squads.
   yield* randomSection(a, run, 3, waves(3));
   a.sectionClear();
   yield 60;
@@ -149,7 +149,8 @@ const DEPARTMENT_SECTIONS = 3;
 
 /**
  * A department: section 1 introduces its featured shield, section 2 a secondary one
- * (see shieldsForWave) and ends harder, section 3 stays harder, and section 4, the approval, is the boss.
+ * (see shieldsForWave), each with an easier first wave, section 3 adds nothing new, and
+ * section 4, the approval, is the boss.
  */
 function* department(a: Arena, run: Run, dept: Department): ScriptGen {
   a.caption(stageTitle(run.at + 1, dept), 120);

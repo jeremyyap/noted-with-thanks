@@ -51,11 +51,9 @@ describe('difficulties', () => {
     return Array.from({ length: DEPARTMENTS_PER_RUN + 1 }, (_, at) => [1, 2, 3].map((s) => waveDifficulties({ ...run, at }, s))).flat(2);
   };
 
-  it('never drop from one wave to the next, and rise by one at a time', () => {
-    const waves = curve('office');
-    expect(waves).toHaveLength(36);
-    waves.slice(1).forEach((d, i) => expect([0, 1]).toContain(d - waves[i]));
-    expect(waves.slice(0, 9)).toEqual([1, 1, 1, 1, 2, 2, 2, 2, 2]);
+  it('make the first two waves, and those introducing a shield, one easier than the rest of their level', () => {
+    const easier = [0, 1, 9, 12, 18, 21, 27, 30];
+    expect(curve('office')).toEqual(Array.from({ length: 36 }, (_, i) => Math.floor(i / 9) + 2 - (easier.includes(i) ? 1 : 0)));
   });
 
   it('raise every wave by one each, up to the top of the scale', () => {
