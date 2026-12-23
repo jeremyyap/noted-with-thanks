@@ -4,6 +4,7 @@ import type { Setup } from '../game';
 import { dailyDate, dailyMode, dailyRecord, dateLabel } from '../run/daily';
 import { isMode, MODE_IDS, MODES, type ModeId } from '../run/modes';
 import { BEGINNER_WEAPONS, levelFromUrl, MAX_WEAPONS } from '../run/run';
+import { chooseSkin, chosenSkin, SKINS, unlockedSkins, type SkinId } from '../run/skins';
 import { SHIELDS } from '../shields/shields';
 import { drillGroups, SHIELD_IDS, type Drill, type DrillKind, type DrillShield } from '../stage/drills';
 import { trialFromUrl, trialLabel } from '../stage/trial';
@@ -162,6 +163,14 @@ export class MainMenu {
     const level = levelFromUrl(location.search);
     const notes = [trial && trialLabel(trial), level > 1 && `new runs start at level ${level}`].filter(Boolean).join('\n');
     if (notes) out.push(el('p', 'menu-note', notes));
+    // Only once there is a choice: until then, that skins exist is a secret.
+    const skins = unlockedSkins();
+    if (skins.length > 1) {
+      const chosen = chosenSkin();
+      list.append(
+        this.chips('Skin', skins.map((id) => ({ id, label: SKINS[id].name, color: '#dfe6ff', on: id === chosen })), (id) => chooseSkin(id as SkinId)),
+      );
+    }
     return [...out, list, keys];
   }
 

@@ -631,7 +631,7 @@ export function fillerPool(name: string): FillerThread[] {
           'SkillsTomorrow Singapore',
           'noreply@myskillstomorrow.sg',
           6 * H,
-          "Dear Learner,\n\nYour SkillsTomorrow Credit of $500 is expiring soon! Here are some courses picked just for you:\n\n• Advanced Excel (Pivot Tables)\n• Certificate in Bubble Tea Entrepreneurship\n• Durian Appreciation (Beginner)\n• Diploma in Strategic Napping\n\nLog in at myskillstomorrow.sg to claim your credit before it's gone.\n\nSkillsTomorrow Singapore",
+          "Dear Learner,\n\nYour SkillsTomorrow Credit of $500 is expiring soon! Here are some courses picked just for you:\n\n• Advanced Excel (**Pivot Tables**)\n• Certificate in Bubble Tea Entrepreneurship\n• Durian Appreciation (Beginner)\n• Diploma in Strategic Napping\n\nLog in at myskillstomorrow.sg to claim your credit before it's gone.\n\nSkillsTomorrow Singapore",
         ),
       ],
     },
@@ -851,7 +851,7 @@ export function fillerPool(name: string): FillerThread[] {
       subject: 'Bubble tea on me today! 🧋',
       unread: true,
       emails: [
-        m('Kelvin Ng', 'Sales', 2 * H + 30, 'Hi all,\n\nBubble tea on me today! 🧋 Just reply with your order.\n\nKelvin'),
+        m('Kelvin Ng', 'Sales', 2 * H + 30, 'Hi all,\n\n**Bubble tea** on me today! 🧋 Just reply with your order.\n\nKelvin'),
         m('Hui Min Chan', 'Finance', 2 * H + 28, 'Thanks Kelvin!! Brown sugar milk tea, less sugar, more ice pls'),
         m('Jasmine Teo', 'Executive Assistant', 2 * H + 25, "So sweet of you Kelvin! I'll take the jasmine green tea with pearls. 💕"),
         m('Benjamin Ho', 'Strategy', 2 * H + 21, 'KakiAI recommends the cheese foam oolong. One of those, thanks!'),

@@ -1,7 +1,8 @@
-import { Rectangle, type ParticleContainer, type Texture } from 'pixi.js';
+import { Container, Rectangle, type ParticleContainer, type Texture } from 'pixi.js';
 import type { BulletPool } from '../bullets/pool';
 import { isPale, lookOf, ORB_LOOKS } from '../bullets/shots';
 import { H, W } from '../config';
+import type { Skin } from '../run/skins';
 import { LiveParticles } from './liveParticles';
 import { GLOW_R, TEX_R, type Textures } from './textures';
 
@@ -28,10 +29,13 @@ const PALE_GLOW_ALPHA = 0.42;
  * says what a bullet is.
  */
 export class BulletView {
-  readonly view: ParticleContainer;
+  readonly view = new Container();
+  /** Set by the game when one starts. */
+  bullet: Skin['bullet'] = 'orb';
   /** Goes behind every bullet, including those ShotLookView draws. */
   readonly glowView: ParticleContainer;
-  private orbs: LiveParticles;
+  /** What each skin's plain bullets are drawn with; only the one in use has any. */
+  private plain: Record<Skin['bullet'], LiveParticles>;
   private glows: LiveParticles;
 
   constructor(private pool: BulletPool, tex: Textures) {
@@ -40,16 +44,17 @@ export class BulletView {
         dynamicProperties: { position: true, vertex: true, color: true, rotation: false, uvs: false },
         boundsArea: BOUNDS,
       });
-    this.orbs = makeLayer(tex.orb);
+    this.plain = { orb: makeLayer(tex.orb), bubble: makeLayer(tex.bubble), pie: makeLayer(tex.pie) };
     this.glows = makeLayer(tex.glow);
-    this.view = this.orbs.view;
+    this.view.addChild(...Object.values(this.plain).map((layer) => layer.view));
     this.glowView = this.glows.view;
     this.glowView.blendMode = 'add';
   }
 
   sync(): void {
     const { slots } = this.pool;
-    this.orbs.begin();
+    for (const layer of Object.values(this.plain)) layer.begin();
+    const orbs = this.plain[this.bullet];
     this.glows.begin();
     // In slot order, which stays put while a bullet lives, so overlapping bullets don't swap places.
     for (const b of slots) {
@@ -67,14 +72,14 @@ export class BulletView {
       // Lances are drawn as lines by LanceView; ring, rim and mine shots by ShotLookView.
       const look = lookOf(b);
       if (b.length > 0 || (look && ORB_LOOKS.has(look))) continue;
-      const o = this.orbs.next();
+      const o = orbs.next();
       o.x = b.x;
       o.y = b.y;
       o.scaleX = o.scaleY = b.radius / TEX_R;
       o.tint = b.tint;
       o.alpha = !own ? 1 : b.drainOnly ? DRAIN_ONLY_ALPHA : PLAYER_SHOT_ALPHA;
     }
-    this.orbs.end();
+    for (const layer of Object.values(this.plain)) layer.end();
     this.glows.end();
   }
 }

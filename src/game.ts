@@ -81,6 +81,7 @@ import { pickTip, type Tip } from './run/tips';
 import { dailyDate, dailyMode, dailyRecord, dailySeed, dateLabel, recordDaily, type DailyRecord } from './run/daily';
 import { MODES, type ModeId } from './run/modes';
 import { secretOf } from './run/secrets';
+import { chosenSkin, SKINS, unlockSkin } from './run/skins';
 import { drillScript, type Drill, type DrillShield } from './stage/drills';
 import { levelScript } from './stage/levels';
 import { pausedControls } from './ui/controls';
@@ -332,7 +333,18 @@ export class Game implements Arena {
     if (this.day && !this.tampered) this.record = recordDaily(this.day, this.score, cleared);
   }
 
+  /** Draws everything in the skin chosen in the menu, or that the seed unlocks. */
+  private dress(): void {
+    const unlocks = !this.preview && this.setup.kind === 'run' && secretOf(this.setup.seed)?.skin;
+    if (unlocks) unlockSkin(unlocks);
+    // Straight from the seed, as nothing may be kept (private mode).
+    const skin = SKINS[unlocks || chosenSkin()];
+    this.enemyView.icon = skin.enemy;
+    this.bulletView.bullet = this.shotLookView.bullet = skin.bullet;
+  }
+
   private start(): void {
+    this.dress();
     this.rng = new Rng(SEED);
     // Pushback has randomness of its own, so your shots don't change what enemies do.
     this.shieldCtx.rng = new Rng(SEED + 1);
