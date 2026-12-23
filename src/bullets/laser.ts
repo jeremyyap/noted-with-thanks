@@ -5,7 +5,7 @@ import type { BulletPool } from './pool';
 export const LASER_WARNING = 60;
 const LASER_TICKS = 24;
 /** It fades in over the last of the warning, and out again after: it can't hit you while it fades. */
-export const LASER_FADE = 16;
+const LASER_FADE = 16;
 /** Enough to cross the whole screen. */
 const LASER_LENGTH = 800;
 const LASER_RADIUS = 7;

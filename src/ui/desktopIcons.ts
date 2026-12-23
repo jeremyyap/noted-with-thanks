@@ -1,3 +1,5 @@
+import { el } from './dom';
+
 /**
  * Icons on the desktop wallpaper, for the look of a work computer. Only the website
  * shortcut does anything: it opens its page in a new tab.
@@ -66,8 +68,7 @@ function svg(kind: Kind): string {
 /** Puts the icons into `root` (an empty element on the desktop). */
 export function drawDesktopIcons(root: HTMLElement): void {
   for (const { kind, label, url } of ICONS) {
-    const item = document.createElement(url ? 'a' : 'div');
-    item.className = 'desk-icon';
+    const item = el(url ? 'a' : 'div', 'desk-icon');
     if (item instanceof HTMLAnchorElement && url) {
       item.href = url;
       item.target = '_blank';
@@ -78,9 +79,7 @@ export function drawDesktopIcons(root: HTMLElement): void {
     }
     // Our own static SVG; the label goes in as text.
     item.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${svg(kind)}</svg>`;
-    const name = document.createElement('span');
-    name.textContent = label;
-    item.append(name);
+    item.append(el('span', '', label));
     root.append(item);
   }
 }

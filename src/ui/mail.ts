@@ -1,10 +1,12 @@
-import { Rng } from '../core/rng';
-import { pickInbox } from './inbox';
-import { boldParts, plainText } from './bold';
-import { playerName } from './playerName';
-import type { Drill } from '../stage/drills';
-import { DEMO, type CardView, type ItemId, type LevelId } from '../run/run';
+import { randomRng } from '../core/rng';
+import type { CardView, ItemId, LevelId } from '../run/run';
 import { exchangeAt, givingUpEmails, writeStory, type Attachment, type Email as StoryEmail, type Story, type StoryRun } from '../run/story';
+import type { Drill } from '../stage/drills';
+import { boldParts, plainText } from './bold';
+import { el } from './dom';
+import { pickInbox } from './inbox';
+import { playerName } from './playerName';
+import { sgTime } from './time';
 
 /**
  * What the game tells the page about the run: the mail client follows the email
@@ -66,11 +68,6 @@ function colorFor(name: string): string {
   return AVATAR_COLORS[h % AVATAR_COLORS.length];
 }
 
-/** Current time in Singapore, as an email client would show it. */
-export function sgTime(d = new Date()): string {
-  return d.toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Singapore' });
-}
-
 /**
  * The email a game event adds to the chain, if any: looked up in the run's story
  * (src/run/story.ts). On game over, `draft` is the email that was being written.
@@ -80,7 +77,6 @@ function storyEmails(e: GameEvent, run: StoryRun, story: Story, draft: StoryEmai
   if (e.type === 'sent') return [exchangeAt(story, e.id, e.part).you];
   if (e.type === 'reply') return [exchangeAt(story, e.id, e.part).reply];
   if (e.type === 'gameover' && e.id) return givingUpEmails(e.id, run, draft?.subject ?? story.manager.subject);
-  if (e.type === 'clear' && DEMO) return [story.demoEnd];
   return [];
 }
 
@@ -168,7 +164,7 @@ export class MailClient {
 
   /** The chain's emails from index `from` on, and its subject (for the pop-up on phones). */
   since(from: number): { subject: string; mails: Email[] } {
-    return { subject: this.subjectOf(this.chain), mails: this.chain.emails.slice(from) };
+    return { subject: this.chain.subject, mails: this.chain.emails.slice(from) };
   }
 
   /** Shows a large Reply button under the newest email; `hint` says what comes next. */
@@ -221,11 +217,6 @@ export class MailClient {
     return box;
   }
 
-  /** The chain's subject is its latest email's (RE: once you have replied to your manager). */
-  private subjectOf(t: Thread): string {
-    return t.subject;
-  }
-
   /** Shows a thread in the reading pane; reading it marks it read. The chain shows as usual. */
   private open(t: Thread): void {
     this.reading = t === this.chain ? null : t;
@@ -236,7 +227,7 @@ export class MailClient {
 
   /** A random inbox. */
   private static newInbox(name: string): Thread[] {
-    return pickInbox(new Rng((Math.random() * 2 ** 32) >>> 0), name);
+    return pickInbox(randomRng(), name);
   }
 
   private threads(): Thread[] {
@@ -248,7 +239,6 @@ export class MailClient {
     const unread = threads.filter((t) => t.unread).length + OLDER_UNREAD;
     this.unreadBadge.textContent = unread.toLocaleString('en-SG');
     const shown = this.reading ?? threads[0];
-    const t = shown;
 
     this.list.replaceChildren(
       ...threads.map((t) => {
@@ -259,18 +249,18 @@ export class MailClient {
         if (t.unread) li.classList.add('unread');
         const from = el('div', 'from');
         from.append(el('span', '', last.from), el('time', '', last.time));
-        li.append(from, el('div', 'subject', this.subjectOf(t)), el('div', 'preview', plainText(last.body).replace(/\s+/g, ' ')));
+        li.append(from, el('div', 'subject', t.subject), el('div', 'preview', plainText(last.body).replace(/\s+/g, ' ')));
         return li;
       }),
     );
 
-    const head = el('h1', '', this.subjectOf(t));
+    const head = el('h1', '', shown.subject);
     // Newest first, like a reading pane.
-    const msgs = t.emails
+    const msgs = shown.emails
       .slice()
       .reverse()
       .map((m, i) => {
-        const box = el('section', i === 0 && t.unread ? 'msg new' : 'msg');
+        const box = el('section', i === 0 && shown.unread ? 'msg new' : 'msg');
         const header = el('header', '');
         const avatar = el('span', 'avatar', initials(m.from));
         avatar.style.background = colorFor(m.from);
@@ -282,9 +272,9 @@ export class MailClient {
         return box;
       });
     this.draftBody = null;
-    const draft = t === this.chain && this.draft ? [this.draftView()] : [];
+    const draft = shown === this.chain && this.draft ? [this.draftView()] : [];
     // The Reply button sits under the newest email.
-    if (t === this.chain && this.reply) msgs.splice(1, 0, this.replyView());
+    if (shown === this.chain && this.reply) msgs.splice(1, 0, this.replyView());
     this.reader.replaceChildren(head, ...draft, ...msgs);
   }
 }
@@ -312,12 +302,4 @@ function attachmentsView(files: Attachment[]): HTMLElement {
     list.append(chip);
   }
   return list;
-}
-
-/** An element with a class and plain text (never HTML). */
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
 }

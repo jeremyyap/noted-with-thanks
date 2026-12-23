@@ -5,7 +5,7 @@ import { MAX_DRAFTS, savedDrafts } from './drafts';
 
 export type WeaponId = ShotType;
 
-export interface FireContext {
+interface FireContext {
   x: number;
   y: number;
   focus: boolean;

@@ -1,3 +1,4 @@
+import { el } from './dom';
 import type { Email } from './mail';
 
 /**
@@ -13,8 +14,7 @@ export class MailPopup {
   private onClick: (() => void) | null = null;
 
   constructor(desktop: HTMLElement) {
-    this.win = document.createElement('section');
-    this.win.className = 'window mail-popup';
+    this.win = el('section', 'window mail-popup');
     this.win.setAttribute('role', 'dialog');
     this.win.setAttribute('aria-label', 'New email');
     this.win.hidden = true;
@@ -44,18 +44,10 @@ export class MailPopup {
     this.subject.textContent = subject;
     this.body.replaceChildren(
       ...mails.map((m) => {
-        const msg = document.createElement('article');
-        msg.className = m.from === 'You' ? 'mail-popup-msg mail-popup-msg--you' : 'mail-popup-msg';
-        const head = document.createElement('div');
-        head.className = 'mail-popup-from';
-        const from = document.createElement('b');
-        from.textContent = m.from;
-        const role = document.createElement('span');
-        role.textContent = `${m.role} · ${m.time}`;
-        head.append(from, role);
-        const text = document.createElement('p');
-        text.textContent = m.body;
-        msg.append(head, text);
+        const msg = el('article', m.from === 'You' ? 'mail-popup-msg mail-popup-msg--you' : 'mail-popup-msg');
+        const head = el('div', 'mail-popup-from');
+        head.append(el('b', '', m.from), el('span', '', `${m.role} · ${m.time}`));
+        msg.append(head, el('p', '', m.body));
         return msg;
       }),
     );
@@ -68,9 +60,5 @@ export class MailPopup {
   hide(): void {
     this.win.hidden = true;
     this.onClick = null;
-  }
-
-  get open(): boolean {
-    return !this.win.hidden;
   }
 }

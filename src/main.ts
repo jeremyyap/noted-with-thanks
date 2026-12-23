@@ -1,32 +1,31 @@
 import { Application } from 'pixi.js';
 import { H, W } from './config';
-import { Game } from './game';
 import { Touch } from './core/touch';
+import { Game } from './game';
+import { drillName } from './stage/drills';
+import { ChoiceDialog } from './ui/choice';
+import { drawDesktopIcons } from './ui/desktopIcons';
+import { MailClient, type GameEvent } from './ui/mail';
+import { MailPopup } from './ui/mailPopup';
+import { ExitButton, MainMenu } from './ui/menu';
+import { NameDialog } from './ui/nameDialog';
+import { hasPlayerName, playerName } from './ui/playerName';
+import { sgTime, TZ } from './ui/time';
 import { TouchControls } from './ui/touchControls';
+import '@fontsource/chakra-petch/latin-600.css';
+import './ui/desktop.css';
 
 /** Height of the touch control strip under the playfield (CSS px). */
 const TOUCH_STRIP = 116;
 /** Canvas pixels per CSS px, at most. Phones have 3 or more: over twice the work of 2, for hardly any more sharpness. */
 const MAX_RESOLUTION = 2;
-import { drillName } from './stage/drills';
-import { DEMO } from './run/run';
-import { MailClient, type GameEvent } from './ui/mail';
-import { ChoiceDialog } from './ui/choice';
-import { MailPopup } from './ui/mailPopup';
-import { drawDesktopIcons } from './ui/desktopIcons';
-import { ExitButton, MainMenu } from './ui/menu';
-import { NameDialog } from './ui/nameDialog';
-import { hasPlayerName, playerName } from './ui/playerName';
-import '@fontsource/chakra-petch/latin-600.css';
-import './ui/desktop.css';
 
 /** Ticks the taskbar clock: Singapore time and date. */
 function startClock(el: HTMLElement): void {
   const tick = () => {
     const d = new Date();
-    const time = d.toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Singapore' });
-    const date = d.toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Singapore' });
-    el.textContent = `${time}\n${date}`;
+    const date = d.toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ });
+    el.textContent = `${sgTime(d)}\n${date}`;
     el.style.whiteSpace = 'pre';
   };
   tick();
@@ -153,12 +152,11 @@ async function boot(): Promise<void> {
         if (e.id) setWindow(`${subject} – Sent`);
         popNew('Close', () => {});
         break;
-      case 'clear': {
-        setWindow(DEMO ? 'End of demo · Noted with Thanks' : 'Approved · Noted with Thanks');
+      case 'clear':
+        setWindow('Approved · Noted with Thanks');
         // The last emails (yours, then your manager's) pop up on narrow screens too.
         popNew('Close', () => {});
         break;
-      }
     }
   };
   const game = new Game(app, onEvent);
@@ -180,7 +178,7 @@ async function boot(): Promise<void> {
   }
   const choice = new ChoiceDialog(
     document.getElementById('desktop')!,
-    [gameWindow, document.getElementById('mail-window')!],
+    [gameWindow, mailWindow],
     document.getElementById('taskbar')!,
     (i) => game.choose(i),
   );
