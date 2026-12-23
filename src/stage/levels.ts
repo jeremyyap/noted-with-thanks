@@ -90,7 +90,7 @@ export const SHIELD_INTRO: Record<Exclude<ShieldId, 'plain'>, string> = {
   leverage: 'Red shields hit back harder.\nTheir pushback is bigger and faster!',
   resilience: 'Green shields heal when you leave them alone.\nKeep shooting until they break!',
   granularity: 'Yellow shields split every shot\ninto five slow bullets. Mind the clutter!',
-  synergy: 'Violet shields protect the enemies near them.\nBreak them first!',
+  synergy: 'Violet shields protect enemies near them.\nBreak them first!',
   alignment: 'Indigo shields copy the pushback\nof enemies near them. Break them early!',
   blitz: 'Blue shields store up your hits,\nthen release them all in one burst!',
   disruption: 'Orange shields let your shots through.\nWatch your back - they return from below!',
