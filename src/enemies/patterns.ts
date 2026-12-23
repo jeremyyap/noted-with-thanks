@@ -5,6 +5,7 @@ import { slowFlight } from '../bullets/motion';
 import { WHITE, type ShotLook } from '../bullets/shots';
 import type { ScriptGen } from '../core/script';
 import type { Arena } from '../stage/arena';
+import { SCHEMES } from './bossColours';
 import type { Enemy } from './enemy';
 
 const TAU = Math.PI * 2;
@@ -304,25 +305,21 @@ export const swarmFire = (a: Arena, o: SwarmFireOptions, m: { heading?: (e: Enem
 
 // ------------------------------------------------------------------ boss patterns
 
-/** Bosses' colours, besides their shield's. White is for pushback. */
-export const GOLD = 0xffc02e;
-export const CYAN = 0x4fe3f0;
-export const PINK = 0xff7fc4;
-export const GREEN = 0x7fd18b;
+const { main, second, third } = SCHEMES.intro;
 
 /** Procurement's three quotations, one to each arm of its spiral. */
-const QUOTES = [GREEN, CYAN, PINK];
+const QUOTES = [main, second, third];
 
 /** Rings alternated with aimed triples. */
 export const bossMirror = (a: Arena) =>
   function* (e: Enemy): ScriptGen {
     yield 40;
     let off = 0;
-    for (;;) {
-      ring(a, e, 22, 2.1, off, { tint: CYAN });
+    for (let n = 0; ; n++) {
+      ring(a, e, 22, 2.1, off, { tint: main });
       off += 0.13;
       yield 35;
-      fan(a, e, angleTo(a, e), 3, 0.3, 3.2, { look: 'page', tint: GOLD });
+      fan(a, e, angleTo(a, e), 3, 0.3, 3.2, { look: 'slip', tint: n % 2 ? third : second });
       yield 35;
     }
   };
@@ -334,12 +331,12 @@ export const bossAmplify = (a: Arena) =>
     let ang = 0;
     for (;;) {
       for (let i = 0; i < 26; i++) {
-        QUOTES.forEach((tint, q) => fire(a, e.x, e.y, ang + (q / QUOTES.length) * TAU, 2.4, { look: 'page', tint }));
+        QUOTES.forEach((tint, q) => fire(a, e.x, e.y, ang + (q / QUOTES.length) * TAU, 2.4, { look: 'slip', tint }));
         ang += 0.17;
         yield 5;
       }
       yield 20;
-      fan(a, e, angleTo(a, e), 7, 1.1, 2.8, { radius: 6, look: 'coin', tint: GOLD });
+      fan(a, e, angleTo(a, e), 7, 1.1, 2.8, { radius: 6, look: 'coin', tint: main });
       yield 50;
     }
   };
@@ -351,10 +348,10 @@ export const bossAmplify = (a: Arena) =>
 export const bossBurst = (a: Arena) =>
   function* (e: Enemy): ScriptGen {
     yield 40;
-    for (;;) {
-      fan(a, e, -Math.PI / 2, 9, 2.2, 3.2, { motion: 'boomerang', accel: 0.045, radius: 6, look: 'coin', tint: GOLD });
+    for (let n = 0; ; n++) {
+      fan(a, e, -Math.PI / 2, 9, 2.2, 3.2, { motion: 'boomerang', accel: 0.045, radius: 6, look: 'coin', tint: main });
       yield 45;
-      ring(a, e, 16, 0.8, a.rng.range(0, TAU), { motion: 'accel', accel: 0.03, maxSpeed: 3.2, tint: CYAN });
+      ring(a, e, 16, 0.8, a.rng.range(0, TAU), { motion: 'accel', accel: 0.03, maxSpeed: 3.2, tint: n % 2 ? third : second });
       yield 45;
     }
   };

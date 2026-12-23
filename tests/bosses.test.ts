@@ -4,6 +4,7 @@ import { BulletPool } from '../src/bullets/pool';
 import { hasTail, isPale, launchShot, lookOf, SHOTS, WHITE, type ShotType } from '../src/bullets/shots';
 import { H, W } from '../src/config';
 import { Rng } from '../src/core/rng';
+import { SCHEMES } from '../src/enemies/bossColours';
 import { BOSS_MOVES } from '../src/enemies/bossMoves';
 import { advancePhase, createEnemy, totalShield, WAVE_SHARE, type Enemy } from '../src/enemies/enemy';
 import { DEPARTMENTS, FEATURED, newRun, type LevelId } from '../src/run/run';
@@ -65,7 +66,7 @@ describe('boss moves', () => {
   });
 
   const moves = LEVELS.flatMap((id) => BOSS_MOVES[id].map((m) => ({ id, m, name: m.name })));
-  it.each(moves)("$name: keeps firing, in a few colours, and never on top of you", ({ id, m }) => {
+  it.each(moves)("$name: keeps firing, in all of its boss's colours and no others, and never on top of you", ({ id, m }) => {
     const { a, log } = arena();
     const e = spawnBoss(a, id, ['finance', 'legal', 'audit'], 1, [m]);
     let last = 0;
@@ -90,9 +91,14 @@ describe('boss moves', () => {
     expect(last).toBeGreaterThan(800);
     // White is for its pushback, and cream is too close to it.
     expect([...colours].some(isPale)).toBe(false);
-    expect(colours.size).toBeGreaterThan(1);
-    // Going viral has one for each time it doubles.
-    expect(colours.size).toBeLessThanOrEqual(m.name === 'going viral' ? 5 : 4);
+    expect(colours).toEqual(new Set(Object.values(SCHEMES[id])));
+  });
+});
+
+describe('boss colours', () => {
+  it('no two bosses have the same main one, and a department\'s is its shield\'s', () => {
+    expect(new Set(LEVELS.map((id) => SCHEMES[id].main)).size).toBe(LEVELS.length);
+    for (const dept of DEPARTMENTS) expect(SCHEMES[dept].main, dept).toBe(SHIELDS[FEATURED[dept]].color);
   });
 });
 
@@ -132,7 +138,7 @@ describe('homing bullets', () => {
     const e = spawnBoss(a, 'audit', [], 1, [m]);
     for (let t = 0; t < 60; t++) e.script!.step();
     const b = a.pool.active[0];
-    expect(lookOf(b)).toBe('query');
+    expect(lookOf(b)).toBe('target');
     expect(hasTail(b)).toBe(true);
     b.homeDist = 0;
     expect(hasTail(b)).toBe(false);
