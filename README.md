@@ -70,7 +70,8 @@ The page opens on the **main menu** (arrows and Z, mouse or touch):
   seed and difficulty, the departments, item, waves, bosses and starting weapons are the same, and so are the later cards if you take the same
   ones. Pushback and the timing of enemies' shots still depend on how you play. Paused or at the end, the game shows the run's seed. Changing the
   waves, bosses or cards in the code changes what a seed gives.
-- **Daily challenge**: one seed a day (midnight in Singapore), always on Overtime, retries allowed (`src/run/daily.ts`). The day's best
+- **Daily challenge**: one seed a day (midnight in Singapore), retries allowed, on Office Hours from Monday to Wednesday, Overtime on
+  Thursday and Friday, and Burnout at the weekend (`src/run/daily.ts`). The day's best
   score is kept in this browser; there is no leaderboard yet. A run with god mode, a debug key or a speed trial doesn't count.
 - **Practice**: any swarm, escort or boss pattern, over and over, with up to three weapons of your choice (level 1) and, for swarms and escorts, a
   shield. Hits are only counted, and bombs don't run out (`src/stage/drills.ts`).

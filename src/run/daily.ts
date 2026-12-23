@@ -1,8 +1,14 @@
 import { load, save } from '../core/storage';
 import type { ModeId } from './modes';
 
-/** The daily challenge: one run a day, the same for everyone, always at this difficulty so that scores compare. */
-export const DAILY_MODE: ModeId = 'overtime';
+/**
+ * The daily challenge: one run a day, the same for everyone, at the day's difficulty so that
+ * scores compare. It gets harder through the week. From Sunday, as Date counts them.
+ */
+const WEEK: readonly ModeId[] = ['burnout', 'office', 'office', 'office', 'overtime', 'overtime', 'burnout'];
+
+/** The difficulty of a day's challenge ('2026-12-23'). */
+export const dailyMode = (date: string): ModeId => WEEK[new Date(`${date}T00:00:00Z`).getUTCDay()];
 
 /** Today in Singapore, like the taskbar's clock: '2026-12-23'. */
 export function dailyDate(now = new Date()): string {

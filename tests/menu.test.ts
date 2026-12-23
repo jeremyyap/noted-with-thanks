@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanSeed, MAX_SEED, randomSeed, rngFor } from '../src/core/seed';
-import { dailyDate, dailyRecord, dailySeed, dateLabel, recordDaily } from '../src/run/daily';
+import { dailyDate, dailyMode, dailyRecord, dailySeed, dateLabel, recordDaily } from '../src/run/daily';
 import { MODE_IDS, MODES } from '../src/run/modes';
 import { DEPARTMENTS_PER_RUN, difficultyOf, newRun, offerCards, startingOffer } from '../src/run/run';
 import { BulletPool } from '../src/bullets/pool';
@@ -61,6 +61,12 @@ describe('daily challenge', () => {
     expect(dailyDate(new Date('2026-12-23T15:59:59Z'))).toBe('2026-12-23');
     expect(dailyDate(new Date('2026-12-23T16:00:00Z'))).toBe('2026-12-24');
     expect(dateLabel('2026-12-23')).toMatch(/Wed.*23 Dec/);
+  });
+
+  it('gets harder through the week', () => {
+    // 21 December 2026 is a Monday.
+    const week = [21, 22, 23, 24, 25, 26, 27].map((d) => dailyMode(`2026-12-${d}`));
+    expect(week).toEqual(['office', 'office', 'office', 'overtime', 'overtime', 'burnout', 'burnout']);
   });
 
   it('has a seed nobody can type', () => {

@@ -78,7 +78,7 @@ import {
 } from './run/run';
 import { Juggle } from './run/juggle';
 import { pickTip, type Tip } from './run/tips';
-import { DAILY_MODE, dailyDate, dailyRecord, dailySeed, dateLabel, recordDaily, type DailyRecord } from './run/daily';
+import { dailyDate, dailyMode, dailyRecord, dailySeed, dateLabel, recordDaily, type DailyRecord } from './run/daily';
 import { MODES, type ModeId } from './run/modes';
 import { drillScript, type Drill, type DrillShield } from './stage/drills';
 import { levelScript } from './stage/levels';
@@ -393,7 +393,7 @@ export class Game implements Arena {
     this.shieldCtx.rng = this.stream('pushback');
     this.tampered = this.god || !!this.trial;
     // Choose your first weapon, then the intro level.
-    this.run = newRun(this.stream('run'), setup.kind === 'run' ? setup.mode : DAILY_MODE);
+    this.run = newRun(this.stream('run'), this.day ? dailyMode(this.day) : setup.kind === 'run' ? setup.mode : 'office');
     this.stage = null;
     this.onEvent({ type: 'run', item: this.run.item, route: this.run.route });
     if (setup.kind === 'daily') {

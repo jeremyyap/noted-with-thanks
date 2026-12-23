@@ -1,7 +1,7 @@
 import { cleanSeed, MAX_SEED } from '../core/seed';
 import { load, save } from '../core/storage';
 import type { Setup } from '../game';
-import { DAILY_MODE, dailyDate, dailyRecord, dateLabel } from '../run/daily';
+import { dailyDate, dailyMode, dailyRecord, dateLabel } from '../run/daily';
 import { isMode, MODE_IDS, MODES, type ModeId } from '../run/modes';
 import { BEGINNER_WEAPONS, levelFromUrl, MAX_WEAPONS } from '../run/run';
 import { SHIELDS } from '../shields/shields';
@@ -160,7 +160,7 @@ export class MainMenu {
     const list = el('div', 'menu-items');
     list.append(
       start,
-      item('Daily challenge', `${dateLabel(date)} · ${MODES[DAILY_MODE].name}${best || ' · one run, the same for everyone'}`, () => this.start({ kind: 'daily' })),
+      item('Daily challenge', `${dateLabel(date)} · ${MODES[dailyMode(date)].name}${best || ' · one run, the same for everyone'}`, () => this.start({ kind: 'daily' })),
       item('Practice', 'Swarms, escorts and boss patterns, with nothing to lose', () => this.show('practice')),
     );
     const keys = el('dl', 'menu-controls');
