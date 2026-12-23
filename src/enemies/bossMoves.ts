@@ -261,7 +261,7 @@ const compoundInterest = (a: Arena, level: number): Pattern => {
   return together(
     repeat((_, e) =>
       fan(a, e, roll(e) + a.rng.range(-0.32, 0.32), byLevel(level, 4, 4, 4, 4, 5), byLevel(level, 1.9, 1.9, 1.4, 1.4, 1.7), byLevel(level, 1.35, 1.35, 1.6, 1.6, 1.6), {
-        radius: 4,
+        radius: byLevel(level, 8, 4, 4, 4, 4),
         grow: DEBT_GROWTH,
         maxRadius: 90,
         look: 'coin',
