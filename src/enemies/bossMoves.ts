@@ -151,9 +151,9 @@ const fourQuarters = (a: Arena, level: number): Pattern => {
 
 /** Between the centres of the bids, and of the offers. Every other column is half of it further out, so no gap runs straight through. */
 const ORDER_GAP = 40;
-/** How high and how low the middle of the spread goes: never so near the boss that its coins are on you at once. */
-const SPREAD_TOP = 330;
-const SPREAD_BOTTOM = 530;
+/** How high and how low the middle of the spread goes: far enough below the boss that you see its coins coming. */
+const SPREAD_TOP = 410;
+const SPREAD_BOTTOM = 550;
 
 const COIN = { radius: PART, look: 'coin', tint: finance.second } as const;
 
@@ -232,7 +232,7 @@ const bidAskSpread = (a: Arena, level: number): Pattern =>
       yield 30;
       for (let n = 1; ; n++) {
         if (Math.abs(target - price) < 1) {
-          const crash = level >= 5 && price < 390 && a.rng.next() < 0.6;
+          const crash = level >= 5 && price < 460 && a.rng.next() < 0.6;
           target = crash ? SPREAD_BOTTOM : inside(price + a.rng.range(60, 170) * (a.rng.next() < 0.5 ? -1 : 1));
           pace = crash ? 49 : a.rng.range(swing * 0.4, swing);
         }
