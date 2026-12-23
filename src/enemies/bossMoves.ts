@@ -166,7 +166,7 @@ const coinFans = (a: Arena): Pattern => {
 /** Rings of coins, each turned a little further than the last, so that they curl past you. Now and then they turn back. */
 const coinSpiral = (a: Arena, level: number): Pattern =>
   function* (e) {
-    const coins = level >= 3 ? 18 : 15;
+    const coins = level >= 3 ? 15 : 12;
     let ang = a.rng.range(0, TAU);
     let turn = a.rng.next() < 0.5 ? -1 : 1;
     yield 120;
@@ -174,7 +174,7 @@ const coinSpiral = (a: Arena, level: number): Pattern =>
       for (let i = a.rng.int(8, 12); i > 0; i--) {
         ring(a, e, coins, 2.2, ang, COIN);
         ang += (turn * TAU) / coins / 3.4;
-        yield level >= 3 ? 18 : 22;
+        yield level >= 3 ? 22 : 28;
       }
       turn = -turn;
     }
@@ -188,21 +188,21 @@ const WALL_REACH = 1.35;
 /** Walls of coins right across the screen, with one gap, which is somewhere else each time. At the top level a coin is aimed at you after each. */
 const coinWalls = (a: Arena, level: number): Pattern =>
   function* (e) {
-    const gap = level >= 5 ? 80 : 92;
+    const gap = level >= 5 ? 112 : 130;
     let x = a.player.x;
     yield 120;
     for (;;) {
       // Far enough that you have to move, on whichever side has room.
       const shift = a.rng.range(80, level >= 5 ? 165 : 150);
-      const left = x - shift < 60 || (x + shift <= W - 60 && a.rng.next() < 0.5);
-      x = Math.max(60, Math.min(W - 60, left ? x + shift : x - shift));
+      const left = x - shift < 70 || (x + shift <= W - 70 && a.rng.next() < 0.5);
+      x = Math.max(70, Math.min(W - 70, left ? x + shift : x - shift));
       const to = { x, y: Math.max(a.player.y, e.y + 150) };
       const ang = Math.atan2(to.y - e.y, to.x - e.x);
       const edge = (gap / 2 + BIG) / distance(to, e);
       for (const side of [-1, 1]) {
-        for (let t = ang + side * edge; Math.abs(t - DOWN) < WALL_REACH; t += side * WALL_STEP) fire(a, e.x, e.y, t, 2.4, { ...COIN, radius: BIG });
+        for (let t = ang + side * edge; Math.abs(t - DOWN) < WALL_REACH; t += side * WALL_STEP) fire(a, e.x, e.y, t, 1.7, { ...COIN, radius: BIG });
       }
-      const wait = level >= 5 ? 76 : 86;
+      const wait = level >= 5 ? 108 : 120;
       yield wait / 2;
       if (level >= 5) fire(a, e.x, e.y, angleTo(a, e), 2.4, COIN);
       yield wait / 2;
