@@ -86,15 +86,6 @@ async function boot(): Promise<void> {
   // (fire), and room to drag (move). Built once the game exists, below.
   const touchScreen = matchMedia('(pointer: coarse)').matches;
   let controls: TouchControls | null = null;
-  // A pause button, shown on touch screens (CSS), over the playfield's top edge.
-  const pause = document.createElement('button');
-  pause.className = 'pause-button';
-  pause.type = 'button';
-  pause.setAttribute('aria-label', 'Pause');
-  pause.textContent = 'II';
-  pause.hidden = true;
-  host.appendChild(pause);
-  pause.addEventListener('click', () => game.togglePause());
 
   const onEvent = (e: GameEvent) => {
     mail.onGameEvent(e);
@@ -104,7 +95,7 @@ async function boot(): Promise<void> {
     } else if (e.type === 'pause' || e.type === 'run' || e.type === 'practice' || e.type === 'menu') exit.hide();
     // The pause button only during a level: shown when one starts, hidden when it ends.
     if (e.type === 'level' || e.type === 'practice') {
-      pause.hidden = false;
+      controls?.setPause(true);
       controls?.setWeapons(game.loadout(), game.weaponLevels());
       controls?.setLit(game.litWeapons());
       controls?.setBombs(game.player.bombs);
@@ -113,7 +104,7 @@ async function boot(): Promise<void> {
     } else if (e.type === 'bombs') {
       controls?.setBombs(game.player.bombs);
     } else if (e.type === 'sent' || e.type === 'gameover' || e.type === 'clear' || e.type === 'run' || e.type === 'menu') {
-      pause.hidden = true;
+      controls?.setPause(false);
       controls?.setWeapons([]);
       controls?.setBombs(null);
     }
@@ -173,13 +164,14 @@ async function boot(): Promise<void> {
   const game = new Game(app, onEvent);
   const menu = new MainMenu(host, touchScreen, (setup) => game.begin(setup));
   const exit = new ExitButton(host, touchScreen, () => game.midRun, () => game.quit());
-  // Touch: drag to move (core/touch.ts); hold a weapon button to fire it; tap the bomb button to bomb.
+  // Touch: drag to move (core/touch.ts); hold a weapon button to fire it; tap the bomb or pause button.
   game.touch = new Touch(host, () => host.querySelector('canvas') ?? host, W);
   if (touchScreen) {
     controls = new TouchControls(
       host,
       (w) => (game.touchFire = w),
       () => (game.touchBomb = true),
+      () => game.togglePause(),
     );
     host.classList.add('has-touch-controls');
     host.style.setProperty('--strip', `${TOUCH_STRIP}px`);

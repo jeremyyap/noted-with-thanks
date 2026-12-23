@@ -1,17 +1,20 @@
 import { WEAPONS } from '../weapons/weapons';
+import { TAP_SLOP } from '../core/touch';
 import { BOMB_SVG, iconSvg } from './icons';
 
 /**
  * The control strip under the playfield on touch screens. On the left, a 2 × 2 square of
  * buttons: up to three weapons (press and hold one to fire it) and the bomb, always in the
- * bottom right corner. The rest is the move pad. A drag anywhere outside
- * the buttons moves the ship (core/touch.ts); only the weapon buttons fire.
+ * bottom right corner. The rest is the move pad, with the pause button in its top right
+ * corner, by the right thumb. A drag anywhere outside the weapons and the bomb moves the
+ * ship (core/touch.ts), even one that starts on the pause button; only the weapon buttons fire.
  */
 export class TouchControls {
   readonly el: HTMLElement;
   private buttons: HTMLElement;
   private weapons: HTMLElement;
   private bomb: HTMLButtonElement;
+  private pause: HTMLButtonElement;
   /** The weapon (index into WEAPONS) whose button is held, by pointer. */
   private held = new Map<number, number>();
 
@@ -21,6 +24,8 @@ export class TouchControls {
     private onFire: (weapon: number | null) => void,
     /** Called when the bomb button is pressed. */
     onBomb: () => void,
+    /** Called when the pause button is tapped. */
+    onPause: () => void,
   ) {
     this.el = document.createElement('div');
     this.el.className = 'touch-controls';
@@ -29,7 +34,8 @@ export class TouchControls {
         <div class="touch-weapons" aria-label="Weapons: press and hold to fire"></div>
         <button type="button" class="touch-bomb" hidden>${BOMB_SVG}<span></span></button>
       </div>
-      <div class="touch-pad" aria-hidden="true"><span>drag to move</span></div>`;
+      <div class="touch-pad" aria-hidden="true"><span>drag to move</span></div>
+      <button type="button" class="touch-pause" data-drag aria-label="Pause" hidden>II</button>`;
     this.buttons = this.el.querySelector('.touch-buttons')!;
     this.weapons = this.el.querySelector('.touch-weapons')!;
     this.bomb = this.el.querySelector('.touch-bomb')!;
@@ -38,7 +44,31 @@ export class TouchControls {
       onBomb();
     });
     this.bomb.addEventListener('contextmenu', (e) => e.preventDefault());
+    this.pause = this.el.querySelector('.touch-pause')!;
+    // Not `click`, which browsers may leave out while another finger holds a weapon. A touch
+    // that moves is a drag that happened to start here, so it doesn't pause.
+    let from: { id: number; x: number; y: number } | null = null;
+    this.pause.addEventListener('pointerdown', (e) => (from = { id: e.pointerId, x: e.clientX, y: e.clientY }));
+    this.pause.addEventListener('pointermove', (e) => {
+      if (from?.id === e.pointerId && Math.hypot(e.clientX - from.x, e.clientY - from.y) >= TAP_SLOP) from = null;
+    });
+    this.pause.addEventListener('pointercancel', () => (from = null));
+    this.pause.addEventListener('pointerup', (e) => {
+      if (from?.id !== e.pointerId) return;
+      from = null;
+      onPause();
+    });
+    // A keyboard or a screen reader clicks without a pointer.
+    this.pause.addEventListener('click', (e) => {
+      if (e.detail === 0) onPause();
+    });
+    this.pause.addEventListener('contextmenu', (e) => e.preventDefault());
     host.appendChild(this.el);
+  }
+
+  /** Shows the pause button (during a level), or hides it. */
+  setPause(on: boolean): void {
+    this.pause.hidden = !on;
   }
 
   /** Shows the bomb button with the number left (greyed out at 0), or hides it (null). */

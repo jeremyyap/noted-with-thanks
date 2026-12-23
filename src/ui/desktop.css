@@ -203,30 +203,10 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
   .controls i { line-height: 26px; width: 28px; }
 }
 
-/* The pause button, on touch screens only, over the playfield's top edge. */
-.pause-button {
-  display: none;
-  position: absolute;
-  top: 6px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 40px;
-  height: 30px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 6px;
-  background: rgba(10, 12, 24, 0.6);
-  color: #dce3ec;
-  font: 700 12px/1 var(--font);
-  letter-spacing: 1px;
-}
-@media (pointer: coarse) {
-  .pause-button { display: block; }
-  .pause-button[hidden] { display: none; }
-}
-
 /* The touch control strip under the playfield: hold a weapon to fire, drag to move. */
 #game-host.has-touch-controls { flex-direction: column; justify-content: flex-start; }
 .touch-controls {
+  position: relative;
   flex: 1;
   min-height: 0;
   width: 100%;
@@ -297,13 +277,35 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
   min-width: 0;
   text-align: center;
   display: flex;
-  align-items: center;
+  /* The label sits low, clear of the pause button. */
+  align-items: flex-end;
   justify-content: center;
+  padding-bottom: 14px;
+  box-sizing: border-box;
   border: 1px dashed #343a60;
   border-radius: 12px;
   color: #5d6690;
   font-size: 12px;
 }
+
+/* In the move pad's top right corner. */
+.touch-pause {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 52px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid #5d6690;
+  border-radius: 12px;
+  background: #1b2040;
+  color: #dce3ec;
+  font: 700 15px/1 var(--font);
+  letter-spacing: 2px;
+  touch-action: none;
+}
+.touch-pause[hidden] { display: none; }
+.touch-pause:active { background: #343a60; }
 
 /* Landscape on a phone: ask to turn it upright. */
 #rotate-hint { display: none; }
