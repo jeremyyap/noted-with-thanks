@@ -35,8 +35,8 @@ import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ri
  * or takes turns, never at random. The shapes are plain, with no letters, faces or signs on
  * them: most turn to point the way they fly, and those don't read sideways or upside down.
  *
- * A move has up to five levels, the same pattern but harder. Only Finance's have been made so
- * far: the others play the same at every level.
+ * A move has up to five levels, the same pattern but harder. Only Profit Margin and Compound
+ * Interest have them so far: the others play the same at every level.
  */
 
 type Pattern = (e: Enemy) => ScriptGen;
@@ -78,71 +78,51 @@ const distance = (p: Spot, q: Spot) => Math.hypot(p.x - q.x, p.y - q.y);
 
 // ------------------------------------------------------------------ Finance: squares, four-way symmetry; and Leverage: small things that get out of hand
 
+const CELL = 96;
 /** From just off the screen, slowly at first, so nothing springs up beside you. */
 const FROM_EDGE = { radius: BIG, motion: 'accel', accel: 0.012, maxSpeed: 1.15 } as const;
 
-/**
- * Rows of cells fall while columns of them, notes and coins in turn, slide in from the left.
- * Each lines up a third of a cell further on, so no cell stays safe. Harder: more often, then
- * columns from the right too, then smaller cells.
- */
-const spreadsheet = (a: Arena, level: number): Pattern =>
+/** Rows of cells fall while columns of them, notes and coins in turn, slide in from the left. Each lines up a third of a cell further on, so no cell stays safe. */
+const spreadsheet = (a: Arena): Pattern =>
   function* () {
-    const cell = byLevel(level, 96, 96, 96, 88, 82);
-    const every = byLevel(level, 84, 74, 74, 70, 64);
     yield 40;
     for (let n = a.rng.int(0, 2); ; n++) {
-      const shift = (n % 3) * (cell / 3);
-      const right = level >= 3 && n % 2 === 1;
-      for (let x = shift; x <= W; x += cell) fire(a, x, -12, DOWN, 0.4, { ...FROM_EDGE, look: 'square' });
-      for (let y = 60 + shift; y <= H; y += cell) {
-        const look = n % 2 ? ({ look: 'coin', tint: finance.second } as const) : ({ look: 'slip', tint: finance.third } as const);
-        fire(a, right ? W + 12 : -12, y, right ? Math.PI : 0, 0.4, { ...FROM_EDGE, ...look });
-      }
-      yield every;
+      const shift = (n % 3) * (CELL / 3);
+      for (let x = shift; x <= W; x += CELL) fire(a, x, -12, DOWN, 0.4, { ...FROM_EDGE, look: 'square' });
+      for (let y = 60 + shift; y <= H; y += CELL) fire(a, -12, y, 0, 0.4, { ...FROM_EDGE, ...(n % 2 ? { look: 'coin', tint: finance.second } : { look: 'slip', tint: finance.third }) });
+      yield 84;
     }
   };
 
-/**
- * Four shots go out at right angles; each pays out four more, and each of those four more again.
- * Harder: more often, then with every other set aimed so you're between its shots, then eight shots.
- */
-const dividends = (a: Arena, level: number): Pattern => {
+/** Four shots go out at right angles; each pays out four more, and each of those four more again. */
+const dividends = repeat((a, e) => {
   const payout = (every: number, child: ChildStyle): EmitterSpec => ({ shape: 'ring', count: 4, every, times: 1, popAfter: true, child });
-  const shots = byLevel(level, 4, 4, 4, 4, 8);
-  const turns = level >= 3 ? inTurn(0, Math.PI / shots) : () => 0;
-  return repeat((_, e) => {
-    ring(a, e, shots, 1.7, angleTo(a, e) + turns(), {
-      radius: 15,
-      emit: payout(105, { speed: 1.5, radius: 12, tint: finance.third, emit: payout(70, { speed: 1.6, radius: PART, look: 'coin', tint: finance.second }) }),
-    });
-  })(a, byLevel(level, 165, 145, 135, 110, 140), 40);
-};
+  ring(a, e, 4, 1.7, angleTo(a, e), {
+    radius: 15,
+    emit: payout(105, { speed: 1.5, radius: 12, tint: finance.third, emit: payout(70, { speed: 1.6, radius: PART, look: 'coin', tint: finance.second }) }),
+  });
+});
 
-/** How far the four arms swing either way (radians). */
+/** How far the four arms swing either way (radians), and how long there and back takes (ticks). */
 const ARM_SWING = 0.5;
+const ARM_PERIOD = 620;
 
-/**
- * Four unbroken arms split the screen into quarters and swing to and fro, while blocks are
- * thrown into yours. Harder: more blocks, faster arms, then bigger blocks.
- */
-const fourQuarters = (a: Arena, level: number): Pattern => {
+/** Four unbroken arms split the screen into quarters and swing to and fro, while blocks are thrown into yours. */
+const fourQuarters = (a: Arena): Pattern => {
   const money = inTurn({ look: 'coin', tint: finance.second } as const, { look: 'slip', tint: finance.third } as const);
   let block = money();
-  /** How long the arms take to swing there and back (ticks). */
-  const period = byLevel(level, 620, 620, 560, 540, 500);
   return together(
     function* (e) {
       yield 40;
       for (let t = 0; ; t += 8) {
-        ring(a, e, 4, 2.4, Math.PI / 4 + ARM_SWING * Math.sin((t / period) * TAU), { radius: BIG, look: 'square' });
+        ring(a, e, 4, 2.4, Math.PI / 4 + ARM_SWING * Math.sin((t / ARM_PERIOD) * TAU), { radius: BIG, look: 'square' });
         yield 8;
       }
     },
     dressed(a, repeat((_, e) => {
       block = money();
-      squareBlock(a, e, angleTo(a, e), byLevel(level, 3, 3, 3, 4, 4));
-    })(a, byLevel(level, 130, 112, 104, 104, 90), 130), (b) => {
+      squareBlock(a, e, angleTo(a, e));
+    })(a, 130, 130), (b) => {
       b.look = block.look;
       b.tint = block.tint;
     }),
@@ -276,67 +256,6 @@ const compoundInterest = (a: Arena, level: number): Pattern => {
       if (fullRing) ring(a, e, 16, 1.9, from, st);
       else for (let i = 0; i < 4; i++) fan(a, e, from + (i / 4) * TAU, 3, 0.5, 1.9, st);
     })(a, byLevel(level, 150, 110, 110, 135, 135), 110),
-  );
-};
-
-/** Ticks a loan takes to grow once it is called in, and how much bigger it gets: as much as Leverage makes your shots. */
-const CALL_WARNING = 45;
-const CALL_SIZE = 1.8;
-const LOAN = 8;
-const LOAN_BRAKE = 0.03;
-
-/**
- * Small notes are lent out all over the screen, bottom included, where they stay. Then they are
- * called in: they all turn red and swell, and one after another they come for you, from every
- * side. Harder: more loans, called in sooner, faster and closer together.
- */
-const marginCall = (a: Arena, level: number): Pattern => {
-  const columns = byLevel(level, 4, 4, 5, 5, 6);
-  const rows = byLevel(level, 3, 4, 4, 5, 5);
-  const top = byLevel(level, 2.4, 2.6, 2.8, 3, 3.2);
-  const isLoan = (b: Bullet) => b.alive && b.faction === 'enemy' && b.motion === 'brake';
-  return together(
-    function* (e) {
-      yield 30;
-      for (;;) {
-        const lent: Bullet[] = [];
-        for (let i = 0; i < rows * columns; i++) {
-          const spot = {
-            x: ((i % columns) + 0.5) * (W / columns) + a.rng.range(-22, 22),
-            y: 215 + Math.floor(i / columns) * (385 / (rows - 1)) + a.rng.range(-18, 18),
-          };
-          if (distance(spot, a.player) < 100) continue;
-          // Braking, it covers its first tick's distance over the brake.
-          const b = fire(a, e.x, e.y, Math.atan2(spot.y - e.y, spot.x - e.x), distance(spot, e) * LOAN_BRAKE, { radius: LOAN, motion: 'brake', accel: LOAN_BRAKE, look: 'slip', tint: finance.third });
-          if (b) lent.push(b);
-          yield 4;
-        }
-        yield byLevel(level, 100, 90, 80, 70, 60);
-        // Those a bomb hasn't cleared since.
-        const loans = lent.filter(isLoan);
-        for (const b of loans) {
-          b.look = 'square';
-          b.tint = finance.main;
-          b.grow = CALL_SIZE ** (1 / CALL_WARNING) - 1;
-          b.maxRadius = LOAN * CALL_SIZE;
-        }
-        yield CALL_WARNING;
-        const k = a.pool.enemyPace;
-        while (loans.length) {
-          const [b] = loans.splice(a.rng.int(0, loans.length - 1), 1);
-          if (!isLoan(b)) continue;
-          const ang = angleTo(a, b);
-          b.motion = 'accel';
-          b.vx = Math.cos(ang) * 0.2 * k;
-          b.vy = Math.sin(ang) * 0.2 * k;
-          b.accel = 0.05 * k * k;
-          b.maxSpeed = top * k;
-          yield byLevel(level, 12, 10, 8, 6, 5);
-        }
-        yield 40;
-      }
-    },
-    repeat((_, e) => fan(a, e, angleTo(a, e), byLevel(level, 1, 3, 3, 3, 5), byLevel(level, 0, 0.5, 0.5, 0.5, 0.9), 2, { radius: BIG, look: 'coin', tint: finance.second }))(a, byLevel(level, 75, 85, 75, 70, 70), 90),
   );
 };
 
@@ -766,11 +685,10 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
   ]),
   finance: pool('finance', [
     ['spreadsheet', spreadsheet],
-    ['dividends', dividends],
+    ['dividends', (a) => dividends(a, 165, 40)],
     ['four quarters', fourQuarters],
     ['profit margin', profitMargin],
     ['compound interest', compoundInterest],
-    ['margin call', marginCall],
   ]),
   sustainability: pool('sustainability', [['carbon cycle', carbonCycle], ['rising tide', risingTide], ['return to sender', returnToSender]]),
   legal: pool('legal', [['fine print', finePrint], ['cross-examination', crossExamination], ['closing argument', closingArgument]]),

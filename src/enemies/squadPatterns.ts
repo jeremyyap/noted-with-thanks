@@ -42,12 +42,11 @@ export const repeat =
       }
     };
 
-/** Nine shots, 3 by 3, flying as one block (or more: `side` by `side`). One of them always flies straight along `ang`. */
-export function squareBlock(a: Arena, e: Spot, ang: number, side = 3): void {
+/** Nine shots, 3 by 3, flying as one block. */
+export function squareBlock(a: Arena, e: Spot, ang: number): void {
   const [c, s] = [Math.cos(ang), Math.sin(ang)];
-  const first = -Math.floor((side - 1) / 2);
-  for (let i = first; i < first + side; i++) {
-    for (let j = first; j < first + side; j++) fire(a, e.x + (i * c - j * s) * 28, e.y + (i * s + j * c) * 28, ang, 2.2, { radius: BIG, look: 'dollar' });
+  for (let i = -1; i <= 1; i++) {
+    for (let j = -1; j <= 1; j++) fire(a, e.x + (i * c - j * s) * 28, e.y + (i * s + j * c) * 28, ang, 2.2, { radius: BIG, look: 'dollar' });
   }
 }
 
