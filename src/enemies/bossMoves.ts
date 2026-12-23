@@ -151,45 +151,62 @@ const fourQuarters = (a: Arena, level: number): Pattern => {
 
 /** Between the centres of the bids, and of the offers. Every other column is half of it further out, so no gap runs straight through. */
 const ORDER_GAP = 40;
-/** How high and how low the middle of the spread goes. */
-const SPREAD_TOP = 250;
+/** How high and how low the middle of the spread goes: never so near the boss that its coins are on you at once. */
+const SPREAD_TOP = 330;
 const SPREAD_BOTTOM = 530;
 
 /**
  * A market with no room but the spread: green above, red below, and a way between them that
- * goes up and down like a price as it all comes in from the right, with a coin in it now and
- * then. Harder: a narrower spread that comes faster and moves more, and at the top level the
- * price sometimes crashes.
+ * goes up and down like a price as it all comes in from the right. The boss fires fans of
+ * coins into it: one at you, so you step aside, then one either side of you, so you don't.
+ * Harder: wider fans of longer lines of coins, more often, in a slightly narrower spread that
+ * moves more; at the top level the price sometimes crashes.
  */
-const bidAskSpread = (a: Arena, level: number): Pattern =>
-  function* () {
-    const spread = byLevel(level, 160, 146, 132, 120, 110);
-    const every = byLevel(level, 42, 38, 35, 32, 31);
-    /** The most the price moves from one column to the next. */
-    const swing = byLevel(level, 18, 23, 28, 32, 35);
-    const coins = byLevel(level, 7, 7, 6, 5, 5);
-    // A column is ORDER_GAP behind the one before by the time it comes, however fast bullets fly.
-    const speed = ORDER_GAP / (every * ENEMY_PACE);
-    const inside = (y: number) => Math.max(SPREAD_TOP, Math.min(SPREAD_BOTTOM, y));
-    let price = inside(a.player.y);
-    let target = price;
-    let pace = swing;
-    yield 30;
-    for (let n = 1; ; n++) {
-      if (Math.abs(target - price) < 1) {
-        const crash = level >= 5 && price < 340 && a.rng.next() < 0.6;
-        target = crash ? SPREAD_BOTTOM : inside(price + a.rng.range(60, 170) * (a.rng.next() < 0.5 ? -1 : 1));
-        pace = crash ? 49 : a.rng.range(swing * 0.4, swing);
+const bidAskSpread = (a: Arena, level: number): Pattern => {
+  const aside = inTurn(0, 0.5);
+  /** Coins in a fan, and the angle between two of them. */
+  const coins = byLevel(level, 3, 5, 5, 7, 7);
+  const between = byLevel(level, 0.34, 0.32, 0.3, 0.28, 0.26);
+  return together(
+    function* (e) {
+      yield 120;
+      for (;;) {
+        const ang = angleTo(a, e) + aside() * between;
+        for (let i = 0; i < byLevel(level, 1, 1, 2, 2, 3); i++) {
+          fan(a, e, ang, coins, between * (coins - 1), 2.4, { radius: PART, look: 'coin', tint: finance.second });
+          yield 8;
+        }
+        yield byLevel(level, 66, 60, 56, 50, 42);
       }
-      price += Math.max(-pace, Math.min(pace, target - price));
-      const x = W + 12;
-      const out = spread / 2 + BIG + (n % 2) * (ORDER_GAP / 2);
-      for (let y = price - out; y > -BIG; y -= ORDER_GAP) fire(a, x, y, Math.PI, speed, { radius: BIG, look: 'square', tint: finance.third });
-      for (let y = price + out; y < H + BIG; y += ORDER_GAP) fire(a, x, y, Math.PI, speed, { radius: BIG, look: 'square' });
-      if (n % coins === 0) fire(a, x, price + (spread / 4) * (a.rng.next() < 0.5 ? -1 : 1), Math.PI, speed, { radius: PART, look: 'coin', tint: finance.second });
-      yield every;
-    }
-  };
+    },
+    function* () {
+      const spread = byLevel(level, 160, 146, 132, 120, 110);
+      const every = byLevel(level, 42, 38, 35, 32, 31);
+      /** The most the price moves from one column to the next. */
+      const swing = byLevel(level, 18, 23, 28, 32, 35);
+      // A column is ORDER_GAP behind the one before by the time it comes, however fast bullets fly.
+      const speed = ORDER_GAP / (every * ENEMY_PACE);
+      const inside = (y: number) => Math.max(SPREAD_TOP, Math.min(SPREAD_BOTTOM, y));
+      let price = inside(a.player.y);
+      let target = price;
+      let pace = swing;
+      yield 30;
+      for (let n = 1; ; n++) {
+        if (Math.abs(target - price) < 1) {
+          const crash = level >= 5 && price < 390 && a.rng.next() < 0.6;
+          target = crash ? SPREAD_BOTTOM : inside(price + a.rng.range(60, 170) * (a.rng.next() < 0.5 ? -1 : 1));
+          pace = crash ? 49 : a.rng.range(swing * 0.4, swing);
+        }
+        price += Math.max(-pace, Math.min(pace, target - price));
+        const x = W + 12;
+        const out = spread / 2 + BIG + (n % 2) * (ORDER_GAP / 2);
+        for (let y = price - out; y > -BIG; y -= ORDER_GAP) fire(a, x, y, Math.PI, speed, { radius: BIG, look: 'square', tint: finance.third });
+        for (let y = price + out; y < H + BIG; y += ORDER_GAP) fire(a, x, y, Math.PI, speed, { radius: BIG, look: 'square' });
+        yield every;
+      }
+    },
+  );
+};
 
 /**
  * Four small debts that grow the longer they roll: easy to pass near the top, huge at the
