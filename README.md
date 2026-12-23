@@ -93,7 +93,7 @@ Practice against a single shield type, with no enemy attacks (only your own shot
 To preview random waves, open `http://localhost:5173/?waves=4&shields=leverage,synergy`: the
 difficulty (1–7) and the special shields allowed (none = all Plain). Either can be `random`. `?swarm=patrol` shows a single swarm
 (`v`, `conga`, `pincer`, `block`, `cloud`, `escalator`, `ripple`, `wheel`, `typewriter`, `invaders`, `carousel`, `undertow`, `patrol`,
-`crossroads`, `tide`, `divers`, `net`, `whirlpool`, `siege`, `avalanche`, `stampede`), and `?swarm=all` every one in turn, easiest first. `?escort=all` shows every escort in turn, easiest first, `?escort=lawyer` only one; add `&swarm=v` to see it with a swarm. `N` skips to the next wave (with F3 on).
+`crossroads`, `tide`, `divers`, `net`, `whirlpool`, `siege`, `avalanche`, `flyby`), and `?swarm=all` every one in turn, easiest first. `?escort=all` shows every escort in turn, easiest first, `?escort=lawyer` only one; add `&swarm=v` to see it with a swarm. `N` skips to the next wave (with F3 on).
 
 To preview bosses, open `?boss=all` (every one in turn) or `?boss=legal` (a department, `intro` for Procurement or `boss` for the
 Director); add a move, `?boss=legal&move=fine-print`, to see only that one.
