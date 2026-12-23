@@ -399,19 +399,8 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
   word-break: break-word;
 }
 
-/* ---------------------------------------------------------------- compose header */
-.compose-head {
-  flex: none;
-  background: #fff;
-  border-bottom: 1px solid var(--chrome-line);
-  font-size: 12px;
-}
-.compose-head div { display: flex; gap: 8px; padding: 4px 10px; border-bottom: 1px solid #edf0f4; }
-.compose-head div:last-child { border-bottom: 0; }
-.compose-head label { color: var(--muted); width: 52px; flex: none; }
-.compose-head span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* The game window is as wide as the game: its title and To/Subject never widen it. */
-#game-window .titlebar, #game-window .compose-head { width: 0; min-width: 100%; }
+/* The game window is as wide as the game: its title never widens it. */
+#game-window .titlebar { width: 0; min-width: 100%; }
 
 /* ---------------------------------------------------------------- choice dialog */
 #desktop { position: relative; }
@@ -552,8 +541,6 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
   #desktop-icons { display: none; }
 }
 @media (max-width: 600px) {
-  /* No room for To/Subject: the title bar still says what you're drafting. */
-  .compose-head { display: none; }
   /* The request form: each option is a row you tap (the whole row selects). */
   .choice-window { max-height: calc(100% - 24px); }
   .choice-body { padding: 14px; }

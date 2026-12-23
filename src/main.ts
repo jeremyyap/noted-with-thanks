@@ -7,8 +7,7 @@ import { TouchControls } from './ui/touchControls';
 /** Height of the touch control strip under the playfield (CSS px). */
 const TOUCH_STRIP = 116;
 import { drillName } from './stage/drills';
-import { DEMO, recipientOf } from './run/run';
-import { MANAGER } from './run/story';
+import { DEMO } from './run/run';
 import { MailClient, type GameEvent } from './ui/mail';
 import { ChoiceDialog } from './ui/choice';
 import { MailPopup } from './ui/mailPopup';
@@ -55,18 +54,14 @@ async function boot(): Promise<void> {
   );
   const titleEl = document.getElementById('game-title')!;
   const taskEl = document.getElementById('game-task')!;
-  const toEl = document.getElementById('draft-to')!;
-  const subjectEl = document.getElementById('draft-subject')!;
-  /** The game window reads like an email being drafted: its title, To and Subject. */
-  const setWindow = (title: string, to: string, subject: string) => {
+  /** The game window reads like an email being drafted: its title is the email's subject. */
+  const setWindow = (title: string) => {
     titleEl.textContent = title;
     taskEl.textContent = title;
-    toEl.textContent = to;
-    subjectEl.textContent = subject;
     // The game's name once: some window titles already end with it.
     document.title = title.endsWith('Noted with Thanks') ? title : `${title} · Noted with Thanks`;
   };
-  setWindow('Noted with Thanks', '—', '—');
+  setWindow('Noted with Thanks');
   /** The subject of the run's emails, once a run has started. */
   let subject = '';
   /** The cards on offer, until the request form opens. */
@@ -123,25 +118,25 @@ async function boot(): Promise<void> {
     switch (e.type) {
       case 'menu':
         popup.hide();
-        setWindow('Noted with Thanks', '—', '—');
+        setWindow('Noted with Thanks');
         menu.show(e.practice ? 'practice' : 'main');
         break;
       case 'practice':
-        setWindow(`Practice: ${drillName(e.drill)}`, '—', '—');
+        setWindow(`Practice: ${drillName(e.drill)}`);
         break;
       case 'run':
         popup.hide();
         shown = 0;
         // The mail client has read the event first, so it knows the run's emails.
         subject = mail.runSubject;
-        setWindow(`${subject} – Inbox`, '—', '—');
+        setWindow(`${subject} – Inbox`);
         break;
       case 'level':
         subject = mail.draftSubject;
-        setWindow(`${subject} – Draft`, recipientOf(e.id), subject);
+        setWindow(`${subject} – Draft`);
         break;
       case 'sent':
-        setWindow(`${subject} – Sent`, recipientOf(e.id), subject);
+        setWindow(`${subject} – Sent`);
         break;
       case 'pick': {
         // Let the email be read first: the form opens on Reply. With the mail window
@@ -162,11 +157,11 @@ async function boot(): Promise<void> {
         break;
       case 'gameover':
         // The intern resigns to their manager, who replies "Noted with thanks."
-        if (e.id) setWindow(`${subject} – Sent`, MANAGER.name, subject);
+        if (e.id) setWindow(`${subject} – Sent`);
         popNew('Close', () => {});
         break;
       case 'clear': {
-        setWindow(DEMO ? 'End of demo · Noted with Thanks' : 'Approved · Noted with Thanks', '—', '—');
+        setWindow(DEMO ? 'End of demo · Noted with Thanks' : 'Approved · Noted with Thanks');
         // The last emails (yours, then your manager's) pop up on narrow screens too.
         popNew('Close', () => {});
         break;
@@ -199,7 +194,7 @@ async function boot(): Promise<void> {
   // Fit the fixed-size playfield to the game window's height, keeping its aspect
   // ratio; the window is exactly as wide as the playfield.
   const fit = () => {
-    // Everything in the window but the playfield: title bar, To and Subject.
+    // Everything in the window but the playfield: the title bar.
     const chrome = gameWindow.getBoundingClientRect().height - host.getBoundingClientRect().height;
     const room = gameWindow.parentElement!.getBoundingClientRect();
     // The desktop's padding around the windows (smaller on phones, see desktop.css).
