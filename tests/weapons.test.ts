@@ -48,6 +48,17 @@ describe('weapons', () => {
     expect(b.motion).toBe('sine');
   });
 
+  it('payload shots weave to alternate sides', () => {
+    const pool = new BulletPool(8);
+    for (let fired = 0; fired < 3; fired++) PAYLOAD.fire({ x: 100, y: 500, focus: false, pool, fired });
+    const shots = pool.active.slice(0, 3);
+    for (let t = 0; t < 12; t++) shots.forEach((b) => stepBullet(b));
+    const [a, b, c] = shots.map((s) => s.x - 100);
+    expect(Math.abs(a)).toBeGreaterThan(10);
+    expect(b).toBeCloseTo(-a);
+    expect(c).toBeCloseTo(a);
+  });
+
   it('has one weapon per shot type, seven in all', () => {
     expect(WEAPONS).toHaveLength(7);
     expect(new Set(WEAPONS.map((w) => w.shot)).size).toBe(7);

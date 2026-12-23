@@ -737,32 +737,6 @@ describe('echoes replay the original flight, slower', () => {
     // Sideways size of the wobble (amp / freq) is unchanged.
     expect(b.amp / b.freq).toBeCloseTo(PAYLOAD.bullet.amp! / PAYLOAD.bullet.freq!);
   });
-
-  it('a Payload echo is a pair that weaves in opposite directions; in a Blitz ring they come singly', () => {
-    const { pool, ctx } = setup();
-    PLAIN.onHit(makeShield('plain', 40, 22), shot(pool, PAYLOAD), CX, CY, ctx);
-    expect(pool.count).toBe(2);
-    const [a, b] = pool.active;
-    const start = { x: a.x, y: a.y };
-    expect([b.x, b.y]).toEqual([a.x, a.y]);
-    let widest = 0;
-    for (let t = 0; t < 200; t++) {
-      stepBullet(a);
-      stepBullet(b);
-      // Halfway between them is always on the line they were aimed along.
-      const mx = (a.x + b.x) / 2 - start.x;
-      const my = (a.y + b.y) / 2 - start.y;
-      expect((mx * a.vy - my * a.vx) / a.speed()).toBeCloseTo(0);
-      widest = Math.max(widest, Math.hypot(a.x - b.x, a.y - b.y));
-    }
-    expect(widest).toBeGreaterThan(a.radius * 2);
-
-    const blitz = setup();
-    const s = makeShield('blitz', 100, 22);
-    s.charge = BLITZ_THRESHOLD - 0.01;
-    BLITZ.onHit(s, shot(blitz.pool, PAYLOAD), CX, CY, blitz.ctx);
-    expect(blitz.pool.count).toBe(BLITZ_COUNT);
-  });
 });
 
 describe('homing echoes', () => {

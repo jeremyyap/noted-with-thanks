@@ -10,6 +10,8 @@ export interface Player {
   invuln: number;
   weapon: number;
   fireTimer: number;
+  /** Shots fired so far. */
+  fired: number;
   firing: boolean;
 }
 
@@ -23,6 +25,7 @@ export function createPlayer(): Player {
     invuln: 0,
     weapon: 0,
     fireTimer: 0,
+    fired: 0,
     firing: false,
   };
 }

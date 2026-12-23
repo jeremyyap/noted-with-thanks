@@ -14,6 +14,8 @@ interface FireContext {
   power?: number;
   /** Multiplies each shot's size (Strongly worded email). */
   size?: number;
+  /** Shots fired before this one (Payload's weave alternates). */
+  fired?: number;
 }
 
 export interface WeaponDef {
@@ -88,17 +90,18 @@ export const BROADCAST: WeaponDef = {
   },
 };
 
-/** One orb shot at a time: big, slow and weaving, so its echoes are big and slow, in pairs that weave across each other. */
+/** One orb shot at a time: big, slow and weaving, first one way and then the other, and so do its echoes. */
 export const PAYLOAD: WeaponDef = {
   id: 'payload',
   name: 'Payload',
-  fireInterval: 16,
+  fireInterval: 8,
   color: 0xd59bff,
-  blurb: 'big · heavy · weaves',
+  blurb: 'big · weaves both ways',
   shot: 'payload',
   bullet: SHOTS.payload.spec,
   fire(ctx) {
-    shoot(ctx, this, ctx.x, UP);
+    const b = shoot(ctx, this, ctx.x, UP);
+    if (b && (ctx.fired ?? 0) % 2 === 1) b.phase = Math.PI;
   },
 };
 
@@ -187,8 +190,8 @@ export const PROS_CONS: Record<WeaponId, { pros: string[]; cons: string[] }> = {
     cons: ['centre pellet comes back as a fan', 'fewer hits from far away'],
   },
   payload: {
-    pros: ['heavy hits drain shields fast', 'big, and sweeps from side to side'],
-    cons: ['pushback comes back as a weaving pair', 'hard to aim from far away'],
+    pros: ['high, steady damage', 'big shots that sweep both sides'],
+    cons: ['its pushback weaves widely too', 'hard to aim from far away'],
   },
   chaser: {
     pros: ['homes in on enemies', 'easy to aim'],
