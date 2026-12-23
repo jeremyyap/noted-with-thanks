@@ -165,7 +165,9 @@ describe('swarms', () => {
       for (const { e, m } of ms) {
         e.t = 0;
         m.move(e);
-        for (e.t = 1; e.t <= 500; e.t++) m.move(e);
+        // The dive bombers set off by turns, so look before the first of them goes.
+        const settled = id === 'divers' ? 120 : 500;
+        for (e.t = 1; e.t <= settled; e.t++) m.move(e);
       }
       const mid = ms.reduce((t, { e }) => t + e.x, 0) / ms.length;
       for (const { e, m } of ms) {

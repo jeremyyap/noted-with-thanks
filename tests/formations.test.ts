@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { H, PLAYER, W } from '../src/config';
+import { ENEMY_PACE, H, PLAYER, W } from '../src/config';
 import type { Enemy } from '../src/enemies/enemy';
 import { BulletPool } from '../src/bullets/pool';
 import { lookOf } from '../src/bullets/shots';
@@ -43,7 +43,7 @@ describe('swarm formations', () => {
         expect(off, `${id} at ${p.x},${p.y}`).toBe(true);
       }
       // These go in and out of sight all the time.
-      if (id === 'crossroads' || id === 'avalanche') continue;
+      if (id === 'crossroads' || id === 'avalanche' || id === 'flyby') continue;
       const later = at(id, 420);
       expect(later.every((p) => p.x > 0 && p.x < W && p.y > 0 && p.y < H)).toBe(true);
     }
@@ -60,7 +60,7 @@ describe('swarm formations', () => {
   });
 
   it('the shields of the looser ones never overlap either', () => {
-    for (const id of ['escalator', 'invaders', 'carousel', 'undertow', 'crossroads', 'tide', 'net', 'whirlpool', 'avalanche', 'stampede'] as const) {
+    for (const id of ['escalator', 'invaders', 'carousel', 'undertow', 'crossroads', 'tide', 'net', 'whirlpool', 'avalanche', 'flyby'] as const) {
       for (let t = 300; t <= 2600; t += 7) {
         const seen = at(id, t).filter((p) => p.x > 0 && p.x < W && p.y > 0 && p.y < H);
         expect(minGap(seen), `${id} at t=${t}`).toBeGreaterThanOrEqual(2 * SWARM_RADIUS - 1e-9);
@@ -134,11 +134,11 @@ describe('swarms of rating 4 and 5', () => {
 
   it('come down past the middle of the screen, or to the bottom', () => {
     for (const id of ['whirlpool', 'crossroads'] as const) expect(span(id)[1], id).toBeGreaterThan(H * 0.7);
-    for (const id of ['tide', 'divers', 'undertow', 'net', 'avalanche', 'stampede'] as const) expect(span(id)[1], id).toBeGreaterThan(H * 0.9);
+    for (const id of ['tide', 'divers', 'undertow', 'net', 'avalanche', 'flyby'] as const) expect(span(id)[1], id).toBeGreaterThan(H * 0.9);
   });
 
   it('spend time where a shot straight up can reach them too', () => {
-    for (const id of ['tide', 'net', 'avalanche', 'stampede'] as const) {
+    for (const id of ['tide', 'net', 'avalanche', 'flyby'] as const) {
       formation(id).forEach((_, i) => {
         let reach = 0;
         for (let t = 0; t < 1200; t += 10) {
@@ -159,16 +159,49 @@ describe('swarms of rating 4 and 5', () => {
     expect(Math.max(...at('invaders', 20000).map((p) => p.y))).toBeLessThan(H - 100);
   });
 
-  it('dive bombers go down in pairs, one from each side, and come back to their places', () => {
-    for (let t = 300; t < 1500; t += 20) {
+  it('dive bombers set off one at a time, from the left and the right by turns, and come back to their places', () => {
+    const setOff: { t: number; side: number }[] = [];
+    let before = at('divers', 199).map((p) => p.y > 200);
+    for (let t = 200; t < 1500; t++) {
       const down = at('divers', t).map((p) => p.y > 200);
-      for (let i = 0; i < down.length; i += 2) expect(down[i]).toBe(down[i + 1]);
+      down.forEach((d, i) => d && !before[i] && setOff.push({ t, side: i % 2 }));
       expect(down.some((d) => !d)).toBe(true);
+      before = down;
+    }
+    expect(setOff.length).toBeGreaterThan(15);
+    for (let i = 1; i < setOff.length; i++) {
+      expect(setOff[i].side).not.toBe(setOff[i - 1].side);
+      expect(setOff[i].t - setOff[i - 1].t).toBeGreaterThan(30);
+    }
+  });
+
+  it('the avalanche waits still before it falls', () => {
+    const xs = Array.from({ length: 30 }, (_, i) => at('avalanche', 68 + i)[0]);
+    for (const p of xs) expect([p.x, p.y]).toEqual([xs[0].x, xs[0].y]);
+  });
+
+  it('the whirlpool and the siege come in slowly', () => {
+    for (const id of ['whirlpool', 'siege'] as const) {
+      const ms = formation(id);
+      const es = ms.map((m) => {
+        const e = { t: 0, x: 0, y: 0 } as Enemy;
+        m.move(e);
+        return e;
+      });
+      for (let t = 1; t < 420; t++) {
+        ms.forEach((m, i) => {
+          const e = es[i];
+          const [x, y] = [e.x, e.y];
+          e.t = t;
+          m.move(e);
+          if (e.x > 0 && e.x < W && e.y > 0 && e.y < H) expect(Math.hypot(e.x - x, e.y - y), `${id} at t=${t}`).toBeLessThan(4);
+        });
+      }
     }
   });
 
   it('those that go out of sight never jump while you can see them', () => {
-    for (const id of ['crossroads', 'avalanche', 'stampede', 'net'] as const) {
+    for (const id of ['crossroads', 'avalanche', 'flyby', 'net'] as const) {
       const ms = formation(id);
       const es = ms.map(() => ({ t: 0, x: 0, y: 0 }) as Enemy);
       for (let t = 0; t < 2000; t++) {
@@ -184,20 +217,12 @@ describe('swarms of rating 4 and 5', () => {
     }
   });
 
-  it('the siege closes in round the player, wherever they are, and stays on screen', () => {
-    for (const player of [{ x: 40, y: H - 30 }, { x: W - 40, y: 200 }, { x: W / 2, y: H - 80 }]) {
-      const ring = formation('siege', player).map((m) => ({ m, e: { t: 0, x: 0, y: 0 } as Enemy }));
-      const radii: number[] = [];
-      for (let t = 0; t <= 1500; t++) {
-        for (const { m, e } of ring) (e.t = t), m.move(e);
-        const cx = ring.reduce((s, { e }) => s + e.x, 0) / ring.length;
-        const cy = ring.reduce((s, { e }) => s + e.y, 0) / ring.length;
-        if (t % 100 === 0) radii.push(Math.hypot(ring[0].e.x - cx, ring[0].e.y - cy));
-        if (t > 300) for (const { e } of ring) expect(e.x > 0 && e.x < W && e.y > 84 && e.y < H).toBe(true);
-        // Its middle ends up on the player's side of the screen.
-        if (t === 1500 && player.x !== W / 2) expect(Math.sign(cx - W / 2)).toBe(Math.sign(player.x - W / 2));
+  it('the siege comes in to a large circle in the middle of the screen, and keeps to it', () => {
+    for (let t = 420; t <= 3000; t += 20) {
+      for (const p of at('siege', t)) {
+        expect(Math.hypot(p.x - W / 2, p.y - 330)).toBeCloseTo(215);
+        expect(p.x > 0 && p.x < W && p.y > 95 && p.y < H).toBe(true);
       }
-      for (let i = 1; i < radii.length; i++) expect(radii[i]).toBeLessThanOrEqual(radii[i - 1] + 1e-6);
     }
   });
 });
@@ -217,7 +242,7 @@ function shotsOf(id: FormationId, x: number, y: number, px: number, py: number) 
 function play(id: FormationId, ticks: number, px = W / 2, py = H - 80) {
   const pool = new BulletPool(4096);
   const arena = { pool, rng: new Rng(5), player: { x: px, y: py } } as unknown as Arena;
-  const all = formation(id, arena.player).map((m) => {
+  const all = formation(id).map((m) => {
     const e = { t: 0, x: -100, y: -100, alive: true } as Enemy;
     return { m, e, script: new Script(swarmAttack(arena, id, m)(e)) };
   });
@@ -234,6 +259,10 @@ function play(id: FormationId, ticks: number, px = W / 2, py = H - 80) {
   return shots;
 }
 
+/** The swarms that fire few but fast shots, and the speed those are written with. */
+const FAST: readonly FormationId[] = ['typewriter', 'crossroads', 'flyby'];
+const FAST_SPEED = 3.2 / ENEMY_PACE;
+
 describe('swarm attacks', () => {
   it.each(FORMATION_IDS)('%s: only fires small, plain, straight bullets', (id) => {
     const shots = shotsOf(id, 60, 150, 240, 560);
@@ -245,7 +274,20 @@ describe('swarm attacks', () => {
       expect(b.bounciness).toBe(0);
       expect(b.emit).toBeNull();
       expect(lookOf(b)).toBeUndefined();
-      expect(b.speed()).toBeLessThan(2.5);
+      if (FAST.includes(id)) expect(b.speed()).toBeCloseTo(FAST_SPEED);
+      else expect(b.speed()).toBeLessThan(2.5);
+    }
+  });
+
+  it('the fast ones come one at a time, from above you, one for each rating from 3 to 5', () => {
+    expect(FAST.map((id) => SWARMS.find((s) => s.shape === id)?.rating)).toEqual([3, 4, 5]);
+    for (const id of FAST) {
+      for (const py of [H - 60, 300]) {
+        const shots = play(id, 2400, W / 2, py);
+        expect(shots.length, id).toBeGreaterThan(py === 300 ? 12 : 40);
+        for (const s of shots) expect(s.y).toBeLessThan(py);
+        for (let i = 1; i < shots.length; i++) expect(shots[i].t - shots[i - 1].t, id).toBeGreaterThanOrEqual(16);
+      }
     }
   });
 

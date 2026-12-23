@@ -13,7 +13,7 @@ export const SWARMS: readonly { shape: FormationId; rating: number }[] = [
   { shape: 'block', rating: 2 },
   { shape: 'cloud', rating: 2 },
   { shape: 'escalator', rating: 2 },
-  // 3: shots that sweep, spiral or close in together.
+  // 3: shots that sweep, spiral or close in together, or a few fast ones.
   { shape: 'ripple', rating: 3 },
   { shape: 'wheel', rating: 3 },
   { shape: 'typewriter', rating: 3 },
@@ -30,7 +30,7 @@ export const SWARMS: readonly { shape: FormationId; rating: number }[] = [
   { shape: 'whirlpool', rating: 5 },
   { shape: 'siege', rating: 5 },
   { shape: 'avalanche', rating: 5 },
-  { shape: 'stampede', rating: 5 },
+  { shape: 'flyby', rating: 5 },
 ];
 
 /** A swarm in its shields. */

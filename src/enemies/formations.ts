@@ -1,4 +1,4 @@
-import { H, PLAYER, W } from '../config';
+import { ENEMY_PACE, H, W } from '../config';
 import type { ScriptGen } from '../core/script';
 import type { ShieldId } from '../shields/shields';
 import type { Arena } from '../stage/arena';
@@ -15,7 +15,7 @@ export const FORMATION_IDS = [
   'v', 'conga', 'pincer', 'cloud', 'block', 'escalator',
   'ripple', 'wheel', 'typewriter', 'invaders', 'carousel',
   'undertow', 'patrol', 'crossroads', 'tide', 'divers',
-  'net', 'whirlpool', 'siege', 'avalanche', 'stampede',
+  'net', 'whirlpool', 'siege', 'avalanche', 'flyby',
 ] as const;
 export type FormationId = (typeof FORMATION_IDS)[number];
 export const FORMATION_NAMES: Record<FormationId, string> = {
@@ -39,17 +39,22 @@ export const FORMATION_NAMES: Record<FormationId, string> = {
   whirlpool: 'whirlpool',
   siege: 'siege',
   avalanche: 'avalanche',
-  stampede: 'stampede',
+  flyby: 'flyby',
 };
 
 /** Shield of one swarm enemy: two close-range Broadcast volleys, or 9 Ping shots. */
 export const SWARM_SHIELD = 8;
+
+/** On screen, as fast as the fastest enemy bullets were before ENEMY_PACE slowed them all. */
+const FAST = 3.2 / ENEMY_PACE;
 
 /**
  * How fast each formation's shots fly, and how often each member fires. All of them are
  * the same small, plain, straight shots: escorts are the ones with special bullets. What sets
  * the swarms apart is where the shots come from, and the order and direction they are fired
  * in (each member's `turn` and `heading`). Shots that can come from behind you are slower.
+ * Three swarms (typewriter, crossroads and flyby, one each of rating 3, 4 and 5) fire few but
+ * fast shots, one at a time, and only from above you.
  */
 const FIRE: Record<FormationId, SwarmFireOptions> = {
   v: SWARM_FIRE,
@@ -60,19 +65,19 @@ const FIRE: Record<FormationId, SwarmFireOptions> = {
   escalator: { speed: 2.2, every: 108 },
   ripple: { speed: 2.2, every: 90 },
   wheel: { speed: 2, every: 96 },
-  typewriter: { speed: 2.4, every: 54 },
+  typewriter: { speed: FAST, every: 210, fromAbove: true },
   invaders: { speed: 2.1, every: 132 },
   carousel: { speed: 2.1, every: 120 },
   undertow: { speed: 1.6, every: 100 },
   patrol: { speed: 1.6, every: 140 },
-  crossroads: { speed: 2, every: 110 },
+  crossroads: { speed: FAST, every: 240, fromAbove: true },
   tide: { speed: 1.8, every: 85 },
   divers: { speed: 2, every: 130 },
   net: { speed: 1.7, every: 160 },
   whirlpool: { speed: 1.7, every: 100 },
   siege: { speed: 1.3, every: 140 },
   avalanche: { speed: 1.5, every: 80 },
-  stampede: { speed: 2, every: 120 },
+  flyby: { speed: FAST, every: 160, fromAbove: true },
 };
 
 /** A formation member's own attack: a steady trickle of its shots. */
@@ -103,15 +108,15 @@ const fromMiddle = (i: number, n: number, most = 2) => Math.min(most, Math.floor
 const ease = (t: number) => 1 - (1 - t) * (1 - t);
 const TAU = Math.PI * 2;
 
-/** Someone a formation can move after. */
+/** Someone a formation can fire at. */
 interface Target {
   x: number;
   y: number;
 }
 
-/** The members of a formation, in a fixed order. The siege closes in on `target`, the player. */
-export function formation(id: FormationId, target: Target = { x: PLAYER.startX, y: PLAYER.startY }): Member[] {
-  return SHAPES[id](target);
+/** The members of a formation, in a fixed order. */
+export function formation(id: FormationId): Member[] {
+  return SHAPES[id]();
 }
 
 /** How many groups a formation has. */
@@ -318,7 +323,7 @@ function wheel(): Member[] {
   return members;
 }
 
-/** Typewriter: two files of 3 going back and forth across the top like a carriage, in opposite directions, hammering out shots. */
+/** Typewriter: two files of 3 going back and forth across the top like a carriage, in opposite directions, tapping out fast single shots at you, one key at a time. */
 function typewriter(): Member[] {
   const members: Member[] = [];
   for (const file of [0, 1]) {
@@ -327,8 +332,6 @@ function typewriter(): Member[] {
       const along = (t: number) => (t - 90 - i * 22) * 0.013;
       members.push({
         leaves: false,
-        // Leaning the way it is going.
-        heading: (e) => DOWN - dir * 0.3 * Math.cos(Math.max(0, along(e.t)) * 1.33),
         turn: (i + file / 2) / 3,
         group: fromMiddle(i, 3),
         move: (e) => {
@@ -538,8 +541,8 @@ function crossroads(): Member[] {
     for (let i = 0; i < 5; i++) {
       members.push({
         leaves: false,
-        // Each file fires all together, one file and then the other.
-        turn: file / 2,
+        // One fast shot at a time, from each file by turns.
+        turn: (i + file / 2) / 5,
         group: fromMiddle(i, 5),
         move: (e) => {
           // The second file starts on the other side, half a gap behind, so they slip between each other.
@@ -579,12 +582,12 @@ function tide(): Member[] {
   return members;
 }
 
-/** How long a dive takes (ticks), how long until the next pair sets off, and how low they go. */
+/** How long a dive takes (ticks), how long until the next pair sets off (its right one half as long after its left), and how low they go. */
 const DIVE = { ticks: 380, gap: 110, low: H - 60 };
 
 /**
- * Dive bombers: 10 hover in two rows along the top, and peel off in pairs, one from each
- * side, to swoop to the bottom of the screen and loop back up to their places. Grouped from
+ * Dive bombers: 10 hover in two rows along the top, and peel off one at a time, from
+ * the left and the right by turns, to swoop to the bottom of the screen and loop back up to their places. Grouped from
  * the middle out.
  */
 function divers(): Member[] {
@@ -601,7 +604,7 @@ function divers(): Member[] {
         move: (e) => {
           const enter = ease(Math.min(1, e.t / 90));
           // Which pair goes next: the third, the first, the fourth, the second, the fifth.
-          const wait = 130 + [1, 3, 0, 2, 4][pair] * DIVE.gap;
+          const wait = 130 + ([1, 3, 0, 2, 4][pair] + (side > 0 ? 0.5 : 0)) * DIVE.gap;
           const p = Math.min(1, (Math.max(0, e.t - wait) % (5 * DIVE.gap)) / DIVE.ticks);
           const dive = Math.sin(Math.PI * p) ** 2;
           const y = 108 + (pair % 2) * 42;
@@ -659,10 +662,11 @@ function whirlpool(): Member[] {
         turn: i / 5,
         group: Math.floor(i / 2),
         move: (e) => {
-          const enter = 1 - ease(Math.min(1, e.t / 180));
+          // Slowly, picking up its spin on the way in.
+          const enter = 1 - ease(Math.min(1, e.t / 400));
           const draw = 0.95 + 0.14 * Math.cos((e.t / 300) * TAU);
           const r = (48 + i * 38) * draw + 380 * enter;
-          const a = (arm / 3 - i * 0.055 + e.t / 640 - 0.4 * enter) * TAU;
+          const a = (arm / 3 - i * 0.055 + e.t / 640 + 0.15 * enter) * TAU;
           e.x = W / 2 + r * Math.cos(a);
           e.y = 318 + r * Math.sin(a);
         },
@@ -672,33 +676,23 @@ function whirlpool(): Member[] {
   return members;
 }
 
-/** How fast the siege's middle follows you (px a tick): slowly enough to slip out through a gap. */
-const SIEGE_FOLLOW = 0.5;
+/** The siege's ring: as large as fits on the screen below the lives and bombs, and how long it takes to come in (ticks). */
+const SIEGE = { x: W / 2, y: 330, radius: 215, arrive: 420 };
 
-/** Siege: a turning ring of 14 that slowly closes in round the player, following them, but always all on screen. Every other one is in the same group. */
-function siege(target: Target): Member[] {
-  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+/** Siege: 14 close in from beyond the edges to a large ring round the whole screen, and keep turning there. Every other one is in the same group. */
+function siege(): Member[] {
   const members: Member[] = [];
   for (let k = 0; k < 14; k++) {
-    // Each keeps the middle for itself, and they all work out the same one.
-    let cx = W / 2;
-    let cy = 330;
     members.push({
       leaves: false,
       // Round the ring, one after another.
       turn: k / 14,
       group: k % 2,
       move: (e) => {
-        const arrive = ease(Math.min(1, e.t / 240));
-        const close = clamp((e.t - 240) / 660, 0, 1);
-        const r = 560 - 345 * arrive - 60 * close;
-        if (e.t > 240) {
-          cx = clamp(cx + clamp(target.x - cx, -SIEGE_FOLLOW, SIEGE_FOLLOW), r + 20, W - r - 20);
-          cy = clamp(cy + clamp(target.y - cy, -SIEGE_FOLLOW, SIEGE_FOLLOW), r + 95, H - r - 20);
-        }
+        const r = SIEGE.radius + 345 * (1 - ease(Math.min(1, e.t / SIEGE.arrive)));
         const a = (k / 14) * TAU + 0.004 * e.t;
-        e.x = cx + r * Math.cos(a);
-        e.y = cy + r * Math.sin(a);
+        e.x = SIEGE.x + r * Math.cos(a);
+        e.y = SIEGE.y + r * Math.sin(a);
       },
     });
   }
@@ -706,8 +700,8 @@ function siege(target: Target): Member[] {
 }
 
 /**
- * Avalanche: three rows of 4. Each gathers along the top, half from each side, trembles,
- * then falls right through the screen, faster and faster, and gathers again. One row
+ * Avalanche: three rows of 4. Each gathers along the top, half from each side, waits
+ * a moment, then falls right through the screen, faster and faster, and gathers again. One row
  * sets off after another. Grouped by column, from the middle out.
  */
 function avalanche(): Member[] {
@@ -727,8 +721,7 @@ function avalanche(): Member[] {
         move: (e) => {
           const t = Math.max(0, e.t - (row * lap) / 3) % lap;
           const f = Math.max(0, t - wait);
-          const tremble = t > gather && t < wait ? 2 * Math.sin(t * 1.3 + col) : 0;
-          e.x = x + from * (1 - ease(Math.min(1, t / gather))) + tremble;
+          e.x = x + from * (1 - ease(Math.min(1, t / gather)));
           e.y = ledge + 0.6 * f + 0.0045 * f * f;
         },
       });
@@ -737,33 +730,40 @@ function avalanche(): Member[] {
   return members;
 }
 
+/** The heights the flyby's left file crosses at (the right one a little below each), and how fast. */
+const FLYBY = { top: 106, apart: 108, lanes: 5, below: 46, speed: 2.4 };
+
 /**
- * Stampede: two files of 6 charge down the middle side by side, part at the bottom, climb
- * back up the sides, and charge again. Grouped from the middle of each file out.
+ * Flyby: two files of 5 fly back and forth right across the screen, one from each side, a
+ * lane lower every time, down to the bottom, and start again at the top. They turn round out of
+ * sight. Grouped from the middle of each file out.
  */
-function stampede(): Member[] {
-  const [top, low, mid, edge] = [106, H - 36, 22, W / 2 - 32];
-  const charge = 3.6;
-  // How far from the middle of the screen, and how far down.
-  const { at } = circuit([
-    { from: [mid, top], speed: charge },
-    { from: [mid, low], speed: 2.6 },
-    { from: [edge, low], speed: 1.9 },
-    { from: [edge, top], speed: 2.2 },
-  ]);
+function flyby(): Member[] {
+  const out = 40;
+  const legs: { from: readonly [number, number]; speed: number }[] = [];
+  // Down through the lanes twice, since there is an odd number of them: the second time from the other side.
+  for (let k = 0; k < 2 * FLYBY.lanes; k++) {
+    const y = FLYBY.top + (k % FLYBY.lanes) * FLYBY.apart;
+    const [start, end] = k % 2 ? [W + out, -out] : [-out, W + out];
+    legs.push({ from: [start, y], speed: FLYBY.speed }, { from: [end, y], speed: 8 });
+  }
+  const { at, lap } = circuit(legs);
   const members: Member[] = [];
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 6; i++) {
+  for (const file of [0, 1]) {
+    for (let i = 0; i < 5; i++) {
+      // Spread over the lanes, so a file is never bunched up. The lowest come in last.
+      const lane = (i * (W + 2 * out + FLYBY.apart * (FLYBY.speed / 8))) / FLYBY.speed;
+      const wait = i * 24 + file * 12;
       members.push({
         leaves: false,
-        // From the front of each file to the back.
-        turn: i / 6,
-        group: fromMiddle(i, 6),
+        // One fast shot at a time: the left file's at you, and the right file's to either side of you by turns.
+        heading: file === 0 ? undefined : (e, player) => Math.atan2(player.y - e.y, player.x - e.x) + (Math.floor(e.t / FIRE.flyby.every) % 2 ? 0.16 : -0.16),
+        turn: (i + file / 2) / 5,
+        group: fromMiddle(i, 5),
         move: (e) => {
-          const t = e.t - 45 - i * 22;
-          const [dx, y] = at(t);
-          e.x = W / 2 + side * dx;
-          e.y = y + charge * Math.min(0, t);
+          const [x, y] = at((lane + Math.max(0, e.t - wait)) % lap);
+          e.x = file === 0 ? x : W - x;
+          e.y = y + file * FLYBY.below;
         },
       });
     }
@@ -771,7 +771,7 @@ function stampede(): Member[] {
   return members;
 }
 
-const SHAPES: Record<FormationId, (target: Target) => Member[]> = {
+const SHAPES: Record<FormationId, () => Member[]> = {
   v: vee,
   conga,
   pincer,
@@ -792,7 +792,7 @@ const SHAPES: Record<FormationId, (target: Target) => Member[]> = {
   whirlpool,
   siege,
   avalanche,
-  stampede,
+  flyby,
 };
 
 export interface SwarmOptions {
@@ -808,7 +808,7 @@ export interface SwarmOptions {
 
 /** Spawns a whole formation and returns its enemies. */
 export function spawnFormation(a: Arena, id: FormationId, o: SwarmOptions): Enemy[] {
-  return formation(id, a.player).map((m, i) =>
+  return formation(id).map((m, i) =>
     a.spawn(
       createEnemy({
         phases: [

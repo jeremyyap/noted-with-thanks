@@ -269,6 +269,8 @@ export interface SwarmFireOptions {
   speed: number;
   /** Ticks between one member's shots. */
   every: number;
+  /** Fires only while it is above the player: for shots too fast to come from behind. */
+  fromAbove?: boolean;
 }
 
 /** Radius of every swarm bullet. */
@@ -295,7 +297,7 @@ export const swarmFire = (a: Arena, o: SwarmFireOptions, m: { heading?: (e: Enem
   function* (e: Enemy): ScriptGen {
     yield 60 + (m.turn === undefined ? a.rng.int(0, o.every) : Math.round(m.turn * o.every));
     for (;;) {
-      if (canFire(a, e)) fire(a, e.x, e.y, m.heading?.(e, a.player) ?? angleTo(a, e), o.speed, { radius: SWARM_BULLET });
+      if (canFire(a, e) && (!o.fromAbove || e.y < a.player.y)) fire(a, e.x, e.y, m.heading?.(e, a.player) ?? angleTo(a, e), o.speed, { radius: SWARM_BULLET });
       yield m.turn === undefined ? Math.round(o.every * a.rng.range(0.8, 1.2)) : o.every;
     }
   };

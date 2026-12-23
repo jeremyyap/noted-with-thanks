@@ -95,6 +95,8 @@ export const LEVERAGE_SIZE = 1.8;
 export const LEVERAGE_SPEED = 1.2;
 export const LEVERAGE_MAX_RADIUS = 26;
 export const BLITZ_THRESHOLD = 12;
+/** Speed of Blitz's rings, lances too, relative to a plain reflection. */
+export const BLITZ_SPEED = 0.8;
 /** Bullets in each ring. */
 export const BLITZ_COUNT = 12;
 /** Damage per ring: a burst fires one ring per this much of its threshold (12 → 3). */
@@ -219,7 +221,7 @@ function drain(s: Shield, b: Bullet, ctx: ShieldCtx): boolean {
 }
 
 export interface ReflectOptions {
-  /** Multiplies the echo's speed (Leverage: faster, Granularity and Disruption: slower). */
+  /** Multiplies the echo's speed (Leverage: faster, Granularity and Disruption: slower; Blitz's rings have BLITZ_SPEED). */
   speedScale?: number;
   /** Replaces the shot type's echo fan (Granularity: many bullets for every shot). */
   fan?: { count: number; gap: number };
@@ -383,7 +385,7 @@ export function beamHit(s: Shield, amount: number, cx: number, cy: number, ctx: 
   const spec = SHOTS.stream.spec;
   const ring: RingSpec = {
     radius: spec.radius,
-    speed: reflectSpeed(spec.speed),
+    speed: reflectSpeed(spec.speed) * BLITZ_SPEED,
     power: 0,
     motion: 'straight',
     amp: 0,
@@ -519,8 +521,7 @@ function chargeBlitz(s: Shield, amount: number, ring: RingSpec, cx: number, cy: 
 function ringFrom(src: Bullet, color: number): RingSpec {
   const spec = src.shot ? SHOTS[src.shot].spec : null;
   const out = spec ? spec.speed : src.speed();
-  // Same speed as the shot type's echo.
-  const speed = reflectSpeed(out);
+  const speed = reflectSpeed(out) * BLITZ_SPEED;
   const k = out > 0 ? speed / out : 1;
   return {
     radius: spec ? spec.radius : src.radius,
