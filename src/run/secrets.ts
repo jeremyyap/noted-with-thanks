@@ -30,7 +30,7 @@ export const SECRETS: readonly Secret[] = [
   { seed: 'UNSUBSCRIBE', blurb: 'no pushback, but enemies\nfire twice as often', noPushback: true, fireRate: 2 },
   { seed: 'NOTEDWITHTHANKS', blurb: 'nothing can hurt you', invincible: true },
   { seed: 'RUN', blurb: 'one life, 20% faster, and\nbosses give bombs, not lives', oneLife: true, speed: 1.2 },
-  { seed: 'REPLYALL', blurb: 'you never stop firing', nonstop: true },
+  { seed: 'EMAILSTORM', blurb: 'you never stop firing', nonstop: true },
   // The name of a shield.
   ...Object.values(SHIELDS)
     .filter((s) => s.id !== 'plain')

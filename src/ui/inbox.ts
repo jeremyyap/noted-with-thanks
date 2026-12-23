@@ -584,7 +584,7 @@ export function fillerPool(name: string): FillerThread[] {
         m('Michelle Goh', 'Head of Corporate Communications', 4 * D + 3 * H - 44, "Love the engagement, everyone!! ✨ It's so great to hear from colleagues across the organisation. Let's circle back on this at the townhall!\n\nMichelle"),
         m('Mdm Koh Siew Lan', 'Senior Manager, Finance', 4 * D + 3 * H - 47, 'Remove.'),
         m('Grace Teo', 'Legal Counsel', 4 * D + 2 * H, 'Dear all,\n\nKindly note that replying all to ALL-STAFF for non-business purposes may be a breach of the Acceptable Use Policy (cl. 7.3).\n\nPlease remove me from this list.\n\nBest regards,\nGrace Teo\nLegal Counsel'),
-        m('Farhan Ismail', 'IT Support', 4 * D + 2 * H - 10, 'Hi all,\n\nIT is aware of the issue. Please stop replying all.\n\nIf you wish to unsubscribe, please **reply all** to the list.\n\nRegards,\nIT Support'),
+        m('Farhan Ismail', 'IT Support', 4 * D + 2 * H - 10, 'Hi all,\n\nIT is aware of the issue. Please stop replying all.\n\nIf you wish to unsubscribe, please reply all to the list.\n\nRegards,\nIT Support'),
         m('Darren Lim', 'Internal Audit', 4 * D + 2 * H - 20, 'hi all. for the record this thread is now an audit finding\n\nRating: Low\nManagement response: Noted with thanks.\nStatus: Open\n\nalso pls remove me'),
         m('Priya Nair', 'HR Business Partner', 4 * D + 2 * H - 25, "Hi everyone! 😊\n\nThank you all for being so engaged! I have taken note of everyone on this thread.\n\nWarm regards,\nPriya"),
         m('Wei Jie Tan', 'Logistics', 4 * D + H, 'Noted with thanks.'),

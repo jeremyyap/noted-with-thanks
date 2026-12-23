@@ -47,7 +47,7 @@ function enemiesOf(run: Run): Enemy[] {
 describe('secret seeds', () => {
   it('can be typed any way, and only whole', () => {
     expect(secretOf(cleanSeed('Noted with thanks.'))?.invincible).toBe(true);
-    expect(secretOf(cleanSeed('reply all'))?.nonstop).toBe(true);
+    expect(secretOf(cleanSeed('email storm'))?.nonstop).toBe(true);
     expect(secretOf(cleanSeed('run'))).toMatchObject({ oneLife: true, speed: 1.2 });
     for (const seed of ['', 'RUNS', 'PLAIN', 'K7Q2MX']) expect(secretOf(seed)).toBeNull();
     // Each fits in the seed box.
@@ -151,7 +151,7 @@ describe('bold in emails', () => {
     const bold = fillerPool('Sam').flatMap((t) => t.emails.flatMap((e) => boldParts(e.body).filter((p) => p.bold)));
     const seeds = bold.map((p) => cleanSeed(p.text));
     for (const s of seeds) expect(secretOf(s), s).not.toBeNull();
-    expect(seeds).toEqual(expect.arrayContaining(['UNSUBSCRIBE', 'RUN', 'REPLYALL']));
+    expect(seeds).toEqual(expect.arrayContaining(['UNSUBSCRIBE', 'RUN']));
     expect(seeds).not.toContain('NOTEDWITHTHANKS');
   });
 });
