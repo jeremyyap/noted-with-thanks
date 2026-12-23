@@ -50,7 +50,7 @@ const FAST = 3.2 / ENEMY_PACE;
 
 /**
  * How fast each formation's shots fly, and how often each member fires. All of them are
- * the same small, plain, straight shots: escorts are the ones with special bullets. What sets
+ * the same small, plain, straight shots: squads are the ones with special bullets. What sets
  * the swarms apart is where the shots come from, and the order and direction they are fired
  * in (each member's `turn` and `heading`). Shots that can come from behind you are slower.
  * Three swarms (typewriter, crossroads and flyby, one each of rating 3, 4 and 5) fire few but

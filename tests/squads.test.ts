@@ -7,24 +7,24 @@ import { BulletPool } from '../src/bullets/pool';
 import type { Bullet } from '../src/bullets/bullet';
 import { Rng } from '../src/core/rng';
 import { crossfire, risers, wall } from '../src/enemies/bossPatterns';
-import type { EscortAttack } from '../src/enemies/escortPatterns';
-import type { Enemy } from '../src/enemies/enemy';
+import type { SquadAttack } from '../src/enemies/squadPatterns';
+import { enterHover, type Enemy } from '../src/enemies/enemy';
 import type { Arena } from '../src/stage/arena';
-import { ESCORTS } from '../src/stage/escorts';
-import { Kit, SQUADS, type Formation } from '../src/stage/squads';
+import { SQUADS } from '../src/stage/squads';
+import { Kit, type Formation } from '../src/stage/kit';
 import { SHIELDS } from '../src/shields/shields';
 import { dressSwarm, SWARMS } from '../src/stage/swarms';
 import { galleryWave, waveGalleryFromUrl } from '../src/stage/waveGallery';
 
 const PLAIN_SWARM_BULLET = 4;
 
-/** Plays an escort or a squad on its own for `ticks`, calling `look` with every bullet on every tick, and `shot` with each bullet an enemy fires. */
+/** Plays a squad on its own for `ticks`, calling `look` with every bullet on every tick, and `shot` with each bullet an enemy fires. */
 function watch(formation: string | Formation, ticks: number, look: (b: Bullet, t: number) => void, shot?: (b: Bullet, e: Enemy) => void, seen?: (e: Enemy) => void, difficulty = 2, player = { x: W / 2, y: H - 80 }): void {
   const enemies: Enemy[] = [];
   const pool = new BulletPool(4000);
   const a = { pool, rng: new Rng(1), player, spawn: (e: Enemy) => (enemies.push(e), e) } as unknown as Arena;
-  const f = typeof formation === 'string' ? ESCORTS.find((e) => e.name === formation)! : formation;
-  f.build(new Kit(a, difficulty, 'plain', []));
+  const f = typeof formation === 'string' ? SQUADS.find((e) => e.name === formation)! : formation;
+  f.build(new Kit(a, difficulty, 'plain'));
   for (let t = 0; t < ticks; t++) {
     for (const e of enemies) {
       e.t++;
@@ -48,12 +48,12 @@ function watch(formation: string | Formation, ticks: number, look: (b: Bullet, t
   }
 }
 
-describe('escorts', () => {
+describe('squads', () => {
   it('are listed easiest first: 2 rated 1, 4 rated 2, and 5 each of 3 to 5', () => {
-    expect(ESCORTS.map((e) => e.rating)).toEqual([1, 1, 2, 2, 2, 2, ...Array(5).fill(3), ...Array(5).fill(4), ...Array(5).fill(5)]);
+    expect(SQUADS.map((e) => e.rating)).toEqual([1, 1, 2, 2, 2, 2, ...Array(5).fill(3), ...Array(5).fill(4), ...Array(5).fill(5)]);
   });
 
-  it.each(ESCORTS.map((e) => e.name))('%s: fires, with bullets at least twice the size of a plain swarm bullet', (name) => {
+  it.each(SQUADS.map((e) => e.name))('%s: fires, with bullets at least twice the size of a plain swarm bullet', (name) => {
     let seen = 0;
     watch(name, 900, (b) => {
       if (b.arming > 0) return;
@@ -132,7 +132,7 @@ describe('escorts', () => {
     expect(longest).toBeLessThan(12);
   });
 
-  it.each([...ESCORTS, ...SQUADS])('$name: every bullet comes from the enemy that fires it', (f) => {
+  it.each(SQUADS)('$name: every bullet comes from the enemy that fires it', (f) => {
     let shots = 0;
     watch(f, 900, () => {}, (b, e) => {
       shots++;
@@ -150,7 +150,7 @@ describe('escorts', () => {
     expect(shots).toBeGreaterThan(0);
   });
 
-  it.each(ESCORTS)('$name: every bullet, and what it fires, is the colour of its shield', (f) => {
+  it.each(SQUADS)('$name: every bullet, and what it fires, is the colour of its shield', (f) => {
     watch(f, 900, (b) => expect(b.tint).toBe(SHIELDS.plain.color));
   });
 
@@ -261,10 +261,10 @@ describe('escorts', () => {
 
 describe('attacks kept for bosses', () => {
   /** One enemy near the top with the attack. */
-  const boss = (attack: EscortAttack, every: number): Formation => ({
+  const boss = (attack: SquadAttack, every: number): Formation => ({
     name: 'boss',
     rating: 1,
-    build: (k) => k.hover('main', 100, W / 2, 60, (kit) => attack(kit.a, every)),
+    build: (k) => k.spawn(100, enterHover(W / 2, 60), (kit) => attack(kit.a, every)),
   });
 
   it("risers come from the bottom, and crossfire from both sides", () => {
@@ -304,7 +304,7 @@ describe('the lives and bombs', () => {
 
   it('no enemy stays in front of them', () => {
     const groups: [string, (k: Kit) => void][] = [
-      ...[...ESCORTS, ...SQUADS].map((f) => [f.name, f.build] as [string, (k: Kit) => void]),
+      ...SQUADS.map((f) => [f.name, f.build] as [string, (k: Kit) => void]),
       ...SWARMS.map((sw) => [sw.shape, (k: Kit) => k.swarm(dressSwarm(new Rng(1), sw, 'plain', []))] as [string, (k: Kit) => void]),
     ];
     for (const [name, build] of groups) {
@@ -316,20 +316,20 @@ describe('the lives and bombs', () => {
   });
 });
 
-describe('previewing escorts', () => {
-  it('?escort=all shows every one in turn, and a swarm can be added', () => {
-    const g = waveGalleryFromUrl('?escort=all&swarm=v')!;
-    const names = ESCORTS.map((e) => e.name);
+describe('previewing squads', () => {
+  it('?squad=all shows every one in turn, and a swarm can be added', () => {
+    const g = waveGalleryFromUrl('?squad=all&swarm=v')!;
+    const names = SQUADS.map((e) => e.name);
     const waves = [...names, names[0]].map((_, n) => galleryWave(new Rng(n), g, [], n));
     expect(waves.map((w) => w.parts[1].name)).toEqual([...names, names[0]]);
     expect(waves.every((w) => w.parts[0].shape === 'v')).toBe(true);
   });
 
-  it('?escort=lawyer shows only that one, Plain unless told otherwise', () => {
-    const w = galleryWave(new Rng(1), waveGalleryFromUrl('?escort=lawyer')!);
+  it('?squad=lawyer shows only that one, Plain unless told otherwise', () => {
+    const w = galleryWave(new Rng(1), waveGalleryFromUrl('?squad=lawyer')!);
     expect(w.parts.map((p) => p.name)).toEqual(['lawyer']);
     expect(w.main).toBe('plain');
-    expect(galleryWave(new Rng(1), waveGalleryFromUrl('?escort=lawyer&shields=blitz')!).main).toBe('blitz');
-    expect(waveGalleryFromUrl('?escort=nobody')).toBeNull();
+    expect(galleryWave(new Rng(1), waveGalleryFromUrl('?squad=lawyer&shields=blitz')!).main).toBe('blitz');
+    expect(waveGalleryFromUrl('?squad=nobody')).toBeNull();
   });
 });

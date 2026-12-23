@@ -17,7 +17,7 @@ export type MenuScreen = 'main' | 'run' | 'practice';
 
 const TABS: { kind: DrillKind; label: string }[] = [
   { kind: 'swarm', label: 'Swarms' },
-  { kind: 'escort', label: 'Escorts' },
+  { kind: 'squad', label: 'Squads' },
   { kind: 'boss', label: 'Bosses' },
 ];
 
@@ -152,7 +152,7 @@ export class MainMenu {
     list.append(
       start,
       item('Daily challenge', daily, () => this.start({ kind: 'daily' })),
-      item('Practice', 'Swarms, escorts and bosses', () => this.show('practice')),
+      item('Practice', 'Swarms, squads and bosses', () => this.show('practice')),
     );
     const keys = el('dl', 'menu-controls');
     for (const [k, what] of this.touch ? TOUCH_CONTROLS : CONTROLS) {

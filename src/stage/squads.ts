@@ -1,460 +1,194 @@
-import { W } from '../config';
-import { createEnemy, crossing, enterHover, swoop, type Mover, type Phase } from '../enemies/enemy';
-import { spawnFormation, SWARM_SHIELD, swarmAttack } from '../enemies/formations';
-import { inShieldColour } from '../enemies/escortPatterns';
+import { H, W } from '../config';
+import { bob, dash, hop, oval, roam, shadow, sweepAcross, type Mover } from '../enemies/enemy';
 import {
-  aimedVolley,
-  burst,
-  doubleRing,
-  dropper,
-  rain,
-  ringPulse,
-  scatter,
-  stack,
-  surgeRing,
-  sweep,
-} from '../enemies/patterns';
-import { blitzThreshold, type ShieldId } from '../shields/shields';
-import type { Arena } from './arena';
-import type { Swarm } from './swarms';
+  arrivalRings,
+  arcWall,
+  beachBalls,
+  BIG,
+  braid,
+  hose,
+  lasers,
+  levelShots,
+  pointer,
+  returningRing,
+  shadower,
+  spills,
+  splitter,
+  sprinkler,
+  spiral,
+  squareBlocks,
+  suds,
+  turrets,
+  type SquadAttack,
+} from '../enemies/squadPatterns';
+import { doubleRing, scatter, stack, sweep } from '../enemies/patterns';
+import { mx, type Attack, type Formation, type Kit } from './kit';
 
-/**
- * Groups of single enemies: squads, which make a whole wave, and (in escorts.ts) escorts,
- * which join a swarm. They don't name shields, only roles (see Role); the wave fills them in from the
- * shields it was given. To add one, add it to SQUADS or ESCORTS with a rating.
- */
+/** The highest a squad stays, clear of the lives and bombs. */
+const TOP = 105;
 
-/**
- * What a formation asks an enemy to wear:
- * - main: the wave's main shield;
- * - other: Plain, or any shield the wave may use (but no more Synergy, if that is the main one).
- */
-type Role = 'main' | 'other';
-type Pattern = NonNullable<Phase['pattern']>;
-export type Attack = (k: Kit) => Pattern;
+// Each kind of squad always has the same heavy attack, so you learn what each one does.
+const supervisor: Attack = (k) => sweep(k.a, { width: 1.9, steps: 7, gap: 8, speed: 2.0, rest: k.every(70), radius: BIG });
+/** Two rings, the second in the gaps of the first. */
+const manager: Attack = (k) => doubleRing(k.a, { every: k.every(130), n: 11, speed: 1.7, gap: 22, radius: BIG });
+const messenger: Attack = (k) => scatter(k.a, { every: k.every(140), n: 4, spread: 0.75, speed: [1.6, 2.8], radius: BIG, look: 'letter' });
+/** Three couriers take turns to fire. */
+const courier = (k: Kit, i: number) => {
+  const every = k.every(200);
+  return stack(k.a, { every, delay: 70 + Math.round((i * every) / 3), n: 1, lanes: 3, spread: 0.8, speed: [2.2, 2.2], radius: BIG, look: 'parcel', clearance: 150 });
+};
 
-/** Chance that an 'other' enemy is Plain. */
-const PLAIN_CHANCE = 0.4;
-/** Attacks get this much quicker, and shields this much bigger, per difficulty above 2. */
-const TEMPO_STEP = 0.06;
-const SHIELD_STEP = 0.1;
+/** One enemy, moving its own way, with an attack fired every so many ticks. */
+const single = (name: string, rating: number, attack: SquadAttack, every: number, move: (k: Kit, side: -1 | 1) => Mover): Formation => ({
+  name,
+  rating,
+  build(k) {
+    k.spawn(26 + 4 * rating, move(k, k.side()), (kit) => attack(kit.a, kit.every(every)));
+  },
+});
 
-// ------------------------------------------------------------------ building blocks
-
-/** What a wave is built with: the arena, and the wave's shields and scaling. */
-export class Kit {
-  constructor(
-    readonly a: Arena,
-    private readonly difficulty: number,
-    private readonly main: ShieldId,
-    private readonly shields: readonly ShieldId[],
-    private readonly shieldColour = false,
-  ) {}
-
-  /** The same, for enemies whose bullets are the colour of their shield. */
-  inShieldColour(): Kit {
-    return new Kit(this.a, this.difficulty, this.main, this.shields, true);
+/** Six places a hot desker goes, in turn: anywhere but the bottom, and each a good way from the last. */
+function desks(k: Kit): [number, number][] {
+  const spots: [number, number][] = [];
+  while (spots.length < 6) {
+    const spot: [number, number] = [k.a.rng.range(60, W - 60), k.a.rng.range(TOP, H * 0.52)];
+    const last = spots[spots.length - 1];
+    if (!last || Math.hypot(spot[0] - last[0], spot[1] - last[1]) > 140) spots.push(spot);
   }
-
-  /** Ticks between attacks, shorter in harder waves. */
-  every(ticks: number): number {
-    return Math.round(ticks / (1 + TEMPO_STEP * Math.max(0, this.difficulty - 2)));
-  }
-
-  private max(shield: number): number {
-    return Math.round(shield * (1 + SHIELD_STEP * Math.max(0, this.difficulty - 2)));
-  }
-
-  private wear(role: Role): ShieldId {
-    if (role === 'main') return this.main;
-    // Synergy only does something for other shields, so those round a Synergy are something else.
-    const xs = this.main === 'synergy' ? this.shields.filter((s) => s !== 'synergy') : this.shields;
-    return !xs.length || this.a.rng.next() < PLAIN_CHANCE ? 'plain' : xs[this.a.rng.int(0, xs.length - 1)];
-  }
-
-  spawn(role: Role, max: number, move: Mover, attack: Attack, leaves = false, radius?: number): void {
-    const shield = this.wear(role);
-    const m = this.max(max);
-    const pattern = attack(this);
-    this.a.spawn(
-      createEnemy({
-        phases: [{ shield, max: m, burstThreshold: blitzThreshold(m), pattern: this.shieldColour ? inShieldColour(this.a, pattern) : pattern }],
-        move,
-        leaves,
-        radius,
-        score: leaves ? 250 : 500,
-      }),
-    );
-  }
-
-  /** A grunt gliding in to about (x, y), nudged a little at random, then swaying. */
-  hover(role: Role, max: number, x: number, y: number, attack: Attack): void {
-    const jx = x + this.a.rng.range(-18, 18);
-    const jy = y + this.a.rng.range(-12, 12);
-    this.spawn(role, max, enterHover(jx, jy, 24, 200 + this.a.rng.int(0, 120)), attack);
-  }
-
-  /**
-   * A tight group round (x, y): a core with guards at the given offsets. They sway
-   * together, so the guards stay in reach of a Synergy or Alignment core.
-   */
-  huddle(x: number, y: number, core: Attack, guards: readonly (readonly [number, number])[], guard: Attack): void {
-    const period = 220 + this.a.rng.int(0, 100);
-    this.spawn('main', 30, enterHover(x, y, 24, period), core);
-    for (const [dx, dy] of guards) this.spawn('other', 24, enterHover(x + dx, y + dy, 24, period), guard);
-  }
-
-  /** Passers: `n` small grunts in single file across the screen at height y and back, starting from the left (dir 1) or right. */
-  passers(role: Role, n: number, y: number, dir: 1 | -1, attack: Attack, speed = 1.5): void {
-    // 50 px apart. The side they come from is opposite to where they head.
-    for (let i = 0; i < n; i++) this.spawn(role, 10, crossing(dir > 0 ? -1 : 1, y, speed, (i * 50) / speed), attack, true, 16);
-  }
-
-  /** Swoopers: `n` small grunts diving in a curve from one top corner to the other and back, one after another. `i` counts them. */
-  swoopers(role: Role, n: number, side: -1 | 1, depth: number, attack: (k: Kit, i: number) => Pattern, ticks = 300): void {
-    for (let i = 0; i < n; i++) this.spawn(role, 12, swoop(side, depth, ticks, (i * ticks) / 7.5), (k) => attack(k, i), true, 16);
-  }
-
-  swarm(sw: Swarm): void {
-    const max = this.max(SWARM_SHIELD);
-    spawnFormation(this.a, sw.shape, {
-      shieldFor: (m) => sw.shields[m.group],
-      max,
-      burstThreshold: blitzThreshold(max),
-      pattern: (m) => swarmAttack(this.a, sw.shape, m),
-    });
-  }
-
-  /** -1 or 1 at random: which way round a lopsided formation goes. */
-  side(): -1 | 1 {
-    return this.a.rng.next() < 0.5 ? -1 : 1;
-  }
+  return spots;
 }
 
-
-/** x, or its mirror image when s is -1. */
-export const mx = (s: number, x: number) => (s > 0 ? x : W - x);
-const flip = (s: -1 | 1): -1 | 1 => (s > 0 ? -1 : 1);
-
-// ------------------------------------------------------------------ attacks
-
-const aim: Attack = (k) => aimedVolley(k.a, { every: k.every(100), n: 1, spread: 0, speed: 2.6 });
-const ring: Attack = (k) => ringPulse(k.a, { every: k.every(110), n: 10, speed: 1.8 });
-const bursts: Attack = (k) => burst(k.a, { every: k.every(120), n: 3, gap: 8, speed: 2.8 });
-const drizzle: Attack = (k) => rain(k.a, { every: k.every(24), cone: 1.3, speed: 1.6 });
-const stacks: Attack = (k) => stack(k.a, { every: k.every(130), n: 4, lanes: 1, spread: 0, speed: [1.7, 3.2] });
-const stack3: Attack = (k) => stack(k.a, { every: k.every(180), n: 3, lanes: 3, spread: 0.8, speed: [1.7, 2.9] });
-const wiper: Attack = (k) => sweep(k.a, { width: 1.9, steps: 9, gap: 6, speed: 2.0, rest: k.every(70) });
-const pellets: Attack = (k) => scatter(k.a, { every: k.every(140), n: 6, spread: 0.75, speed: [1.6, 2.8] });
-const surge: Attack = (k) => surgeRing(k.a, { every: k.every(140), n: 11, speed: 0.6, maxSpeed: 2.8 });
-const twoRings: Attack = (k) => doubleRing(k.a, { every: k.every(180), n: 9, speed: 1.6, gap: 16 });
-const drop: Attack = (k) => dropper(k.a, { every: k.every(55), speed: 2.4 });
-
-const anyOf =
-  (attacks: readonly Attack[]): Attack =>
-  (k) =>
-    attacks[k.a.rng.int(0, attacks.length - 1)](k);
-
-/** A few shots at a time. */
-const light = anyOf([aim, bursts, stacks]);
-/** Fills more of the screen. */
-const heavy = anyOf([ring, wiper, pellets, surge, twoRings, stack3]);
-
-// ------------------------------------------------------------------ squads and escorts
-
-export interface Formation {
-  name: string;
-  rating: number;
-  build(k: Kit): void;
-}
-
-/** Guards either side of a core. */
-const PAIR = [[-75, 10], [75, 10]] as const;
-const DIAMOND = [[-62, -44], [62, -44], [-62, 44], [62, 44]] as const;
-
-/** Single enemies that make a whole wave. Ratings 1 and 2 are Procurement's. */
-export const SQUADS: Formation[] = [
-  // 1: two or three enemies, one kind of attack each.
-  {
-    name: 'aiming pair',
-    rating: 1,
-    build(k) {
-      k.hover('main', 24, 140, 170, aim);
-      k.hover('main', 24, 340, 170, aim);
-    },
-  },
-  {
-    name: 'aiming trio',
-    rating: 1,
-    build(k) {
-      k.hover('main', 24, 100, 180, aim);
-      k.hover('main', 24, 240, 140, aim);
-      k.hover('main', 24, 380, 180, aim);
-    },
-  },
-  {
-    name: 'burst pair',
-    rating: 1,
-    build(k) {
-      k.hover('main', 24, 150, 160, bursts);
-      k.hover('main', 24, 330, 160, bursts);
-    },
-  },
-  {
-    name: 'rain and aimers',
-    rating: 1,
-    build(k) {
-      k.hover('main', 28, 240, 140, drizzle);
-      k.hover('other', 22, 100, 190, aim);
-      k.hover('other', 22, 380, 190, aim);
-    },
-  },
-  {
-    name: 'stack pair',
-    rating: 1,
-    build(k) {
-      k.hover('main', 26, 130, 150, stacks);
-      k.hover('main', 26, 350, 150, stacks);
-    },
-  },
-  {
-    name: 'ring and aimer',
-    rating: 1,
-    build(k) {
-      const s = k.side();
-      k.hover('main', 30, mx(s, 340), 150, ring);
-      k.hover('other', 26, mx(s, 130), 180, aim);
-    },
-  },
-  {
-    name: 'passers and aimer',
-    rating: 1,
-    build(k) {
-      k.passers('other', 4, 120, k.side(), drop);
-      k.hover('main', 26, 240, 200, aim);
-    },
-  },
-  // 2: a mix.
-  {
-    name: 'aim, ring, aim',
-    rating: 2,
-    build(k) {
-      k.hover('other', 26, 100, 190, aim);
-      k.hover('main', 32, 240, 140, ring);
-      k.hover('other', 26, 380, 190, aim);
-    },
-  },
-  {
-    name: 'wiper and bursts',
-    rating: 2,
-    build(k) {
-      k.hover('main', 32, 240, 130, wiper);
-      k.hover('other', 26, 100, 190, bursts);
-      k.hover('other', 26, 380, 190, bursts);
-    },
-  },
-  {
-    name: 'scatters and rain',
-    rating: 2,
-    build(k) {
-      k.hover('main', 28, 120, 160, pellets);
-      k.hover('main', 28, 360, 160, pellets);
-      k.hover('other', 30, 240, 120, drizzle);
-    },
-  },
-  {
-    name: 'surge and stacks',
-    rating: 2,
-    build(k) {
-      k.hover('main', 34, 240, 140, surge);
-      k.hover('other', 26, 110, 190, stacks);
-      k.hover('other', 26, 370, 190, stacks);
-    },
-  },
-  {
-    name: 'double rings',
-    rating: 2,
-    build(k) {
-      const s = k.side();
-      k.hover('main', 30, mx(s, 140), 140, twoRings);
-      k.hover('main', 30, mx(s, 330), 170, twoRings);
-      k.hover('other', 24, mx(s, 420), 220, aim);
-    },
-  },
-  {
-    name: 'swoopers and ring',
-    rating: 2,
-    build(k) {
-      k.swoopers('other', 4, k.side(), 230, bursts);
-      k.hover('main', 30, 240, 130, ring);
-    },
-  },
-  {
-    name: 'crossing passers',
-    rating: 2,
-    build(k) {
-      const s = k.side();
-      k.passers('other', 3, 180, s, drop);
-      k.passers('other', 3, 230, flip(s), aim);
-      k.hover('main', 32, 240, 120, wiper);
-    },
-  },
-  {
-    name: 'stacks and scatters',
-    rating: 2,
-    build(k) {
-      k.hover('other', 24, 80, 200, pellets);
-      k.hover('main', 28, 190, 140, stack3);
-      k.hover('main', 28, 290, 140, stack3);
-      k.hover('other', 24, 400, 200, pellets);
-    },
-  },
-  // 3
-  {
-    name: 'huddle',
-    rating: 3,
-    build(k) {
-      k.huddle(240, 160, heavy, PAIR, light);
-    },
-  },
-  {
-    name: 'trident and passers',
-    rating: 3,
-    build(k) {
-      k.passers('other', 3, 90, k.side(), drop);
-      k.hover('main', 32, 240, 160, heavy);
-      k.hover('main', 26, 100, 200, light);
-      k.hover('main', 26, 380, 200, light);
-    },
-  },
-  {
-    name: 'swoopers and pair',
-    rating: 3,
-    build(k) {
-      k.swoopers('other', 4, k.side(), 230, light);
-      k.hover('main', 28, 150, 140, heavy);
-      k.hover('main', 28, 330, 140, light);
-    },
-  },
-  // 4
-  {
-    name: 'diamond',
-    rating: 4,
-    build(k) {
-      k.huddle(240, 170, heavy, DIAMOND, light);
-    },
-  },
-  {
-    name: 'four across',
-    rating: 4,
-    build(k) {
-      k.hover('main', 30, 80, 140, heavy);
-      k.hover('other', 28, 190, 190, light);
-      k.hover('other', 28, 290, 190, light);
-      k.hover('main', 30, 400, 140, heavy);
-    },
-  },
-  {
-    name: 'passers and heavies',
-    rating: 4,
-    build(k) {
-      const s = k.side();
-      k.passers('other', 4, 200, s, drop);
-      k.passers('other', 4, 245, flip(s), aim);
-      k.hover('main', 32, 150, 125, heavy);
-      k.hover('main', 32, 330, 125, heavy);
-    },
-  },
-  // 5
-  {
-    name: 'two huddles',
-    rating: 5,
-    build(k) {
-      k.huddle(125, 160, light, [[-62, 25], [62, 25]], light);
-      k.huddle(355, 160, heavy, [[-62, 25], [62, 25]], light);
-    },
-  },
-  {
-    name: 'arc of five',
-    rating: 5,
-    build(k) {
-      k.hover('other', 26, 60, 210, light);
-      k.hover('main', 30, 150, 160, heavy);
-      k.hover('main', 30, 240, 125, light);
-      k.hover('main', 30, 330, 160, heavy);
-      k.hover('other', 26, 420, 210, light);
-    },
-  },
-  {
-    name: 'huddle and swoopers',
-    rating: 5,
-    build(k) {
-      const s = k.side();
-      k.huddle(240, 140, heavy, PAIR, light);
-      k.swoopers('other', 3, s, 240, light);
-      k.swoopers('other', 3, flip(s), 200, light);
-    },
-  },
-  // 6
-  {
-    name: 'flanked diamond',
-    rating: 6,
-    build(k) {
-      k.huddle(240, 180, heavy, DIAMOND, light);
-      k.hover('main', 30, 70, 140, heavy);
-      k.hover('main', 30, 410, 140, heavy);
-    },
-  },
-  {
-    name: 'two huddles and passers',
-    rating: 6,
-    build(k) {
-      k.passers('other', 5, 90, k.side(), drop);
-      k.huddle(125, 170, heavy, [[-62, 25], [62, 25]], light);
-      k.huddle(355, 170, heavy, [[-62, 25], [62, 25]], light);
-    },
-  },
-  {
-    name: 'two rows',
-    rating: 6,
-    build(k) {
-      k.hover('main', 32, 120, 110, heavy);
-      k.hover('main', 32, 360, 110, heavy);
-      k.hover('other', 28, 70, 205, light);
-      k.hover('main', 28, 240, 205, light);
-      k.hover('other', 28, 410, 205, light);
-      k.passers('other', 3, 155, k.side(), drop);
-    },
-  },
-  // 7
-  {
-    name: 'diamond and swoopers',
-    rating: 7,
-    build(k) {
-      const s = k.side();
-      k.huddle(240, 170, heavy, DIAMOND, light);
-      k.hover('main', 30, 70, 140, heavy);
-      k.hover('main', 30, 410, 140, heavy);
-      k.swoopers('other', 3, s, 260, light);
-      k.swoopers('other', 3, flip(s), 220, light);
-    },
-  },
-  {
-    name: 'two huddles and a heavy',
-    rating: 7,
-    build(k) {
-      k.hover('main', 34, 240, 105, heavy);
-      k.huddle(125, 180, heavy, [[-62, 25], [62, 25]], light);
-      k.huddle(355, 180, heavy, [[-62, 25], [62, 25]], light);
-      k.passers('other', 4, 250, k.side(), aim);
-    },
-  },
-  {
-    name: 'the whole office',
-    rating: 7,
-    build(k) {
-      for (const x of [90, 240, 390]) k.hover('main', 32, x, 110, heavy);
-      for (const x of [70, 185, 295, 410]) k.hover('other', 28, x, 200, light);
-    },
-  },
+/** Where a lawyer goes, in turn: down one side of the screen, and back up the other. */
+const courtrooms = (side: -1 | 1): [number, number][] => [
+  [mx(-side, 60), TOP],
+  [mx(-side, 50), H * 0.42],
+  [mx(-side, 60), H * 0.7],
+  [mx(side, 60), H * 0.7],
+  [mx(side, 50), H * 0.42],
+  [mx(side, 60), TOP],
 ];
+
+/**
+ * Squads: single enemies and small groups that join a swarm, or make a wave by themselves, easiest first (the order ?squad=all shows them in). Each kind has an attack
+ * of its own, and they move in several different ways. From rating 3 up most threaten the middle and bottom of the screen, themselves or with
+ * their shots; some stay down there, where only some weapons reach.
+ */
+const KINDS: Formation[] = [
+  // ---- 1
+  {
+    // Paces from side to side, stopping to look round.
+    name: 'supervisor',
+    rating: 1,
+    build(k) {
+      const s = k.side();
+      k.spawn(28, dash([[mx(s, 100), TOP], [W / 2, TOP + 25], [mx(s, W - 100), TOP], [W / 2, TOP + 25]], 100, 80), supervisor);
+    },
+  },
+  {
+    name: 'messengers',
+    rating: 1,
+    build(k) {
+      k.passers(3, TOP - 5, k.side(), messenger);
+    },
+  },
+  // ---- 2
+  {
+    // Walks round in small circles.
+    name: 'manager',
+    rating: 2,
+    build(k) {
+      k.spawn(32, roam(W / 2, TOP + 40, oval(55, 40, 260, -Math.PI / 2)), manager);
+    },
+  },
+  // Talks in circles, and walks in a wide one.
+  single('consultant', 2, spiral, 9, (_, s) => roam(W / 2, TOP + 60, oval(120, 60, s * 560, -Math.PI / 2))),
+  {
+    name: 'couriers',
+    rating: 2,
+    build(k) {
+      k.swoopers(3, k.side(), 320, courier, 420);
+    },
+  },
+  // Goes round the corners of a square, as its shots would.
+  single('accountant', 2, squareBlocks, 160, (_, s) => dash([[mx(s, 160), TOP], [mx(s, 320), TOP], [mx(s, 320), TOP + 90], [mx(s, 160), TOP + 90]], 70, 50)),
+  // ---- 3
+  // Goes back and forth between the two sides.
+  single('mediator', 3, braid, 190, () => roam(W / 2, TOP + 30, oval(100, 25, 1100))),
+  {
+    // Three, for ever reorganising: they turn about the middle, and take turns to point at you.
+    name: 'management',
+    rating: 3,
+    build(k) {
+      const s = k.side();
+      // Long enough that one laser is over before the next one shows.
+      const every = k.every(450);
+      const turn = Math.round(every / 3);
+      for (let i = 0; i < 3; i++) k.spawn(30, roam(W / 2, TOP + 120, oval(150, 120, s * 900, -Math.PI / 2 + (i / 3) * Math.PI * 2)), (kit) => pointer(kit.a, every, 70 + i * turn));
+    },
+  },
+  {
+    // Never at the same desk for long.
+    name: 'hot desker',
+    rating: 3,
+    build(k) {
+      k.spawn(38, dash(desks(k), k.every(80)), (kit) => arrivalRings(kit.a, 0));
+    },
+  },
+  {
+    // Two, taking turns to hose down the floor from either side, one going up its ladder as the other comes down.
+    name: 'fire wardens',
+    rating: 3,
+    build(k) {
+      for (const s of [-1, 1]) k.spawn(32, roam(mx(s, 45), 180, oval(0, 60, 400, (s * Math.PI) / 2)), (kit) => hose(kit.a, kit.every(160)));
+    },
+  },
+  // Steps up to the microphone, and back.
+  single('spokesperson', 3, splitter, 230, () => roam(W / 2, TOP, bob(90, 460))),
+  // ---- 4
+  // Stands guard: the only one that never moves.
+  single('security guard', 4, arcWall, 235, () => roam(W / 2, TOP, () => [0, 0])),
+  // Goes round a hexagon.
+  single('technician', 4, sprinkler, 400, (_, s) =>
+    dash([0, 1, 2, 3, 4, 5].map((i) => [W / 2 + s * 80 * Math.sin((i / 3) * Math.PI), TOP + 65 * (1 - Math.cos((i / 3) * Math.PI))]), 45, 45),
+  ),
+  // Darts in for a closer look, and out again.
+  single('micromanager', 4, turrets, 230, (_, s) => dash([[mx(s, 90), TOP], [W / 2, H * 0.42], [mx(s, W - 90), TOP], [W / 2, H * 0.3]], 75, 45)),
+  {
+    // One each side, riding up and down and firing across at every floor.
+    name: 'lift operators',
+    rating: 4,
+    build(k) {
+      for (const s of [-1, 1]) k.spawn(30, roam(mx(s, 28), TOP, bob(H - 50 - TOP, 560)), (kit) => levelShots(kit.a, kit.every(46)));
+    },
+  },
+  // Pushes the trolley across the middle of the screen and back, spilling as it goes.
+  single('tea lady', 4, spills, 78, (_, s) => sweepAcross(s, H * 0.48, 640)),
+  // ---- 5
+  // Looks over your shoulder wherever you go.
+  single('auditor', 5, shadower, 390, (k, s) => shadow(k.a.player, mx(s, 330), TOP, 1.3)),
+  {
+    // One each side at mid-height, going round and round, opposite ways, and firing in turn.
+    name: 'recyclers',
+    rating: 5,
+    build(k) {
+      const every = k.every(330);
+      for (const s of [-1, 1]) k.spawn(32, roam(mx(s, 110), H * 0.45, oval(40, 40, s * 300, Math.PI / 2)), (kit) => returningRing(kit.a, every, s < 0 ? 70 : 70 + Math.round(every / 2)));
+    },
+  },
+  // Bounces about like its beach balls.
+  single('event organiser', 5, beachBalls, 220, () => roam(W / 2, TOP + 80, hop(150, 75, 620, 3))),
+  {
+    // Argues its case from one side of the screen, then the other.
+    name: 'lawyer',
+    rating: 5,
+    build(k) {
+      // It moves on once its lasers are out.
+      k.spawn(46, dash(courtrooms(k.side()), 160, 45), (kit) => lasers(kit.a, 0));
+    },
+  },
+  // Sweeps the floor from side to side for good, suds flying.
+  single('cleaner', 5, suds, 26, (_, s) => sweepAcross(s, H - 45, 520)),
+];
+
+/** Their bullets are the colour of their shields; a swarm's are white. */
+export const SQUADS: Formation[] = KINDS.map((f) => ({ ...f, build: (k) => f.build(k.inShieldColour()) }));

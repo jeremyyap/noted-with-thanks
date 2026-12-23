@@ -2,7 +2,7 @@ import type { Rng } from '../core/rng';
 import { FORMATION_NAMES, groupCount, type FormationId } from '../enemies/formations';
 import type { ShieldId } from '../shields/shields';
 
-/** The swarms waves are made of, rated from 1 to 5: 2, 4, 5, 5 and 5 of each, like the escorts. How each moves and what it fires is in formations.ts. */
+/** The swarms waves are made of, rated from 1 to 5: 2, 4, 5, 5 and 5 of each, like the squads. How each moves and what it fires is in formations.ts. */
 export const SWARMS: readonly { shape: FormationId; rating: number }[] = [
   // Every swarm fires small, plain shots; the harder ones fire them in harder patterns, from harder places.
   // 1: at you, or straight down.

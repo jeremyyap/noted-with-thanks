@@ -186,9 +186,9 @@ describe('how long a run lasts', () => {
         // Without the cut that Resilience and Synergy shields get.
         const total = wave.reduce((t, e) => t + totalShield(e) / (WAVE_SHARE[e.shield.type] ?? 1), 0);
         const target = PACE[at].shield[Math.floor(i / 3)];
-        // Rounding, and Blitz shields rounded up to whole bursts.
+        // Rounding, and Blitz shields rounded up to whole bursts: up to 44% over, for 12 enemies sharing 300.
         expect(total).toBeGreaterThan(target * 0.9);
-        expect(total).toBeLessThan(target * 1.35);
+        expect(total).toBeLessThan(target * 1.45);
         for (const e of wave) {
           expect(e.shield.value).toBe(e.phases[0].max);
           expect(e.shield.burstThreshold).toBe(e.phases[0].burstThreshold);

@@ -1,5 +1,5 @@
 import { H, W } from '../config';
-import { BIG, repeat } from './escortPatterns';
+import { BIG, repeat } from './squadPatterns';
 import { fire } from './patterns';
 
 /*

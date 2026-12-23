@@ -76,7 +76,7 @@ function hexagon(g: Graphics, b: Bullet, r: number, color: number, alpha: number
  * bullets that behave like one). Behind the orb: Chaser's comet tail (along
  * the path it really flew, so you can see it turn). In place of the orb, each a
  * circle the size of the hitbox: Broadcast's centre pellet a hollow ring, Payload a
- * thick dark rim, Spam a studded mine, Draft an envelope, bouncing bullets a spinning spot. The escorts' own looks are
+ * thick dark rim, Spam a studded mine, Draft an envelope, bouncing bullets a spinning spot. The squads' own looks are
  * solid shapes of the same size with marks on them (see bulletMarks.ts).
  */
 export class ShotLookView {
