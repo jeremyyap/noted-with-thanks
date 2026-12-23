@@ -18,7 +18,7 @@ const BRIGHTNESS = 0.24;
  */
 const FADE = 0.32;
 const FADE_EVERY = 3;
-/** The same for the long trails of a secret seed (run/secrets.ts): how the trails first were. */
+/** The same for the long trails of the paper trail skin (run/skins.ts): how the trails first were. */
 const LONG_BRIGHTNESS = 0.4;
 const LONG_FADE = 0.2;
 
