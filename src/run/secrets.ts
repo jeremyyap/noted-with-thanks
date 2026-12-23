@@ -1,0 +1,43 @@
+import { SHIELDS, type ShieldId } from '../shields/shields';
+
+/**
+ * Secret seeds: typed as a run's seed, these words also change its rules. They are hidden
+ * in bold in the intern's other emails (ui/inbox.ts), except the game's own name. Like any
+ * other seed, each always gives the same run.
+ */
+export interface Secret {
+  /** As cleanSeed leaves it: capitals, no spaces. */
+  seed: string;
+  /** What it does, shown as the run starts and while paused. Lines are broken by hand to fit phones. */
+  blurb: string;
+  /** Enemies send nothing back. */
+  noPushback?: boolean;
+  /** How many times as often enemies fire. */
+  fireRate?: number;
+  /** Hits are only counted. */
+  invincible?: boolean;
+  /** One hit ends the run, and bosses give a bomb instead of a life. */
+  oneLife?: boolean;
+  /** How fast the whole game runs. */
+  speed?: number;
+  /** The ship never stops firing. */
+  nonstop?: boolean;
+  /** What every Plain shield is instead. */
+  plain?: ShieldId;
+}
+
+export const SECRETS: readonly Secret[] = [
+  { seed: 'UNSUBSCRIBE', blurb: 'no pushback, but enemies\nfire twice as often', noPushback: true, fireRate: 2 },
+  { seed: 'NOTEDWITHTHANKS', blurb: 'nothing can hurt you', invincible: true },
+  { seed: 'RUN', blurb: 'one life, 20% faster, and\nbosses give bombs, not lives', oneLife: true, speed: 1.2 },
+  { seed: 'EMAILSTORM', blurb: 'you never stop firing', nonstop: true },
+  // The name of a shield.
+  ...Object.values(SHIELDS)
+    .filter((s) => s.id !== 'plain')
+    .map((s): Secret => ({ seed: s.name.toUpperCase(), blurb: `every Plain shield\nis ${s.name} instead`, plain: s.id })),
+];
+
+/** The secret behind a seed (as cleanSeed leaves it), or null. */
+export function secretOf(seed: string): Secret | null {
+  return SECRETS.find((s) => s.seed === seed) ?? null;
+}

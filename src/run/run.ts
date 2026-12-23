@@ -1,6 +1,7 @@
 import type { Rng } from '../core/rng';
 import type { ShieldId } from '../shields/shields';
 import { MODES, type ModeId } from './modes';
+import type { Secret } from './secrets';
 import { PROS_CONS, WEAPONS, type WeaponId } from '../weapons/weapons';
 
 /**
@@ -135,6 +136,8 @@ export interface Run {
   item: ItemId;
   /** The second shield each department's level introduces: one no department of the run features, all different. */
   secondary: Partial<Record<LevelId, ShieldId>>;
+  /** What its seed secretly changes, if anything. */
+  secret: Secret | null;
 }
 
 const ALL_WEAPONS = WEAPONS.map((w) => w.id);
@@ -159,13 +162,13 @@ export function levelsToPlay(run: Run): number {
   return DEMO ? 1 : run.route.length;
 }
 
-export function newRun(rng: Rng, mode: ModeId = 'office'): Run {
+export function newRun(rng: Rng, mode: ModeId = 'office', secret: Secret | null = null): Run {
   const depts = shuffled(DEPARTMENTS, rng).slice(0, DEPARTMENTS_PER_RUN);
   const item = ITEMS[rng.int(0, ITEMS.length - 1)];
   const featured = depts.map((d) => FEATURED[d]);
   const spare = shuffled(Object.values(FEATURED).filter((s) => !featured.includes(s)), rng);
   const secondary = Object.fromEntries(depts.map((d, i) => [d, spare[i]]));
-  return { weapons: [], levels: {}, upgrades: {}, route: ['intro', ...depts, 'boss'], at: 0, mode, item, secondary };
+  return { weapons: [], levels: {}, upgrades: {}, route: ['intro', ...depts, 'boss'], at: 0, mode, item, secondary, secret };
 }
 
 /** The difficulty of the level being played: its place in the run (Procurement is 1), and more in the harder modes. */
@@ -211,9 +214,13 @@ function weaponChoices(run: Run): WeaponId[] {
   return [...own, ...runWeapons().filter((w) => !run.weapons.includes(w))];
 }
 
+/** Upgrades that only soften pushback: never offered when a secret seed has taken it away. */
+const PUSHBACK_ONLY: readonly UpgradeId[] = ['outOfOffice', 'slowReply', 'spamFilter', 'workLife'];
+
 function upgradeChoices(run: Run, rng: Rng): Card[] {
   const cards: Card[] = [];
   for (const upgrade of UPGRADE_IDS) {
+    if (run.secret?.noPushback && PUSHBACK_ONLY.includes(upgrade)) continue;
     if (upgrade === 'reorg') {
       const from = shuffled(run.weapons.filter((w) => (run.levels[w] ?? 1) === 1), rng)[0];
       const to = shuffled(runWeapons().filter((w) => !run.weapons.includes(w)), rng)[0];
@@ -349,8 +356,9 @@ export function echoSpeedScale(run: Run | null): number {
   return run ? 0.92 ** (run.upgrades.slowReply ?? 0) * (run.upgrades.workLife ? WORK_LIFE.echoSpeed : 1) : 1;
 }
 
-/** Chance that a pushback bullet never appears (Spam filter). */
+/** Chance that a pushback bullet never appears (Spam filter, or a secret seed that stops them all). */
 export function filteredChance(run: Run | null): number {
+  if (run?.secret?.noPushback) return 1;
   return run ? FILTERED * (run.upgrades.spamFilter ?? 0) : 0;
 }
 

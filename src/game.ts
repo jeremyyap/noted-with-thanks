@@ -80,6 +80,7 @@ import { Juggle } from './run/juggle';
 import { pickTip, type Tip } from './run/tips';
 import { dailyDate, dailyMode, dailyRecord, dailySeed, dateLabel, recordDaily, type DailyRecord } from './run/daily';
 import { MODES, type ModeId } from './run/modes';
+import { secretOf } from './run/secrets';
 import { drillScript, type Drill, type DrillShield } from './stage/drills';
 import { levelScript } from './stage/levels';
 import { pausedControls } from './ui/controls';
@@ -281,7 +282,7 @@ export class Game implements Arena {
   }
 
   frame(elapsedMs: number): void {
-    this.loop.advance(elapsedMs);
+    this.loop.advance(elapsedMs * (this.run?.secret?.speed ?? 1));
     this.render();
   }
 
@@ -394,7 +395,9 @@ export class Game implements Arena {
     this.shieldCtx.rng = this.stream('pushback');
     this.tampered = this.god || !!this.trial;
     // Choose your first weapon, then the intro level.
-    this.run = newRun(this.stream('run'), this.day ? dailyMode(this.day) : setup.kind === 'run' ? setup.mode : 'office');
+    const secret = setup.kind === 'run' ? secretOf(setup.seed) : null;
+    this.run = newRun(this.stream('run'), this.day ? dailyMode(this.day) : setup.kind === 'run' ? setup.mode : 'office', secret);
+    if (secret?.oneLife) this.player.lives = 1;
     this.stage = null;
     this.onEvent({ type: 'run', item: this.run.item, route: this.run.route });
     if (setup.kind === 'daily') {
@@ -406,7 +409,8 @@ export class Game implements Arena {
       skipTo(this.run, level, this.stream('skip'), cardsFromUrl(search));
       this.player.weapon = weaponIndex(this.run.weapons[0]);
       // One for each boss before it.
-      this.player.lives += level - 1;
+      if (secret?.oneLife) this.player.bombs += level - 1;
+      else this.player.lives += level - 1;
       this.offerNext();
       return;
     }
@@ -641,6 +645,7 @@ export class Game implements Arena {
   }
 
   spawn(e: Enemy): Enemy {
+    e.fireRate = this.run?.secret?.fireRate ?? 1;
     if (this.building) {
       this.building.push(e);
       return e;
@@ -820,8 +825,8 @@ export class Game implements Arena {
     }
 
     if (p.fireTimer > 0) p.fireTimer--;
-    // Fires while a key is held, or a weapon's touch button.
-    p.firing = input.isDown('KeyZ', 'KeyJ', 'Space') || this.touchFire !== null;
+    // Fires while a key is held, or a weapon's touch button (or always, with a secret seed).
+    p.firing = !!this.run?.secret?.nonstop || input.isDown('KeyZ', 'KeyJ', 'Space') || this.touchFire !== null;
     // Draft: letting go, switching weapons, or having as many as you can save, sends them.
     const saved = savedDrafts(this.pool).length;
     if (saved > 0 && (!p.firing || WEAPONS[p.weapon].id !== 'draft' || saved >= MAX_DRAFTS)) {
@@ -971,7 +976,7 @@ export class Game implements Arena {
       e.move(e);
       e.vx = e.x - x;
       e.vy = e.y - y;
-      e.script?.step();
+      e.script?.step(e.fireRate);
       tickShield(e.shield, e.x, e.y, this.shieldCtx);
       if (e.flash > 0) e.flash--;
       // Passing enemies start above the screen, so the top only counts for retreating ones.
@@ -1051,7 +1056,7 @@ export class Game implements Arena {
         const r = b.radius + hitR;
         if (distSqToBullet(b, p.x, p.y) < r * r) {
           this.playerHit();
-          if (!this.god && !this.drilling) return; // the pool was cleared; stop iterating it
+          if (!this.unhurt) return; // the pool was cleared; stop iterating it
         }
       }
     }
@@ -1159,18 +1164,27 @@ export class Game implements Arena {
         this.grid.markError(e.x, e.y, color);
         this.score += e.score;
         this.sfx.play('break', this.tickCount);
-        if (e.kind === 'boss' && this.run && this.run.at < levelsToPlay(this.run) - 1) this.extraLife();
+        if (e.kind === 'boss' && this.run && this.run.at < levelsToPlay(this.run) - 1) this.bossReward();
       }
     }
   }
 
   /** The reward for beating a boss (not the last one, which ends the run). */
-  private extraLife(): void {
+  private bossReward(): void {
     const p = this.player;
-    p.lives++;
-    this.caption('EXTRA LIFE', 90);
-    this.fx.ring(p.x, p.y, 70, 8, 40, HEART, 4);
+    const bomb = !!this.run?.secret?.oneLife;
+    if (bomb) {
+      p.bombs++;
+      this.onEvent({ type: 'bombs' });
+    } else p.lives++;
+    this.caption(bomb ? 'EXTRA BOMB' : 'EXTRA LIFE', 90);
+    this.fx.ring(p.x, p.y, 70, 8, 40, bomb ? BOMB_COLOR : HEART, 4);
     this.sfx.play('life', this.tickCount);
+  }
+
+  /** Hits are only shown and counted: god mode, practice, or a secret seed. */
+  private get unhurt(): boolean {
+    return this.god || !!this.drilling || !!this.run?.secret?.invincible;
   }
 
   private playerHit(): void {
@@ -1179,12 +1193,14 @@ export class Game implements Arena {
     this.fx.ring(p.x, p.y, 4, 70, 30, 0xff6b8a, 2);
     this.grid.field.push(p.x, p.y, 4);
     this.sfx.play('hit', this.tickCount);
-    if (this.god || this.drilling) {
+    if (this.unhurt) {
       // Only shown and counted; the bullets fly on.
       this.godHits++;
       p.invuln = GOD_HIT_TICKS;
       return;
     }
+    // With only one life, losing it is the end.
+    if (this.run?.secret?.oneLife) p.lives = 0;
     const alive = loseLife(p);
     // Clear every enemy and reflected bullet so the respawn is fair.
     this.clearEnemyBullets();
@@ -1238,7 +1254,9 @@ export class Game implements Arena {
         return this.preview ? `PREVIEW${this.trial ? `\n${trialLabel(this.trial)}` : ''}\n\n${this.pressTo('start')}` : '';
       case 'pick':
         // The choice is shown in a dialog window on the page (see ui/choice.ts), once you reply.
-        return this.formOpen ? '' : this.touchHints ? 'NEW EMAIL' : 'NEW EMAIL\n\nread it, then press Reply\n(or Z)';
+        if (this.formOpen) return '';
+        // The first one also tells you that your seed is a secret one.
+        return `${this.run?.secret && !this.run.weapons.length ? `SECRET SEED\n${this.run.secret.blurb}\n\n` : ''}NEW EMAIL${this.touchHints ? '' : '\n\nread it, then press Reply\n(or Z)'}`;
       case 'mail':
         return this.mailTicks < REPLY_AT ? 'MESSAGE SENT\n\nwaiting for a reply…' : 'NEW REPLY';
       case 'paused':
@@ -1258,7 +1276,7 @@ export class Game implements Arena {
   private runLabel(): string {
     if (!this.run) return '';
     const mode = MODES[this.run.mode].name;
-    if (!this.day) return `\n\n${mode}\nseed ${this.seed}`;
+    if (!this.day) return `\n\n${mode}\nseed ${this.seed}${this.run.secret ? `\n${this.run.secret.blurb}` : ''}`;
     const best = (this.record ?? dailyRecord(this.day))?.best;
     return `\n\nDaily challenge\n${dateLabel(this.day)} · ${mode}${best ? `\nbest today ${best}` : ''}`;
   }
@@ -1317,6 +1335,7 @@ export class Game implements Arena {
     this.hud.sync({
       score: this.score,
       lives: p.lives,
+      startLives: this.run?.secret?.oneLife ? 1 : PLAYER.lives,
       bombs: p.bombs,
       weapon: p.weapon,
       loadout: this.loadout(),
@@ -1330,7 +1349,7 @@ export class Game implements Arena {
       status: this.sandbox && playing
         ? `${this.sandbox.label(WEAPONS[p.weapon].name)}\n1-${WEAPONS.length} shot  , . shield  F formation  - = burst  R reset  G god ${this.god ? 'ON' : 'off'}`
         : '',
-      note: this.drilling ? `practice · hits ${this.godHits}${this.touchHints ? '' : '\nP to pause'}` : this.god && playing ? `god mode · hits ${this.godHits}` : '',
+      note: this.run?.secret?.invincible && playing ? `noted with thanks · hits ${this.godHits}` : this.drilling ? `practice · hits ${this.godHits}${this.touchHints ? '' : '\nP to pause'}` : this.god && playing ? `god mode · hits ${this.godHits}` : '',
     });
     this.debug.update({
       fps: this.app.ticker.FPS,

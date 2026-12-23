@@ -32,20 +32,29 @@ export function pickMoves(r: Rng, id: LevelId): BossMove[] {
   return Array.from({ length: Math.min(MOVES_PER_FIGHT, left.length) }, () => left.splice(r.int(0, left.length - 1), 1)[0]);
 }
 
-/** The shield of bar `i` (from 0). `departments` are the run's. */
-function barShield(id: LevelId, i: number, departments: readonly Department[]): ShieldId {
-  if (id === 'intro') return 'plain';
+/** The shield of bar `i` (from 0). `departments` are the run's; `plain` is what Procurement's wears. */
+function barShield(id: LevelId, i: number, departments: readonly Department[], plain: ShieldId): ShieldId {
+  if (id === 'intro') return plain;
   return FEATURED[id === 'boss' ? departments[i % departments.length] : id];
 }
 
 function barSize(shield: ShieldId, id: LevelId, i: number, at: number): number {
-  if (id === 'intro') return PROCUREMENT_BARS[i];
-  const bar = id === 'boss' ? DIRECTOR_BAR : DEPARTMENT_BARS[at - 1];
+  const bar = id === 'intro' ? PROCUREMENT_BARS[i] : id === 'boss' ? DIRECTOR_BAR : DEPARTMENT_BARS[at - 1];
   return shield === 'resilience' ? Math.round(bar * HEALING_BAR) : bar;
 }
 
-/** Spawns a level's boss. `at` is a department's place in the run, 1 to 3 (it doesn't matter for the others). */
-export function spawnBoss(a: Arena, id: LevelId, departments: readonly Department[], at = 1, moves = pickMoves(a.rng, id)): Enemy {
+/**
+ * Spawns a level's boss. `at` is a department's place in the run, 1 to 3 (it doesn't matter
+ * for the others). `plain` is worn in place of Plain (see run/secrets.ts).
+ */
+export function spawnBoss(
+  a: Arena,
+  id: LevelId,
+  departments: readonly Department[],
+  at = 1,
+  moves = pickMoves(a.rng, id),
+  plain: ShieldId = 'plain',
+): Enemy {
   return a.spawn(
     createEnemy({
       kind: 'boss',
@@ -54,7 +63,7 @@ export function spawnBoss(a: Arena, id: LevelId, departments: readonly Departmen
       score: id === 'boss' ? 10000 : 5000,
       move: enterHover(W / 2, 130, 110, 420, 120),
       phases: moves.map((m, i) => {
-        const shield = barShield(id, i, departments);
+        const shield = barShield(id, i, departments, plain);
         return { shield, max: barSize(shield, id, i, at), pattern: m.pattern(a) };
       }),
     }),
