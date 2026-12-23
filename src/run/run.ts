@@ -160,9 +160,21 @@ export function newRun(rng: Rng, mode: ModeId = 'office', secret: Secret | null 
   return { weapons: [], levels: {}, upgrades: {}, route: ['intro', ...depts, 'boss'], at: 0, mode, item, secondary, secret };
 }
 
-/** The difficulty of the level being played: its place in the run (Procurement is 1), and more in the harder modes. */
-export function difficultyOf(run: Run): number {
-  return run.at + 1 + MODES[run.mode].harder;
+/**
+ * The difficulty of each wave on Office Hours, by the level's place in the run (Procurement,
+ * then the departments), section and wave. The first two waves of the run, and each wave
+ * that introduces a shield, are one easier than the rest of their level.
+ */
+const WAVE_DIFFICULTY: readonly (readonly (readonly number[])[])[] = [
+  [[1, 1, 2], [2, 2, 2], [2, 2, 2]],
+  [[2, 3, 3], [2, 3, 3], [3, 3, 3]],
+  [[3, 4, 4], [3, 4, 4], [4, 4, 4]],
+  [[4, 5, 5], [4, 5, 5], [5, 5, 5]],
+];
+
+/** The difficulties of the waves in a section (from 1) of the level being played: higher in the harder modes. */
+export function waveDifficulties(run: Run, section: number): number[] {
+  return WAVE_DIFFICULTY[run.at][section - 1].map((d) => d + MODES[run.mode].harder);
 }
 
 /**
