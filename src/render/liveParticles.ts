@@ -5,7 +5,7 @@ import { Particle, ParticleContainer, type ParticleContainerOptions, type Textur
  * each particle wanted, then end(). Only those are drawn. (Hiding spare ones with alpha 0 isn't
  * enough: the GPU still blends every pixel of them, which made phones lag.)
  *
- * All particles share one texture, so whatever the layer treats as static must be the same for all.
+ * All particles share one texture (or pieces of one picture, with dynamic uvs), so whatever the layer treats as static must be the same for all.
  */
 export class LiveParticles {
   readonly view: ParticleContainer;

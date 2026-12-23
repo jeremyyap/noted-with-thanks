@@ -241,7 +241,7 @@ export class Game implements Arena {
     const tex = makeTextures(app.renderer);
     this.bulletView = new BulletView(this.pool, tex);
     this.lanceView = new LanceView(this.pool);
-    this.shotLookView = new ShotLookView(this.pool);
+    this.shotLookView = new ShotLookView(this.pool, app.renderer);
     this.grid = new GridView(tex);
     this.trails = new Trails(app.renderer, this.pool, tex);
     drawPlayerShip(this.playerShip);
@@ -339,7 +339,7 @@ export class Game implements Arena {
     // Straight from the seed, as nothing may be kept (private mode).
     const skin = SKINS[unlocks || chosenSkin()];
     this.enemyView.icon = skin.enemy;
-    this.bulletView.bullet = this.shotLookView.bullet = skin.bullet;
+    this.bulletView.bullet = skin.bullet;
     this.trails.setLong(!!skin.longTrails);
   }
 

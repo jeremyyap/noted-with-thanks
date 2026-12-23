@@ -98,7 +98,7 @@ export const ROUND_MARKS: Record<RoundMark, (m: Mark) => void> = {
         .quadraticCurveTo(...seam(to), px, py)
         .fill(m.dark);
     }
-    g.circle(px, py, r * 0.17).fill(m.tint).stroke({ width: 1, color: m.dark });
+    g.circle(px, py, r * 0.17).fill(m.tint).stroke({ width: 0.08 * r, color: m.dark });
   },
 };
 
