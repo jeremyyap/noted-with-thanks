@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { BulletPool } from '../src/bullets/pool';
 import { H, W } from '../src/config';
 import { Rng } from '../src/core/rng';
-import { exactly, Script } from '../src/core/script';
 import { cleanSeed } from '../src/core/seed';
 import type { Enemy } from '../src/enemies/enemy';
 import { applyCard, filteredChance, newRun, offerCards, type Run } from '../src/run/run';
@@ -10,8 +9,6 @@ import { runSeed, SECRETS, secretOf } from '../src/run/secrets';
 import { hitShield, makeShield, SHIELDS, type ShieldId } from '../src/shields/shields';
 import type { Arena } from '../src/stage/arena';
 import { levelScript } from '../src/stage/levels';
-import { SQUADS } from '../src/stage/squads';
-import { makeWave } from '../src/stage/waves';
 import { boldParts, plainText } from '../src/ui/bold';
 import { fillerPool } from '../src/ui/inbox';
 
@@ -99,53 +96,6 @@ describe('secret seeds', () => {
       applyCard(r, { kind: 'weapon', weapon: 'ping' });
       for (const c of offerCards(r, new Rng(seed))) if (c.kind === 'upgrade') expect(['outOfOffice', 'slowReply', 'spamFilter', 'workLife']).not.toContain(c.upgrade);
     }
-  });
-
-  it('UNSUBSCRIBE: every squad fires about twice as often', () => {
-    const fired = (squad: (typeof SQUADS)[number], fireRate: number) => {
-      let shots = 0;
-      for (let seed = 1; seed <= 3; seed++) {
-        const enemies: Enemy[] = [];
-        const a = { pool: new BulletPool(4000), rng: new Rng(seed), player: { x: W / 2, y: H - 80 }, spawn: (e: Enemy) => (enemies.push(Object.assign(e, { fireRate })), e) } as unknown as Arena;
-        makeWave(squad.rating, 'plain', undefined, squad).spawn(a);
-        for (let t = 0; t < 2400; t++) {
-          for (const e of enemies) {
-            e.t++;
-            e.move(e);
-            e.script?.step(e.fireRate);
-          }
-          shots += a.pool.count;
-          a.pool.clear();
-        }
-      }
-      return shots;
-    };
-    for (const squad of SQUADS) {
-      const ratio = fired(squad, 2) / fired(squad, 1);
-      expect(ratio, squad.name).toBeGreaterThan(1.6);
-      expect(ratio, squad.name).toBeLessThan(2.4);
-    }
-  });
-});
-
-describe("a script's tempo", () => {
-  it('shortens its waits, odd ones too, but not exact ones', () => {
-    const ticks = (tempo: number, wait: () => Generator<number, void, void>) => {
-      let n = 0;
-      const s = new Script(
-        (function* () {
-          for (let i = 0; i < 100; i++) yield* wait();
-        })(),
-      );
-      for (; !s.done; n++) s.step(tempo);
-      return n - 1;
-    };
-    const seven = function* () {
-      yield 7;
-    };
-    expect(ticks(1, seven)).toBe(700);
-    expect(ticks(2, seven)).toBe(350);
-    expect(ticks(2, () => exactly(7))).toBe(700);
   });
 });
 

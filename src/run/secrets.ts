@@ -14,8 +14,6 @@ export interface Secret {
   blurb: string;
   /** Enemies send nothing back. */
   noPushback?: boolean;
-  /** How many times as often enemies fire. */
-  fireRate?: number;
   /** Hits are only counted. */
   invincible?: boolean;
   /** One hit ends the run, and bosses give a bomb instead of a life. */
@@ -31,7 +29,7 @@ export interface Secret {
 }
 
 export const SECRETS: readonly Secret[] = [
-  { seed: 'UNSUBSCRIBE', blurb: 'no pushback, but enemies\nfire twice as often', noPushback: true, fireRate: 2 },
+  { seed: 'UNSUBSCRIBE', blurb: 'enemies send no pushback', noPushback: true },
   { seed: 'NOTEDWITHTHANKS', blurb: 'nothing can hurt you', invincible: true },
   { seed: 'RUN', blurb: 'one life, 20% faster, and\nbosses give bombs, not lives', oneLife: true, speed: 1.2 },
   { seed: 'EMAILSTORM', blurb: 'you never stop firing', nonstop: true },
