@@ -1,5 +1,6 @@
 import { Rng } from '../core/rng';
 import { pickInbox } from './inbox';
+import { boldParts, plainText } from './bold';
 import { playerName } from './playerName';
 import type { Drill } from '../stage/drills';
 import { DEMO, type CardView, type ItemId, type LevelId } from '../run/run';
@@ -258,7 +259,7 @@ export class MailClient {
         if (t.unread) li.classList.add('unread');
         const from = el('div', 'from');
         from.append(el('span', '', last.from), el('time', '', last.time));
-        li.append(from, el('div', 'subject', this.subjectOf(t)), el('div', 'preview', last.body.replace(/\s+/g, ' ')));
+        li.append(from, el('div', 'subject', this.subjectOf(t)), el('div', 'preview', plainText(last.body).replace(/\s+/g, ' ')));
         return li;
       }),
     );
@@ -276,7 +277,7 @@ export class MailClient {
         const who = el('div', 'who');
         who.append(el('b', '', m.from), el('span', '', m.role));
         header.append(avatar, who, el('time', '', m.time));
-        box.append(header, el('div', 'body', m.body));
+        box.append(header, bodyView(m.body));
         if (m.attachments?.length) box.append(attachmentsView(m.attachments));
         return box;
       });
@@ -286,6 +287,13 @@ export class MailClient {
     if (t === this.chain && this.reply) msgs.splice(1, 0, this.replyView());
     this.reader.replaceChildren(head, ...draft, ...msgs);
   }
+}
+
+/** An email's text, with its bold words. */
+function bodyView(text: string): HTMLElement {
+  const body = el('div', 'body');
+  body.append(...boldParts(text).map(({ text, bold }) => (bold ? el('b', '', text) : text)));
+  return body;
 }
 
 /** File chips under an email: a type badge, the name and the size. */

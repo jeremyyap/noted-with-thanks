@@ -70,6 +70,10 @@ The page opens on the **main menu** (arrows and Z, mouse or touch):
   seed and difficulty, the departments, item, waves, bosses and starting weapons are the same, and so are the later cards if you take the same
   ones. Pushback and the timing of enemies' shots still depend on how you play. Paused or at the end, the game shows the run's seed. Changing the
   waves, bosses or cards in the code changes what a seed gives.
+- **Secret seeds** (`src/run/secrets.ts`) also change the rules, and always give the same run, like any other seed. `UNSUBSCRIBE`: no pushback, but enemies
+  fire twice as often. `NOTED WITH THANKS`: nothing can hurt you. `RUN`: one life, 20% faster, and bosses give a bomb instead of a life. `REPLY ALL`: you
+  never stop firing. A shield's name, such as `LEVERAGE`: every Plain shield is that one instead, from level 1. Some are in bold in the inbox's other
+  emails, written `**like this**` in `src/ui/inbox.ts`.
 - **Daily challenge**: one seed a day (midnight in Singapore), retries allowed, on Office Hours from Monday to Wednesday, Overtime on
   Thursday and Friday, and Burnout at the weekend (`src/run/daily.ts`). The day's best
   score is kept in this browser; there is no leaderboard yet. A run with god mode, a debug key or a speed trial doesn't count.

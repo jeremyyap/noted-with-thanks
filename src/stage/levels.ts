@@ -1,5 +1,5 @@
 import type { ScriptGen } from '../core/script';
-import { fitShields, totalShield } from '../enemies/enemy';
+import { fitShields, replacePlain, totalShield } from '../enemies/enemy';
 import { difficultyOf, FEATURED, levelName, shieldsForWave, type Department, type LevelId, type Run } from '../run/run';
 import { SHIELDS, type ShieldId } from '../shields/shields';
 import type { Arena } from './arena';
@@ -50,10 +50,12 @@ function* waitClear(a: Arena, limit = Infinity): ScriptGen {
  * A section of a level: its waves one after another (each waits until the last is
  * gone). Every wave is built up front so the game knows the section's whole shield,
  * and your email types out as that much is drained, however many waves it takes. With a
- * `shield`, each wave's enemies are resized to have that much between them.
+ * `shield`, each wave's enemies are resized to have that much between them. `plain` is
+ * worn in place of Plain, if given.
  */
-function* section(a: Arena, waves: ((a: Arena) => void)[], shield?: number, limit?: number): ScriptGen {
+function* section(a: Arena, waves: ((a: Arena) => void)[], shield?: number, limit?: number, plain?: ShieldId): ScriptGen {
   const built = waves.map((w) => a.build(() => w(a)));
+  if (plain) for (const e of built.flat()) replacePlain(e, plain);
   if (shield) for (const wave of built) fitShields(wave, shield);
   a.beginSection(built.flat().reduce((t, e) => t + totalShield(e), 0));
   for (let i = 0; i < built.length; i++) {
@@ -72,6 +74,7 @@ const randomSection = (a: Arena, run: Run, s: number, reqs: WaveRequest[]) =>
     pickWaves(a.rng, reqs).map((w) => (arena) => w.spawn(arena)),
     PACE[run.at].shield[s - 1],
     PACE[run.at].limit * 60,
+    run.secret?.plain,
   );
 
 /** The departments of the run, in order. */
@@ -102,12 +105,18 @@ function* explain(a: Arena, text: string): ScriptGen {
   yield 210;
 }
 
+/** Introduces a shield before the first wave with it. */
+const introduce = (a: Arena, shield: Exclude<ShieldId, 'plain'>) =>
+  explain(a, `NEW SHIELD: ${SHIELDS[shield].name.toUpperCase()}\n${SHIELD_INTRO[shield]}`);
+
 function* intro(a: Arena, run: Run): ScriptGen {
   const difficulty = difficultyOf(run);
   a.caption(stageTitle(1, 'intro'), 120);
   yield 120;
   yield* explain(a, HOW_TO_PLAY);
-  // Every enemy wears the Plain shield: no shields are introduced yet.
+  // Every enemy wears the Plain shield: no shields are introduced yet, unless a secret seed put one in its place.
+  const plain = run.secret?.plain;
+  if (plain && plain !== 'plain') yield* introduce(a, plain);
   const waves = (lead: WaveRequest['lead'], ...difficulties: number[]): WaveRequest[] =>
     difficulties.map((d) => ({ difficulty: d, lead, shields: [] }));
   const harder = difficulty + HARDER;
@@ -131,7 +140,7 @@ function* intro(a: Arena, run: Run): ScriptGen {
 function* bossSection(a: Arena, run: Run, title: string): ScriptGen {
   a.caption(title, 200);
   yield 120;
-  yield* section(a, [() => void spawnBoss(a, run.route[run.at], departmentsOf(run), run.at)]);
+  yield* section(a, [() => void spawnBoss(a, run.route[run.at], departmentsOf(run), run.at, undefined, run.secret?.plain)]);
 }
 
 /** Waves in each of a department's sections before its boss. */
@@ -150,7 +159,7 @@ function* department(a: Arena, run: Run, dept: Department): ScriptGen {
       yield 60;
     }
     const shield = [FEATURED[dept], run.secondary[dept]][s - 1];
-    if (shield && shield !== 'plain') yield* explain(a, `NEW SHIELD: ${SHIELDS[shield].name.toUpperCase()}\n${SHIELD_INTRO[shield]}`);
+    if (shield && shield !== 'plain' && shield !== run.secret?.plain) yield* introduce(a, shield);
     const difficulty = difficultyOf(run) + (s > 2 ? HARDER : 0);
     yield* randomSection(
       a,

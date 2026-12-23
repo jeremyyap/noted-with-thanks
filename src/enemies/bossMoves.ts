@@ -47,7 +47,7 @@ const together =
   function* (e) {
     const scripts = patterns.map((p) => new Script(p(e)));
     for (;;) {
-      for (const s of scripts) s.step();
+      for (const s of scripts) s.step(e.fireRate);
       yield 1;
     }
   };

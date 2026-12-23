@@ -17,6 +17,8 @@ export const BOMB_COLOR = 0xffd76a;
 export interface HudState {
   score: number;
   lives: number;
+  /** Lives the run started with: those lost show as outlines. */
+  startLives: number;
   bombs: number;
   weapon: number;
   /** Indices of the weapons you can use, in key order (all of them outside a run). */
@@ -155,9 +157,10 @@ export class Hud {
   sync(s: HudState): void {
     const l = this.last;
     if (l.score !== s.score) this.score.text = s.score.toString().padStart(7, '0');
-    if (l.lives !== s.lives) this.drawLives(s.lives);
+    const lives = l.lives !== s.lives || l.startLives !== s.startLives;
+    if (lives) this.drawLives(s.lives, s.startLives);
     if (l.bombs !== s.bombs) this.drawBombs(s.bombs);
-    if (l.lives !== s.lives) this.placeBombs(s.lives);
+    if (lives) this.placeBombs(s.lives, s.startLives);
     const loadout = `${s.loadout.join(',')}|${s.levels.join(',')}`;
     const relayout = loadout !== this.lastLoadout;
     if (relayout) {
@@ -215,9 +218,9 @@ export class Hud {
   }
 
   /** A heart per life left; lives lost from the starting ones stay as dim outlines. */
-  private drawLives(n: number): void {
+  private drawLives(n: number, start: number): void {
     const g = this.lives.clear();
-    for (let i = 0; i < Math.max(n, PLAYER.lives); i++) {
+    for (let i = 0; i < Math.max(n, start); i++) {
       const path = (p: Graphics) => heartPath(p, 9 + i * HEART_GAP, 0);
       if (i >= n) {
         path(g);
@@ -248,9 +251,9 @@ export class Hud {
   }
 
   /** The bombs sit just right of the lives. */
-  private placeBombs(lives = this.last.lives ?? PLAYER.lives): void {
+  private placeBombs(lives = this.last.lives ?? PLAYER.lives, start = this.last.startLives ?? PLAYER.lives): void {
     const k = this.large ? 1.35 : 1;
-    this.bombs.position.set(8 + (Math.max(lives, PLAYER.lives) * HEART_GAP + 14) * k, this.lives.y);
+    this.bombs.position.set(8 + (Math.max(lives, start) * HEART_GAP + 14) * k, this.lives.y);
     this.bombs.scale.set(k);
   }
 }

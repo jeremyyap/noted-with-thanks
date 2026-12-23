@@ -1,6 +1,6 @@
 import type { ChildStyle, EmitterSpec } from '../bullets/emitter';
 import { fireLaser, LASER_WARNING } from '../bullets/laser';
-import type { ScriptGen } from '../core/script';
+import { exactly, type ScriptGen } from '../core/script';
 import { H, W } from '../config';
 import { SHIELDS } from '../shields/shields';
 import type { Arena } from '../stage/arena';
@@ -80,6 +80,9 @@ export function tideRing(a: Arena, e: Spot, reach = TIDE_REACH, ticks = TIDE_TIC
 
 export const returningRing = repeat((a, e) => tideRing(a, e));
 
+/** Ticks between the attacks of one stop, for an enemy that fires more often than usual. */
+const ENCORE = 35;
+
 /** An attack fired each time an enemy that goes from place to place (see dash) comes to a stop. */
 const onArrival =
   (shoot: (a: Arena, e: Enemy) => ScriptGen | void): EscortAttack =>
@@ -91,9 +94,13 @@ const onArrival =
         yield 1;
         const still = e.x === x && e.y === y;
         [x, y] = [e.x, e.y];
-        const script = still && moving && inView(e) ? shoot(a, e) : undefined;
-        if (script) yield* script;
+        const arrived = still && moving;
         moving = !still;
+        for (let i = 0; arrived && i < e.fireRate; i++) {
+          if (i > 0) yield* exactly(ENCORE);
+          const script = inView(e) ? shoot(a, e) : undefined;
+          if (script) yield* script;
+        }
       }
     };
 
@@ -117,7 +124,7 @@ export const lasers = onArrival((a, e) => sparkingLasers(a, e, [-0.64, -0.32, 0,
 /** Lasers at these angles, all at once, each throwing sparks back from where it hits the edge. */
 export function* sparkingLasers(a: Arena, { x, y }: Spot, angles: number[]): ScriptGen {
   for (const ang of angles) fireLaser(a.pool, x, y, ang, ENEMY_COLOR, LAWYER_WARNING, LAWYER_BEAM);
-  yield LAWYER_WARNING;
+  yield* exactly(LAWYER_WARNING);
   for (const ang of angles) {
     const [ex, ey] = screenEdge(x, y, ang);
     for (const off of [-0.7, -0.25, 0.25, 0.7]) fire(a, ex, ey, ang + Math.PI + off, 0.4, { radius: SMALL, motion: 'accel', accel: 0.008, maxSpeed: 1.1 });
