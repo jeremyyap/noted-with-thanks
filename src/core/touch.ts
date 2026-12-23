@@ -7,11 +7,6 @@
  *
  * Mouse input is ignored: on a computer the keyboard plays.
  */
-export interface Tap {
-  x: number;
-  y: number;
-}
-
 /** A touch shorter than this, moving less than TAP_SLOP, is a tap. */
 const TAP_MS = 250;
 export const TAP_SLOP = 10;
@@ -20,11 +15,11 @@ export class Touch {
   private points = new Map<number, { x: number; y: number; x0: number; y0: number; t0: number; button: boolean }>();
   private dx = 0;
   private dy = 0;
-  private queuedTaps: Tap[] = [];
-  /** This tick's drag (playfield units) and taps. */
+  private queuedTap = false;
+  /** This tick's drag (playfield units), and whether there was a tap. */
   moveX = 0;
   moveY = 0;
-  taps: Tap[] = [];
+  tapped = false;
   /** Whether a touch has ever been seen: the page then shows touch hints. */
   used = false;
 
@@ -50,8 +45,8 @@ export class Touch {
     this.moveX = this.dx;
     this.moveY = this.dy;
     this.dx = this.dy = 0;
-    this.taps = this.queuedTaps;
-    this.queuedTaps = [];
+    this.tapped = this.queuedTap;
+    this.queuedTap = false;
   }
 
   /** Playfield units per CSS pixel (changes when the window is resized). */
@@ -89,10 +84,6 @@ export class Touch {
     this.points.delete(e.pointerId);
     const quick = performance.now() - p.t0 < TAP_MS;
     const still = Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < TAP_SLOP;
-    if (ended && quick && still && !p.button) {
-      const r = this.field().getBoundingClientRect();
-      const s = this.scale();
-      this.queuedTaps.push({ x: (e.clientX - r.left) * s, y: (e.clientY - r.top) * s });
-    }
+    if (ended && quick && still && !p.button) this.queuedTap = true;
   }
 }

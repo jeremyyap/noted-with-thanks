@@ -5,7 +5,6 @@ export class FixedLoop {
   private acc = 0;
   /** Wall time spent in the last frame's ticks, for the debug overlay. */
   lastTickMs = 0;
-  ticksLastFrame = 0;
 
   constructor(private tick: () => void) {}
 
@@ -20,7 +19,6 @@ export class FixedLoop {
       this.acc -= TICK_MS;
       n++;
     }
-    this.ticksLastFrame = n;
     if (n > 0) this.lastTickMs = (performance.now() - t0) / n;
   }
 }

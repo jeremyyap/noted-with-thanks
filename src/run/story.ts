@@ -95,10 +95,10 @@ interface Person {
   greet: string;
 }
 
-export const MANAGER: Person = { name: 'Alvin Ng', role: 'Manager, Operations', greet: 'Alvin' };
+const MANAGER: Person = { name: 'Alvin Ng', role: 'Manager, Operations', greet: 'Alvin' };
 
 /** Who answers each level's emails. */
-export const CAST: Record<LevelId, Person> = {
+const CAST: Record<LevelId, Person> = {
   intro: { name: 'Bryan Tay', role: 'Procurement Executive', greet: 'Bryan' },
   finance: { name: 'Mdm Koh Siew Lan', role: 'Senior Manager, Finance', greet: 'Mdm Koh' },
   sustainability: { name: 'Sunny Leong', role: 'Sustainability Lead', greet: 'Sunny' },
@@ -130,8 +130,6 @@ export interface Story {
   manager: Email;
   /** Each level's exchanges, one per section, in order. */
   levels: Partial<Record<LevelId, Exchange[]>>;
-  /** The demo's last email: your manager, once Procurement has signed off. */
-  demoEnd: Email;
 }
 
 /** What one exchange says. Greetings, sign-offs and subjects are added by writeStory. */
@@ -296,13 +294,7 @@ export function writeStory(run: StoryRun): Story {
       return { you, reply };
     });
   }
-  const demoEnd: Email = {
-    from: MANAGER.name,
-    role: MANAGER.role,
-    subject: `RE: ${subject}`,
-    body: `Hi ${run.name},\n\nNoted with thanks. Good progress for day 1!\n\nThe departments can wait till tomorrow.\n\nThanks,\n${MANAGER.greet}`,
-  };
-  return { manager, levels, demoEnd };
+  return { manager, levels };
 }
 
 /** Exchange `part` of level `id` (a level with more sections than exchanges repeats its last). */

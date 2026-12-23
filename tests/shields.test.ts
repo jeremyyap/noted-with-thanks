@@ -11,7 +11,6 @@ import {
   BLITZ,
   BLITZ_COUNT,
   BLITZ_RING_GAP,
-  BLITZ_RINGS,
   BLITZ_THRESHOLD,
   BLITZ_WAVE_JITTER,
   beamHit,
@@ -41,6 +40,8 @@ import {
 } from '../src/shields/shields';
 import { DRAFT, SPAM, PING, PAYLOAD, CHASER, BROADCAST, BROADCAST_CENTRE, type WeaponDef } from '../src/weapons/weapons';
 
+/** Rings in a burst at the default threshold. */
+const BLITZ_RINGS = burstRings(BLITZ_THRESHOLD);
 const CX = 100;
 const CY = 100;
 

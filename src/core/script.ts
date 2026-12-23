@@ -38,8 +38,3 @@ export class Script {
 export function* exactly(ticks: number): ScriptGen {
   for (let i = 0; i < ticks; i++) yield 1;
 }
-
-/** Yields until cond() is true, checking once per tick. */
-export function* until(cond: () => boolean): ScriptGen {
-  while (!cond()) yield 1;
-}

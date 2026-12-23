@@ -1,4 +1,5 @@
 import { W } from '../config';
+import type { Input } from '../core/input';
 import type { ScriptGen } from '../core/script';
 import { createEnemy, enterHover } from '../enemies/enemy';
 import { FORMATION_IDS, FORMATION_NAMES, spawnFormation, swarmAttack, type FormationId } from '../enemies/formations';
@@ -14,22 +15,40 @@ export function sandboxFromUrl(search: string): boolean {
   return new URLSearchParams(search).has('sandbox');
 }
 
-/**
- * Sandbox settings: which shield the targets wear, and single target or
- * swarm. The game calls the change methods from key presses and then restarts the
- * script, so a change takes effect at once.
- */
 /** Blitz thresholds the sandbox steps through. */
 const THRESHOLDS = [2, 4, 8, 12, 16, 20, 24];
 
+/**
+ * Sandbox settings: which shield the targets wear, and single target or
+ * swarm. The game passes it key presses, and restarts the script after a change, so
+ * that it takes effect at once.
+ */
 export class Sandbox {
   shieldIdx = 0;
   formation: Formation = 'single';
+  /** Blitz shields' threshold (- and = keys); it also sets their rings and lance length. */
+  burstThreshold = BLITZ_THRESHOLD;
 
   constructor(readonly shields: ShieldId[] = Object.keys(SHIELDS) as ShieldId[]) {}
 
   get shield(): ShieldId {
     return this.shields[this.shieldIdx];
+  }
+
+  /** Acts on this tick's key presses. Returns whether the targets should start again. */
+  keys(input: Input): boolean {
+    let restart = input.wasPressed('KeyR');
+    const on = (key: string, change: () => void) => {
+      if (!input.wasPressed(key)) return;
+      change();
+      restart = true;
+    };
+    on('Comma', () => this.cycleShield(-1));
+    on('Period', () => this.cycleShield(1));
+    on('KeyF', () => this.toggleFormation());
+    on('Minus', () => this.stepThreshold(-1));
+    on('Equal', () => this.stepThreshold(1));
+    return restart;
   }
 
   cycleShield(dir: 1 | -1): void {
@@ -39,9 +58,6 @@ export class Sandbox {
   toggleFormation(): void {
     this.formation = FORMATIONS[(FORMATIONS.indexOf(this.formation) + 1) % FORMATIONS.length];
   }
-
-  /** Blitz shields' threshold (- and = keys); it also sets their rings and lance length. */
-  burstThreshold = BLITZ_THRESHOLD;
 
   stepThreshold(dir: number): void {
     const i = THRESHOLDS.indexOf(this.burstThreshold);

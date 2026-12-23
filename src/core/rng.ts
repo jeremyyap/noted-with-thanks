@@ -23,3 +23,6 @@ export class Rng {
     return Math.floor(this.range(min, maxInclusive + 1));
   }
 }
+
+/** For what should differ every time. */
+export const randomRng = () => new Rng((Math.random() * 2 ** 32) >>> 0);

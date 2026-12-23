@@ -47,7 +47,7 @@ So the weapon you pick decides what you'll have to dodge:
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm test         # unit tests for pool, motion, weapons, shields
+npm test         # unit tests
 npm run build    # typecheck + production build into dist/
 ```
 
@@ -55,13 +55,10 @@ The page is a corporate desktop: a mail client on the left (it hides below 900 p
 wide), and the game runs in a window on the right. You are the new intern, and your
 manager wants you to procure something small (red ribbon, an "APPROVED" stamp, "URGENT"
 stickers, a TEAMWORK poster or printer toner, one per run). Each level is you drafting
-the next email in that request's chain: the game window reads as the draft, with its
-To and Subject. Each section you clear sends an email, and the recipient replies,
+the next email in that request's chain: the game window's title is the
+draft's subject. Each section you clear sends an email, and the recipient replies,
 usually to push back; press Reply under it (or Z) and a third window, a Staff Self-Service request form, pops up across both windows with the three options
 side by side (click Select or press 1–3). New weapons list their pros and cons.
-
-**Demo build:** the live site plays the full run. Set `DEMO` in `src/run/run.ts` to `true` for a
-demo: Procurement only (three sections, then a boss), ending on an END OF DEMO screen.
 
 The page opens on the **main menu** (arrows and Z, mouse or touch):
 

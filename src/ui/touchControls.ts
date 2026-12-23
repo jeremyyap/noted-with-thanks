@@ -1,5 +1,6 @@
 import { WEAPONS } from '../weapons/weapons';
 import { TAP_SLOP } from '../core/touch';
+import { el } from './dom';
 import { BOMB_SVG, iconSvg } from './icons';
 
 /**
@@ -27,8 +28,7 @@ export class TouchControls {
     /** Called when the pause button is tapped. */
     onPause: () => void,
   ) {
-    this.el = document.createElement('div');
-    this.el.className = 'touch-controls';
+    this.el = el('div', 'touch-controls');
     this.el.innerHTML = `
       <div class="touch-buttons" hidden>
         <div class="touch-weapons" aria-label="Weapons: press and hold to fire"></div>
@@ -87,9 +87,8 @@ export class TouchControls {
     this.weapons.replaceChildren(
       ...own.map((w) => {
         const def = WEAPONS[w];
-        const b = document.createElement('button');
+        const b = el('button', 'touch-weapon');
         b.type = 'button';
-        b.className = 'touch-weapon';
         b.dataset.weapon = String(w);
         b.style.setProperty('--weapon', `#${def.color.toString(16).padStart(6, '0')}`);
         b.innerHTML = `${iconSvg(def.id)}<span></span>${levels[w] > 1 ? `<b>Lv${levels[w]}</b>` : ''}`;

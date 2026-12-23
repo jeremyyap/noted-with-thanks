@@ -37,7 +37,7 @@ export function randomSeed(random: () => number = Math.random): string {
 }
 
 /** A 32-bit hash of a text (FNV-1a, then mixed so that similar texts end up far apart). */
-export function hash(text: string): number {
+function hash(text: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
   h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);

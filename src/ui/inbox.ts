@@ -1,4 +1,5 @@
-import { Rng } from '../core/rng';
+import type { Rng } from '../core/rng';
+import { sgTime, TZ } from './time';
 
 /**
  * The rest of the intern's inbox: everything that isn't the run's approval chain.
@@ -14,7 +15,7 @@ import { Rng } from '../core/rng';
  */
 
 /** One email in a filler thread, `ago` minutes before now. */
-export interface FillerEmail {
+interface FillerEmail {
   from: string;
   role: string;
   ago: number;
@@ -1183,8 +1184,6 @@ export function pickInbox(rng: Rng, name: string, now = new Date(), size = INBOX
     }));
 }
 
-const TZ = 'Asia/Singapore';
-
 /** A day's date in Singapore, as YYYY-MM-DD. */
 function sgDay(d: Date): string {
   return d.toLocaleDateString('en-CA', { timeZone: TZ });
@@ -1193,7 +1192,7 @@ function sgDay(d: Date): string {
 /** How an email client dates an email: the time today, "Yesterday", the weekday this week, else the date. */
 export function when(d: Date, now = new Date()): string {
   const days = Math.round((Date.parse(sgDay(now)) - Date.parse(sgDay(d))) / 86_400_000);
-  if (days <= 0) return d.toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit', timeZone: TZ });
+  if (days <= 0) return sgTime(d);
   if (days === 1) return 'Yesterday';
   if (days < 7) return d.toLocaleDateString('en-SG', { weekday: 'short', timeZone: TZ });
   return d.toLocaleDateString('en-SG', { day: 'numeric', month: 'short', timeZone: TZ });

@@ -12,7 +12,7 @@ export interface EchoFan {
   gap: number;
 }
 
-export interface Homing {
+interface Homing {
   /** The tightest it can turn: the radius of the circle, in px. */
   turnRadius: number;
   /** How far it flies before it stops homing, in px. */
@@ -255,7 +255,7 @@ export function launchShot(b: Bullet, def: ShotDef): void {
 }
 
 /** Angle covered by the fragments of a shell that bursts at the top or bottom of the screen, centred on straight back in (radians). */
-export const EDGE_BURST_ARC = (Math.PI * 7) / 9;
+const EDGE_BURST_ARC = (Math.PI * 7) / 9;
 
 /**
  * A player shell that has reached the top or bottom of the screen without hitting anything

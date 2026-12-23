@@ -10,6 +10,7 @@ import { drillGroups, SHIELD_IDS, type Drill, type DrillKind, type DrillShield }
 import { trialFromUrl, trialLabel } from '../stage/trial';
 import { WEAPONS, type WeaponId } from '../weapons/weapons';
 import { CONTROLS, TOUCH_CONTROLS } from './controls';
+import { el } from './dom';
 import { nearest } from './spatial';
 
 export type MenuScreen = 'main' | 'run' | 'practice';
@@ -362,11 +363,4 @@ function button(cls: string, text: string, onClick: () => void): HTMLButtonEleme
   b.type = 'button';
   b.addEventListener('click', onClick);
   return b;
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
 }
