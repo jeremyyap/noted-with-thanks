@@ -11,11 +11,11 @@ export const MAX_SEED = 16;
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const RANDOM_LENGTH = 6;
 
-/** A typed seed as it is used and shown: capitals, digits and dashes only. '' if nothing is left. */
+/** A typed seed as it is used and shown: capitals and digits only. '' if nothing is left. */
 export function cleanSeed(raw: string): string {
   return raw
     .toUpperCase()
-    .replace(/[^A-Z0-9-]/g, '')
+    .replace(/[^A-Z0-9]/g, '')
     .slice(0, MAX_SEED);
 }
 

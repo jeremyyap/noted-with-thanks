@@ -16,8 +16,8 @@ import { MAX_DIFFICULTY } from '../src/stage/waves';
 import { nearest } from '../src/ui/spatial';
 
 describe('seeds', () => {
-  it('are capitals, digits and dashes', () => {
-    expect(cleanSeed(' prq-04 821! ')).toBe('PRQ-04821');
+  it('are capitals and digits', () => {
+    expect(cleanSeed(' prq-04 821! ')).toBe('PRQ04821');
     expect(cleanSeed('x'.repeat(50))).toHaveLength(MAX_SEED);
     for (let i = 0; i < 50; i++) expect(cleanSeed(randomSeed())).toHaveLength(6);
   });
