@@ -194,7 +194,7 @@ const coinWalls = (a: Arena, level: number): Pattern =>
     let x = a.player.x;
     yield 120;
     for (;;) {
-      // Far enough that you have to move, on whichever side has room.
+      // Far enough that you mostly have to move, on whichever side has room.
       const shift = level >= 5 ? a.rng.range(80, 150) : a.rng.range(70, 130);
       const left = x - shift < 70 || (x + shift <= W - 70 && a.rng.next() < 0.5);
       x = Math.max(70, Math.min(W - 70, left ? x + shift : x - shift));
