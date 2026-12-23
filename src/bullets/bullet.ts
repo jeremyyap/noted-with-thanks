@@ -28,6 +28,11 @@ export class Bullet {
   vx = 0;
   vy = 0;
   radius = 4;
+  /** About to be wiped off the screen: it still flies, but can't hurt you or fire anything (see wipe.ts). */
+  doomed = false;
+  /** The share its radius grows by each tick, up to maxRadius (0 = stays the same size). */
+  grow = 0;
+  maxRadius = 0;
   power = 1;
   /** Player shots: the damage multiplier it was fired with, already in `power` (its fragments get it too). */
   boost = 1;
@@ -83,10 +88,12 @@ export class Bullet {
   /**
    * Bouncing: the share of its falling speed it keeps when it bounces off the bottom of
    * the screen (0 = doesn't bounce), and how many of those bounces it has left. It
-   * bounces off the sides for as long as it lives.
+   * bounces off the sides for as long as it lives, unless `sideBounces` limits that.
    */
   bounciness = 0;
   bounces = 0;
+  /** How many times it bounces off a side before it flies on out (0 = no limit). */
+  sideBounces = 0;
   /** Ticks until it bursts into a ring of fragments (Spam echoes); 0 = never. */
   fuse = 0;
   /** A lance still growing to this length (Blitz lances); 0 = done. */
@@ -129,6 +136,8 @@ export class Bullet {
   reset(): void {
     this.x = this.y = this.vx = this.vy = 0;
     this.radius = 4;
+    this.doomed = false;
+    this.grow = this.maxRadius = 0;
     this.power = 1;
     this.boost = 1;
     this.motion = 'straight';
@@ -146,7 +155,7 @@ export class Bullet {
     this.anchorX = this.anchorY = 0;
     this.returning = false;
     this.wraps = this.sideWraps = 0;
-    this.bounciness = this.bounces = 0;
+    this.bounciness = this.bounces = this.sideBounces = 0;
     this.fuse = 0;
     this.growTo = 0;
     this.drainOnly = false;

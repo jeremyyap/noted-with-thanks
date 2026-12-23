@@ -1,4 +1,5 @@
 import { Graphics } from 'pixi.js';
+import { spread } from '../bullets/wipe';
 import type { Rng } from '../core/rng';
 import { NEON_LINE } from './shapes';
 
@@ -51,6 +52,11 @@ export class Effects {
     for (let i = 0; i < 3; i++) this.shard(x, y, color, 2.5, 4, 0, 18);
   }
 
+  /** A single spark where a bullet was wiped away. */
+  pop(x: number, y: number, color: number): void {
+    this.shard(x, y, color, 2.5, 6, 0, 20);
+  }
+
   /** An enemy (or a boss's shield) flies to pieces. */
   shatter(x: number, y: number, color: number): void {
     for (let i = 0; i < 16; i++) this.shard(x, y, color, 4.5, this.rng.range(5, 15), this.rng.range(-0.15, 0.15), 42);
@@ -88,8 +94,7 @@ export class Effects {
     const g = this.view.clear();
     for (const r of this.rings) {
       const k = r.t / r.len;
-      const e = 1 - (1 - k) * (1 - k);
-      g.circle(r.x, r.y, r.r0 + (r.r1 - r.r0) * e).stroke({ width: r.width * 0.6 * (1 - k * 0.5), color: r.color, alpha: 1 - k });
+      g.circle(r.x, r.y, r.r0 + (r.r1 - r.r0) * spread(k)).stroke({ width: r.width * 0.6 * (1 - k * 0.5), color: r.color, alpha: 1 - k });
     }
     for (const s of this.shards) {
       const dx = (Math.cos(s.angle) * s.length) / 2;

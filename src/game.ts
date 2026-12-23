@@ -5,6 +5,7 @@ import { bounceEdges, distSqToBullet, growLance, pushTrail, steerToward, stepBul
 import { canHit } from './bullets/laser';
 import { hasTail, PLAYER_SHOT, SHOTS, sizeOf, spawnImpact, tickEdgeBurst, tickFuse } from './bullets/shots';
 import { BulletPool } from './bullets/pool';
+import { Wipe, WIPE_REACH, WIPE_TICKS } from './bullets/wipe';
 import { ENEMY_PACE, H, PLAYER, W } from './config';
 import { Input } from './core/input';
 import { FixedLoop } from './core/loop';
@@ -134,6 +135,8 @@ export class Game implements Arena {
   private enemies: Enemy[] = [];
   /** Final bursts of emptied Blitz shields, firing their rings where the enemy was; each is kept for FINAL_BURST ticks. */
   private finalBursts: { shield: Shield; x: number; y: number; t: number }[] = [];
+  /** Clearing the screen of bullets after a boss's shield broke. */
+  private wipe: Wipe | null = null;
   private stage: Script | null = null;
   /** Speeds being tried out, if the page's address asks for any. */
   private trial = trialFromUrl(window.location.search);
@@ -310,6 +313,7 @@ export class Game implements Arena {
   /** Removes every enemy, bullet and effect. */
   private clearAction(): void {
     this.pool.clear();
+    this.wipe = null;
     this.finalBursts = [];
     this.enemies = [];
     this.fx.clear();
@@ -769,6 +773,7 @@ export class Game implements Arena {
     this.updateWeapon();
     this.updateEnemies();
     this.updateBullets();
+    if (this.wipe?.step()) this.wipe = null;
     this.touchEnemies();
     this.fx.step();
     if (this.captionTicks > 0) this.captionTicks--;
@@ -804,7 +809,7 @@ export class Game implements Arena {
   /** Clears every enemy and reflected bullet. With none on screen the bomb is kept. */
   private useBomb(): void {
     const p = this.player;
-    if (!this.pool.active.slice(0, this.pool.count).some((b) => b.faction === 'enemy')) return;
+    if (!this.pool.active.slice(0, this.pool.count).some((b) => b.faction === 'enemy' && !b.doomed)) return;
     if (!spendBomb(p)) return;
     this.scoring.flaw();
     // Practice never runs out of them.
@@ -975,7 +980,7 @@ export class Game implements Arena {
       if (tickEdgeBurst(b, pool, H)) continue;
       if (hasTail(b)) pushTrail(b);
       // Spam echoes burst in mid-air into a ring that flies 3/8 of the screen's height.
-      if (b.fuse > 0 && b.shot) {
+      if (b.fuse > 0 && b.shot && !b.doomed) {
         const burst = SHOTS[b.shot].echoBurst;
         if (burst && tickFuse(b, pool, burst, W, H, this.shieldCtx.rng, shotSize(this.run), this.echoScale())) continue;
       }
@@ -991,13 +996,13 @@ export class Game implements Arena {
         continue;
       }
       // Bullets that fire bullets: children are appended to the pool and start next tick.
-      if (b.emit && stepEmitter(b, pool, p)) {
+      if (b.emit && !b.doomed && stepEmitter(b, pool, p)) {
         pool.release(b);
         continue;
       }
       if (b.faction === 'player') {
         this.hitShields(b);
-      } else if (p.invuln === 0 && canHit(b)) {
+      } else if (p.invuln === 0 && !b.doomed && canHit(b)) {
         const r = b.radius + hitR;
         if (distSqToBullet(b, p.x, p.y) < r * r) {
           this.playerHit();
@@ -1094,6 +1099,7 @@ export class Game implements Arena {
       this.fx.ring(e.x, e.y, 4, e.shield.radius * 1.6, 22, 0xffffff, 2);
       this.fx.shatter(e.x, e.y, color);
       this.grid.field.push(e.x, e.y, e.kind === 'boss' ? 4 : 2.5);
+      if (e.kind === 'boss') this.startWipe(e.x, e.y, color);
       const last = finalBurst(e.shield);
       if (last) this.finalBursts.push({ shield: last, x: e.x, y: e.y, t: 0 });
       if (e.kind === 'boss' && this.run) {
@@ -1102,12 +1108,8 @@ export class Game implements Arena {
         if (perfect) this.showBonus([`PERFECT SHIELD +${perfect}`]);
       }
       if (advancePhase(e)) {
+        // No caption: the pips above the boss's shield bar show the bars left.
         this.sfx.play('phase', this.tickCount);
-        if (e.kind === 'boss') {
-          // No caption: the pips above the boss's shield bar show the bars left.
-          // Clear the screen between phases so the new shield is readable.
-          this.pool.clear((b) => b.faction === 'enemy');
-        }
       } else {
         e.alive = false;
         this.grid.markError(e.x, e.y, color);
@@ -1116,6 +1118,17 @@ export class Game implements Arena {
         if (e.kind === 'boss' && this.run && this.run.at < this.run.route.length - 1) this.bossReward();
       }
     }
+  }
+
+  /** Sweeps every bullet off the screen, from a boss whose shield just broke: a breather, and the next shield is readable. */
+  private startWipe(x: number, y: number, color: number): void {
+    // One spark for every other bullet is plenty.
+    let n = 0;
+    this.wipe = new Wipe(this.pool, x, y, (bx, by, tint) => {
+      if (n++ % 2 === 0) this.fx.pop(bx, by, tint);
+    });
+    this.fx.ring(x, y, 0, WIPE_REACH, WIPE_TICKS, 0xffffff, 12);
+    this.fx.ring(x, y, 0, WIPE_REACH * 0.93, WIPE_TICKS, color, 22);
   }
 
   /** The reward for beating a boss (not the last one, which ends the run). */

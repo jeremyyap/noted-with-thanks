@@ -1,9 +1,10 @@
 import { W } from '../config';
 import type { Rng } from '../core/rng';
 import type { ScriptGen } from '../core/script';
-import { BOSS_MOVES, type BossMove } from '../enemies/bossMoves';
+import { BOSS_MOVES, MAX_LEVEL, type BossMove } from '../enemies/bossMoves';
 import { createEnemy, enterHover, type Enemy } from '../enemies/enemy';
-import { DEPARTMENTS, FEATURED, levelName, type Department, type LevelId } from '../run/run';
+import { DEPARTMENTS, FEATURED, levelName, type Department, type LevelId, type Run } from '../run/run';
+import { MODES } from '../run/modes';
 import type { ShieldId } from '../shields/shields';
 import type { Arena } from './arena';
 
@@ -32,6 +33,15 @@ export function pickMoves(r: Rng, id: LevelId): BossMove[] {
   return Array.from({ length: Math.min(MOVES_PER_FIGHT, left.length) }, () => left.splice(r.int(0, left.length - 1), 1)[0]);
 }
 
+/**
+ * How hard this run's boss at `at` fights: a department's by its place in the run, 1 to 3;
+ * Procurement's and the Director's always 1. A harder game adds 1 or 2.
+ */
+export function bossLevel(run: Run, at = run.at): number {
+  const place = (DEPARTMENTS as readonly LevelId[]).includes(run.route[at]) ? at : 1;
+  return Math.min(MAX_LEVEL, place + MODES[run.mode].harder);
+}
+
 /** The shield of bar `i` (from 0). `departments` are the run's; `plain` is what Procurement's wears. */
 function barShield(id: LevelId, i: number, departments: readonly Department[], plain: ShieldId): ShieldId {
   if (id === 'intro') return plain;
@@ -45,7 +55,8 @@ function barSize(shield: ShieldId, id: LevelId, i: number, at: number): number {
 
 /**
  * Spawns a level's boss. `at` is a department's place in the run, 1 to 3 (it doesn't matter
- * for the others). `plain` is worn in place of Plain (see run/secrets.ts).
+ * for the others). `plain` is worn in place of Plain (see run/secrets.ts). `level` is how
+ * hard its moves are (see bossLevel).
  */
 export function spawnBoss(
   a: Arena,
@@ -54,6 +65,7 @@ export function spawnBoss(
   at = 1,
   moves = pickMoves(a.rng, id),
   plain: ShieldId = 'plain',
+  level = 1,
 ): Enemy {
   return a.spawn(
     createEnemy({
@@ -64,7 +76,7 @@ export function spawnBoss(
       move: enterHover(W / 2, 130, 110, 420, 120),
       phases: moves.map((m, i) => {
         const shield = barShield(id, i, departments, plain);
-        return { shield, max: barSize(shield, id, i, at), pattern: m.pattern(a) };
+        return { shield, max: barSize(shield, id, i, at), pattern: m.pattern(a, level) };
       }),
     }),
   );
@@ -76,13 +88,15 @@ export function spawnBoss(
 export interface BossGallery {
   bosses: LevelId[];
   move?: string;
+  /** How hard, from 1 to 5. */
+  level?: number;
 }
 
 const slug = (name: string) => name.replaceAll(' ', '-');
 
 /**
  * Reads `?boss=legal` from the page URL (a department, `intro` or `boss`), or `?boss=all`.
- * `&move=fine-print` shows only that move. Null without a boss.
+ * `&move=fine-print` shows only that move, `&level=3` how it is at that level. Null without a boss.
  */
 export function bossGalleryFromUrl(search: string): BossGallery | null {
   const q = new URLSearchParams(search);
@@ -90,8 +104,10 @@ export function bossGalleryFromUrl(search: string): BossGallery | null {
   const bosses = (['intro', ...DEPARTMENTS, 'boss'] as LevelId[]).filter((id) => boss === 'all' || id === boss);
   if (!bosses.length) return null;
   const move = bosses.flatMap((id) => BOSS_MOVES[id]).find((m) => slug(m.name) === q.get('move'))?.name;
-  if (!move) return { bosses };
-  return { bosses: bosses.filter((id) => BOSS_MOVES[id].some((m) => m.name === move)), move };
+  const asked = Number(q.get('level'));
+  const level = asked >= 1 && asked <= MAX_LEVEL ? { level: Math.floor(asked) } : {};
+  if (!move) return { bosses, ...level };
+  return { bosses: bosses.filter((id) => BOSS_MOVES[id].some((m) => m.name === move)), move, ...level };
 }
 
 /** Preview: boss after boss, naming each move as it starts. */
@@ -101,11 +117,11 @@ export function* bossGallery(a: Arena, g: BossGallery): ScriptGen {
     const moves = g.move ? BOSS_MOVES[id].filter((m) => m.name === g.move) : pickMoves(a.rng, id);
     // Any three departments will do for the Director's shields.
     const from = a.rng.int(0, DEPARTMENTS.length - 1);
-    const boss = spawnBoss(a, id, [0, 1, 2].map((i) => DEPARTMENTS[(from + i) % DEPARTMENTS.length]), 1, moves);
+    const boss = spawnBoss(a, id, [0, 1, 2].map((i) => DEPARTMENTS[(from + i) % DEPARTMENTS.length]), 1, moves, undefined, g.level);
     for (let named = -1; a.enemyCount() > 0; ) {
       if (boss.phase !== named) {
         named = boss.phase;
-        a.caption(`${levelName(id).toUpperCase()}\n${moves[named].name}`, 90);
+        a.caption(`${levelName(id).toUpperCase()}\n${moves[named].name}${g.level ? `\nlevel ${g.level}` : ''}`, 90);
       }
       yield 1;
     }

@@ -465,6 +465,7 @@ function copyOf(src: Bullet, pool: BulletPool): Bullet | null {
   b.sideWraps = src.sideWraps;
   b.bounciness = src.bounciness;
   b.bounces = src.bounces;
+  b.sideBounces = src.sideBounces;
   b.fuse = src.fuse;
   b.growTo = src.growTo;
   b.length = src.length;

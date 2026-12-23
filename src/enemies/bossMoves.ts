@@ -2,7 +2,7 @@ import type { Bullet } from '../bullets/bullet';
 import type { ChildStyle, EmitterSpec } from '../bullets/emitter';
 import { fireLaser } from '../bullets/laser';
 import { Script, type ScriptGen } from '../core/script';
-import { H, W } from '../config';
+import { ENEMY_PACE, H, W } from '../config';
 import type { LevelId } from '../run/run';
 import type { Arena } from '../stage/arena';
 import { SCHEMES } from './bossColours';
@@ -35,15 +35,19 @@ import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ri
  * or takes turns, never at random. The shapes are plain, with no letters, faces or signs on
  * them: most turn to point the way they fly, and those don't read sideways or upside down.
  *
- * These are all the moves' first level.
+ * A move has up to five levels, the same pattern but harder. Only Profit Margin and Compound
+ * Interest have them so far: the others play the same at every level.
  */
 
 type Pattern = (e: Enemy) => ScriptGen;
 
 export interface BossMove {
   name: string;
-  pattern: (a: Arena) => Pattern;
+  /** `level` is from 1 to MAX_LEVEL. */
+  pattern: (a: Arena, level?: number) => Pattern;
 }
+
+export const MAX_LEVEL = 5;
 
 const DOWN = Math.PI / 2;
 const TAU = Math.PI * 2;
@@ -55,6 +59,9 @@ const inTurn = <T>(...all: T[]) => {
   let n = 0;
   return () => all[n++ % all.length];
 };
+
+/** What a move's setting is at this level, given all five. */
+const byLevel = <T>(level: number, ...settings: [T, T, T, T, T]): T => settings[Math.max(1, Math.min(MAX_LEVEL, level)) - 1];
 
 /** Several patterns at once. */
 const together =
@@ -69,7 +76,7 @@ const together =
 
 const distance = (p: Spot, q: Spot) => Math.hypot(p.x - q.x, p.y - q.y);
 
-// ------------------------------------------------------------------ Finance: squares, four-way symmetry
+// ------------------------------------------------------------------ Finance: squares, four-way symmetry; and Leverage: small things that get out of hand
 
 const CELL = 96;
 /** From just off the screen, slowly at first, so nothing springs up beside you. */
@@ -88,7 +95,7 @@ const spreadsheet = (a: Arena): Pattern =>
   };
 
 /** Four shots go out at right angles; each pays out four more, and each of those four more again. */
-const compoundInterest = repeat((a, e) => {
+const dividends = repeat((a, e) => {
   const payout = (every: number, child: ChildStyle): EmitterSpec => ({ shape: 'ring', count: 4, every, times: 1, popAfter: true, child });
   ring(a, e, 4, 1.7, angleTo(a, e), {
     radius: 15,
@@ -119,6 +126,136 @@ const fourQuarters = (a: Arena): Pattern => {
       b.look = block.look;
       b.tint = block.tint;
     }),
+  );
+};
+
+/** Between two bullets of a column, and between two columns. Every other column is half of it further out, so no gap runs straight through. */
+const MARKET_GAP = 40;
+/** How far the price can climb from its lowest. */
+const PRICE_RANGE = 200;
+/** How near the margin's lower edge comes to the bottom of the screen. */
+const MARGIN_FLOOR = 10;
+
+const COIN = { radius: PART, look: 'coin', tint: finance.second } as const;
+
+/** Three coins: at you, so you step aside, then either side of you, so you don't. */
+const coinFans = (a: Arena): Pattern => {
+  const aside = inTurn(0, 0.17);
+  return repeat((_, e) => fan(a, e, angleTo(a, e) + aside(), 3, 0.68, 2.4, COIN))(a, 74, 120);
+};
+
+/** Rings of coins, each turned a little further than the last, so that they curl past you. Now and then they turn back. */
+const coinSpiral = (a: Arena, level: number): Pattern =>
+  function* (e) {
+    const coins = level >= 3 ? 15 : 12;
+    let ang = a.rng.range(0, TAU);
+    let turn = a.rng.next() < 0.5 ? -1 : 1;
+    yield 120;
+    for (;;) {
+      for (let i = a.rng.int(8, 12); i > 0; i--) {
+        ring(a, e, coins, 2.2, ang, COIN);
+        ang += (turn * TAU) / coins / 3.4;
+        yield level >= 3 ? 22 : 28;
+      }
+      turn = -turn;
+    }
+  };
+
+/** Between two coins of a wall (radians): too close to fit through, however far they have come. */
+const WALL_STEP = 0.04;
+/** How far a wall reaches either side of straight down (radians). */
+const WALL_REACH = 1.35;
+
+/** Walls of coins right across the screen, from the top middle, with one gap, which is somewhere else each time. */
+const coinWalls = (a: Arena, level: number): Pattern =>
+  function* () {
+    const from = { x: W / 2, y: -BIG };
+    const gap = level >= 5 ? 130 : 156;
+    let x = a.player.x;
+    yield 120;
+    for (;;) {
+      // Far enough that you mostly have to move, on whichever side has room.
+      const shift = level >= 5 ? a.rng.range(80, 150) : a.rng.range(70, 130);
+      const left = x - shift < 70 || (x + shift <= W - 70 && a.rng.next() < 0.5);
+      x = Math.max(70, Math.min(W - 70, left ? x + shift : x - shift));
+      const to = { x, y: Math.max(a.player.y, 280) };
+      const ang = Math.atan2(to.y - from.y, to.x - from.x);
+      const edge = (gap / 2 + BIG) / distance(to, from);
+      for (const side of [-1, 1]) {
+        for (let t = ang + side * edge; Math.abs(t - DOWN) < WALL_REACH; t += side * WALL_STEP) fire(a, from.x, from.y, t, 1.53, { ...COIN, radius: BIG });
+      }
+      yield level >= 5 ? 120 : 140;
+    }
+  };
+
+/**
+ * A market with no room but the margin: green above, red below, and a way between them that
+ * goes up and down like a price as it all comes in from the right. The boss fires coins into
+ * it: fans at first, then a spiral, then walls with a gap to get to. Harder: also a narrower
+ * margin that moves more, and at the top level the price sometimes crashes.
+ */
+const profitMargin = (a: Arena, level: number): Pattern =>
+  together(
+    byLevel(level, coinFans, coinSpiral, coinSpiral, coinWalls, coinWalls)(a, level),
+    function* () {
+      const margin = byLevel(level, 160, 146, 132, 120, 110);
+      const every = byLevel(level, 42, 38, 35, 32, 31);
+      /** The most the price moves from one column to the next. */
+      const swing = byLevel(level, 18, 23, 28, 32, 35);
+      // A column is MARKET_GAP behind the one before by the time it comes, however fast bullets fly.
+      const speed = MARKET_GAP / (every * ENEMY_PACE);
+      const lowest = H - MARGIN_FLOOR - margin / 2;
+      const inside = (y: number) => Math.max(lowest - PRICE_RANGE, Math.min(lowest, y));
+      let price = inside(a.player.y);
+      let target = price;
+      let pace = swing;
+      yield 30;
+      for (let n = 1; ; n++) {
+        if (Math.abs(target - price) < 1) {
+          const crash = level >= 5 && price < lowest - 110 && a.rng.next() < 0.6;
+          target = crash ? lowest : inside(price + a.rng.range(60, 170) * (a.rng.next() < 0.5 ? -1 : 1));
+          pace = crash ? 49 : a.rng.range(swing * 0.4, swing);
+        }
+        price += Math.max(-pace, Math.min(pace, target - price));
+        const x = W + 12;
+        const out = margin / 2 + BIG + (n % 2) * (MARKET_GAP / 2);
+        for (let y = price - out; y > -BIG; y -= MARKET_GAP) fire(a, x, y, Math.PI, speed, { radius: BIG, look: 'square', tint: finance.third });
+        for (let y = price + out; y < H + BIG; y += MARKET_GAP) fire(a, x, y, Math.PI, speed, { radius: BIG, look: 'square' });
+        yield every;
+      }
+    },
+  );
+
+/** Debts double in size every 2.5 seconds, however fast bullets fly. */
+const DEBT_GROWTH = (2 ** (1 / 150) - 1) / ENEMY_PACE;
+
+/**
+ * Tiny debts that grow the longer they roll, faster and faster: easy to pass near the top, huge
+ * at the bottom. Small change comes out four ways in between. Harder: they roll back in off
+ * the sides, once each; then slower in a wider fan, so that they have longer to grow. At levels 3
+ * and 5, which are otherwise the ones before them, the small change comes out in full rings.
+ */
+const compoundInterest = (a: Arena, level: number): Pattern => {
+  const change = inTurn({ look: 'coin', tint: finance.second } as const, { look: 'slip', tint: finance.third } as const);
+  /** At you, but always mostly down, so that no debt rolls about near the top for long. */
+  const roll = (e: Spot) => Math.max(DOWN - 0.35, Math.min(DOWN + 0.35, angleTo(a, e)));
+  const fullRing = level === 3 || level >= 5;
+  return together(
+    repeat((_, e) =>
+      fan(a, e, roll(e) + a.rng.range(-0.32, 0.32), 4, byLevel(level, 1.9, 1.4, 1.4, 1.9, 1.9), byLevel(level, 1.35, 1.6, 1.6, 1.35, 1.35), {
+        radius: byLevel(level, 8, 4, 4, 4, 4),
+        grow: DEBT_GROWTH,
+        maxRadius: 90,
+        look: 'coin',
+        ...(level >= 2 && { bounciness: 0.5, sideBounces: 1 }),
+      }),
+    )(a, byLevel(level, 150, 120, 120, 135, 135), 40),
+    repeat((_, e) => {
+      const from = a.rng.range(0, TAU);
+      const st = { radius: PART, ...change() };
+      if (fullRing) ring(a, e, 16, 1.9, from, st);
+      else for (let i = 0; i < 4; i++) fan(a, e, from + (i / 4) * TAU, 3, 0.5, 1.9, st);
+    })(a, byLevel(level, 150, 110, 110, 135, 135), 110),
   );
 };
 
@@ -531,11 +668,11 @@ const crossFunctional = (a: Arena): Pattern =>
 // ------------------------------------------------------------------
 
 /** A boss's moves, whose bullets are its main colour unless they have one of their own. */
-const pool = (id: LevelId, moves: [name: string, pattern: (a: Arena) => Pattern][]): BossMove[] =>
+const pool = (id: LevelId, moves: [name: string, pattern: (a: Arena, level: number) => Pattern][]): BossMove[] =>
   moves.map(([name, pattern]) => ({
     name,
-    pattern: (a) =>
-      dressed(a, pattern(a), (b) => {
+    pattern: (a, level = 1) =>
+      dressed(a, pattern(a, level), (b) => {
         if (b.tint === ENEMY_COLOR) b.tint = SCHEMES[id].main;
       }),
   }));
@@ -548,8 +685,10 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
   ]),
   finance: pool('finance', [
     ['spreadsheet', spreadsheet],
-    ['compound interest', (a) => compoundInterest(a, 165, 40)],
+    ['dividends', (a) => dividends(a, 165, 40)],
     ['four quarters', fourQuarters],
+    ['profit margin', profitMargin],
+    ['compound interest', compoundInterest],
   ]),
   sustainability: pool('sustainability', [['carbon cycle', carbonCycle], ['rising tide', risingTide], ['return to sender', returnToSender]]),
   legal: pool('legal', [['fine print', finePrint], ['cross-examination', crossExamination], ['closing argument', closingArgument]]),

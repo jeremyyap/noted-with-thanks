@@ -10,7 +10,7 @@ import { advancePhase, createEnemy, totalShield, WAVE_SHARE, type Enemy } from '
 import { DEPARTMENTS, FEATURED, newRun, type LevelId } from '../src/run/run';
 import { beamHit, hitShield, SHIELDS, tickShield, type ShieldId } from '../src/shields/shields';
 import type { Arena } from '../src/stage/arena';
-import { bossGalleryFromUrl, MOVES_PER_FIGHT, pickMoves, spawnBoss } from '../src/stage/bosses';
+import { bossGalleryFromUrl, bossLevel, MOVES_PER_FIGHT, pickMoves, spawnBoss } from '../src/stage/bosses';
 import { levelScript, PACE } from '../src/stage/levels';
 
 const LEVELS = Object.keys(BOSS_MOVES) as LevelId[];
@@ -67,10 +67,10 @@ describe('boss moves', () => {
     expect(orders.size).toBeGreaterThan(2);
   });
 
-  const moves = LEVELS.flatMap((id) => BOSS_MOVES[id].map((m) => ({ id, m, name: m.name })));
-  it.each(moves)("$name: keeps firing, in all of its boss's colours and no others, and never on top of you", ({ id, m }) => {
+  const moves = LEVELS.flatMap((id) => BOSS_MOVES[id].flatMap((m) => (id === 'finance' ? [1, 2, 3, 4, 5] : [1]).map((level) => ({ id, m, level, name: `${m.name}, level ${level}` }))));
+  it.each(moves)("$name: keeps firing, in all of its boss's colours and no others, and never on top of you", ({ id, m, level }) => {
     const { a, log } = arena();
-    const e = spawnBoss(a, id, ['finance', 'legal', 'audit'], 1, [m]);
+    const e = spawnBoss(a, id, ['finance', 'legal', 'audit'], 1, [m], 'plain', level);
     let last = 0;
     const colours = new Set<number>();
     for (let t = 0; t < 1200; t++) {
@@ -88,12 +88,26 @@ describe('boss moves', () => {
         if (b.length > 0) expect(b.arming).toBeGreaterThan(55);
         else expect(Math.hypot(b.x - a.player.x, b.y - a.player.y)).toBeGreaterThan(70);
       }
+      // Some change colour later.
+      if (t % 30 === 0) for (const b of a.pool.active.slice(0, a.pool.count)) colours.add(b.tint);
     }
     expect(log.spawned).toEqual([e]);
     expect(last).toBeGreaterThan(800);
     // White is for its pushback, and cream is too close to it.
     expect([...colours].some(isPale)).toBe(false);
     expect(colours).toEqual(new Set(Object.values(SCHEMES[id])));
+  });
+});
+
+describe('boss levels', () => {
+  it('rise with the place in the run and the difficulty, except for Procurement and the Director', () => {
+    const levels = (mode: 'office' | 'overtime' | 'burnout') => {
+      const run = { ...newRun(new Rng(1)), mode };
+      return run.route.map((_, at) => bossLevel(run, at));
+    };
+    expect(levels('office')).toEqual([1, 1, 2, 3, 1]);
+    expect(levels('overtime')).toEqual([2, 2, 3, 4, 2]);
+    expect(levels('burnout')).toEqual([3, 3, 4, 5, 3]);
   });
 });
 
@@ -211,6 +225,7 @@ describe('previewing bosses', () => {
     expect(bossGalleryFromUrl('?boss=all')!.bosses).toHaveLength(LEVELS.length);
     expect(bossGalleryFromUrl('?boss=legal')).toEqual({ bosses: ['legal'] });
     expect(bossGalleryFromUrl('?boss=all&move=fine-print')).toEqual({ bosses: ['legal'], move: 'fine print' });
+    expect(bossGalleryFromUrl('?boss=finance&level=4')).toEqual({ bosses: ['finance'], level: 4 });
     expect(bossGalleryFromUrl('?boss=nobody')).toBeNull();
     expect(bossGalleryFromUrl('?waves=3')).toBeNull();
   });

@@ -3,7 +3,7 @@ import { fitShields, replacePlain, totalShield } from '../enemies/enemy';
 import { FEATURED, levelName, shieldsForWave, waveDifficulties, type Department, type LevelId, type Run } from '../run/run';
 import { SHIELDS, type ShieldId } from '../shields/shields';
 import type { Arena } from './arena';
-import { spawnBoss } from './bosses';
+import { bossLevel, spawnBoss } from './bosses';
 import { NEEDS_SWARM, pickWaves, type WaveRequest } from './waves';
 
 /**
@@ -155,7 +155,7 @@ function* intro(a: Arena, run: Run): ScriptGen {
 function* bossSection(a: Arena, run: Run, title: string): ScriptGen {
   a.caption(title, 200);
   yield 120;
-  yield* section(a, run, [() => void spawnBoss(a, run.route[run.at], departmentsOf(run), run.at, undefined, run.secret?.plain)], undefined, undefined, undefined, true);
+  yield* section(a, run, [() => void spawnBoss(a, run.route[run.at], departmentsOf(run), run.at, undefined, run.secret?.plain, bossLevel(run))], undefined, undefined, undefined, true);
 }
 
 /**
@@ -189,7 +189,7 @@ function* department(a: Arena, run: Run, dept: Department): ScriptGen {
 function* boss(a: Arena, run: Run): ScriptGen {
   a.caption(stageTitle(run.at + 1, 'boss'), 200);
   yield 120;
-  spawnBoss(a, 'boss', departmentsOf(run));
+  spawnBoss(a, 'boss', departmentsOf(run), undefined, undefined, undefined, bossLevel(run));
   a.beginWave(bossClock(run), true);
   yield* waitClear(a, run);
   a.waveClear();

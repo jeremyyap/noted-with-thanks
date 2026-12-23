@@ -12,6 +12,9 @@ const TAU = Math.PI * 2;
 
 export interface ShotStyle {
   radius?: number;
+  /** Grows by this share of its size each tick, up to maxRadius. */
+  grow?: number;
+  maxRadius?: number;
   motion?: Motion;
   accel?: number;
   maxSpeed?: number;
@@ -28,6 +31,8 @@ export interface ShotStyle {
   /** Bounces off the sides, and this many times off the bottom, keeping this share of its falling speed. */
   bounciness?: number;
   bounces?: number;
+  /** Bounces off the sides only this many times (0 = no limit). */
+  sideBounces?: number;
   /** Ticks it stays put before it sets off. */
   hold?: number;
   /** Ticks before it is removed (left out: it lasts until it leaves the screen). */
@@ -50,6 +55,8 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
   b.vx = Math.cos(angle) * speed;
   b.vy = Math.sin(angle) * speed;
   b.radius = st.radius ?? 5;
+  b.grow = st.grow ?? 0;
+  b.maxRadius = st.maxRadius ?? 0;
   b.motion = st.motion ?? 'straight';
   b.accel = st.accel ?? 0;
   b.maxSpeed = st.maxSpeed ?? 0;
@@ -63,6 +70,7 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
   b.homeDX = st.homeDX ?? 0;
   b.bounciness = st.bounciness ?? 0;
   b.bounces = st.bounces ?? 0;
+  b.sideBounces = st.sideBounces ?? 0;
   b.hold = st.hold ?? 0;
   b.life = st.life ?? 0;
   b.look = st.look ?? null;
