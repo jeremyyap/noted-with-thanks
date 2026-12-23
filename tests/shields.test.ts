@@ -21,6 +21,7 @@ import {
   finalBurst,
   shieldSize,
   RESILIENCE,
+  HOME_EXACT,
   HOME_FAN_SPACING,
   SYNERGY,
   PLAIN,
@@ -788,7 +789,40 @@ describe('homing echoes', () => {
     PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
     expect(b.turnRadius).toBe(h.turnRadius);
     expect(b.homeDist).toBe(h.dist);
-    expect(Math.hypot(b.homeDX, b.homeDY)).toBe(0);
+  });
+
+  it('each homes on the player or on a random point around them, so a stream of them arrives spread out', () => {
+    const { pool, ctx } = setup();
+    const s = makeShield('plain', 1e6, 22);
+    const echoes = Array.from({ length: 200 }, () => {
+      const b = shot(pool, CHASER);
+      PLAIN.onHit(s, b, CX, CY, ctx);
+      return b;
+    });
+    const offs = echoes.map((e) => Math.hypot(e.homeDX, e.homeDY));
+    const exact = offs.filter((d) => d === 0).length;
+    expect(exact).toBeGreaterThan(200 * HOME_EXACT * 0.6);
+    expect(exact).toBeLessThan(200 * HOME_EXACT * 1.4);
+    expect(Math.max(...offs)).toBeLessThanOrEqual(h.scatter);
+    expect(Math.max(...offs)).toBeGreaterThan(h.scatter * 0.9);
+    const xs = echoes.map((e) => {
+      while (e.y < PLAYER_POS.y) {
+        steerToward(e, PLAYER_POS.x + e.homeDX, PLAYER_POS.y + e.homeDY);
+        stepBullet(e);
+      }
+      return e.x - PLAYER_POS.x;
+    });
+    for (const side of [-1, 1]) expect(xs.filter((x) => x * side > 30).length).toBeGreaterThan(30);
+  });
+
+  it('every bullet of a Blitz ring homes on a point of its own', () => {
+    const { pool, ctx } = setup();
+    const s = makeShield('blitz', 100, 22);
+    s.charge = BLITZ_THRESHOLD - 0.01;
+    BLITZ.onHit(s, shot(pool, CHASER), CX, CY, ctx);
+    const points = pool.active.slice(0, pool.count).map((e) => `${e.homeDX},${e.homeDY}`);
+    expect(points).toHaveLength(BLITZ_COUNT);
+    expect(new Set(points).size).toBeGreaterThan(BLITZ_COUNT / 2);
   });
 
   it('slower Granularity echoes home along the same curve, over the same distance', () => {
@@ -801,10 +835,12 @@ describe('homing echoes', () => {
     }
   });
 
-  it('each Granularity echo homes on its own point beside the player, spaced evenly', () => {
+  it('each Granularity echo homes on its own point, spaced evenly beside the one picked for the shot', () => {
     const { pool, ctx } = setup();
     GRANULARITY.onHit(makeShield('granularity', 40, 22), shot(pool, CHASER), CX, CY, ctx);
-    const offs = pool.active.slice(0, pool.count).map((e) => Math.hypot(e.homeDX, e.homeDY));
+    const points = pool.active.slice(0, pool.count).map((e) => ({ x: e.homeDX, y: e.homeDY }));
+    const mid = { x: points.reduce((t, p) => t + p.x, 0) / points.length, y: points.reduce((t, p) => t + p.y, 0) / points.length };
+    const offs = points.map((p) => Math.hypot(p.x - mid.x, p.y - mid.y));
     expect(offs.sort((x, y) => x - y)).toEqual(
       [0, HOME_FAN_SPACING, HOME_FAN_SPACING, 2 * HOME_FAN_SPACING, 2 * HOME_FAN_SPACING].map((v) => expect.closeTo(v, 6)),
     );
