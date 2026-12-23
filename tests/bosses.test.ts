@@ -39,6 +39,8 @@ function arena(seed = 1) {
       return built;
     },
     beginSection() {},
+    beginWave() {},
+    waveClear() {},
     sectionClear: next,
     stageClear() {
       next();

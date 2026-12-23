@@ -49,6 +49,8 @@ export interface Shield {
   regenScale: number;
   /** Ticks since it last took a hit (Resilience regenerates once this passes its delay). */
   sinceHit: number;
+  /** How much of its value has healed back: draining that again scores nothing. */
+  healed: number;
   /** Blitz shields: damage needed to set off a burst; also sets its rings and lance length. */
   burstThreshold: number;
   /** The colour of what it sends back, if not its own (bosses': white). */
@@ -164,7 +166,14 @@ export function makeShield(
   burstThreshold = BLITZ_THRESHOLD,
   regenScale = 1,
 ): Shield {
-  return { type, value: max, max, radius, charge: 0, bursts: [], locked: 0, sinceHit: 0, burstThreshold, regenScale };
+  return { type, value: max, max, radius, charge: 0, bursts: [], locked: 0, sinceHit: 0, healed: 0, burstThreshold, regenScale };
+}
+
+/** The part of `damage` just done to a shield that scores: none for what had healed back, so a shield is worth its size once. */
+export function scoringDamage(s: Shield, damage: number): number {
+  const again = Math.min(s.healed, damage);
+  s.healed -= again;
+  return damage - again;
 }
 
 /** Advances a shield one tick; burst shields fire any rings that are due. */
@@ -173,7 +182,9 @@ export function tickShield(s: Shield, cx: number, cy: number, ctx: ShieldCtx): v
   s.sinceHit++;
   const regen = SHIELDS[s.type].regen;
   if (regen && s.sinceHit > regen.delay && s.value > 0 && s.value < s.max) {
+    const before = s.value;
     s.value = Math.min(s.max, s.value + (s.max * regen.perSecond * s.regenScale) / 60);
+    s.healed += s.value - before;
   }
   for (let i = s.bursts.length - 1; i >= 0; i--) {
     const p = s.bursts[i];

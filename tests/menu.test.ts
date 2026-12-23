@@ -120,6 +120,8 @@ function fakeArena(): Arena & { enemies: Enemy[] } {
       return built;
     },
     beginSection() {},
+    beginWave() {},
+    waveClear() {},
     sectionClear() {},
     stageClear() {},
   };

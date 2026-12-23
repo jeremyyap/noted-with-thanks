@@ -18,6 +18,8 @@ export const TIPS: readonly Tip[] = [
   { text: "If you're cornered, use a bomb\nto clear the screen." },
   { text: 'Nothing can hurt you for a moment\nafter a bomb. Use it to move\nsomewhere safer.' },
   { text: 'Losing a life refills your bombs,\nso use them before you get hit.' },
+  { text: 'Clear a wave without losing a life\nor using a bomb for a bonus.' },
+  { text: 'The faster you destroy a whole wave,\nthe more points it is worth.' },
   { text: 'Beating a boss gives you\nan extra life.' },
   {
     text: 'Hold Shift to move slowly and see\nyour hitbox. Only that small dot\ncan be hit.',

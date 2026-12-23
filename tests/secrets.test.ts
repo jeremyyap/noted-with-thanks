@@ -37,6 +37,8 @@ function enemiesOf(run: Run): Enemy[] {
     retreatAll() {},
     caption() {},
     beginSection() {},
+    beginWave() {},
+    waveClear() {},
     sectionClear() {},
     stageClear() {},
   } as unknown as Arena;

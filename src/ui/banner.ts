@@ -1,6 +1,7 @@
 import { dailyRecord, dateLabel, type DailyRecord } from '../run/daily';
 import { MODES } from '../run/modes';
 import { levelName, type Run } from '../run/run';
+import { LIFE_BONUS, type BonusTotals } from '../run/scoring';
 import type { Tip } from '../run/tips';
 import { trialLabel, type Trial } from '../stage/trial';
 import { pausedControls } from './controls';
@@ -25,6 +26,8 @@ export interface BannerInfo {
   /** The day's record, once this try is in it. */
   record: DailyRecord | null;
   score: number;
+  /** The run's bonuses, and the lives left. */
+  bonuses: BonusTotals & { lives: number };
   tip: Tip | null;
   /** Say "tap" instead of naming keys. */
   touch: boolean;
@@ -55,10 +58,16 @@ export function banner(b: BannerInfo): string {
       return `GAME OVER${level}\n\nscore ${b.score}${runLabel(b)}${tipText(b)}\n\n${pressTo('retry')}`;
     }
     case 'clear':
-      return `${run ? 'APPROVED' : 'STAGE CLEAR'}\n\nscore ${b.score}${runLabel(b)}\n\n${pressTo('play again')}`;
+      return `${run ? 'APPROVED' : 'STAGE CLEAR'}\n\nscore ${b.score}${bonusLines(b)}${runLabel(b)}\n\n${pressTo('play again')}`;
     case 'playing':
       return '';
   }
+}
+
+/** How much of a finished run's score came from each bonus. */
+function bonusLines({ run, bonuses: b }: BannerInfo): string {
+  if (!run) return '';
+  return `\n\nperfect waves ${b.perfectWaves}/${b.waves}\nperfect boss shields ${b.perfectBars}/${b.bars}\nperfect bonus  +${b.perfect}\nspeed bonus  +${b.speed}\nlives left ${b.lives}  +${b.lives * LIFE_BONUS}`;
 }
 
 /** Which run this is: its difficulty and seed, or the day of the challenge and your best score. */
