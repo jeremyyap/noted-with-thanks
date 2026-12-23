@@ -1,6 +1,7 @@
 import { armEmitter, type EmitterSpec } from './emitter';
 import type { Bullet, BulletSpec, ShotType } from './bullet';
 import type { BulletPool } from './pool';
+import { H } from '../config';
 import type { Rng } from '../core/rng';
 
 /**
@@ -38,22 +39,24 @@ export interface BeamSpec {
 /**
  * A Spam echo's mid-air burst: after flying a random distance between minDist and
  * maxDist (px, along its path) it bursts into a ring of `count` fragments that fly
- * on until they leave the screen.
+ * `reach` px and then vanish.
  */
 export interface EchoBurstSpec {
   minDist: number;
   maxDist: number;
   count: number;
   speed: number;
+  reach: number;
   radius: number;
 }
 
-/** Spam: when the shell hits a shield it bursts into fragments that fly on to the edge of the screen. */
+/** Spam: when the shell hits a shield it bursts into fragments that fly `reach` px and then vanish. */
 export interface ImpactSpec {
   count: number;
   /** Angle the fragments cover, centred on the outward direction from the shield (radians). */
   arc: number;
   speed: number;
+  reach: number;
   radius: number;
   power: number;
 }
@@ -218,7 +221,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
   /**
    * Big shells, one forward and one backward. Each bursts at the edge of
    * the screen, top or bottom, if it hits nothing. When it hits a shield it bursts into 6 fragments
-   * that fly on to the edge of the screen, hitting enemies on the way: for groups.
+   * that fly half the screen's height, hitting enemies on the way: for groups.
    */
   spam: {
     id: 'spam',
@@ -227,8 +230,8 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     look: 'mine',
     burstsAtEdge: true,
     echoBack: true,
-    echoBurst: { minDist: 80, maxDist: 340, count: 6, speed: 1.65, radius: 3.5 },
-    impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3.5, power: 3 },
+    echoBurst: { minDist: 80, maxDist: 340, count: 6, speed: 1.65, reach: H / 4, radius: 3.5 },
+    impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, reach: H / 2, radius: 3.5, power: 3 },
   },
   /** A continuous beam: easiest to aim. Its echo is a lance, longer the longer you held it on. */
   stream: {
@@ -283,7 +286,7 @@ export function sizeOf(b: Bullet): number {
   return b.shot ? b.radius / SHOTS[b.shot].spec.radius : 1;
 }
 
-/** One impact fragment at (x, y), flying at angle a: a drain-only player shot that lasts until it leaves the screen. */
+/** One impact fragment at (x, y), flying at angle a: a drain-only player shot that vanishes after its reach. */
 function fragment(pool: BulletPool, impact: ImpactSpec, x: number, y: number, a: number, boost: number, size: number): void {
   const b = pool.alloc();
   if (!b) return;
@@ -291,6 +294,7 @@ function fragment(pool: BulletPool, impact: ImpactSpec, x: number, y: number, a:
   b.y = y;
   b.vx = Math.cos(a) * impact.speed;
   b.vy = Math.sin(a) * impact.speed;
+  b.life = Math.round(impact.reach / impact.speed);
   b.radius = impact.radius * size;
   b.boost = boost;
   b.power = impact.power * boost;
@@ -329,8 +333,8 @@ export function spawnImpact(
 
 /**
  * Counts down a bullet's fuse. When it runs out on screen, the bullet bursts into a
- * ring of plain enemy fragments in its colour (random rotation), which fly on until
- * they leave the screen, and is released. Off screen it waits until it is back on
+ * ring of plain enemy fragments in its colour (random rotation), which vanish after
+ * the spec's reach, and is released. Off screen it waits until it is back on
  * (a wrapping echo), so the burst is never wasted. `size` and `pace` multiply the
  * fragments' size and speed (upgrades). Returns true if it burst.
  */
@@ -362,6 +366,8 @@ export function tickFuse(
     f.y = y;
     f.vx = Math.cos(a) * spec.speed * pace;
     f.vy = Math.sin(a) * spec.speed * pace;
+    // The same reach at any pace.
+    f.life = Math.round(spec.reach / (spec.speed * pace));
     f.radius = spec.radius * size;
     f.power = 1;
     f.motion = 'straight';

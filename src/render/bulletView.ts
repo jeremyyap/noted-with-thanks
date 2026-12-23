@@ -20,6 +20,8 @@ const DRAIN_ONLY_ALPHA = 0.14;
 const GLOW_SCALE = 2.5;
 const GLOW_PAD = 3;
 const GLOW_ALPHA = 0.7;
+/** Ticks over which a bullet that is about to vanish fades out. */
+const FADE = 10;
 /** White and cream bullets glow less: such pale light would spread furthest and hide the shapes. */
 const PALE_GLOW_ALPHA = 0.42;
 
@@ -60,10 +62,11 @@ export class BulletView {
     for (const b of slots) {
       if (!b.alive) continue;
       const own = b.faction === 'player';
+      const fade = b.life > 0 && !b.emit ? Math.min(1, b.life / FADE) : 1;
       // Your shots don't glow; a lance has its own halo (LanceView).
       if (!own && b.length <= 0) {
         const glow = this.glows.next();
-        glow.alpha = isPale(b.tint) ? PALE_GLOW_ALPHA : GLOW_ALPHA;
+        glow.alpha = fade * (isPale(b.tint) ? PALE_GLOW_ALPHA : GLOW_ALPHA);
         glow.x = b.x;
         glow.y = b.y;
         glow.scaleX = glow.scaleY = (b.radius * GLOW_SCALE + GLOW_PAD) / GLOW_R;
@@ -77,7 +80,7 @@ export class BulletView {
       o.y = b.y;
       o.scaleX = o.scaleY = b.radius / TEX_R;
       o.tint = b.tint;
-      o.alpha = !own ? 1 : b.drainOnly ? DRAIN_ONLY_ALPHA : PLAYER_SHOT_ALPHA;
+      o.alpha = fade * (!own ? 1 : b.drainOnly ? DRAIN_ONLY_ALPHA : PLAYER_SHOT_ALPHA);
     }
     for (const layer of Object.values(this.plain)) layer.end();
     this.glows.end();

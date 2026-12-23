@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applySpec, type Bullet } from '../src/bullets/bullet';
 import { growLance, steerToward, stepBullet } from '../src/bullets/motion';
 import { BulletPool } from '../src/bullets/pool';
+import { H } from '../src/config';
 import { launchShot, SHOTS, spawnImpact, tickFuse } from '../src/bullets/shots';
 import { Rng } from '../src/core/rng';
 import { advancePhase, createEnemy, enterHover, healNearby, HEALING_RANGE, SYNERGY_RANGE, updateTethers } from '../src/enemies/enemy';
@@ -382,7 +383,7 @@ describe('new shot type echoes', () => {
     expect(Math.max(...errors)).toBeLessThanOrEqual(SHOTS.draft.echoSpread! + 1e-9);
   });
 
-  it('a cluster shell bursts on impact into fragments that fly outward until they leave the screen', () => {
+  it('a cluster shell bursts on impact into fragments that fly outward for half the screen', () => {
     const { pool } = setup();
     const impact = SHOTS.spam.impact!;
     // Shell hit the bottom of the shield.
@@ -391,7 +392,7 @@ describe('new shot type echoes', () => {
     for (const f of pool.active.slice(0, pool.count)) {
       expect(f.faction).toBe('player');
       expect(f.shot).toBeNull(); // fragments don't burst again
-      expect(f.life).toBe(0);
+      expect(Math.abs(f.life * f.speed() - H / 2)).toBeLessThan(f.speed());
       expect(Math.hypot(f.x - CX, f.y - CY)).toBeGreaterThan(22); // outside the shield
       // Moving away from the shield, never back into it.
       expect((f.x - CX) * f.vx + (f.y - CY) * f.vy).toBeGreaterThan(0);
@@ -844,7 +845,7 @@ describe('cluster echoes burst in mid-air', () => {
     expect(new Set(fuses).size).toBeGreaterThan(1);
   });
 
-  it('bursts on screen into a full ring of lasting enemy fragments in its colour', () => {
+  it('bursts on screen into a full ring of enemy fragments in its colour that fly a quarter of the screen', () => {
     const { pool, b } = clusterEcho(1);
     b.fuse = 1;
     b.x = 200;
@@ -856,7 +857,7 @@ describe('cluster echoes burst in mid-air', () => {
     for (const f of frags) {
       expect(f.faction).toBe('enemy');
       expect(f.tint).toBe(PLAIN.color);
-      expect(f.life).toBe(0);
+      expect(Math.abs(f.life * f.speed() - H / 4)).toBeLessThan(f.speed());
       expect(f.shot).toBeNull();
       expect(f.speed()).toBeCloseTo(spec.speed);
     }
