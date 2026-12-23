@@ -16,6 +16,8 @@ const BLUE = blitz.color;
 const GOLD = 0xffc02e;
 const CYAN = 0x4fe3f0;
 const PINK = 0xff7fc4;
+/** Deeper than Synergy's violet, which is HR's. */
+const PURPLE = 0xa64dff;
 
 /**
  * A department boss's main colour is its shield's. Procurement's shield is cream, too close
@@ -37,8 +39,8 @@ export const SCHEMES: Record<LevelId, Scheme> = {
   comms: { main: alignment.color, second: CYAN, third: PINK },
   /** Tools, safety orange, water. */
   facilities: { main: BLUE, second: ORANGE, third: CYAN },
-  /** Warnings, from minor to serious. */
-  audit: { main: ORANGE, second: granularity.color, third: RED },
+  /** Colour-coded tabs. */
+  audit: { main: ORANGE, second: granularity.color, third: PURPLE },
   /** The one main colour that no department has. */
   boss: { main: CYAN, second: GOLD, third: RED },
 };
