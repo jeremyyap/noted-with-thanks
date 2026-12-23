@@ -185,7 +185,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     spec: {
       radius: 14,
       speed: 5,
-      power: 3,
+      power: 3.4,
       motion: 'sine',
       amp: 3,
       freq: 0.1,

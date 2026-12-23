@@ -154,7 +154,7 @@ export const SPAM: WeaponDef = {
   id: 'spam',
   name: 'Spam',
   shot: 'spam',
-  fireInterval: 36,
+  fireInterval: 33,
   color: 0xff8fd0,
   blurb: 'fires both ways · bursts on impact',
   bullet: SHOTS.spam.spec,
