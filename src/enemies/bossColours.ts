@@ -15,7 +15,6 @@ const GREEN = resilience.color;
 const BLUE = blitz.color;
 const GOLD = 0xffc02e;
 const CYAN = 0x4fe3f0;
-const PINK = 0xff7fc4;
 /** Deeper than Synergy's violet, which is HR's. */
 const PURPLE = 0xa64dff;
 
@@ -36,7 +35,7 @@ export const SCHEMES: Record<LevelId, Scheme> = {
   /** Hearts, and good and bad moods. */
   hr: { main: synergy.color, second: RED, third: CYAN },
   /** A brand's palette. */
-  comms: { main: alignment.color, second: CYAN, third: PINK },
+  comms: { main: alignment.color, second: CYAN, third: BLUE },
   /** Tools, safety orange, water. */
   facilities: { main: BLUE, second: ORANGE, third: CYAN },
   /** Colour-coded tabs. */
