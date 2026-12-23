@@ -202,7 +202,7 @@ const coinWalls = (a: Arena, level: number): Pattern =>
       const ang = Math.atan2(to.y - from.y, to.x - from.x);
       const edge = (gap / 2 + BIG) / distance(to, from);
       for (const side of [-1, 1]) {
-        for (let t = ang + side * edge; Math.abs(t - DOWN) < WALL_REACH; t += side * WALL_STEP) fire(a, from.x, from.y, t, 1.7, { ...COIN, radius: BIG });
+        for (let t = ang + side * edge; Math.abs(t - DOWN) < WALL_REACH; t += side * WALL_STEP) fire(a, from.x, from.y, t, 1.53, { ...COIN, radius: BIG });
       }
       yield level >= 5 ? 120 : 140;
     }
