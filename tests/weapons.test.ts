@@ -235,9 +235,10 @@ describe('Draft', () => {
   });
 
   it('moves on to the next enemy once one is sure to be finished off', () => {
-    const pool = save(6, 1);
+    const pool = save(6);
+    const left = SHOTS.draft.spec.power * 2;
     // Two drafts are enough for each.
-    sendDrafts(pool, [at(240, 200, { left: 5 }), at(240, 620, { left: 5 }), at(240, 20)]);
+    sendDrafts(pool, [at(240, 200, { left }), at(240, 620, { left }), at(240, 20)]);
     const down = pool.active.slice(0, pool.count).filter((b) => b.vy > 0);
     expect(down).toHaveLength(2);
   });

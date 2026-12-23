@@ -30,7 +30,7 @@ const SPIN_RATE = 0.12;
 const EDGE = 0x05060c;
 const EDGE_WIDTH = 0.2;
 
-/** How bright a saved draft is: fainter than a shot in flight (playtest), as up to 12 sit around the ship. */
+/** How bright a saved draft is: fainter than a shot in flight (playtest), as up to 18 sit around the ship. */
 const SAVED_ALPHA = 0.14;
 
 /** Half the side of a square bullet, in radii: as big as its hitbox, give or take the corners. */

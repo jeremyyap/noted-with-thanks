@@ -127,7 +127,7 @@ export const DRAFT: WeaponDef = {
   id: 'draft',
   name: 'Draft',
   shot: 'draft',
-  fireInterval: 8,
+  fireInterval: 5,
   color: 0xffc46b,
   blurb: 'hold to save up · let go to send them all',
   bullet: SHOTS.draft.spec,

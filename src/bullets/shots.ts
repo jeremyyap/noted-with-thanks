@@ -209,7 +209,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
    */
   draft: {
     id: 'draft',
-    spec: { radius: 6.5, speed: 8.4, power: 2.5, motion: 'straight', tint: PLAYER_SHOT },
+    spec: { radius: 6.5, speed: 8.4, power: 1.7, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     look: 'letter',
     // Aimed tightly, the whole wave misses after one sidestep (playtest).
