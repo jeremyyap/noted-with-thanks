@@ -8,24 +8,10 @@ import { SHIELDS } from '../shields/shields';
 import { drillGroups, SHIELD_IDS, type Drill, type DrillKind, type DrillShield } from '../stage/drills';
 import { trialFromUrl, trialLabel } from '../stage/trial';
 import { WEAPONS, type WeaponId } from '../weapons/weapons';
+import { CONTROLS, TOUCH_CONTROLS } from './controls';
 import { nearest } from './spatial';
 
 export type MenuScreen = 'main' | 'run' | 'practice';
-
-const CONTROLS: [string, string][] = [
-  ['Arrows', 'move'],
-  ['Z', 'fire'],
-  ['X', 'bomb'],
-  ['Shift', 'focus'],
-  ['1-3, Q/E', 'switch weapon'],
-  ['P', 'pause'],
-  ['M', 'mute'],
-];
-const TOUCH_CONTROLS: [string, string][] = [
-  ['Drag', 'move'],
-  ['Hold a weapon', 'fire'],
-  ['Tap the bomb', 'bomb'],
-];
 
 const TABS: { kind: DrillKind; label: string }[] = [
   { kind: 'swarm', label: 'Swarms' },

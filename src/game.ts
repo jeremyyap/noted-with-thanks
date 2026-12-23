@@ -82,6 +82,7 @@ import { dailyDate, dailyMode, dailyRecord, dailySeed, dateLabel, recordDaily, t
 import { MODES, type ModeId } from './run/modes';
 import { drillScript, type Drill, type DrillShield } from './stage/drills';
 import { levelScript } from './stage/levels';
+import { pausedControls } from './ui/controls';
 import type { GameEvent } from './ui/mail';
 
 
@@ -1241,7 +1242,7 @@ export class Game implements Arena {
       case 'mail':
         return this.mailTicks < REPLY_AT ? 'MESSAGE SENT\n\nwaiting for a reply…' : 'NEW REPLY';
       case 'paused':
-        return `PAUSED${this.runLabel()}`;
+        return `PAUSED${this.runLabel()}\n\n${pausedControls(this.touchHints)}`;
       case 'gameover':
         return `GAME OVER${this.run ? `\n${levelName(this.run.route[this.run.at])}` : ''}\n\nscore ${this.score}${this.runLabel()}${this.tipText()}\n\n${this.pressTo('retry')}`;
       case 'clear':
@@ -1329,7 +1330,7 @@ export class Game implements Arena {
       status: this.sandbox && playing
         ? `${this.sandbox.label(WEAPONS[p.weapon].name)}\n1-${WEAPONS.length} shot  , . shield  F formation  - = burst  R reset  G god ${this.god ? 'ON' : 'off'}`
         : '',
-      note: this.drilling ? `practice · hits ${this.godHits}` : this.god && playing ? `god mode · hits ${this.godHits}` : '',
+      note: this.drilling ? `practice · hits ${this.godHits}${this.touchHints ? '' : '\nP to pause'}` : this.god && playing ? `god mode · hits ${this.godHits}` : '',
     });
     this.debug.update({
       fps: this.app.ticker.FPS,

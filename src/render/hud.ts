@@ -29,7 +29,7 @@ export interface HudState {
   caption: string;
   /** Small status line near the top (the sandbox's settings). */
   status: string;
-  /** At the top right, under the weapons (god mode's hits). */
+  /** At the top right, under the weapons (god mode's hits; practice's, and how to pause). */
   note: string;
 }
 
@@ -74,7 +74,7 @@ export class Hud {
   });
   private note = new Text({
     text: '',
-    style: { fontFamily: FONT, fontSize: 13, fill: HEART },
+    style: { fontFamily: FONT, fontSize: 13, fill: HEART, align: 'right' },
   });
   private last: Partial<HudState> = {};
   private lastLoadout = '';
