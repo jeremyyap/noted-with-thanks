@@ -28,6 +28,8 @@ export class Bullet {
   vx = 0;
   vy = 0;
   radius = 4;
+  /** About to be wiped off the screen: it still flies, but can't hurt you or fire anything (see wipe.ts). */
+  doomed = false;
   /** The share its radius grows by each tick, up to maxRadius (0 = stays the same size). */
   grow = 0;
   maxRadius = 0;
@@ -132,6 +134,7 @@ export class Bullet {
   reset(): void {
     this.x = this.y = this.vx = this.vy = 0;
     this.radius = 4;
+    this.doomed = false;
     this.grow = this.maxRadius = 0;
     this.power = 1;
     this.boost = 1;
