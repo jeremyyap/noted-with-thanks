@@ -9,7 +9,7 @@ import { ENEMY_PACE, H, PLAYER, W } from './config';
 import { Input } from './core/input';
 import { FixedLoop } from './core/loop';
 import { Rng } from './core/rng';
-import { randomSeed, rngFor } from './core/seed';
+import { rngFor } from './core/seed';
 import { Script } from './core/script';
 import { DebugOverlay } from './debug';
 import { advancePhase, SYNERGY_DAMAGE, SYNERGY_RANGE, retreat, totalShield, touches, updateTethers, type Enemy } from './enemies/enemy';
@@ -80,7 +80,7 @@ import { Juggle } from './run/juggle';
 import { pickTip, type Tip } from './run/tips';
 import { dailyDate, dailyMode, dailyRecord, dailySeed, dateLabel, recordDaily, type DailyRecord } from './run/daily';
 import { MODES, type ModeId } from './run/modes';
-import { secretOf } from './run/secrets';
+import { runSeed, secretOf } from './run/secrets';
 import { chosenSkin, SKINS, unlockSkin } from './run/skins';
 import { drillScript, type Drill, type DrillShield } from './stage/drills';
 import { levelScript } from './stage/levels';
@@ -333,9 +333,11 @@ export class Game implements Arena {
     if (this.day && !this.tampered) this.record = recordDaily(this.day, this.score, cleared);
   }
 
-  /** Draws everything in the skin chosen in the menu, or that the seed unlocks. */
+  /** Draws everything in the skin chosen in the menu, or that the seed unlocks, with the trails it asks for. */
   private dress(): void {
-    const unlocks = !this.preview && this.setup.kind === 'run' && secretOf(this.setup.seed)?.skin;
+    const secret = !this.preview && this.setup.kind === 'run' ? secretOf(this.setup.seed) : null;
+    this.trails.setLong(!!secret?.longTrails);
+    const unlocks = secret?.skin;
     if (unlocks) unlockSkin(unlocks);
     // Straight from the seed, as nothing may be kept (private mode).
     const skin = SKINS[unlocks || chosenSkin()];
@@ -403,7 +405,7 @@ export class Game implements Arena {
     }
     // A run: its seed decides the route, item, waves, bosses and offers.
     this.day = setup.kind === 'daily' ? dailyDate() : null;
-    this.seed = this.day ? dailySeed(this.day) : (setup.kind === 'run' && setup.seed) || randomSeed();
+    this.seed = this.day ? dailySeed(this.day) : runSeed(setup.kind === 'run' ? setup.seed : '');
     this.shieldCtx.rng = this.stream('pushback');
     this.tampered = this.god || !!this.trial;
     // Choose your first weapon, then the intro level.
@@ -1288,7 +1290,7 @@ export class Game implements Arena {
   private runLabel(): string {
     if (!this.run) return '';
     const mode = MODES[this.run.mode].name;
-    if (!this.day) return `\n\n${mode}\nseed ${this.seed}${this.run.secret ? `\n${this.run.secret.blurb}` : ''}`;
+    if (!this.day) return `\n\n${mode}\nseed ${this.run.secret?.seed ?? this.seed}${this.run.secret ? `\n${this.run.secret.blurb}` : ''}`;
     const best = (this.record ?? dailyRecord(this.day))?.best;
     return `\n\nDaily challenge\n${dateLabel(this.day)} · ${mode}${best ? `\nbest today ${best}` : ''}`;
   }

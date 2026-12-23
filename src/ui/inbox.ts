@@ -323,7 +323,7 @@ export function fillerPool(name: string): FillerThread[] {
           'Darren Lim',
           'Internal Audit',
           5 * H,
-          "Hi all,\n\nGot questions about controls, compliance or audit findings? Come by for Ask Audit Anything this Thursday at 3pm.\n\nHonestly it's mostly coffee. Bring your own mug, since the old pantry's machine is broken again.\n\nCheers,\nDarren",
+          "Hi all,\n\nGot questions about controls, compliance or a missing **paper trail**? Come by for Ask Audit Anything this Thursday at 3pm.\n\nHonestly it's mostly coffee. Bring your own mug, since the old pantry's machine is broken again.\n\nCheers,\nDarren",
         ),
       ],
     },

@@ -70,9 +70,9 @@ The page opens on the **main menu** (arrows and Z, mouse or touch):
   seed and difficulty, the departments, item, waves, bosses and starting weapons are the same, and so are the later cards if you take the same
   ones. Pushback and the timing of enemies' shots still depend on how you play. Paused or at the end, the game shows the run's seed. Changing the
   waves, bosses or cards in the code changes what a seed gives.
-- **Secret seeds** (`src/run/secrets.ts`) also change the rules, and always give the same run, like any other seed. `UNSUBSCRIBE`: no pushback, but enemies
+- **Secret seeds** (`src/run/secrets.ts`) also change the rules. Unlike other seeds, each gives a new random run every time. `UNSUBSCRIBE`: no pushback, but enemies
   fire twice as often. `NOTED WITH THANKS`: nothing can hurt you. `RUN`: one life, 20% faster, and bosses give a bomb instead of a life. `EMAIL STORM`: you
-  never stop firing. A shield's name, such as `LEVERAGE`: every Plain shield is that one instead, from level 1. Some are in bold in the inbox's other
+  never stop firing. `PAPER TRAIL`: longer, brighter light trails. A shield's name, such as `LEVERAGE`: every Plain shield is that one instead, from level 1. Some are in bold in the inbox's other
   emails, written `**like this**` in `src/ui/inbox.ts`.
 - **Skins** (`src/run/skins.ts`): some secret seeds only change how the game looks. Typing one starts a run in its skin and unlocks it in that browser;
   the main menu then has a skin picker, for runs, the daily challenge and practice alike. `BUBBLE TEA`: enemies are cups of bubble tea and bullets are
