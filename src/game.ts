@@ -18,6 +18,7 @@ import { createPlayer, loseLife, movePlayer, spendBomb, type Player } from './pl
 import type { Touch } from './core/touch';
 import { Sfx } from './audio/sfx';
 import { Bloom } from './render/bloom';
+import { BossMarker } from './render/bossMarker';
 import { BottomGlow } from './render/bottomGlow';
 import { BulletView } from './render/bulletView';
 import { Effects } from './render/effects';
@@ -242,6 +243,7 @@ export class Game implements Arena {
   private fx = new Effects(new Rng(7));
   private grid: GridView;
   private bottomGlow = new BottomGlow();
+  private bossMarker = new BossMarker();
   private trails: Trails;
   private bloom: Bloom;
   private sfx = new Sfx();
@@ -270,6 +272,7 @@ export class Game implements Arena {
     world.addChild(
       this.grid.view,
       this.bottomGlow.view,
+      this.bossMarker.view,
       this.trails.view,
       this.bloom.view,
       glowing,
@@ -320,6 +323,7 @@ export class Game implements Arena {
     this.fx.clear();
     this.grid.reset();
     this.bottomGlow.reset();
+    this.bossMarker.reset();
     this.trails.reset();
   }
 
@@ -778,7 +782,7 @@ export class Game implements Arena {
 
   // ---------------------------------------------------------------- update
 
-  /** The background: enemies pull the grid in, and Disruption shields light the bottom edge. The ship leaves it alone: bending it as you move was distracting (playtest). */
+  /** The background: enemies pull the grid in, and Disruption shields light the bottom edge, and the boss is marked on it. The ship leaves it alone: bending it as you move was distracting (playtest). */
   private stepBackground(): void {
     const pulls: Pull[] = this.enemies.map((e) => ({
       x: e.x,
@@ -789,6 +793,7 @@ export class Game implements Arena {
     }));
     this.grid.step(pulls);
     this.bottomGlow.step(this.enemies.some((e) => e.shield.type === 'disruption'));
+    this.bossMarker.step(this.enemies);
     this.trails.step(this.enemies);
   }
 
@@ -1342,6 +1347,7 @@ export class Game implements Arena {
     this.fx.draw();
     this.grid.draw(playing ? p : null);
     this.bottomGlow.draw();
+    this.bossMarker.draw(this.bottomGlow.level);
     this.bloom.update();
     // The menu has the screen to itself.
     this.hud.view.visible = playing || this.preview;

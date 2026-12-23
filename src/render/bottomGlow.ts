@@ -14,7 +14,8 @@ const FADE = 1 / 30;
  */
 export class BottomGlow {
   readonly view = new Graphics();
-  private level = 0;
+  /** How bright it is (0–1). */
+  level = 0;
 
   constructor() {
     const { color } = SHIELDS.disruption;
