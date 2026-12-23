@@ -49,7 +49,7 @@ export interface Shield {
   regenScale: number;
   /** Ticks since it last took a hit (Resilience regenerates once this passes its delay). */
   sinceHit: number;
-  /** How much of its value has healed back: draining that again scores nothing. */
+  /** How much of its value has healed back, by itself or by a Resilience shield nearby: draining that again scores nothing. */
   healed: number;
   /** Blitz shields: damage needed to set off a burst; also sets its rings and lance length. */
   burstThreshold: number;
@@ -91,8 +91,11 @@ export interface ShieldDef {
    */
   color: number;
   onHit(s: Shield, b: Bullet, cx: number, cy: number, ctx: ShieldCtx): HitResult;
-  /** Regenerates `perSecond` of its max each second once it hasn't been hit for `delay` ticks. */
-  regen?: { delay: number; perSecond: number };
+  /**
+   * Regenerates `perSecond` of its max each second once it hasn't been hit for `delay` ticks.
+   * Enemies near it get back `nearby` of theirs, after the same wait (see healNearby).
+   */
+  regen?: { delay: number; perSecond: number; nearby: number };
 }
 
 export const LEVERAGE_SIZE = 1.8;
@@ -176,16 +179,24 @@ export function scoringDamage(s: Shield, damage: number): number {
   return damage - again;
 }
 
+/**
+ * Heals a shield for one tick, by `perSecond` of its max each second, if it is damaged but not
+ * broken and hasn't been hit for `delay` ticks. Returns whether it did.
+ */
+export function heal(s: Shield, delay: number, perSecond: number): boolean {
+  if (s.sinceHit <= delay || s.value <= 0 || s.value >= s.max) return false;
+  const before = s.value;
+  s.value = Math.min(s.max, s.value + (s.max * perSecond) / 60);
+  s.healed += s.value - before;
+  return true;
+}
+
 /** Advances a shield one tick; burst shields fire any rings that are due. */
 export function tickShield(s: Shield, cx: number, cy: number, ctx: ShieldCtx): void {
   if (s.locked > 0) s.locked--;
   s.sinceHit++;
   const regen = SHIELDS[s.type].regen;
-  if (regen && s.sinceHit > regen.delay && s.value > 0 && s.value < s.max) {
-    const before = s.value;
-    s.value = Math.min(s.max, s.value + (s.max * regen.perSecond * s.regenScale) / 60);
-    s.healed += s.value - before;
-  }
+  if (regen) heal(s, regen.delay, regen.perSecond * s.regenScale);
   for (let i = s.bursts.length - 1; i >= 0; i--) {
     const p = s.bursts[i];
     if (--p.timer > 0) continue;
@@ -638,12 +649,12 @@ export const GRANULARITY: ShieldDef = {
   onHit: mirror({ speedScale: GRANULARITY_SPEED, fan: { count: GRANULARITY_COUNT, gap: GRANULARITY_GAP } }),
 };
 
-/** Resilience: a mirror that regenerates once you stop attacking it. */
+/** Resilience: a mirror that regenerates once you stop attacking it, and slowly heals the enemies near it. */
 export const RESILIENCE: ShieldDef = {
   id: 'resilience',
   name: 'Resilience',
   color: 0x7fd18b,
-  regen: { delay: 60, perSecond: 0.15 },
+  regen: { delay: 60, perSecond: 0.15, nearby: 0.05 },
   onHit: mirror(),
 };
 

@@ -101,7 +101,7 @@ const HOW_TO_PLAY = 'Shoot at enemies to deplete their shields.\nBut beware - th
 /** Shown before the first wave with each special shield. Lines are broken by hand to fit phones: at most 46 characters. */
 export const SHIELD_INTRO: Record<Exclude<ShieldId, 'plain'>, string> = {
   leverage: 'Red shields hit back harder.\nTheir pushback is bigger and faster!',
-  resilience: 'Green shields heal when you leave them alone.\nKeep shooting until they break!',
+  resilience: 'Green shields heal when left alone, and slowly\nheal enemies near them. Break them early!',
   granularity: 'Yellow shields split every shot\ninto five slow bullets. Mind the clutter!',
   synergy: 'Violet shields protect enemies near them.\nBreak them first!',
   alignment: 'Indigo shields copy the pushback\nof enemies near them. Break them early!',

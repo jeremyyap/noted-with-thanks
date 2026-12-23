@@ -32,7 +32,7 @@ export const TIPS: readonly Tip[] = [
   { text: 'Dashed blue shields store your hits,\nthen burst. Breaking one always\nsets off a final burst.' },
   { text: 'When the bottom of the screen glows\norange, your shots come back\nfrom below.' },
   { text: 'Break violet shields first. Enemies\ntethered to them take far\nless damage.' },
-  { text: 'Green shields heal when you stop\nhitting them. Finish one off before\nyou move on.' },
+  { text: 'Green shields heal when you stop\nhitting them, and slowly heal the\nenemies near them.' },
   { text: 'Indigo shields copy the pushback of\nenemies near them. Break them early.' },
 ];
 

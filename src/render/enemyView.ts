@@ -79,7 +79,12 @@ export class EnemyView {
     const g = sp.ring.clear();
     const line = r < 18 ? NEON_LINE * 0.8 : e.kind === 'boss' ? NEON_LINE * 1.3 : NEON_LINE;
     /** A neon circle: radius, share of the shield's alpha, width. */
-    const ring = (radius: number, k = 1, width = line) => neon(g, (p) => p.circle(0, 0, radius), c, alpha * k, width);
+    const ring = (radius: number, k = 1, width = line, color = c) => neon(g, (p) => p.circle(0, 0, radius), color, alpha * k, width);
+    /** A pulsing inner ring in Resilience's green, on any shield while it is healing. */
+    const healing = () => {
+      const k = (tick % 30) / 30;
+      ring(r * (0.4 + 0.55 * k), 1 - k, line, SHIELDS.resilience.color);
+    };
     g.circle(0, 0, r).fill({ color: c, alpha: 0.07 + flash * 0.4 });
     if (s.type === 'plain' || s.type === 'disruption') {
       // Disruption: told from Plain by its orange.
@@ -95,10 +100,7 @@ export class EnemyView {
       // Resilience: a ring, plus a pulsing inner ring while it is regenerating.
       ring(r);
       const regen = SHIELDS.resilience.regen!;
-      if (s.sinceHit > regen.delay && s.value < s.max) {
-        const k = (tick % 30) / 30;
-        ring(r * (0.4 + 0.55 * k), 1 - k);
-      }
+      if (s.sinceHit > regen.delay && s.value < s.max) healing();
     } else if (s.type === 'synergy') {
       // Synergy: two rings, the outer one slowly pulsing outward.
       ring(r);
@@ -123,6 +125,7 @@ export class EnemyView {
         neon(g, (p) => p.moveTo(0, -(r - 5)).arc(0, 0, r - 5, -Math.PI / 2, -Math.PI / 2 + ch * Math.PI * 2), 0xdfe4ff, 0.4 + 0.5 * ch, line);
       }
     }
+    if (e.healer) healing();
     const w = r * 2;
     const bar = sp.bar.clear().rect(0, 0, w, 3).fill({ color: 0x000000, alpha: 0.5 }).rect(0, 0, w * frac, 3).fill(c);
     // More than one shield bar (a boss): a pip per bar above it, centred. Cleared bars

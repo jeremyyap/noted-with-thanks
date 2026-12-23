@@ -13,7 +13,7 @@ import { rngFor } from './core/seed';
 import { Script } from './core/script';
 import { load, save } from './core/storage';
 import { DebugOverlay, stress } from './debug';
-import { advancePhase, SYNERGY_DAMAGE, SYNERGY_RANGE, retreat, totalShield, touches, updateTethers, type Enemy } from './enemies/enemy';
+import { advancePhase, healNearby, SYNERGY_DAMAGE, SYNERGY_RANGE, retreat, totalShield, touches, updateTethers, type Enemy } from './enemies/enemy';
 import { createPlayer, loseLife, movePlayer, spendBomb, type Player } from './player';
 import type { Touch } from './core/touch';
 import { Sfx } from './audio/sfx';
@@ -897,6 +897,7 @@ export class Game implements Arena {
     }
     this.enemies = this.enemies.filter((e) => e.alive);
     updateTethers(this.enemies);
+    healNearby(this.enemies);
     for (const f of this.finalBursts) {
       f.t++;
       tickShield(f.shield, f.x, f.y, this.shieldCtx);
@@ -1172,6 +1173,12 @@ export class Game implements Arena {
         if (!e.tethered || Math.hypot(e.x - l.x, e.y - l.y) > SYNERGY_RANGE) continue;
         g.moveTo(l.x, l.y).lineTo(e.x, e.y).stroke({ width: 1.5, color, alpha: 0.4 + 0.15 * Math.sin(this.tickCount * 0.15) });
       }
+    }
+    // A line from a Resilience enemy to each one it is healing.
+    for (const e of this.enemies) {
+      const h = e.healer;
+      if (!e.alive || !h?.alive) continue;
+      g.moveTo(h.x, h.y).lineTo(e.x, e.y).stroke({ width: 2, color: SHIELDS.resilience.color, alpha: 0.7 + 0.2 * Math.sin(this.tickCount * 0.15) });
     }
   }
 
