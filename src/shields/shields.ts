@@ -105,23 +105,22 @@ export function burstRings(threshold: number): number {
 }
 /** Rings in a burst at the default threshold. */
 export const BLITZ_RINGS = burstRings(BLITZ_THRESHOLD);
-/**
- * Length of a laser-triggered burst's lances: as long as a laser echo lance grows
- * while the beam deals the threshold's worth of damage (12 → 160 px).
- */
+/** How long a laser-triggered burst's lances are for each tick of beam it takes to set the burst off (px). */
+const BURST_LANCE_GROWTH = 4;
+/** Length of a laser-triggered burst's lances, from the shield's threshold (12 → 160 px). */
 export function burstLanceLength(threshold: number): number {
   const beam = SHOTS.stream.beam!;
   // Kept in an echo lance's limits, so a high threshold means more rings, not longer lances.
-  const length = (threshold / beam.damagePerTick) * reflectSpeed(SHOTS.stream.spec.speed);
+  const length = (threshold / beam.damagePerTick) * BURST_LANCE_GROWTH;
   return Math.max(beam.echoMin, Math.min(beam.echoMax, length));
 }
 export const BLITZ_RING_GAP = 14;
 /** Random turn of each Blitz wave after the first, either way (radians): a quarter spoke. */
 export const BLITZ_WAVE_JITTER = Math.PI / BLITZ_COUNT / 2;
 /** Reflected shots come back slower than they went out, so they stay dodgeable. */
-export const REFLECT_SPEED_SCALE = 0.4;
-export const REFLECT_MIN_SPEED = 2;
-export const REFLECT_MAX_SPEED = 5;
+export const REFLECT_SPEED_SCALE = 0.3;
+export const REFLECT_MIN_SPEED = 1.5;
+export const REFLECT_MAX_SPEED = 3.75;
 
 /**
  * Echoes replay the original shot's flight at a slower pace: when an echo moves at

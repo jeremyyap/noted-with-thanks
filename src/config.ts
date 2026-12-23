@@ -5,6 +5,12 @@ export const H = 640;
 /** Simulation runs at a fixed 60 ticks per second; velocities are in px per tick. */
 export const TICK_MS = 1000 / 60;
 
+/**
+ * How fast enemies' own bullets fly, as a share of the speeds written in their patterns
+ * (src/enemies): the same paths, slower. Not lasers or pushback.
+ */
+export const ENEMY_PACE = 0.8;
+
 export const PLAYER = {
   speed: 4.2,
   focusSpeed: 1.8,

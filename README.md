@@ -18,7 +18,7 @@ drains a shield, and the shield sends something back:
 
 In the game's text, echoes are called **pushback**; these notes and the code still say echo.
 
-Echoes fly at 40% of the shot's speed, times 1.2 from Leverage, 0.8 from Disruption and 0.5 from Granularity.
+Echoes fly at 30% of the shot's speed, times 1.2 from Leverage, 0.8 from Disruption and 0.5 from Granularity.
 Every echo replays your shot's flight, just slower: the same path, curve and wobble at
 the echo's speed (a Payload echo weaves as widely as the Payload did).
 
@@ -34,7 +34,7 @@ So the weapon you pick decides what you'll have to dodge:
 
 | Weapon | Shot | Echo |
 |---|---|---|
-| 1 Ping | the fastest bullet; reliable but lowest damage | single bullets, the quickest echoes (3.5) |
+| 1 Ping | the fastest bullet; reliable but lowest damage | single bullets, the quickest echoes (2.6) |
 | 2 Broadcast | 5-way fan with a bigger, stronger centre pellet drawn as a hollow ring; up close all 5 land | only the centre pellet echoes, as a 5-way fan like its own (8° apart); the side pellets just drain shields (and charge no Blitz burst); burst-ring spokes are 5-way fans |
 | 3 Payload | slow, very big (thick dark rim), weaves 30 px either way | as big, weaving as widely, but slow and readable |
 | 4 Chaser | one big, slow homing shot with a comet tail; easy to aim | as big, homes on you gently for its first 160 px |
@@ -101,9 +101,9 @@ Director); add a move, `?boss=legal&move=fine-print`, to see only that one.
 To start a run at a later level, open `?level=4` (2 to 5, the Director): you get random cards for the levels before it, all but the
 last, which you choose, and a life for each boss. Add `&cards=multitasking,stronglyWorded` to be sure to have those upgrades (ids in `run.ts`).
 
-To try other speeds, open `?bullets=80&pushback=30`: enemies' own bullets at 80% of their usual speed (the same paths, only
-slower; lasers and how often enemies fire don't change), and pushback at 30% of its shot's speed (40 is usual). It works for a run, and with any
-preview: `?boss=all&bullets=80&pushback=30`. The title screen says when a trial is on.
+To try other speeds, open `?bullets=100&pushback=40`: enemies' own bullets at 100% of the speeds in their patterns (80 is usual, `ENEMY_PACE` in `config.ts`; the same paths, only
+faster; lasers and how often enemies fire don't change), and pushback at 40% of its shot's speed (30 is usual). It works for a run, and with any
+preview: `?boss=all&bullets=100&pushback=40`. The title screen says when a trial is on.
 
 To see bullets that fire bullets (sprinklers, mines, cluster shells), open
 http://localhost:5173/?demo=emitters.

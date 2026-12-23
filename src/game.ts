@@ -5,7 +5,7 @@ import { bounceEdges, distSqToBullet, growLance, pushTrail, steerToward, stepBul
 import { canHit } from './bullets/laser';
 import { lookOf, PLAYER_SHOT, SHOTS, sizeOf, spawnImpact, tickEdgeBurst, tickFuse } from './bullets/shots';
 import { BulletPool } from './bullets/pool';
-import { H, PLAYER, W } from './config';
+import { ENEMY_PACE, H, PLAYER, W } from './config';
 import { Input } from './core/input';
 import { FixedLoop } from './core/loop';
 import { Rng } from './core/rng';
@@ -237,7 +237,7 @@ export class Game implements Arena {
     /** Told about the run's progress (the mail client follows it). */
     private onEvent: (e: GameEvent) => void = () => {},
   ) {
-    this.pool.enemyPace = this.trial?.bullets ?? 1;
+    this.pool.enemyPace = this.trial?.bullets ?? ENEMY_PACE;
     const tex = makeTextures(app.renderer);
     this.bulletView = new BulletView(this.pool, tex);
     this.lanceView = new LanceView(this.pool);

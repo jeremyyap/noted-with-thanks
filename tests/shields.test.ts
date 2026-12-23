@@ -134,8 +134,8 @@ describe('alignment shield', () => {
       const b = shot(pool, w);
       PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
       expect(b.speed()).toBeLessThanOrEqual(w.bullet.speed);
-      expect(b.speed()).toBeLessThanOrEqual(5);
-      expect(b.speed()).toBeGreaterThanOrEqual(2 - 1e-9);
+      expect(b.speed()).toBeLessThanOrEqual(3.75);
+      expect(b.speed()).toBeGreaterThanOrEqual(1.5 - 1e-9);
     }
   });
 
@@ -387,12 +387,12 @@ describe('new shot type echoes', () => {
     expect(aimError(b, ctx.target)).toBeLessThanOrEqual(REFLECT_SPREAD + 1e-9);
   });
 
-  it('every echo flies at 40% of the speed of its shot', () => {
+  it('every echo flies at 30% of the speed of its shot', () => {
     for (const w of [PING, BROADCAST, PAYLOAD, CHASER, DRAFT, SPAM]) {
       const { pool, ctx } = setup();
       const b = shot(pool, w);
       PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
-      expect(b.speed()).toBeCloseTo(0.4 * w.bullet.speed);
+      expect(b.speed()).toBeCloseTo(0.3 * w.bullet.speed);
     }
   });
 
@@ -986,8 +986,8 @@ describe('alignment shield', () => {
 describe('echo speeds', () => {
   it('Ping and Broadcast echoes are slow enough to dodge (playtest)', () => {
     for (const [w, max] of [
-      [PING, 3.5],
-      [BROADCAST, 2.5],
+      [PING, 2.7],
+      [BROADCAST, 1.9],
     ] as const) {
       const { pool, ctx } = setup();
       const b = shot(pool, w);
