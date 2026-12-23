@@ -1,4 +1,4 @@
-import { ENEMY_PACE, H, PLAYER, W } from '../config';
+import { ENEMY_PACE, H, W } from '../config';
 import type { ScriptGen } from '../core/script';
 import type { ShieldId } from '../shields/shields';
 import type { Arena } from '../stage/arena';
@@ -108,15 +108,15 @@ const fromMiddle = (i: number, n: number, most = 2) => Math.min(most, Math.floor
 const ease = (t: number) => 1 - (1 - t) * (1 - t);
 const TAU = Math.PI * 2;
 
-/** Someone a formation can move after. */
+/** Someone a formation can fire at. */
 interface Target {
   x: number;
   y: number;
 }
 
-/** The members of a formation, in a fixed order. The siege closes in on `target`, the player. */
-export function formation(id: FormationId, target: Target = { x: PLAYER.startX, y: PLAYER.startY }): Member[] {
-  return SHAPES[id](target);
+/** The members of a formation, in a fixed order. */
+export function formation(id: FormationId): Member[] {
+  return SHAPES[id]();
 }
 
 /** How many groups a formation has. */
@@ -676,35 +676,23 @@ function whirlpool(): Member[] {
   return members;
 }
 
-/** How fast the siege's middle follows you (px a tick): slowly enough to slip out through a gap. */
-const SIEGE_FOLLOW = 0.5;
-/** How long the siege takes to come in (ticks). */
-const SIEGE_ARRIVE = 420;
+/** The siege's ring: as large as fits on the screen below the lives and bombs, and how long it takes to come in (ticks). */
+const SIEGE = { x: W / 2, y: 330, radius: 215, arrive: 420 };
 
-/** Siege: a turning ring of 14 that slowly closes in round the player, following them, but always all on screen. Every other one is in the same group. */
-function siege(target: Target): Member[] {
-  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+/** Siege: 14 close in from beyond the edges to a large ring round the whole screen, and keep turning there. Every other one is in the same group. */
+function siege(): Member[] {
   const members: Member[] = [];
   for (let k = 0; k < 14; k++) {
-    // Each keeps the middle for itself, and they all work out the same one.
-    let cx = W / 2;
-    let cy = 330;
     members.push({
       leaves: false,
       // Round the ring, one after another.
       turn: k / 14,
       group: k % 2,
       move: (e) => {
-        const arrive = ease(Math.min(1, e.t / SIEGE_ARRIVE));
-        const close = clamp((e.t - SIEGE_ARRIVE) / 660, 0, 1);
-        const r = 560 - 345 * arrive - 60 * close;
-        if (e.t > SIEGE_ARRIVE) {
-          cx = clamp(cx + clamp(target.x - cx, -SIEGE_FOLLOW, SIEGE_FOLLOW), r + 20, W - r - 20);
-          cy = clamp(cy + clamp(target.y - cy, -SIEGE_FOLLOW, SIEGE_FOLLOW), r + 95, H - r - 20);
-        }
+        const r = SIEGE.radius + 345 * (1 - ease(Math.min(1, e.t / SIEGE.arrive)));
         const a = (k / 14) * TAU + 0.004 * e.t;
-        e.x = cx + r * Math.cos(a);
-        e.y = cy + r * Math.sin(a);
+        e.x = SIEGE.x + r * Math.cos(a);
+        e.y = SIEGE.y + r * Math.sin(a);
       },
     });
   }
@@ -783,7 +771,7 @@ function flyby(): Member[] {
   return members;
 }
 
-const SHAPES: Record<FormationId, (target: Target) => Member[]> = {
+const SHAPES: Record<FormationId, () => Member[]> = {
   v: vee,
   conga,
   pincer,
@@ -820,7 +808,7 @@ export interface SwarmOptions {
 
 /** Spawns a whole formation and returns its enemies. */
 export function spawnFormation(a: Arena, id: FormationId, o: SwarmOptions): Enemy[] {
-  return formation(id, a.player).map((m, i) =>
+  return formation(id).map((m, i) =>
     a.spawn(
       createEnemy({
         phases: [

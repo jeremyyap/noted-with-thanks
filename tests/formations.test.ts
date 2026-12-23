@@ -217,20 +217,12 @@ describe('swarms of rating 4 and 5', () => {
     }
   });
 
-  it('the siege closes in round the player, wherever they are, and stays on screen', () => {
-    for (const player of [{ x: 40, y: H - 30 }, { x: W - 40, y: 200 }, { x: W / 2, y: H - 80 }]) {
-      const ring = formation('siege', player).map((m) => ({ m, e: { t: 0, x: 0, y: 0 } as Enemy }));
-      const radii: number[] = [];
-      for (let t = 0; t <= 1500; t++) {
-        for (const { m, e } of ring) (e.t = t), m.move(e);
-        const cx = ring.reduce((s, { e }) => s + e.x, 0) / ring.length;
-        const cy = ring.reduce((s, { e }) => s + e.y, 0) / ring.length;
-        if (t % 100 === 0) radii.push(Math.hypot(ring[0].e.x - cx, ring[0].e.y - cy));
-        if (t > 420) for (const { e } of ring) expect(e.x > 0 && e.x < W && e.y > 84 && e.y < H).toBe(true);
-        // Its middle ends up on the player's side of the screen.
-        if (t === 1500 && player.x !== W / 2) expect(Math.sign(cx - W / 2)).toBe(Math.sign(player.x - W / 2));
+  it('the siege comes in to a large circle in the middle of the screen, and keeps to it', () => {
+    for (let t = 420; t <= 3000; t += 20) {
+      for (const p of at('siege', t)) {
+        expect(Math.hypot(p.x - W / 2, p.y - 330)).toBeCloseTo(215);
+        expect(p.x > 0 && p.x < W && p.y > 95 && p.y < H).toBe(true);
       }
-      for (let i = 1; i < radii.length; i++) expect(radii[i]).toBeLessThanOrEqual(radii[i - 1] + 1e-6);
     }
   });
 });
@@ -250,7 +242,7 @@ function shotsOf(id: FormationId, x: number, y: number, px: number, py: number) 
 function play(id: FormationId, ticks: number, px = W / 2, py = H - 80) {
   const pool = new BulletPool(4096);
   const arena = { pool, rng: new Rng(5), player: { x: px, y: py } } as unknown as Arena;
-  const all = formation(id, arena.player).map((m) => {
+  const all = formation(id).map((m) => {
     const e = { t: 0, x: -100, y: -100, alive: true } as Enemy;
     return { m, e, script: new Script(swarmAttack(arena, id, m)(e)) };
   });
