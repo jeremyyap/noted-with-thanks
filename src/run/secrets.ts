@@ -24,6 +24,8 @@ export interface Secret {
   nonstop?: boolean;
   /** You have no weapons and are offered no cards; instead, each wave, and each of a boss's shield bars, is gone after this many seconds. */
   waitOut?: number;
+  /** How many times as fast as usual enemies move and fire, and their bullets fly. Their lasers fire that much sooner, and stay that much shorter. */
+  enemyPace?: number;
   /** What every Plain shield is instead. */
   plain?: ShieldId;
   /** The skin it unlocks and starts in. */
@@ -35,7 +37,7 @@ export const SECRETS: readonly Secret[] = [
   { seed: 'NOTEDWITHTHANKS', blurb: 'nothing can hurt you', invincible: true },
   { seed: 'RUN', blurb: 'one life, 20% faster, and\nbosses give bombs, not lives', oneLife: true, speed: 1.2 },
   { seed: 'EMAILSTORM', blurb: 'you never stop firing', nonstop: true },
-  { seed: 'ONMUTE', blurb: "you can't fire, but enemies\nare gone after 20 seconds", waitOut: 20 },
+  { seed: 'ONMUTE', blurb: "you can't fire; enemies are\n20% faster, but gone after\n20 seconds", waitOut: 20, enemyPace: 1.2 },
   { seed: 'PAPERTRAIL', blurb: 'paper trail skin unlocked:\nchange it on the main menu', skin: 'papertrail' },
   { seed: 'BUBBLETEA', blurb: 'bubble tea skin unlocked:\nchange it on the main menu', skin: 'bubbletea' },
   { seed: 'PIVOTTABLES', blurb: 'spreadsheet skin unlocked:\nchange it on the main menu', skin: 'spreadsheet' },

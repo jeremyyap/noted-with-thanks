@@ -24,8 +24,10 @@ export interface Enemy {
   /** How far it moved in the last tick (Draft aims ahead of it). */
   vx: number;
   vy: number;
-  /** Ticks since spawn. */
+  /** Ticks since spawn, counted at its own pace. */
   t: number;
+  /** How many times as fast as usual it moves and fires. */
+  pace: number;
   shield: Shield;
   phases: Phase[];
   phase: number;
@@ -116,6 +118,7 @@ export function createEnemy(o: EnemyOptions): Enemy {
     vx: 0,
     vy: 0,
     t: 0,
+    pace: 1,
     shield: makeShield(first.shield, first.max, o.radius ?? 22, first.burstThreshold, o.regenScale),
     phases,
     phase: 0,
@@ -261,7 +264,7 @@ export function shadow(target: { x: number }, x: number, y: number, speed: numbe
   const enter = enterHover(x, y, 0, 1, enterTicks);
   return (e) => {
     if (e.t <= enterTicks) enter(e);
-    else e.x += Math.max(-speed, Math.min(speed, target.x - e.x));
+    else e.x += Math.max(-speed * e.pace, Math.min(speed * e.pace, target.x - e.x));
   };
 }
 
@@ -310,10 +313,12 @@ const PASSES = 3;
 const TURN = 40;
 
 /** Where it is along its passes: x, which pass (from 0), and how far through that pass (0-1). */
-function passing(side: -1 | 1, ticks: number, t: number): { x: number; pass: number; k: number } {
-  const pass = Math.min(PASSES - 1, Math.floor(Math.max(0, t) / ticks));
+function passing(e: Enemy, side: -1 | 1, ticks: number, wait: number): { x: number; pass: number; k: number } {
+  const t = Math.max(0, e.t - wait);
+  // One that flies faster crosses more often, so that it isn't gone sooner.
+  const pass = Math.min(Math.ceil(PASSES * e.pace) - 1, Math.floor(t / ticks));
   // On the last pass this runs past 1, and off the screen for good.
-  const k = Math.max(0, t) / ticks - pass;
+  const k = t / ticks - pass;
   const from = pass % 2 === 0 ? side : -side;
   return { x: W / 2 + from * (W / 2 + TURN) * (1 - 2 * k), pass, k };
 }
@@ -328,7 +333,7 @@ const LANE = 40;
  */
 export function crossing(side: -1 | 1, y: number, speed: number, wait = 0): Mover {
   return (e) => {
-    const { x, pass } = passing(side, (W + 2 * TURN) / speed, e.t - wait);
+    const { x, pass } = passing(e, side, (W + 2 * TURN) / speed, wait);
     e.x = x;
     e.y = y + (pass % 2) * LANE;
   };
@@ -341,7 +346,7 @@ export function crossing(side: -1 | 1, y: number, speed: number, wait = 0): Move
  */
 export function swoop(side: -1 | 1, depth: number, ticks: number, wait = 0): Mover {
   return (e) => {
-    const { x, k } = passing(side, ticks, e.t - wait);
+    const { x, k } = passing(e, side, ticks, wait);
     e.x = x;
     e.y = -40 + (depth + 40) * Math.sin(Math.PI * Math.min(1, k));
   };
