@@ -9,15 +9,16 @@ drains a shield, and the shield sends something back:
 |---|---|---|
 | Plain | solid blue ring | your shot, aimed back at you (with a little spread) and slowed |
 | Alignment | magenta double ring | your shot, like Plain; it also copies every echo an enemy within 110 px sends, firing it at you from its own position |
-| Leverage | double red ring | your shot, aimed back at you, 1.8× bigger and a bit faster |
+| Leverage | double red ring | your shot, aimed back at you, 1.8× bigger and 20% faster |
 | Blitz | dashed blue ring | nothing, until it has stored its threshold (12 by default, set per enemy); then one ring of 12 per 4 damage of threshold (3 at 12), in quick succession, built from the shot that set it off. Its size is rounded up to a whole number of bursts, so the hit that empties it always sets off a final one |
 | Granularity | thick, slowly breathing yellow ring | 5 slow bullets fanned at you, for every shot |
 | Resilience | green ring; inner ring pulses while healing | your shot, like Plain; heals 15%/s after 1 s without being hit |
-| Disruption | solid orange ring; the bottom of the screen glows orange while one is out | your shot carries on upward, off the top, and comes back in from the bottom; before that, one that leaves by a side comes back in from the other, once |
+| Disruption | solid orange ring; the bottom of the screen glows orange while one is out | your shot carries on upward, 20% slower than other echoes, off the top, and comes back in from the bottom; before that, one that leaves by a side comes back in from the other, once |
 | Synergy | violet ring with a pulsing outer ring | your shot, like Plain; enemies within 110 px, tethered to it, take only 25% damage while it lives |
 
 In the game's text, echoes are called **pushback**; these notes and the code still say echo.
 
+Echoes fly at 40% of the shot's speed, times 1.2 from Leverage, 0.8 from Disruption and 0.5 from Granularity.
 Every echo replays your shot's flight, just slower: the same path, curve and wobble at
 the echo's speed (a Payload echo weaves as widely as the Payload did).
 

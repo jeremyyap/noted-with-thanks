@@ -92,7 +92,7 @@ export interface ShieldDef {
 }
 
 export const LEVERAGE_SIZE = 1.8;
-export const LEVERAGE_SPEED = 1.15;
+export const LEVERAGE_SPEED = 1.2;
 export const LEVERAGE_MAX_RADIUS = 26;
 export const BLITZ_THRESHOLD = 12;
 /** Bullets in each ring. */
@@ -220,7 +220,7 @@ function drain(s: Shield, b: Bullet, ctx: ShieldCtx): boolean {
 }
 
 export interface ReflectOptions {
-  /** Multiplies the echo's speed (Leverage: faster, Granularity: slower). */
+  /** Multiplies the echo's speed (Leverage: faster, Granularity and Disruption: slower). */
   speedScale?: number;
   /** Replaces the shot type's echo fan (Granularity: many bullets for every shot). */
   fan?: { count: number; gap: number };
@@ -647,6 +647,9 @@ export const RESILIENCE: ShieldDef = {
   },
 };
 
+/** Speed of Disruption's echoes, relative to a plain reflection. */
+export const DISRUPTION_SPEED = 0.8;
+
 /**
  * Disruption: sends the shot on the way it was going, out the far side, slowed. It
  * leaves the top of the screen and comes back in from the bottom, behind you. Before
@@ -660,7 +663,7 @@ export const DISRUPTION: ShieldDef = {
     if (!drain(s, b, ctx)) return 'locked';
     b.wraps = 1;
     b.sideWraps = 1;
-    reflectAtTarget(b, cx, cy, s, this.color, ctx, { through: true });
+    reflectAtTarget(b, cx, cy, s, this.color, ctx, { through: true, speedScale: DISRUPTION_SPEED });
     return 'reflect';
   },
 };

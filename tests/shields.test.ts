@@ -27,6 +27,7 @@ import {
   ALIGNMENT,
   copyEcho,
   DISRUPTION,
+  DISRUPTION_SPEED,
   GRANULARITY,
   GRANULARITY_COUNT,
   GRANULARITY_SPEED,
@@ -650,7 +651,7 @@ describe('disruption shield', () => {
     expect(b.y).toBeLessThan(CY - 22); // placed above the shield
     expect(b.wraps).toBe(1);
     expect(b.sideWraps).toBe(1);
-    expect(b.speed()).toBeCloseTo(echoSpeed('ping'));
+    expect(b.speed()).toBeCloseTo(echoSpeed('ping') * DISRUPTION_SPEED);
   });
 
   it('keeps an angled shot angled', () => {
