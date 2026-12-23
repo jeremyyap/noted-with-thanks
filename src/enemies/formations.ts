@@ -75,7 +75,7 @@ const FIRE: Record<FormationId, SwarmFireOptions> = {
   divers: { speed: 2, every: 130 },
   net: { speed: 1.7, every: 160 },
   whirlpool: { speed: 1.7, every: 100 },
-  siege: { speed: 1.3, every: 140 },
+  siege: { speed: 1.3, every: 240 },
   avalanche: { speed: 1.5, every: 80 },
   flyby: { speed: FAST, every: 160, fromAbove: true },
 };
