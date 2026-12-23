@@ -11,12 +11,25 @@ export const MAX_SEED = 16;
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const RANDOM_LENGTH = 6;
 
-/** A typed seed as it is used and shown: capitals and digits only. '' if nothing is left. */
+/** A typed seed as it is used: capitals and digits only. '' if nothing is left. */
 export function cleanSeed(raw: string): string {
   return raw
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '')
     .slice(0, MAX_SEED);
+}
+
+/**
+ * What the seed box shows while you type: the seed, plus single spaces between words. They
+ * are only for reading: cleanSeed drops them, and they don't count towards MAX_SEED.
+ */
+export function seedText(raw: string): string {
+  const text = raw
+    .toUpperCase()
+    .replace(/[^A-Z0-9 ]/g, '')
+    .replace(/ +/g, ' ')
+    .trimStart();
+  return text.match(new RegExp(`^(?:[A-Z0-9] ?){0,${MAX_SEED}}`))![0];
 }
 
 export function randomSeed(random: () => number = Math.random): string {

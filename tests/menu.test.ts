@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanSeed, MAX_SEED, randomSeed, rngFor } from '../src/core/seed';
+import { cleanSeed, MAX_SEED, randomSeed, rngFor, seedText } from '../src/core/seed';
 import { dailyDate, dailyMode, dailyRecord, dailySeed, dateLabel, recordDaily } from '../src/run/daily';
 import { MODE_IDS, MODES } from '../src/run/modes';
 import { DEPARTMENTS_PER_RUN, difficultyOf, FEATURED, newRun, offerCards, startingOffer, type Department } from '../src/run/run';
@@ -20,6 +20,14 @@ describe('seeds', () => {
     expect(cleanSeed(' prq-04 821! ')).toBe('PRQ04821');
     expect(cleanSeed('x'.repeat(50))).toHaveLength(MAX_SEED);
     for (let i = 0; i < 50; i++) expect(cleanSeed(randomSeed())).toHaveLength(6);
+  });
+
+  it('can be typed with spaces, which are ignored', () => {
+    expect(seedText('  senior   man-ager ')).toBe('SENIOR MANAGER ');
+    expect(cleanSeed(seedText('senior manager'))).toBe(cleanSeed('seniormanager'));
+    // Spaces don't use up the length.
+    expect(cleanSeed(seedText('a b '.repeat(20)))).toHaveLength(MAX_SEED);
+    expect(seedText('   ')).toBe('');
   });
 
   it('give the same run every time, and different ones for different seeds', () => {

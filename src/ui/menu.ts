@@ -1,4 +1,4 @@
-import { cleanSeed, MAX_SEED } from '../core/seed';
+import { cleanSeed, seedText } from '../core/seed';
 import { load, save } from '../core/storage';
 import type { Setup } from '../game';
 import { dailyDate, dailyMode, dailyRecord, dateLabel } from '../run/daily';
@@ -30,6 +30,7 @@ export class MainMenu {
   private root = el('nav', 'menu');
   private screen: MenuScreen = 'main';
   private mode: ModeId;
+  /** As typed, with its spaces. */
   private seed = '';
   private tab: DrillKind = 'swarm';
   private shield: DrillShield;
@@ -171,7 +172,7 @@ export class MainMenu {
   }
 
   private startRun(): void {
-    this.start({ kind: 'run', mode: this.mode, seed: this.seed });
+    this.start({ kind: 'run', mode: this.mode, seed: cleanSeed(this.seed) });
   }
 
   private runScreen(): HTMLElement[] {
@@ -193,14 +194,13 @@ export class MainMenu {
     const input = el('input', '');
     input.type = 'text';
     input.placeholder = 'random';
-    input.maxLength = MAX_SEED;
     input.autocomplete = 'off';
     input.spellcheck = false;
     input.value = this.seed;
     input.addEventListener('input', () => {
       const caret = input.selectionStart ?? 0;
-      const kept = cleanSeed(input.value.slice(0, caret)).length;
-      this.seed = cleanSeed(input.value);
+      const kept = seedText(input.value.slice(0, caret)).length;
+      this.seed = seedText(input.value);
       input.value = this.seed;
       input.setSelectionRange(kept, kept);
     });
@@ -211,7 +211,7 @@ export class MainMenu {
       this.head('New run'),
       modes,
       label,
-      el('p', 'menu-help', 'Leave it empty for a new run. The same seed and difficulty bring back the same departments, waves, bosses and card offers.'),
+      el('p', 'menu-help', 'Leave it empty for a new run. Spaces in a seed are ignored. The same seed and difficulty bring back the same departments, waves, bosses and card offers.'),
       start,
     ];
   }
