@@ -79,9 +79,9 @@ of three cards: a weapon (a new one, up to 3, or a level up,
 | Spam filter | 3 | 10% of echo bullets never appear |
 | Face to face | 1 | +40% damage within 60 px of the shield you hit, fading to nothing at 300 px |
 | Behind their back | 1 | +40% damage to enemies below you |
-| Strongly worded email | 1 | +20% damage and shots 50% bigger, but so are their echoes |
+| Strongly worded email | 1 | +20% damage and shots 25% bigger, but so are their echoes |
 | Work-life balance | 1 | echoes 25% slower, but -10% damage |
-| Multitasking | 1 | +30% damage, but you can't choose your weapon: they take turns, 4 seconds each (offered once you carry two) |
+| Multitasking | 1 | +20% damage for 4 seconds after you switch to a weapon that you had put away for at least 4 (offered once you carry two). The bars in the weapon slots show the bonus running out, and the others getting ready |
 | Reorg | - | swaps a level 1 weapon for a random one you don't carry, at level 3 (offered only while you have a level 1 weapon) |
 
 Damage bonuses add up, each a share of the weapon's base damage.
@@ -99,7 +99,7 @@ To preview bosses, open `?boss=all` (every one in turn) or `?boss=legal` (a depa
 Director); add a move, `?boss=legal&move=fine-print`, to see only that one.
 
 To start a run at a later level, open `?level=4` (2 to 5, the Director): you get random cards for the levels before it, all but the
-last, which you choose, and a life for each boss.
+last, which you choose, and a life for each boss. Add `&cards=multitasking,stronglyWorded` to be sure to have those upgrades (ids in `run.ts`).
 
 To try other speeds, open `?bullets=80&pushback=30`: enemies' own bullets at 80% of their usual speed (the same paths, only
 slower; lasers and how often enemies fire don't change), and pushback at 30% of its shot's speed (40 is usual). It works for a run, and with any

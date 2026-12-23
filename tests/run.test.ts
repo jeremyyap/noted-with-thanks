@@ -11,7 +11,8 @@ import {
   filteredChance,
   hitBonus,
   shotSize,
-  takesTurns,
+  cardsFromUrl,
+  MULTITASKING,
   LEVEL_DAMAGE,
   MAX_LEVEL,
   MAX_WEAPONS,
@@ -31,6 +32,7 @@ import {
   skipTo,
 } from '../src/run/run';
 import { exchangeAt, givingUpEmails, ITEM, writeStory, type Story } from '../src/run/story';
+import { Juggle } from '../src/run/juggle';
 import { SHIELDS } from '../src/shields/shields';
 import type { LevelId } from '../src/run/run';
 
@@ -171,7 +173,7 @@ describe('Reorg and Multitasking', () => {
 describe('upgrade effects', () => {
   it('scale with stacks, and do nothing outside a run', () => {
     const run = newRun(new Rng(1));
-    expect([echoFreeChance(run), echoSpeedScale(run), filteredChance(run), shotSize(run), takesTurns(run)]).toEqual([0, 1, 0, 1, false]);
+    expect([echoFreeChance(run), echoSpeedScale(run), filteredChance(run), shotSize(run)]).toEqual([0, 1, 0, 1]);
     run.upgrades = { outOfOffice: 2, slowReply: 1, spamFilter: 3 };
     expect(echoFreeChance(run)).toBeCloseTo(0.2);
     expect(echoSpeedScale(run)).toBeCloseTo(0.92);
@@ -188,10 +190,10 @@ describe('upgrade effects', () => {
     expect(damageScale(run, 'ping', true)).toBeCloseTo(1.85);
     expect(damageScale(run, 'ping', false)).toBeCloseTo(1.6);
     run.upgrades = { stronglyWorded: 1, workLife: 1, multitasking: 1 };
-    expect(damageScale(run, 'ping')).toBeCloseTo(1.8);
-    expect(shotSize(run)).toBe(1.5);
+    expect(damageScale(run, 'ping')).toBeCloseTo(1.5);
+    expect(damageScale(run, 'ping', false, true)).toBeCloseTo(1.7);
+    expect(shotSize(run)).toBe(1.25);
     expect(echoSpeedScale(run)).toBeCloseTo(0.75);
-    expect(takesTurns(run)).toBe(true);
   });
 
   it('Face to face grows as you get closer; Behind their back needs the enemy below you', () => {
@@ -369,6 +371,48 @@ describe('starting at a later level', () => {
       const stacks = (o: Partial<Record<string, number>>) => Object.values(o).reduce<number>((t, n) => t + n!, 0);
       // Reorg gives two levels for its card.
       expect(stacks(run.levels) + stacks(run.upgrades)).toBeGreaterThanOrEqual(12);
+    }
+  });
+});
+
+describe('Multitasking', () => {
+  const wait = (j: Juggle, ticks: number) => {
+    for (let t = 0; t < ticks; t++) j.step();
+  };
+
+  it('starts when you switch, runs out, and staying put earns nothing', () => {
+    const j = new Juggle();
+    wait(j, 1000);
+    expect(j.active).toBe(false);
+    j.switched('ping', 'spam');
+    wait(j, MULTITASKING.ticks - 1);
+    expect(j.active).toBe(true);
+    wait(j, 1);
+    expect(j.active).toBe(false);
+  });
+
+  it('needs the weapon to have rested, so flicking to and fro earns nothing', () => {
+    const j = new Juggle();
+    j.switched('ping', 'spam');
+    wait(j, 10);
+    j.switched('spam', 'ping');
+    expect(j.active).toBe(false);
+    wait(j, 10);
+    j.switched('ping', 'spam');
+    expect(j.active).toBe(false);
+    wait(j, MULTITASKING.rest);
+    expect(j.rested('ping')).toBe(1);
+    j.switched('spam', 'ping');
+    expect(j.active).toBe(true);
+  });
+
+  it('can be asked for in the page address, with a weapon to switch to', () => {
+    expect(cardsFromUrl('?level=4&cards=multitasking,reorg,nope')).toEqual(['multitasking']);
+    for (let seed = 1; seed <= 20; seed++) {
+      const run = newRun(new Rng(seed));
+      skipTo(run, 2, new Rng(seed), ['multitasking']);
+      expect(run.upgrades.multitasking).toBe(1);
+      expect(run.weapons.length).toBeGreaterThanOrEqual(2);
     }
   });
 });

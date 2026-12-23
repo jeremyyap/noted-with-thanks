@@ -60,21 +60,22 @@ import {
   hitBonus,
   levelName,
   MAX_LEVEL,
-  MULTITASKING,
   newRun,
   offerCards,
   shotSize,
   startingOffer,
   STILL_AFTER,
-  takesTurns,
   weaponName,
   DEMO,
   levelFromUrl,
+  multitasks,
+  cardsFromUrl,
   levelsToPlay,
   skipTo,
   type Card,
   type Run,
 } from './run/run';
+import { Juggle } from './run/juggle';
 import { pickTip, type Tip } from './run/tips';
 import { levelScript } from './stage/levels';
 import type { GameEvent } from './ui/mail';
@@ -187,8 +188,10 @@ export class Game implements Arena {
   private run: Run | null = null;
   /** Ticks since the ship last moved. */
   private stillFor = 0;
-  /** Ticks left of the current weapon's turn (Multitasking). */
-  private turnTicks = MULTITASKING.ticks;
+  /** What you switched to and when, for Multitasking. */
+  private juggle = new Juggle();
+  /** The weapons last reported as lit (see litWeapons). */
+  private lit = '';
   /** While state is 'pick': whether the request form is open (it waits until you press Reply). */
   private formOpen = false;
   /** The cards on offer while state is 'pick'. */
@@ -282,6 +285,7 @@ export class Game implements Arena {
     this.shieldCtx.target = this.player;
     this.score = 0;
     this.godHits = 0;
+    this.juggle = new Juggle();
     this.captionTicks = 0;
     this.clearIn = -1;
     this.fx.clear();
@@ -327,7 +331,7 @@ export class Game implements Arena {
     this.onEvent({ type: 'run', item: this.run.item, route: this.run.route });
     const level = levelFromUrl(search);
     if (level > 1) {
-      skipTo(this.run, level, this.rng);
+      skipTo(this.run, level, this.rng, cardsFromUrl(search));
       this.player.weapon = weaponIndex(this.run.weapons[0]);
       // One for each boss before it.
       this.player.lives += level - 1;
@@ -369,7 +373,6 @@ export class Game implements Arena {
     // Reorg may have taken the weapon in hand: its replacement takes over.
     const swap = card.kind === 'upgrade' ? card.swap : undefined;
     if (swap && this.player.weapon === weaponIndex(swap.from)) this.player.weapon = weaponIndex(swap.to);
-    this.turnTicks = MULTITASKING.ticks;
     if (first && card.kind === 'weapon') {
       this.player.weapon = weaponIndex(card.weapon);
       markPlayed();
@@ -460,9 +463,10 @@ export class Game implements Arena {
     return WEAPONS.map((w) => this.run?.levels[w.id] ?? 1);
   }
 
-  /** While weapons take turns (Multitasking): the one whose turn it is, an index into WEAPONS. Else null. */
-  turnWeapon(): number | null {
-    return takesTurns(this.run) ? this.player.weapon : null;
+  /** With Multitasking: the weapons that have its bonus or would if you switched to them, as indices into WEAPONS. Else null. */
+  litWeapons(): number[] | null {
+    if (!multitasks(this.run)) return null;
+    return this.loadout().filter((w) => (w === this.player.weapon ? this.juggle.active : this.juggle.rested(WEAPONS[w].id) === 1));
   }
 
   /** Pauses or resumes play (P, Escape, or the pause button on touch screens). */
@@ -702,21 +706,21 @@ export class Game implements Arena {
     const before = p.weapon;
     const own = this.loadout();
     const at = Math.max(0, own.indexOf(p.weapon));
-    if (takesTurns(this.run)) {
-      // Multitasking: no choosing. Every touch button fires whichever weapon's turn it is.
-      if (--this.turnTicks <= 0) {
-        this.turnTicks = MULTITASKING.ticks;
-        p.weapon = own[(at + 1) % own.length];
-        this.onEvent({ type: 'turn' });
-      }
-    } else {
-      for (let i = 0; i < own.length; i++) if (input.wasPressed(`Digit${i + 1}`)) p.weapon = own[i];
-      if (input.wasPressed('KeyQ')) p.weapon = own[(at + own.length - 1) % own.length];
-      if (input.wasPressed('KeyE')) p.weapon = own[(at + 1) % own.length];
-      // Holding a weapon's touch button switches to it (and fires, below).
-      if (this.touchFire !== null && own.includes(this.touchFire)) p.weapon = this.touchFire;
+    for (let i = 0; i < own.length; i++) if (input.wasPressed(`Digit${i + 1}`)) p.weapon = own[i];
+    if (input.wasPressed('KeyQ')) p.weapon = own[(at + own.length - 1) % own.length];
+    if (input.wasPressed('KeyE')) p.weapon = own[(at + 1) % own.length];
+    // Holding a weapon's touch button switches to it (and fires, below).
+    if (this.touchFire !== null && own.includes(this.touchFire)) p.weapon = this.touchFire;
+    this.juggle.step();
+    if (p.weapon !== before) {
+      this.juggle.switched(WEAPONS[before].id, WEAPONS[p.weapon].id);
+      this.sfx.play('switch', this.tickCount);
     }
-    if (p.weapon !== before) this.sfx.play('switch', this.tickCount);
+    const lit = this.litWeapons()?.join() ?? '';
+    if (lit !== this.lit) {
+      this.lit = lit;
+      this.onEvent({ type: 'lit' });
+    }
 
     if (p.fireTimer > 0) p.fireTimer--;
     // Fires while a key is held, or a weapon's touch button.
@@ -738,7 +742,7 @@ export class Game implements Arena {
 
   /** Damage multiplier of a shot fired now. */
   private firePower(w: WeaponId): number {
-    return damageScale(this.run, w, this.stillFor >= STILL_AFTER);
+    return damageScale(this.run, w, this.stillFor >= STILL_AFTER, this.juggle.active);
   }
 
   /** Extra damage for hitting this enemy from where you are now. */
@@ -1205,7 +1209,10 @@ export class Game implements Arena {
       weapon: p.weapon,
       loadout: this.loadout(),
       levels: this.weaponLevels(),
-      turnLeft: this.state !== 'title' && takesTurns(this.run) ? Math.ceil((this.turnTicks / MULTITASKING.ticks) * 60) / 60 : 0,
+      // In steps, so it isn't redrawn every frame.
+      bars: playing && multitasks(this.run)
+        ? this.loadout().map((w) => Math.floor((w === p.weapon ? this.juggle.share : this.juggle.rested(WEAPONS[w].id)) * 60) / 60)
+        : [],
       banner: this.banner(),
       caption: this.state === 'playing' && this.captionTicks > 0 ? this.captionText : '',
       status: this.sandbox && playing
