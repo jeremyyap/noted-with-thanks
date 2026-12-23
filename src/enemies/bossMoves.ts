@@ -252,28 +252,33 @@ const DEBT_GROWTH = (2 ** (1 / 150) - 1) / ENEMY_PACE;
 /**
  * Tiny debts that grow the longer they roll, faster and faster: easy to pass near the top, huge
  * at the bottom. Small change comes out four ways in between. Harder: they roll back in off
- * the sides, once each, then they roll faster, then there are five.
+ * the sides, once each; then slower in a wider fan, so that they have longer to grow. Levels 3
+ * and 5 are the ones before them with rings of small change as well.
  */
 const compoundInterest = (a: Arena, level: number): Pattern => {
   const change = inTurn({ look: 'coin', tint: finance.second } as const, { look: 'slip', tint: finance.third } as const);
   /** At you, but always mostly down, so that no debt rolls about near the top for long. */
   const roll = (e: Spot) => Math.max(DOWN - 0.35, Math.min(DOWN + 0.35, angleTo(a, e)));
-  return together(
+  const changeEvery = byLevel(level, 150, 110, 110, 135, 135);
+  const patterns = [
     repeat((_, e) =>
-      fan(a, e, roll(e) + a.rng.range(-0.32, 0.32), byLevel(level, 4, 4, 4, 4, 5), byLevel(level, 1.9, 1.9, 1.4, 1.4, 1.7), byLevel(level, 1.35, 1.35, 1.6, 1.6, 1.6), {
+      fan(a, e, roll(e) + a.rng.range(-0.32, 0.32), 4, byLevel(level, 1.9, 1.4, 1.4, 1.9, 1.9), byLevel(level, 1.35, 1.6, 1.6, 1.35, 1.35), {
         radius: byLevel(level, 8, 4, 4, 4, 4),
         grow: DEBT_GROWTH,
         maxRadius: 90,
         look: 'coin',
         ...(level >= 2 && { bounciness: 0.5, sideBounces: 1 }),
       }),
-    )(a, byLevel(level, 150, 135, 140, 120, 140), 40),
+    )(a, byLevel(level, 150, 120, 120, 135, 135), 40),
     repeat((_, e) => {
       const from = a.rng.range(0, TAU);
       const st = { radius: PART, ...change() };
       for (let i = 0; i < 4; i++) fan(a, e, from + (i / 4) * TAU, 3, 0.5, 1.9, st);
-    })(a, byLevel(level, 150, 135, 120, 110, 95), 110),
-  );
+    })(a, changeEvery, 110),
+  ];
+  // Halfway between the others.
+  if (level === 3 || level >= 5) patterns.push(repeat((_, e) => ring(a, e, 12, 1.9, a.rng.range(0, TAU), { radius: PART, ...change() }))(a, changeEvery, 110 + changeEvery / 2));
+  return together(...patterns);
 };
 
 /** Ticks a loan takes to grow once it is called in, and how much bigger it gets: as much as Leverage makes your shots. */
