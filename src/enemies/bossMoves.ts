@@ -159,7 +159,7 @@ const SPREAD_BOTTOM = 530;
  * A market with no room but the spread: green above, red below, and a way between them that
  * goes up and down like a price as it all comes in from the right. The boss fires fans of
  * coins into it: one at you, so you step aside, then one either side of you, so you don't.
- * Harder: wider fans of longer lines of coins, more often, in a slightly narrower spread that
+ * Harder: wider fans of longer lines of coins, closer together, in a slightly narrower spread that
  * moves more; at the top level the price sometimes crashes.
  */
 const bidAskSpread = (a: Arena, level: number): Pattern => {
