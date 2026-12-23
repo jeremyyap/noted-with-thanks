@@ -25,7 +25,7 @@ the echo's speed (a Payload echo weaves as widely as the Payload did).
 The Plain shield is cream and the seven special ones are the colours of the rainbow: Leverage red, Disruption
 orange, Granularity yellow, Resilience green, Blitz blue, Alignment indigo and Synergy violet.
 
-Enemies' own bullets are white (a squad's are the colour of its shield; a boss's come in plain shapes and its own three colours, never white, because its pushback is white), and drawn like the weapon that behaves the same way: studded
+Enemies' own bullets are white (a squad's are the colour of its shield, except those of the weapon attack that a squad on its own gets; a boss's come in plain shapes and its own three colours, never white, because its pushback is white), and drawn like the weapon that behaves the same way: studded
 like Spam if they explode, with a spinning spot if they bounce, with Chaser's tail
 while they home (whatever their shape), and with Payload's dark rim if they wobble. Swarms only ever fire small, plain, straight ones: what differs
 is where they come from, and in what pattern. Special bullets are for squads and bosses.
@@ -39,7 +39,7 @@ So the weapon you pick decides what you'll have to dodge:
 | 3 Payload | slow, very big (thick dark rim), weaves 30 px either way, each shot the other way from the last | as big, weaving as widely and alternating too, but slow |
 | 4 Chaser | one big, slow homing shot with a comet tail; easy to aim | as big, homes on you gently for its first 160 px |
 | 5 Draft | hold fire to save emails in the air around you (one every 5 ticks, up to 18); let go, or save the last, and they are all sent, each straight at the enemy nearest to it, in front or behind, skipping any that the others will finish off | single bullets aimed loosely at you (up to 20° off), all in one wave too wide for one sidestep |
-| 6 Spam | two big studded mines, one forward and one backward; they burst on impact into 6 fragments that fly half the screen's height (320 px), draining shields without ever being reflected; one that hits nothing bursts at the top or bottom of the screen, its fragments fanned back in; for groups | echoes go back the way the shell came (at you from the front; from behind, up past you and maybe off the top and in from the bottom; Disruption sends them straight on), and each bursts after a random 80–340 px into a ring of 6 that flies a quarter of the screen's height, 160 px (a Blitz ring bursts all at once) |
+| 6 Spam | two big studded mines, one forward and one backward; they burst on impact into 6 fragments that fly half the screen's height (320 px), draining shields without ever being reflected; one that hits nothing bursts at the top or bottom of the screen, its fragments fanned back in; for groups | echoes go back the way the shell came (at you from the front; from behind, up past you and maybe off the top and in from the bottom; Disruption sends them straight on), and each bursts after a random 80–340 px into a ring of 6 that flies 3/8 of the screen's height, 240 px (a Blitz ring bursts all at once) |
 | 7 Stream | continuous beam to the first shield in line | a lance that leaves as soon as the beam does damage and keeps growing while you hold it on, from 80 px at the shortest up to 200; Blitz fires rings of lances whose length scales with its threshold, within the same limits |
 
 ## Run
@@ -81,7 +81,7 @@ The page opens on the **main menu** (arrows and Z, mouse or touch):
   shield. Hits are only counted, and bombs don't run out (`src/stage/drills.ts`).
 
 In a **run**: choose 1 of 3 weapons (Ping, Broadcast and Chaser on your first run, random after), then play the intro, three
-of the seven departments (random each run) and the final boss. Waves are random, mostly a swarm with or without a squad, and about 1 in 5 only squads, one or two of them (never with Synergy or Alignment as the main shield, which need a swarm): Procurement is
+of the seven departments (random each run) and the final boss. Waves are random, mostly a swarm with or without a squad, and about 1 in 5 only squads, two of them or one with a random weapon's attack on top of its own (`src/enemies/weaponPatterns.ts`) (never with Synergy or Alignment as the main shield, which need a swarm): Procurement is
 difficulty 2 on the 1–7 scale and each department one more than the level before, but the first two waves of the run and each wave that introduces a shield are one easier (`WAVE_DIFFICULTY` in `src/run/run.ts`; the harder difficulties add to it), and a level's waves use only shields introduced so far. A run is paced for 20 to 25 minutes: every wave of a section has the same total shield, whatever enemies it draws (but Resilience and Synergy shields are 15% smaller, for the healing and the protection), and leftovers fly off after 30 to 45 seconds (`PACE` in `src/stage/levels.ts`; the bosses' bars are in `src/stage/bosses.ts`). Each level ends in a boss, on its own: a department's wears
 its featured shield, and each fight draws three of its signature moves at random, one for each shield bar. After each section (not in the boss), choose one
 of three cards: a weapon (a new one, up to 3, or a level up,
@@ -110,7 +110,7 @@ Practice against a single shield type, with no enemy attacks (only your own shot
 To preview random waves, open `http://localhost:5173/?waves=4&shields=leverage,synergy`: the
 difficulty (1–7) and the special shields allowed (none = all Plain). Either can be `random`. `?swarm=patrol` shows a single swarm
 (`v`, `conga`, `pincer`, `block`, `cloud`, `escalator`, `ripple`, `wheel`, `typewriter`, `invaders`, `carousel`, `undertow`, `patrol`,
-`crossroads`, `tide`, `divers`, `net`, `whirlpool`, `siege`, `avalanche`, `flyby`), and `?swarm=all` every one in turn, easiest first. `?waves=4&swarm=none` shows only waves without a swarm. `?squad=all` shows every squad in turn, easiest first, `?squad=lawyer` only one; add `&swarm=v` to see it with a swarm. `N` skips to the next wave (with F3 on).
+`crossroads`, `tide`, `divers`, `net`, `whirlpool`, `siege`, `avalanche`, `flyby`), and `?swarm=all` every one in turn, easiest first. `?waves=4&swarm=none` shows only waves without a swarm. `?squad=all` shows every squad in turn, easiest first, `?squad=lawyer` only one; add `&swarm=v` to see it with a swarm, or `&pattern=spam` (any weapon, or `all`) to see it with that weapon's attack on top. `N` skips to the next wave (with F3 on).
 
 To preview bosses, open `?boss=all` (every one in turn) or `?boss=legal` (a department, `intro` for Procurement or `boss` for the
 Director); add a move, `?boss=legal&move=fine-print`, to see only that one.

@@ -859,7 +859,7 @@ describe('cluster echoes burst in mid-air', () => {
     expect(new Set(fuses).size).toBeGreaterThan(1);
   });
 
-  it('bursts on screen into a full ring of enemy fragments in its colour that fly a quarter of the screen', () => {
+  it('bursts on screen into a full ring of enemy fragments in its colour that fly 3/8 of the screen', () => {
     const { pool, b } = clusterEcho(1);
     b.fuse = 1;
     b.x = 200;
@@ -871,7 +871,7 @@ describe('cluster echoes burst in mid-air', () => {
     for (const f of frags) {
       expect(f.faction).toBe('enemy');
       expect(f.tint).toBe(PLAIN.color);
-      expect(Math.abs(f.life * f.speed() - H / 4)).toBeLessThan(f.speed());
+      expect(Math.abs(f.life * f.speed() - (H * 3) / 8)).toBeLessThan(f.speed());
       expect(f.shot).toBeNull();
       expect(f.speed()).toBeCloseTo(spec.speed);
     }

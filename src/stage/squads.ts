@@ -58,14 +58,14 @@ function desks(k: Kit): [number, number][] {
   return spots;
 }
 
-/** Where a lawyer goes, in turn: down one side of the screen, and back up the other. */
+/** Where a lawyer goes, in turn: across the top of the screen, and back again lower down. */
 const courtrooms = (side: -1 | 1): [number, number][] => [
   [mx(-side, 60), TOP],
-  [mx(-side, 50), H * 0.42],
-  [mx(-side, 60), H * 0.7],
-  [mx(side, 60), H * 0.7],
-  [mx(side, 50), H * 0.42],
+  [W / 2, TOP],
   [mx(side, 60), TOP],
+  [mx(side, 60), H * 0.3],
+  [W / 2, H * 0.3],
+  [mx(-side, 60), H * 0.3],
 ];
 
 /**
@@ -178,7 +178,7 @@ const KINDS: Formation[] = [
   // Bounces about like its beach balls.
   single('event organiser', 5, beachBalls, 220, () => roam(W / 2, TOP + 80, hop(150, 75, 620, 3))),
   {
-    // Argues its case from one side of the screen, then the other.
+    // Paces the courtroom, arguing its case from every side.
     name: 'lawyer',
     rating: 5,
     build(k) {

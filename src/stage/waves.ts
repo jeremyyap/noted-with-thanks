@@ -1,6 +1,8 @@
 import type { Rng } from '../core/rng';
 import type { FormationId } from '../enemies/formations';
+import { PATTERN_IDS } from '../enemies/weaponPatterns';
 import type { ShieldId } from '../shields/shields';
+import type { WeaponId } from '../weapons/weapons';
 import type { Arena } from './arena';
 import { SQUADS } from './squads';
 import { Kit, type Formation } from './kit';
@@ -12,7 +14,8 @@ import { dressSwarm, SWARMS, type Swarm } from './swarms';
  * Every formation has a difficulty rating, and a wave's formations add up to exactly
  * the wave's difficulty. A wave is either
  * - a swarm (rated 1-5), with a squad (rated 1-5) making up the rest, if any; or
- * - squads only: one, or two different ones.
+ * - squads only: two different ones, or one with a simple attack of a random weapon on top of
+ *   its own (see weaponPatterns.ts), as it would be too easy without.
  *
  * Everything wears whatever shields the wave is given (see swarms.ts and squads.ts).
  */
@@ -34,8 +37,8 @@ export interface Wave {
   difficulty: number;
   /** The special shield it is built around ('plain' if none was given). */
   main: ShieldId;
-  /** Its formations and their ratings, the swarm first, if it has one. A swarm names its shape too. */
-  parts: { name: string; rating: number; shape?: FormationId }[];
+  /** Its formations and their ratings, the swarm first, if it has one. A swarm names its shape too, and a squad the weapon whose attack it has been given. */
+  parts: { name: string; rating: number; shape?: FormationId; weapon?: WeaponId }[];
   /** Spawns its enemies; positions shift a little each time (drawn from a.rng). */
   spawn(a: Arena): void;
 }
@@ -83,7 +86,7 @@ export function pickWave(r: Rng, req: WaveRequest): Wave {
     // One squad as often as two, though there are far more pairs.
     const size = one(r, [...new Set(groups.map((g) => g.length))]);
     const [first, second] = one(r, groups.filter((g) => g.length === size));
-    if (!second) return makeWave(difficulty, main, undefined, first);
+    if (!second) return makeWave(difficulty, main, undefined, { ...first, weapon: one(r, PATTERN_IDS) });
     // Each in a shield of its own, one of them the main one.
     const other = one(r, ['plain' as const, ...shields.filter((s) => s !== main && !NEEDS_SWARM.includes(s))]);
     const pair = [{ ...first, shield: main }, { ...second, shield: other }];
@@ -96,18 +99,25 @@ export function pickWave(r: Rng, req: WaveRequest): Wave {
   return makeWave(difficulty, main, swarm, oneFresh(r, squadsFor(rest), (f) => f.name, avoid));
 }
 
-/** A wave of a swarm, squads, or both. Squads wear the main shield, unless given one of their own. */
-export function makeWave(difficulty: number, main: ShieldId, swarm?: Swarm, ...squads: (Formation & { shield?: ShieldId })[]): Wave {
+/** A squad as a wave has it: with a shield of its own if not the main one, and a weapon's attack on top of its own if any. */
+type WaveSquad = Formation & { shield?: ShieldId; weapon?: WeaponId };
+
+/** A wave of a swarm, squads, or both. */
+export function makeWave(difficulty: number, main: ShieldId, swarm?: Swarm, ...squads: WaveSquad[]): Wave {
   return {
     difficulty,
     main,
     parts: [
       ...(swarm ? [{ name: swarm.name, rating: swarm.rating, shape: swarm.shape }] : []),
-      ...squads.map(({ name, rating }) => ({ name, rating })),
+      ...squads.map(({ name, rating, weapon }) => ({ name, rating, ...(weapon && { weapon }) })),
     ],
     spawn(a) {
       if (swarm) new Kit(a, difficulty, main).swarm(swarm);
-      for (const e of squads) e.build(new Kit(a, difficulty, e.shield ?? main));
+      for (const { build, shield, weapon } of squads) {
+        const kit = new Kit(a, difficulty, shield ?? main);
+        build(kit);
+        if (weapon) kit.arm(weapon);
+      }
     },
   };
 }

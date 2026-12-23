@@ -294,7 +294,7 @@ const wellnessWalk = (a: Arena): Pattern =>
         yield 11;
       }
     },
-    repeat((_, e) => fire(a, e.x, e.y, angleTo(a, e), 1.9, { radius: 13, tint: hr.third }))(a, 100, 330),
+    repeat((_, e) => void fire(a, e.x, e.y, angleTo(a, e), 1.9, { radius: 13, tint: hr.third }))(a, 100, 330),
   );
 
 /** Braids from the boss, either side of you, with a big shot down the middle, then a braid at you from each top corner. */
