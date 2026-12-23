@@ -142,7 +142,7 @@ export const DRAFT: WeaponDef = {
   },
 };
 
-/** Two big shells, one each way, that burst on impact into fragments that cross the screen: for groups. */
+/** Two big shells, one each way, that burst on impact into fragments that fly half the screen: for groups. */
 export const SPAM: WeaponDef = {
   id: 'spam',
   name: 'Spam',
@@ -179,7 +179,7 @@ export const PROS_CONS: Record<WeaponId, { pros: string[]; cons: string[] }> = {
     cons: ['low damage per shot', 'hits only what is straight ahead'],
   },
   broadcast: {
-    pros: ['wide fan hits whole groups', 'pushback comes back as single bullets'],
+    pros: ['wide fan hits whole groups', 'pushback sprays wide, not straight at you'],
     cons: ['every pellet that hits gets pushback', 'fewer hits from far away'],
   },
   payload: {
@@ -195,7 +195,7 @@ export const PROS_CONS: Record<WeaponId, { pros: string[]; cons: string[] }> = {
     cons: ['no damage while you save up', 'pushback comes all at once'],
   },
   spam: {
-    pros: ['bursts into shots that cross the screen', 'burst fragments never get pushback'],
+    pros: ['bursts into shots that hit enemies around', 'burst fragments never get pushback'],
     cons: ['slow to fire', 'its pushback bursts too'],
   },
   stream: {
