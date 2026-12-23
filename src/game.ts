@@ -333,9 +333,11 @@ export class Game implements Arena {
     if (this.day && !this.tampered) this.record = recordDaily(this.day, this.score, cleared);
   }
 
-  /** Draws everything in the skin chosen in the menu, or that the seed unlocks. */
+  /** Draws everything in the skin chosen in the menu, or that the seed unlocks, with the trails it asks for. */
   private dress(): void {
-    const unlocks = !this.preview && this.setup.kind === 'run' && secretOf(this.setup.seed)?.skin;
+    const secret = !this.preview && this.setup.kind === 'run' ? secretOf(this.setup.seed) : null;
+    this.trails.setLong(!!secret?.longTrails);
+    const unlocks = secret?.skin;
     if (unlocks) unlockSkin(unlocks);
     // Straight from the seed, as nothing may be kept (private mode).
     const skin = SKINS[unlocks || chosenSkin()];

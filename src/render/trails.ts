@@ -18,6 +18,9 @@ const BRIGHTNESS = 0.24;
  */
 const FADE = 0.32;
 const FADE_EVERY = 3;
+/** The same for the long trails of a secret seed (run/secrets.ts): how the trails first were. */
+const LONG_BRIGHTNESS = 0.4;
+const LONG_FADE = 0.2;
 
 /** Width of a trail, as a share of what leaves it, and how strongly each tick adds to it. */
 const WIDTH = 0.6;
@@ -52,12 +55,17 @@ export class Trails {
       boundsArea: new Rectangle(0, 0, W, H),
     });
     this.fade.blendMode = 'erase';
-    this.fade.alpha = FADE;
     this.stamp.addChild(this.fade, this.rings, this.dots.view);
     this.view = new Sprite(this.picture);
     this.view.scale.set(1 / SCALE);
-    this.view.alpha = BRIGHTNESS;
     this.view.blendMode = 'add';
+    this.setLong(false);
+  }
+
+  /** Longer, brighter trails, or the ordinary ones. */
+  setLong(on: boolean): void {
+    this.view.alpha = on ? LONG_BRIGHTNESS : BRIGHTNESS;
+    this.fade.alpha = on ? LONG_FADE : FADE;
   }
 
   reset(): void {

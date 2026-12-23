@@ -26,6 +26,8 @@ export interface Secret {
   nonstop?: boolean;
   /** What every Plain shield is instead. */
   plain?: ShieldId;
+  /** Enemies and their bullets leave longer, brighter light trails. */
+  longTrails?: boolean;
   /** The skin it unlocks and starts in. */
   skin?: SkinId;
 }
@@ -35,6 +37,7 @@ export const SECRETS: readonly Secret[] = [
   { seed: 'NOTEDWITHTHANKS', blurb: 'nothing can hurt you', invincible: true },
   { seed: 'RUN', blurb: 'one life, 20% faster, and\nbosses give bombs, not lives', oneLife: true, speed: 1.2 },
   { seed: 'EMAILSTORM', blurb: 'you never stop firing', nonstop: true },
+  { seed: 'PAPERTRAIL', blurb: 'longer light trails', longTrails: true },
   { seed: 'BUBBLETEA', blurb: 'bubble tea skin unlocked:\nchange it on the main menu', skin: 'bubbletea' },
   { seed: 'PIVOTTABLES', blurb: 'spreadsheet skin unlocked:\nchange it on the main menu', skin: 'spreadsheet' },
   // The name of a shield.

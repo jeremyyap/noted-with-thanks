@@ -161,7 +161,7 @@ describe('bold in emails', () => {
     const bold = fillerPool('Sam').flatMap((t) => t.emails.flatMap((e) => boldParts(e.body).filter((p) => p.bold)));
     const seeds = bold.map((p) => cleanSeed(p.text));
     for (const s of seeds) expect(secretOf(s), s).not.toBeNull();
-    expect(seeds).toEqual(expect.arrayContaining(['UNSUBSCRIBE', 'RUN', 'EMAILSTORM', 'BUBBLETEA', 'PIVOTTABLES']));
+    expect(seeds).toEqual(expect.arrayContaining(['UNSUBSCRIBE', 'RUN', 'EMAILSTORM', 'PAPERTRAIL', 'BUBBLETEA', 'PIVOTTABLES']));
     expect(seeds).not.toContain('NOTEDWITHTHANKS');
   });
 });
