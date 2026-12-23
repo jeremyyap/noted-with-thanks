@@ -409,7 +409,7 @@ export class Game implements Arena {
     const level = levelFromUrl(search);
     if (level > 1) {
       skipTo(this.run, level, this.stream('skip'), cardsFromUrl(search));
-      this.player.weapon = weaponIndex(this.run.weapons[0]);
+      if (this.run.weapons.length) this.player.weapon = weaponIndex(this.run.weapons[0]);
       // One for each boss before it.
       if (secret?.oneLife) this.player.bombs += level - 1;
       else this.player.lives += level - 1;
@@ -425,9 +425,10 @@ export class Game implements Arena {
     this.offer(offerCards(this.run!, this.stream('cards', this.offers++)));
   }
 
-  /** Shows cards to choose from (as post-it notes on the page). */
-  private offer(cards: Card[]): void {
+  /** Shows cards to choose from (as post-it notes on the page). A secret seed may leave only the email to read. */
+  private offer(offered: Card[]): void {
     const run = this.run!;
+    const cards = run.secret?.waitOut ? [] : offered;
     this.cards = cards;
     this.state = 'pick';
     this.formOpen = false;
@@ -439,9 +440,19 @@ export class Game implements Arena {
     });
   }
 
-  /** Reply (the mail client's button, or Z/Enter/Space): opens the request form with the cards on offer. */
+  /** The run has yet to start: the first email is on screen, with the choice of a first weapon. */
+  private get starting(): boolean {
+    return this.state === 'pick' && !this.stage;
+  }
+
+  /** Reply (the mail client's button, or Z/Enter/Space): opens the request form with the cards on offer, or plays on if there are none. */
   openForm(): void {
     if (this.state !== 'pick' || this.formOpen) return;
+    if (!this.cards.length) {
+      this.onEvent({ type: 'picked' });
+      this.resume();
+      return;
+    }
     this.formOpen = true;
     this.onEvent({ type: 'form' });
   }
@@ -462,11 +473,16 @@ export class Game implements Arena {
       save(PLAYED_KEY, '1');
     }
     this.sfx.play('switch', this.tickCount);
+    this.resume();
+    if (swap) this.caption(`Reorg: ${weaponName(swap.from)} is now ${weaponName(swap.to)} Lv ${MAX_LEVEL}`);
+  }
+
+  /** Plays on after an email: the level's next section, or the next level. */
+  private resume(): void {
     if (this.midLevel) {
       this.midLevel = false;
       this.beginPart();
     } else this.beginLevel();
-    if (swap) this.caption(`Reorg: ${weaponName(swap.from)} is now ${weaponName(swap.to)} Lv ${MAX_LEVEL}`);
   }
 
   /** In a run: how much of the section's shield is drained, which types out your email. */
@@ -622,6 +638,13 @@ export class Game implements Arena {
     this.enemies.push(e);
     this.spawnedShield += totalShield(e);
     return e;
+  }
+
+  runDown(left: number): void {
+    for (const e of this.enemies) {
+      e.shield.value = e.shield.max * left;
+      this.checkBreak(e);
+    }
   }
 
   retreatAll(): void {
@@ -800,6 +823,8 @@ export class Game implements Arena {
     const input = this.input;
     const before = p.weapon;
     const own = this.loadout();
+    // Nothing to fire: a secret seed took your weapons.
+    if (!own.length) return;
     const at = Math.max(0, own.indexOf(p.weapon));
     for (let i = 0; i < own.length; i++) if (input.wasPressed(`Digit${i + 1}`)) p.weapon = own[i];
     if (input.wasPressed('KeyQ')) p.weapon = own[(at + own.length - 1) % own.length];
@@ -1125,7 +1150,7 @@ export class Game implements Arena {
     if (alive) this.onEvent({ type: 'bombs' });
     else {
       this.state = 'gameover';
-      this.tip = pickTip(randomRng(), this.tip);
+      this.tip = pickTip(randomRng(), this.tip, !this.run?.secret?.waitOut);
       this.endDaily(false);
       if (this.run) this.onEvent({ type: 'gameover', id: this.run.route[this.run.at] ?? null });
     }
@@ -1150,7 +1175,7 @@ export class Game implements Arena {
   private bannerText(): string {
     const { state, run, preview, trial, formOpen, seed, day, record, score, tip, touchHints: touch } = this;
     const bonuses = { ...this.scoring.totals, lives: this.player.lives };
-    return banner({ state, run, sandbox: !!this.sandbox, preview, trial, formOpen, replied: this.mailTicks >= REPLY_AT, seed, day, record, score, bonuses, tip, touch });
+    return banner({ state, run, sandbox: !!this.sandbox, preview, trial, first: this.starting, formOpen, replied: this.mailTicks >= REPLY_AT, seed, day, record, score, bonuses, tip, touch });
   }
 
   /** A line in the corner while hits are only counted. */

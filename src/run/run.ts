@@ -290,6 +290,7 @@ export function cardsFromUrl(search: string): UpgradeId[] {
  */
 export function skipTo(run: Run, level: number, rng: Rng, wanted: readonly UpgradeId[] = []): void {
   run.at = level - 1;
+  if (run.secret?.waitOut) return;
   const first = startingOffer(rng).slice(0, wanted.length ? 2 : 1);
   const sure = [...first, ...wanted.map((upgrade): Card => ({ kind: 'upgrade', upgrade }))];
   for (const card of sure) applyCard(run, card);

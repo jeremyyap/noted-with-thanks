@@ -15,9 +15,13 @@ export const TOUCH_CONTROLS: typeof CONTROLS = [
   ['Tap the bomb', 'bomb'],
 ];
 
+/** What there is to do with weapons, left out when you have none. */
+const WEAPON_CONTROLS = ['fire', 'switch weapon'];
+
 /** The controls while paused, one per line, padded so that the columns line up when centred in a monospace font. */
-export function pausedControls(touch: boolean): string {
-  const rows = touch ? [...TOUCH_CONTROLS, ['Tap', 'resume'] as const] : CONTROLS.map(([k, what]) => [k, what === 'pause' ? 'resume' : what] as const);
+export function pausedControls(touch: boolean, armed = true): string {
+  const controls = touch ? [...TOUCH_CONTROLS, ['Tap', 'resume'] as const] : CONTROLS.map(([k, what]) => [k, what === 'pause' ? 'resume' : what] as const);
+  const rows = controls.filter(([, what]) => armed || !WEAPON_CONTROLS.includes(what));
   const keys = Math.max(...rows.map(([k]) => k.length)) + 2;
   const all = keys + Math.max(...rows.map(([, what]) => what.length));
   // No-break spaces: a wrapping banner trims ordinary ones at the end, unaligning the rows.

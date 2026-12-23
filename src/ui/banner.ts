@@ -16,6 +16,8 @@ export interface BannerInfo {
   sandbox: boolean;
   preview: boolean;
   trial: Trial | null;
+  /** Waiting to start the run. */
+  first: boolean;
   /** The request form is open. */
   formOpen: boolean;
   /** The reply to the email you sent has arrived. */
@@ -46,13 +48,13 @@ export function banner(b: BannerInfo): string {
       // The choice is shown in a dialog window on the page (see ui/choice.ts), once you reply.
       if (b.formOpen) return '';
       // The first one also tells you that your seed is a secret one.
-      const secret = run?.secret && !run.weapons.length ? `SECRET SEED\n${run.secret.blurb}\n\n` : '';
+      const secret = run?.secret && b.first ? `SECRET SEED\n${run.secret.blurb}\n\n` : '';
       return `${secret}NEW EMAIL${touch ? '' : '\n\nread it, then press Reply\n(or Z)'}`;
     }
     case 'mail':
       return b.replied ? 'NEW REPLY' : 'MESSAGE SENT\n\nwaiting for a reply…';
     case 'paused':
-      return `PAUSED${runLabel(b)}\n\n${pausedControls(touch)}`;
+      return `PAUSED${runLabel(b)}\n\n${pausedControls(touch, !run?.secret?.waitOut)}`;
     case 'gameover': {
       const level = run ? `\n${levelName(run.route[run.at])}` : '';
       return `GAME OVER${level}\n\nscore ${b.score}${runLabel(b)}${tipText(b)}\n\n${pressTo('retry')}`;
