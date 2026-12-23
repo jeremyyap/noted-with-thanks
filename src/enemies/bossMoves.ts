@@ -153,7 +153,7 @@ const fourQuarters = (a: Arena, level: number): Pattern => {
 const ORDER_GAP = 40;
 /** How high and how low the middle of the spread goes: far enough below the boss that you see its coins coming. */
 const SPREAD_TOP = 410;
-const SPREAD_BOTTOM = 550;
+const SPREAD_BOTTOM = 610;
 
 const COIN = { radius: PART, look: 'coin', tint: finance.second } as const;
 
