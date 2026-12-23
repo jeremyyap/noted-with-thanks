@@ -1,6 +1,6 @@
 import { Container, Particle, ParticleContainer, Rectangle, type Texture } from 'pixi.js';
 import type { BulletPool } from '../bullets/pool';
-import { isPale, lookOf, ORB_LOOKS } from '../bullets/shots';
+import { isFragment, isPale, lookOf, ORB_LOOKS } from '../bullets/shots';
 import { H, W } from '../config';
 import { GLOW_R, TEX_R, type Textures } from './textures';
 
@@ -11,6 +11,8 @@ const BOUNDS = new Rectangle(-50, -50, W + 100, H + 100);
  * the enemy shots and echoes, which are drawn at full strength.
  */
 export const PLAYER_SHOT_ALPHA = 0.28;
+/** Spam's fragments are fainter still (playtest): there are many, they cross the whole screen, and you don't aim them. */
+const FRAGMENT_ALPHA = 0.14;
 
 /** The glow behind a bullet: how far it reaches (its radius times this, plus GLOW_PAD px), and how bright. */
 const GLOW_SCALE = 2.5;
@@ -86,7 +88,7 @@ export class BulletView {
       o.y = b.y;
       o.scaleX = o.scaleY = b.radius / TEX_R;
       o.tint = b.tint;
-      o.alpha = own ? PLAYER_SHOT_ALPHA : 1;
+      o.alpha = !own ? 1 : isFragment(b) ? FRAGMENT_ALPHA : PLAYER_SHOT_ALPHA;
     }
   }
 }

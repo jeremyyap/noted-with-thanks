@@ -26,8 +26,8 @@ const SPIN_RATE = 0.12;
 const EDGE = 0x05060c;
 const EDGE_WIDTH = 0.2;
 
-/** How bright a saved draft is. */
-const SAVED_ALPHA = 0.6;
+/** How bright a saved draft is: fainter than a shot in flight (playtest), as up to 12 sit around the ship. */
+const SAVED_ALPHA = 0.14;
 
 /** Half the side of a square bullet, in radii: as big as its hitbox, give or take the corners. */
 const SQUARE_SIDE = 0.9;
@@ -95,7 +95,6 @@ export class ShotLookView {
       const r = b.radius;
       if (isSquareMark(look)) {
         if (!own) square(g, b, r * (SQUARE_SIDE + EDGE_WIDTH), EDGE, 1);
-        // A saved draft is brighter, so you can see how many you have.
         square(g, b, r * SQUARE_SIDE, b.tint, b.hold > 0 && own ? SAVED_ALPHA : solid);
         const mark = markOf(g, b, facing(b));
         // The player's own are see-through, so they need a darker mark for it to show.
