@@ -33,6 +33,7 @@ import {
   REFLECT_SPEED_SCALE,
   REFLECT_SPREAD,
   makeShield,
+  scoringDamage,
   tickShield,
   reflectSpeed,
   BLITZ_SPEED,
@@ -631,6 +632,26 @@ describe('resilience shield', () => {
     const v = s.value;
     tickShield(s, CX, CY, ctx);
     expect(s.value).toBe(v);
+  });
+
+  it('scores each point of shield once, however often it heals', () => {
+    const { ctx } = setup();
+    const s = makeShield('resilience', 40, 22);
+    let scored = 0;
+    const drain = (damage: number) => {
+      const before = s.value;
+      s.value = Math.max(0, s.value - damage);
+      scored += scoringDamage(s, before - s.value);
+      s.sinceHit = 0;
+    };
+    for (let i = 0; i < 5; i++) {
+      drain(20);
+      for (let t = 0; t < 600; t++) tickShield(s, CX, CY, ctx);
+      expect(s.value).toBe(40);
+      expect(scored).toBeCloseTo(20);
+    }
+    drain(40);
+    expect(scored).toBeCloseTo(40);
   });
 
   it('other shields do not regenerate', () => {

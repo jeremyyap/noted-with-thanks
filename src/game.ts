@@ -36,6 +36,7 @@ import {
   copyEcho,
   finalBurst,
   hitShield,
+  scoringDamage,
   SHIELDS,
   tickShield,
   type HitResult,
@@ -865,7 +866,7 @@ export class Game implements Arena {
     const { enemy: e, result, damage } = hit;
     if (damage > 0) {
       e.flash = 2;
-      this.score += Math.round(damage * 10);
+      this.score += Math.round(scoringDamage(e.shield, damage) * 10);
     }
     if (result === 'burst') this.burstEffect(e);
     this.checkBreak(e);
@@ -1040,7 +1041,7 @@ export class Game implements Arena {
     const color = SHIELDS[e.shield.type].color;
     if (damage > 0) {
       e.flash = 4;
-      this.score += Math.round(damage * 10);
+      this.score += Math.round(scoringDamage(e.shield, damage) * 10);
     }
     if (result === 'reflect') {
       this.fx.ring(hx, hy, 2, 12, 12, color);

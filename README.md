@@ -138,7 +138,7 @@ You start a run with 3 **lives**. Beating Procurement's boss or a department's b
 You start with 3 **bombs**, and losing a life refills them to 3. A bomb clears every enemy bullet and echo on
 screen and makes you invulnerable for 1.5 seconds; it does no damage. Pressing it with nothing to clear doesn't use it up.
 
-**Score**: 10 points for each point of shield drained and some for every enemy destroyed, plus bonuses (`src/run/scoring.ts`), where the stage is 1 for Procurement up to 5 for the Director:
+**Score**: 10 points for each point of shield drained (not again for what a Resilience shield heals) and some for every enemy destroyed, plus bonuses (`src/run/scoring.ts`), where the stage is 1 for Procurement up to 5 for the Director:
 
 - *Perfect wave*: 500 × the stage for losing no life and using no bomb.
 - *Perfect shield*: the same for each of a boss's shield bars.
