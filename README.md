@@ -143,7 +143,7 @@ covers it. Tap to start, **II** to pause. There is no focus on touch screens.
 When the game is drawn small (phones, small windows), its text is drawn larger to stay readable. On narrow screens the mail
 window is hidden and the emails pop up over the game instead: yours, then the reply.
 
-Debug overlay keys: `B` spawn 5,000 bullets · `G` god mode (hits cost nothing, but still flash, sound and are counted at the top) · `N` kill current wave
+Debug overlay keys: `B` spawn 2,500 bullets · `G` god mode (hits cost nothing, but still flash, sound and are counted at the top) · `N` kill current wave
 
 Sandbox (`?sandbox`): `,` `.` shield · `F` formation (single, then each swarm) · `-` `=` Blitz threshold (2–24; one ring
 per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
