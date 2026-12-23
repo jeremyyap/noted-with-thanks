@@ -33,8 +33,8 @@ export const SCHEMES: Record<LevelId, Scheme> = {
   sustainability: { main: GREEN, second: CYAN, third: GOLD },
   /** Highlighter, blue ink, red pen. */
   legal: { main: granularity.color, second: BLUE, third: RED },
-  /** Hearts and sunshine. */
-  hr: { main: synergy.color, second: RED, third: granularity.color },
+  /** Hearts, and good and bad moods. */
+  hr: { main: synergy.color, second: RED, third: BLUE },
   /** A brand's palette. */
   comms: { main: alignment.color, second: CYAN, third: PINK },
   /** Tools, safety orange, water. */
