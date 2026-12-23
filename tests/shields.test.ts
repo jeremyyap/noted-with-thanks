@@ -166,6 +166,20 @@ describe('echo fans', () => {
     }
   });
 
+  it("Broadcast's sprays wide of the player, both ways; Ping's hardly at all", () => {
+    const errors = (w: WeaponDef) =>
+      Array.from({ length: 60 }, (_, seed) => {
+        const { pool, ctx } = setup(seed + 1);
+        PLAIN.onHit(makeShield('plain', 40, 22), shot(pool, w), CX, CY, ctx);
+        return aimError(pool.active[0], ctx.target);
+      });
+    const widest = SHOTS.broadcast.echoSpread!;
+    expect(Math.max(...errors(BROADCAST))).toBeLessThanOrEqual(widest + 1e-9);
+    expect(Math.max(...errors(BROADCAST))).toBeGreaterThan(widest * 0.8);
+    expect(errors(BROADCAST).filter((e) => e > REFLECT_SPREAD).length).toBeGreaterThan(30);
+    expect(Math.max(...errors(PING))).toBeLessThanOrEqual(REFLECT_SPREAD + 1e-9);
+  });
+
   it('Leverage amplifies it', () => {
     const { pool, ctx } = setup();
     LEVERAGE.onHit(makeShield('leverage', 40, 22), shot(pool, BROADCAST), CX, CY, ctx);

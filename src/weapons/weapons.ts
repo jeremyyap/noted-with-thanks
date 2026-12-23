@@ -179,7 +179,7 @@ export const PROS_CONS: Record<WeaponId, { pros: string[]; cons: string[] }> = {
     cons: ['low damage per shot', 'hits only what is straight ahead'],
   },
   broadcast: {
-    pros: ['wide fan hits whole groups', 'pushback comes back as single bullets'],
+    pros: ['wide fan hits whole groups', 'pushback sprays wide, not straight at you'],
     cons: ['every pellet that hits gets pushback', 'fewer hits from far away'],
   },
   payload: {
