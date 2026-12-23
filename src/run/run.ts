@@ -62,11 +62,11 @@ export const FACE_TO_FACE = { damage: 0.4, near: 60, far: 300 };
 /** Behind their back: extra damage to enemies below you. */
 export const BEHIND_DAMAGE = 0.4;
 /** Strongly worded email: extra damage, and how much bigger your shots and their pushback get. */
-export const STRONGLY_WORDED = { damage: 0.2, size: 1.5 };
+export const STRONGLY_WORDED = { damage: 0.2, size: 1.25 };
 /** Work-life balance: slower pushback for less damage. */
 export const WORK_LIFE = { damage: -0.1, echoSpeed: 0.75 };
-/** Multitasking: extra damage, and how long each weapon lasts before the next (ticks). */
-export const MULTITASKING = { damage: 0.3, ticks: 240 };
+/** Multitasking: extra damage after you switch weapons, for how long, and how long a weapon must have been put away to earn it (ticks). See juggle.ts. */
+export const MULTITASKING = { damage: 0.2, ticks: 240, rest: 240 };
 
 export interface UpgradeDef {
   name: string;
@@ -89,10 +89,10 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
   behindTheirBack: { name: 'Behind their back', blurb: '+40% damage to enemies below you', max: 1 },
   stronglyWorded: {
     name: 'Strongly worded email',
-    blurb: '+20% damage and 50% bigger shots, but 50% bigger pushback',
+    blurb: '+20% damage and 25% bigger shots, but 25% bigger pushback',
     max: 1,
-    pros: ['20% more damage', 'your shots are 50% bigger'],
-    cons: ['their pushback is 50% bigger too'],
+    pros: ['20% more damage', 'your shots are 25% bigger'],
+    cons: ['their pushback is 25% bigger too'],
   },
   workLife: {
     name: 'Work-life balance',
@@ -103,10 +103,10 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
   },
   multitasking: {
     name: 'Multitasking',
-    blurb: '+30% damage, but your weapons take turns on their own',
+    blurb: `+20% damage for ${MULTITASKING.ticks / 60} seconds after you switch weapons`,
     max: 1,
-    pros: ['30% more damage'],
-    cons: ["you can't choose your weapon", `they take turns, ${MULTITASKING.ticks / 60} seconds each`],
+    pros: [`20% more damage for ${MULTITASKING.ticks / 60} seconds after you switch weapons`],
+    cons: [`only for a weapon you have put away for ${MULTITASKING.rest / 60} seconds`],
   },
   reorg: { name: 'Reorg', blurb: 'swaps a level 1 weapon for a random one at the top level', max: 1 },
 };
@@ -217,7 +217,7 @@ function upgradeChoices(run: Run, rng: Rng): Card[] {
       if (from && to) cards.push({ kind: 'upgrade', upgrade, swap: { from, to } });
       continue;
     }
-    // With a single weapon there is nothing to take turns with.
+    // With a single weapon there is nothing to switch to.
     if (upgrade === 'multitasking' && run.weapons.length < 2) continue;
     if ((run.upgrades[upgrade] ?? 0) < UPGRADES[upgrade].max) cards.push({ kind: 'upgrade', upgrade });
   }
@@ -262,6 +262,34 @@ export function applyCard(run: Run, card: Card): void {
   }
 }
 
+/** Cards you take in a level: one after each section but the last, and one after its boss. */
+const CARDS_PER_LEVEL = 4;
+
+/** The level to start at, from `?level=4` in the page URL (2 to 5, the Director); 1 without it. */
+export function levelFromUrl(search: string): number {
+  const n = Number(new URLSearchParams(search).get('level'));
+  return Number.isInteger(n) && n >= 2 && n <= DEPARTMENTS_PER_RUN + 2 ? n : 1;
+}
+
+/** The upgrades to have when starting at a later level, from `&cards=multitasking,stronglyWorded` in the page URL. */
+export function cardsFromUrl(search: string): UpgradeId[] {
+  const asked = (new URLSearchParams(search).get('cards') ?? '').split(',');
+  return UPGRADE_IDS.filter((u) => u !== 'reorg' && asked.includes(u));
+}
+
+/**
+ * Starts a new run at a later level (from 1), with cards taken at random for the ones before it: a
+ * weapon, and all that follow but the last, which is still to choose. The upgrades in `wanted` are
+ * among them (with a second weapon, which some need).
+ */
+export function skipTo(run: Run, level: number, rng: Rng, wanted: readonly UpgradeId[] = []): void {
+  run.at = level - 1;
+  const first = startingOffer(rng).slice(0, wanted.length ? 2 : 1);
+  const sure = [...first, ...wanted.map((upgrade): Card => ({ kind: 'upgrade', upgrade }))];
+  for (const card of sure) applyCard(run, card);
+  for (let i = sure.length; i < run.at * CARDS_PER_LEVEL; i++) applyCard(run, offerCards(run, rng)[0]);
+}
+
 export function weaponName(id: WeaponId): string {
   return WEAPONS.find((w) => w.id === id)!.name;
 }
@@ -283,8 +311,8 @@ export function cardText(run: Run, card: Card): [string, string] {
   return [run.weapons.length ? `New weapon: ${def.name}` : def.name, def.blurb];
 }
 
-/** Damage multiplier for a shot as it is fired: the weapon's level, and upgrades that don't depend on what it hits. */
-export function damageScale(run: Run | null, w: WeaponId, still = false): number {
+/** Damage multiplier for a shot as it is fired: the weapon's level, and upgrades that don't depend on what it hits. `switched`: Multitasking's bonus is running. */
+export function damageScale(run: Run | null, w: WeaponId, still = false, switched = false): number {
   if (!run) return 1;
   const u = run.upgrades;
   return (
@@ -293,7 +321,7 @@ export function damageScale(run: Run | null, w: WeaponId, still = false): number
     (still ? STILL_DAMAGE * (u.focusTime ?? 0) : MOVING_DAMAGE * (u.hotDesking ?? 0)) +
     (u.stronglyWorded ? STRONGLY_WORDED.damage : 0) +
     (u.workLife ? WORK_LIFE.damage : 0) +
-    (u.multitasking ? MULTITASKING.damage : 0)
+    (u.multitasking && switched ? MULTITASKING.damage : 0)
   );
 }
 
@@ -328,8 +356,8 @@ export function shotSize(run: Run | null): number {
   return run?.upgrades.stronglyWorded ? STRONGLY_WORDED.size : 1;
 }
 
-/** Whether your weapons take turns on their own (Multitasking). */
-export function takesTurns(run: Run | null): boolean {
+/** Whether switching weapons earns extra damage (Multitasking). */
+export function multitasks(run: Run | null): boolean {
   return !!run?.upgrades.multitasking;
 }
 

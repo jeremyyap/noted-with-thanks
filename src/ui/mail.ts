@@ -24,8 +24,8 @@ export type GameEvent =
   | { type: 'picked' }
   /** You have more or fewer bombs: one was used, or losing a life refilled them. */
   | { type: 'bombs' }
-  /** Multitasking moved on to your next weapon. */
-  | { type: 'turn' }
+  /** Multitasking: which weapons are lit changed (see Game.litWeapons). */
+  | { type: 'lit' }
   | { type: 'clear' }
   | { type: 'gameover'; id: LevelId | null };
 

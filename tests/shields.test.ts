@@ -27,9 +27,11 @@ import {
   ALIGNMENT,
   copyEcho,
   DISRUPTION,
+  DISRUPTION_SPEED,
   GRANULARITY,
   GRANULARITY_COUNT,
   GRANULARITY_SPEED,
+  REFLECT_SPEED_SCALE,
   REFLECT_SPREAD,
   makeShield,
   tickShield,
@@ -362,18 +364,18 @@ describe('new shot type echoes', () => {
   it('a seeker echo stops chasing enemies and homes on the player instead', () => {
     const { pool, ctx } = setup();
     const b = shot(pool, CHASER);
-    expect(b.turnRate).toBe(SHOTS.chaser.homing!.turnRate);
+    expect(b.turnRadius).toBe(SHOTS.chaser.homing!.turnRadius);
     PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
     expect(b.faction).toBe('enemy');
-    expect(b.turnRate).toBe(SHOTS.chaser.echoHoming!.turnRate);
-    expect(b.homeTicks).toBe(SHOTS.chaser.echoHoming!.ticks);
+    expect(b.turnRadius).toBe(SHOTS.chaser.echoHoming!.turnRadius);
+    expect(b.homeDist).toBe(SHOTS.chaser.echoHoming!.dist);
   });
 
   it('other echoes do not home', () => {
     const { pool, ctx } = setup();
     const b = shot(pool, PING);
     PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
-    expect(b.homeTicks).toBe(0);
+    expect(b.homeDist).toBe(0);
   });
 
   it('a saved draft that an enemy flies into comes back like any shot', () => {
@@ -649,7 +651,7 @@ describe('disruption shield', () => {
     expect(b.y).toBeLessThan(CY - 22); // placed above the shield
     expect(b.wraps).toBe(1);
     expect(b.sideWraps).toBe(1);
-    expect(b.speed()).toBeCloseTo(echoSpeed('ping'));
+    expect(b.speed()).toBeCloseTo(echoSpeed('ping') * DISRUPTION_SPEED);
   });
 
   it('keeps an angled shot angled', () => {
@@ -721,17 +723,18 @@ describe('homing echoes', () => {
     const { pool, ctx } = setup();
     const b = shot(pool, CHASER);
     PLAIN.onHit(makeShield('plain', 40, 22), b, CX, CY, ctx);
-    expect(b.turnRate).toBeCloseTo(h.turnRate);
-    expect(b.homeTicks).toBe(h.ticks);
+    expect(b.turnRadius).toBe(h.turnRadius);
+    expect(b.homeDist).toBe(h.dist);
     expect(Math.hypot(b.homeDX, b.homeDY)).toBe(0);
   });
 
-  it('slower Granularity echoes turn in proportion to their speed and home for longer', () => {
+  it('slower Granularity echoes home along the same curve, over the same distance', () => {
     const { pool, ctx } = setup();
     GRANULARITY.onHit(makeShield('granularity', 40, 22), shot(pool, CHASER), CX, CY, ctx);
     for (const e of pool.active.slice(0, pool.count)) {
-      expect(e.turnRate).toBeCloseTo(h.turnRate * GRANULARITY_SPEED);
-      expect(e.homeTicks).toBe(Math.round(h.ticks / GRANULARITY_SPEED));
+      expect(e.speed()).toBeCloseTo(CHASER.bullet.speed * REFLECT_SPEED_SCALE * GRANULARITY_SPEED);
+      expect(e.turnRadius).toBe(h.turnRadius);
+      expect(e.homeDist).toBe(h.dist);
     }
   });
 

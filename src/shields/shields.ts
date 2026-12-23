@@ -92,7 +92,7 @@ export interface ShieldDef {
 }
 
 export const LEVERAGE_SIZE = 1.8;
-export const LEVERAGE_SPEED = 1.15;
+export const LEVERAGE_SPEED = 1.2;
 export const LEVERAGE_MAX_RADIUS = 26;
 export const BLITZ_THRESHOLD = 12;
 /** Bullets in each ring. */
@@ -220,7 +220,7 @@ function drain(s: Shield, b: Bullet, ctx: ShieldCtx): boolean {
 }
 
 export interface ReflectOptions {
-  /** Multiplies the echo's speed (Leverage: faster, Granularity: slower). */
+  /** Multiplies the echo's speed (Leverage: faster, Granularity and Disruption: slower). */
   speedScale?: number;
   /** Replaces the shot type's echo fan (Granularity: many bullets for every shot). */
   fan?: { count: number; gap: number };
@@ -366,21 +366,10 @@ export function copyEcho(
  * player homing stops; a type with echoHoming homes on the player instead.
  */
 function armEcho(e: Bullet): void {
-  const def = e.shot ? SHOTS[e.shot] : null;
-  const h = def?.echoHoming;
+  const h = e.shot ? SHOTS[e.shot].echoHoming : undefined;
   e.homeDX = e.homeDY = 0;
-  if (h && def) {
-    // echoHoming is tuned for a plain echo. A slower or faster echo turns in
-    // proportion to its speed, so it curves the same way (and homes over the same
-    // distance), just slower or faster: the replay rule applied to homing.
-    const plain = reflectSpeed(def.spec.speed);
-    const k = plain > 0 ? Math.hypot(e.vx, e.vy) / plain : 1;
-    e.turnRate = h.turnRate * k;
-    e.homeTicks = k > 0 ? Math.round(h.ticks / k) : h.ticks;
-  } else {
-    e.turnRate = 0;
-    e.homeTicks = 0;
-  }
+  e.turnRadius = h?.turnRadius ?? 0;
+  e.homeDist = h?.dist ?? 0;
 }
 
 /**
@@ -429,8 +418,8 @@ function copyOf(src: Bullet, pool: BulletPool): Bullet | null {
   b.shot = src.shot;
   b.tint = src.tint;
   b.emit = src.emit;
-  b.turnRate = src.turnRate;
-  b.homeTicks = src.homeTicks;
+  b.turnRadius = src.turnRadius;
+  b.homeDist = src.homeDist;
   b.anchor = src.anchor;
   b.anchorX = src.anchorX;
   b.anchorY = src.anchorY;
@@ -658,6 +647,9 @@ export const RESILIENCE: ShieldDef = {
   },
 };
 
+/** Speed of Disruption's echoes, relative to a plain reflection. */
+export const DISRUPTION_SPEED = 0.8;
+
 /**
  * Disruption: sends the shot on the way it was going, out the far side, slowed. It
  * leaves the top of the screen and comes back in from the bottom, behind you. Before
@@ -671,7 +663,7 @@ export const DISRUPTION: ShieldDef = {
     if (!drain(s, b, ctx)) return 'locked';
     b.wraps = 1;
     b.sideWraps = 1;
-    reflectAtTarget(b, cx, cy, s, this.color, ctx, { through: true });
+    reflectAtTarget(b, cx, cy, s, this.color, ctx, { through: true, speedScale: DISRUPTION_SPEED });
     return 'reflect';
   },
 };

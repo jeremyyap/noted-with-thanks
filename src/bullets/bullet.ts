@@ -57,11 +57,12 @@ export class Bullet {
   tint = 0xffffff;
 
   /**
-   * Homing: turns toward its target by up to turnRate radians a tick, for homeTicks
-   * more ticks. Player shots home on the nearest enemy, enemy bullets on the player.
+   * Homing: turns toward its target along a circle of radius turnRadius (px) at the tightest,
+   * for homeDist more px of flight (0 = not homing). Both are distances, so its path doesn't
+   * depend on its speed. Player shots home on the nearest enemy, enemy bullets on the player.
    */
-  turnRate = 0;
-  homeTicks = 0;
+  turnRadius = 0;
+  homeDist = 0;
   /** Enemy bullets home on the player plus this offset (fanned echoes keep their spread). */
   homeDX = 0;
   homeDY = 0;
@@ -139,7 +140,7 @@ export class Bullet {
     this.shot = null;
     this.tint = 0xffffff;
     this.emit = null;
-    this.turnRate = this.homeTicks = 0;
+    this.turnRadius = this.homeDist = 0;
     this.homeDX = this.homeDY = 0;
     this.anchor = null;
     this.anchorX = this.anchorY = 0;

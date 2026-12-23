@@ -58,8 +58,8 @@ describe('weapons', () => {
     expect(shots).toHaveLength(1);
     const [b] = shots;
     expect(b.vx).toBeCloseTo(0);
-    expect(b.turnRate).toBe(SHOTS.chaser.homing!.turnRate);
-    expect(b.homeTicks).toBe(SHOTS.chaser.homing!.ticks);
+    expect(b.turnRadius).toBe(SHOTS.chaser.homing!.turnRadius);
+    expect(b.homeDist).toBe(SHOTS.chaser.homing!.dist);
     expect(b.speed()).toBeLessThan(PING.bullet.speed);
   });
 

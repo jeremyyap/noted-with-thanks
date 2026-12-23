@@ -47,6 +47,7 @@ import { demoFromUrl, emitterDemo, practice, practiceShieldFromUrl } from './sta
 import { bossGallery, bossGalleryFromUrl } from './stage/bosses';
 import { waveGallery, waveGalleryFromUrl } from './stage/waveGallery';
 import { Sandbox, sandboxFromUrl } from './stage/sandbox';
+import { trialEchoScale, trialFromUrl, trialLabel } from './stage/trial';
 import { MAX_DRAFTS, savedDrafts, sendDrafts } from './weapons/drafts';
 import { SEND_COOLDOWN, WEAPONS, type WeaponId } from './weapons/weapons';
 import {
@@ -59,19 +60,22 @@ import {
   hitBonus,
   levelName,
   MAX_LEVEL,
-  MULTITASKING,
   newRun,
   offerCards,
   shotSize,
   startingOffer,
   STILL_AFTER,
-  takesTurns,
   weaponName,
   DEMO,
+  levelFromUrl,
+  multitasks,
+  cardsFromUrl,
   levelsToPlay,
+  skipTo,
   type Card,
   type Run,
 } from './run/run';
+import { Juggle } from './run/juggle';
 import { pickTip, type Tip } from './run/tips';
 import { levelScript } from './stage/levels';
 import type { GameEvent } from './ui/mail';
@@ -82,6 +86,8 @@ const OFFSCREEN = 40;
 /** Extra room a returning bullet gets off screen before it is dropped. */
 const RETURN_OFFSCREEN = 600;
 const SEED = 1234;
+/** Ticks the ship blinks after a hit in god mode, before the next one counts. */
+const GOD_HIT_TICKS = 30;
 /** Set once a player has chosen their first weapon in a run, so later runs offer random weapons. */
 const PLAYED_KEY = 'noted-with-thanks.played';
 
@@ -154,15 +160,20 @@ export class Game implements Arena {
   /** Final bursts of emptied Blitz shields, firing their rings where the enemy was; each is kept for FINAL_BURST ticks. */
   private finalBursts: { shield: Shield; x: number; y: number; t: number }[] = [];
   private stage: Script | null = null;
+  /** Speeds being tried out, if the page's address asks for any. */
+  private trial = trialFromUrl(window.location.search);
   private shieldCtx: ShieldCtx = {
     pool: this.pool,
     rng: this.rng,
     target: this.player,
+    echoScale: trialEchoScale(this.trial),
     echoes: [],
   };
   private state: State = 'title';
   private debug = new DebugOverlay();
   private god = false;
+  /** Hits god mode has let you off since it was turned on. */
+  private godHits = 0;
   private tickCount = 0;
   private score = 0;
   /** The tip on the game over screen; kept afterwards so the next one differs. */
@@ -177,8 +188,10 @@ export class Game implements Arena {
   private run: Run | null = null;
   /** Ticks since the ship last moved. */
   private stillFor = 0;
-  /** Ticks left of the current weapon's turn (Multitasking). */
-  private turnTicks = MULTITASKING.ticks;
+  /** What you switched to and when, for Multitasking. */
+  private juggle = new Juggle();
+  /** The weapons last reported as lit (see litWeapons). */
+  private lit = '';
   /** While state is 'pick': whether the request form is open (it waits until you press Reply). */
   private formOpen = false;
   /** The cards on offer while state is 'pick'. */
@@ -224,6 +237,7 @@ export class Game implements Arena {
     /** Told about the run's progress (the mail client follows it). */
     private onEvent: (e: GameEvent) => void = () => {},
   ) {
+    this.pool.enemyPace = this.trial?.bullets ?? 1;
     const tex = makeTextures(app.renderer);
     this.bulletView = new BulletView(this.pool, tex);
     this.lanceView = new LanceView(this.pool);
@@ -270,6 +284,8 @@ export class Game implements Arena {
     this.player = createPlayer();
     this.shieldCtx.target = this.player;
     this.score = 0;
+    this.godHits = 0;
+    this.juggle = new Juggle();
     this.captionTicks = 0;
     this.clearIn = -1;
     this.fx.clear();
@@ -313,6 +329,15 @@ export class Game implements Arena {
     this.run = newRun(this.rng);
     this.stage = null;
     this.onEvent({ type: 'run', item: this.run.item, route: this.run.route });
+    const level = levelFromUrl(search);
+    if (level > 1) {
+      skipTo(this.run, level, this.rng, cardsFromUrl(search));
+      this.player.weapon = weaponIndex(this.run.weapons[0]);
+      // One for each boss before it.
+      this.player.lives += level - 1;
+      this.offer(offerCards(this.run, this.rng));
+      return;
+    }
     this.offer(startingOffer(this.rng, !hasPlayed()));
   }
 
@@ -348,7 +373,6 @@ export class Game implements Arena {
     // Reorg may have taken the weapon in hand: its replacement takes over.
     const swap = card.kind === 'upgrade' ? card.swap : undefined;
     if (swap && this.player.weapon === weaponIndex(swap.from)) this.player.weapon = weaponIndex(swap.to);
-    this.turnTicks = MULTITASKING.ticks;
     if (first && card.kind === 'weapon') {
       this.player.weapon = weaponIndex(card.weapon);
       markPlayed();
@@ -387,10 +411,15 @@ export class Game implements Arena {
     this.onEvent({ type: 'typing', progress: p });
   }
 
+  /** Multiplies every echo's speed: the run's upgrades, and the trial if there is one. */
+  private echoScale(): number {
+    return echoSpeedScale(this.run) * trialEchoScale(this.trial);
+  }
+
   /** What the run's upgrades do to pushback. */
   private applyRunStats(): void {
     const run = this.run!;
-    this.shieldCtx.echoScale = echoSpeedScale(run);
+    this.shieldCtx.echoScale = this.echoScale();
     this.shieldCtx.shotSize = shotSize(run);
     this.shieldCtx.filtered = filteredChance(run);
   }
@@ -434,9 +463,10 @@ export class Game implements Arena {
     return WEAPONS.map((w) => this.run?.levels[w.id] ?? 1);
   }
 
-  /** While weapons take turns (Multitasking): the one whose turn it is, an index into WEAPONS. Else null. */
-  turnWeapon(): number | null {
-    return takesTurns(this.run) ? this.player.weapon : null;
+  /** With Multitasking: the weapons that have its bonus or would if you switched to them, as indices into WEAPONS. Else null. */
+  litWeapons(): number[] | null {
+    if (!multitasks(this.run)) return null;
+    return this.loadout().filter((w) => (w === this.player.weapon ? this.juggle.active : this.juggle.rested(WEAPONS[w].id) === 1));
   }
 
   /** Pauses or resumes play (P, Escape, or the pause button on touch screens). */
@@ -504,7 +534,7 @@ export class Game implements Arena {
     if (input.wasPressed('Minus')) (sb.stepThreshold(-1), (restart = true));
     if (input.wasPressed('Equal')) (sb.stepThreshold(1), (restart = true));
     if (input.wasPressed('KeyR')) restart = true;
-    if (input.wasPressed('KeyG')) this.god = !this.god;
+    if (input.wasPressed('KeyG')) this.toggleGod();
     if (restart) this.restartSandbox();
   }
 
@@ -676,21 +706,21 @@ export class Game implements Arena {
     const before = p.weapon;
     const own = this.loadout();
     const at = Math.max(0, own.indexOf(p.weapon));
-    if (takesTurns(this.run)) {
-      // Multitasking: no choosing. Every touch button fires whichever weapon's turn it is.
-      if (--this.turnTicks <= 0) {
-        this.turnTicks = MULTITASKING.ticks;
-        p.weapon = own[(at + 1) % own.length];
-        this.onEvent({ type: 'turn' });
-      }
-    } else {
-      for (let i = 0; i < own.length; i++) if (input.wasPressed(`Digit${i + 1}`)) p.weapon = own[i];
-      if (input.wasPressed('KeyQ')) p.weapon = own[(at + own.length - 1) % own.length];
-      if (input.wasPressed('KeyE')) p.weapon = own[(at + 1) % own.length];
-      // Holding a weapon's touch button switches to it (and fires, below).
-      if (this.touchFire !== null && own.includes(this.touchFire)) p.weapon = this.touchFire;
+    for (let i = 0; i < own.length; i++) if (input.wasPressed(`Digit${i + 1}`)) p.weapon = own[i];
+    if (input.wasPressed('KeyQ')) p.weapon = own[(at + own.length - 1) % own.length];
+    if (input.wasPressed('KeyE')) p.weapon = own[(at + 1) % own.length];
+    // Holding a weapon's touch button switches to it (and fires, below).
+    if (this.touchFire !== null && own.includes(this.touchFire)) p.weapon = this.touchFire;
+    this.juggle.step();
+    if (p.weapon !== before) {
+      this.juggle.switched(WEAPONS[before].id, WEAPONS[p.weapon].id);
+      this.sfx.play('switch', this.tickCount);
     }
-    if (p.weapon !== before) this.sfx.play('switch', this.tickCount);
+    const lit = this.litWeapons()?.join() ?? '';
+    if (lit !== this.lit) {
+      this.lit = lit;
+      this.onEvent({ type: 'lit' });
+    }
 
     if (p.fireTimer > 0) p.fireTimer--;
     // Fires while a key is held, or a weapon's touch button.
@@ -712,7 +742,7 @@ export class Game implements Arena {
 
   /** Damage multiplier of a shot fired now. */
   private firePower(w: WeaponId): number {
-    return damageScale(this.run, w, this.stillFor >= STILL_AFTER);
+    return damageScale(this.run, w, this.stillFor >= STILL_AFTER, this.juggle.active);
   }
 
   /** Extra damage for hitting this enemy from where you are now. */
@@ -824,7 +854,7 @@ export class Game implements Arena {
     // the beam is still on.
     // So it does if the Spam filter stopped them all, once they would have broken off.
     const { echoMax } = SHOTS.stream.beam!;
-    const life = Math.ceil(echoMax / (reflectSpeed(SHOTS.stream.spec.speed) * echoSpeedScale(this.run)));
+    const life = Math.ceil(echoMax / (reflectSpeed(SHOTS.stream.spec.speed) * this.echoScale()));
     const stopped = !e.lances.length && !!this.shieldCtx.filtered && e.shield.type !== 'blitz' && e.beamTicks % life === 0;
     if (full || stopped) this.startLance(e);
   }
@@ -862,7 +892,7 @@ export class Game implements Arena {
   /** Flying into an enemy costs a life, as a bullet does. */
   private touchEnemies(): void {
     const p = this.player;
-    if (p.invuln > 0 || this.god) return;
+    if (p.invuln > 0) return;
     const hitR = PLAYER.hitbox;
     if (this.enemies.some((e) => touches(e, p.x, p.y, hitR))) this.playerHit();
   }
@@ -873,7 +903,7 @@ export class Game implements Arena {
     for (let i = pool.count - 1; i >= 0; i--) {
       const b = pool.active[i];
       // A Disruption echo holds its homing until it has wrapped, so it flies off the top first.
-      if (b.homeTicks > 0 && b.wraps === 0) {
+      if (b.homeDist > 0 && b.wraps === 0) {
         // Player shots home on the nearest enemy; enemy bullets on the player, plus
         // their own offset if they're in a fan.
         if (b.faction === 'player') {
@@ -900,7 +930,7 @@ export class Game implements Arena {
       // Spam echoes burst in mid-air into a ring that flies to the screen edge.
       if (b.fuse > 0 && b.shot) {
         const burst = SHOTS[b.shot].echoBurst;
-        if (burst && tickFuse(b, pool, burst, W, H, this.rng, shotSize(this.run), echoSpeedScale(this.run))) continue;
+        if (burst && tickFuse(b, pool, burst, W, H, this.rng, shotSize(this.run), this.echoScale())) continue;
       }
       if (b.arming > 0) b.arming--;
       if (b.life > 0 && --b.life === 0) {
@@ -920,11 +950,11 @@ export class Game implements Arena {
       }
       if (b.faction === 'player') {
         this.hitShields(b);
-      } else if (p.invuln === 0 && !this.god && canHit(b)) {
+      } else if (p.invuln === 0 && canHit(b)) {
         const r = b.radius + hitR;
         if (distSqToBullet(b, p.x, p.y) < r * r) {
           this.playerHit();
-          return; // the pool was cleared; stop iterating it
+          if (!this.god) return; // the pool was cleared; stop iterating it
         }
       }
     }
@@ -1048,11 +1078,17 @@ export class Game implements Arena {
 
   private playerHit(): void {
     const p = this.player;
-    const alive = loseLife(p);
     this.fx.ring(p.x, p.y, 4, 120, 40, 0xffffff, 3);
     this.fx.ring(p.x, p.y, 4, 70, 30, 0xff6b8a, 2);
     this.grid.field.push(p.x, p.y, 4);
     this.sfx.play('hit', this.tickCount);
+    if (this.god) {
+      // Only shown and counted; the bullets fly on.
+      this.godHits++;
+      p.invuln = GOD_HIT_TICKS;
+      return;
+    }
+    const alive = loseLife(p);
     // Clear every enemy and reflected bullet so the respawn is fair.
     this.clearEnemyBullets();
     if (alive) this.onEvent({ type: 'bombs' });
@@ -1063,10 +1099,15 @@ export class Game implements Arena {
     }
   }
 
+  private toggleGod(): void {
+    this.god = !this.god;
+    this.godHits = 0;
+  }
+
   private debugKeys(): void {
     const input = this.input;
     if (input.wasPressed('KeyB')) this.stress();
-    if (input.wasPressed('KeyG') && !this.sandbox) this.god = !this.god;
+    if (input.wasPressed('KeyG') && !this.sandbox) this.toggleGod();
     if (input.wasPressed('KeyN')) this.enemies.forEach((e) => (e.alive = false));
   }
 
@@ -1093,7 +1134,7 @@ export class Game implements Arena {
     switch (this.state) {
       case 'title':
         if (this.sandbox) return `SANDBOX\n\nTry any shield against any shot.\nTargets don't attack; you are invincible.\n\n${this.pressTo('start')}`;
-        return `NOTED WITH THANKS${DEMO ? '\n· demo ·' : ''}\n\nYour shots bounce off their shields.\nPick the weapon whose pushback you can dodge.\n\n${this.touchHints ? TOUCH_CONTROLS : CONTROLS}\n\n${this.pressTo('start')}`;
+        return `NOTED WITH THANKS${DEMO ? '\n· demo ·' : ''}${this.trial ? `\n${trialLabel(this.trial)}` : ''}${levelFromUrl(window.location.search) > 1 ? `\nstarting at level ${levelFromUrl(window.location.search)}` : ''}\n\nYour shots bounce off their shields.\nPick the weapon whose pushback you can dodge.\n\n${this.touchHints ? TOUCH_CONTROLS : CONTROLS}\n\n${this.pressTo('start')}`;
       case 'pick':
         // The choice is shown in a dialog window on the page (see ui/choice.ts), once you reply.
         return this.formOpen ? '' : this.touchHints ? 'NEW EMAIL' : 'NEW EMAIL\n\nread it, then press Reply\n(or Z)';
@@ -1168,12 +1209,16 @@ export class Game implements Arena {
       weapon: p.weapon,
       loadout: this.loadout(),
       levels: this.weaponLevels(),
-      turnLeft: this.state !== 'title' && takesTurns(this.run) ? Math.ceil((this.turnTicks / MULTITASKING.ticks) * 60) / 60 : 0,
+      // In steps, so it isn't redrawn every frame.
+      bars: playing && multitasks(this.run)
+        ? this.loadout().map((w) => Math.floor((w === p.weapon ? this.juggle.share : this.juggle.rested(WEAPONS[w].id)) * 60) / 60)
+        : [],
       banner: this.banner(),
       caption: this.state === 'playing' && this.captionTicks > 0 ? this.captionText : '',
       status: this.sandbox && playing
         ? `${this.sandbox.label(WEAPONS[p.weapon].name)}\n1-${WEAPONS.length} shot  , . shield  F formation  - = burst  R reset  G god ${this.god ? 'ON' : 'off'}`
         : '',
+      note: this.god && playing ? `god mode · hits ${this.godHits}` : '',
     });
     this.debug.update({
       fps: this.app.ticker.FPS,

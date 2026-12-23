@@ -241,7 +241,7 @@ describe('swarm attacks', () => {
     for (const b of shots) {
       expect(b.radius).toBe(4);
       expect(b.motion).toBe('straight');
-      expect(b.homeTicks).toBe(0);
+      expect(b.homeDist).toBe(0);
       expect(b.bounciness).toBe(0);
       expect(b.emit).toBeNull();
       expect(lookOf(b)).toBeUndefined();

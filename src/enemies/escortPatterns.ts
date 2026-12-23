@@ -189,12 +189,12 @@ export const sprinkler = repeat((a, e) => {
   }
 });
 
-/** Internal Audit: two shots that come round either side and follow you for six seconds, then fly on, leaving a sparse trail of hollow ones that wait, then slowly drift away. */
+/** Internal Audit: two shots that come round either side and follow you for about 650 px (six seconds), then fly on, leaving a sparse trail of hollow ones that wait, then slowly drift away. */
 export const shadower = repeat((a, e) =>
   fan(a, e, angleTo(a, e), 2, 2.2, 1.8, {
     radius: 12,
-    turnRate: 0.011,
-    homeTicks: 360,
+    turnRadius: 163.6,
+    homeDist: 648,
     emit: { shape: 'ring', count: 1, every: 36, times: 10, turn: 2.4, child: { speed: 0.05, motion: 'accel', accel: 0.008, maxSpeed: 1, hold: 180, radius: PART, look: 'ring' } },
   }),
 );

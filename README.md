@@ -9,15 +9,16 @@ drains a shield, and the shield sends something back:
 |---|---|---|
 | Plain | solid blue ring | your shot, aimed back at you (with a little spread) and slowed |
 | Alignment | magenta double ring | your shot, like Plain; it also copies every echo an enemy within 110 px sends, firing it at you from its own position |
-| Leverage | double red ring | your shot, aimed back at you, 1.8× bigger and a bit faster |
+| Leverage | double red ring | your shot, aimed back at you, 1.8× bigger and 20% faster |
 | Blitz | dashed blue ring | nothing, until it has stored its threshold (12 by default, set per enemy); then one ring of 12 per 4 damage of threshold (3 at 12), in quick succession, built from the shot that set it off. Its size is rounded up to a whole number of bursts, so the hit that empties it always sets off a final one |
 | Granularity | thick, slowly breathing yellow ring | 5 slow bullets fanned at you, for every shot |
 | Resilience | green ring; inner ring pulses while healing | your shot, like Plain; heals 15%/s after 1 s without being hit |
-| Disruption | solid orange ring; the bottom of the screen glows orange while one is out | your shot carries on upward, off the top, and comes back in from the bottom; before that, one that leaves by a side comes back in from the other, once |
+| Disruption | solid orange ring; the bottom of the screen glows orange while one is out | your shot carries on upward, 20% slower than other echoes, off the top, and comes back in from the bottom; before that, one that leaves by a side comes back in from the other, once |
 | Synergy | violet ring with a pulsing outer ring | your shot, like Plain; enemies within 110 px, tethered to it, take only 25% damage while it lives |
 
 In the game's text, echoes are called **pushback**; these notes and the code still say echo.
 
+Echoes fly at 40% of the shot's speed, times 1.2 from Leverage, 0.8 from Disruption and 0.5 from Granularity.
 Every echo replays your shot's flight, just slower: the same path, curve and wobble at
 the echo's speed (a Payload echo weaves as widely as the Payload did).
 
@@ -36,7 +37,7 @@ So the weapon you pick decides what you'll have to dodge:
 | 1 Ping | the fastest bullet; reliable but lowest damage | single bullets, the quickest echoes (3.5) |
 | 2 Broadcast | 5-way fan with a bigger, stronger centre pellet drawn as a hollow ring; up close all 5 land | only the centre pellet echoes, as a 5-way fan like its own (8° apart); the side pellets just drain shields (and charge no Blitz burst); burst-ring spokes are 5-way fans |
 | 3 Payload | slow, very big (thick dark rim), weaves 30 px either way | as big, weaving as widely, but slow and readable |
-| 4 Chaser | one big, slow homing shot with a comet tail; easy to aim | as big, homes on you gently for about 1.3 s |
+| 4 Chaser | one big, slow homing shot with a comet tail; easy to aim | as big, homes on you gently for its first 160 px |
 | 5 Draft | hold fire to save emails in the air around you (one every 8 ticks, up to 12); let go, or save the twelfth, and they are all sent, each straight at the enemy nearest to it, in front or behind, skipping any that the others will finish off | single bullets aimed loosely at you (up to 20° off), all in one wave too wide for one sidestep |
 | 6 Spam | two big studded mines, one forward and one backward; they burst on impact into 6 fragments that fly on to the edge of the screen, draining shields without ever being reflected; one that hits nothing bursts at the top or bottom of the screen, its fragments fanned back in; for groups | echoes go back the way the shell came (at you from the front; from behind, up past you and maybe off the top and in from the bottom; Disruption sends them straight on), and each bursts after a random 90–380 px into a ring of 6 that flies to the screen edge (a Blitz ring bursts all at once) |
 | 7 Stream | continuous beam to the first shield in line | a lance that leaves as soon as the beam does damage and keeps growing while you hold it on, from 80 px at the shortest up to 200; Blitz fires rings of lances whose length scales with its threshold, within the same limits |
@@ -78,9 +79,9 @@ of three cards: a weapon (a new one, up to 3, or a level up,
 | Spam filter | 3 | 10% of echo bullets never appear |
 | Face to face | 1 | +40% damage within 60 px of the shield you hit, fading to nothing at 300 px |
 | Behind their back | 1 | +40% damage to enemies below you |
-| Strongly worded email | 1 | +20% damage and shots 50% bigger, but so are their echoes |
+| Strongly worded email | 1 | +20% damage and shots 25% bigger, but so are their echoes |
 | Work-life balance | 1 | echoes 25% slower, but -10% damage |
-| Multitasking | 1 | +30% damage, but you can't choose your weapon: they take turns, 4 seconds each (offered once you carry two) |
+| Multitasking | 1 | +20% damage for 4 seconds after you switch to a weapon that you had put away for at least 4 (offered once you carry two). The bars in the weapon slots show the bonus running out, and the others getting ready |
 | Reorg | - | swaps a level 1 weapon for a random one you don't carry, at level 3 (offered only while you have a level 1 weapon) |
 
 Damage bonuses add up, each a share of the weapon's base damage.
@@ -96,6 +97,13 @@ difficulty (1–7) and the special shields allowed (none = all Plain). Either ca
 
 To preview bosses, open `?boss=all` (every one in turn) or `?boss=legal` (a department, `intro` for Procurement or `boss` for the
 Director); add a move, `?boss=legal&move=fine-print`, to see only that one.
+
+To start a run at a later level, open `?level=4` (2 to 5, the Director): you get random cards for the levels before it, all but the
+last, which you choose, and a life for each boss. Add `&cards=multitasking,stronglyWorded` to be sure to have those upgrades (ids in `run.ts`).
+
+To try other speeds, open `?bullets=80&pushback=30`: enemies' own bullets at 80% of their usual speed (the same paths, only
+slower; lasers and how often enemies fire don't change), and pushback at 30% of its shot's speed (40 is usual). It works for a run, and with any
+preview: `?boss=all&bullets=80&pushback=30`. The title screen says when a trial is on.
 
 To see bullets that fire bullets (sprinklers, mines, cluster shells), open
 http://localhost:5173/?demo=emitters.
@@ -122,7 +130,7 @@ covers it. Tap to start, **II** to pause. There is no focus on touch screens.
 When the game is drawn small (phones, small windows), its text is drawn larger to stay readable. On narrow screens the mail
 window is hidden and the emails pop up over the game instead: yours, then the reply.
 
-Debug overlay keys: `B` spawn 5,000 bullets · `G` god mode · `N` kill current wave
+Debug overlay keys: `B` spawn 5,000 bullets · `G` god mode (hits cost nothing, but still flash, sound and are counted at the top) · `N` kill current wave
 
 Sandbox (`?sandbox`): `,` `.` shield · `F` formation (single, then each swarm) · `-` `=` Blitz threshold (2–24; one ring
 per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode

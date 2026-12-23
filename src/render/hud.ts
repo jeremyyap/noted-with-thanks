@@ -23,12 +23,14 @@ export interface HudState {
   loadout: number[];
   /** Level of each weapon, by index (1 = base). */
   levels: number[];
-  /** Multitasking: how much of the current weapon's turn is left (0–1); 0 without it. */
-  turnLeft: number;
+  /** Multitasking, for each weapon in the loadout (0–1): how much of the bonus is left on the one in hand, and how rested the others are. Empty without it. */
+  bars: readonly number[];
   banner: string;
   caption: string;
   /** Small status line near the top (the sandbox's settings). */
   status: string;
+  /** At the top right, under the weapons (god mode's hits). */
+  note: string;
 }
 
 const SLOT_H = 20;
@@ -54,7 +56,7 @@ export class Hud {
   private lives = new Graphics();
   private bombs = new Graphics();
   private slots: { box: Graphics; label: Text }[] = [];
-  /** A bar along the bottom of the current weapon's slot, running out with its turn (Multitasking). */
+  /** A bar along the bottom of each slot: white and running out on the weapon in hand, filling up on the others (Multitasking). */
   private turn = new Graphics();
   private banner = new Text({
     text: '',
@@ -69,6 +71,10 @@ export class Hud {
   private status = new Text({
     text: '',
     style: { fontFamily: FONT, fontSize: 10, fill: 0xb8c4e0, align: 'center', lineHeight: 14 },
+  });
+  private note = new Text({
+    text: '',
+    style: { fontFamily: FONT, fontSize: 13, fill: HEART },
   });
   private last: Partial<HudState> = {};
   private lastLoadout = '';
@@ -86,7 +92,9 @@ export class Hud {
     this.caption.alpha = 0.9;
     this.status.anchor.set(0.5, 0);
     this.status.position.set(W / 2, 92);
-    this.view.addChild(this.score, this.lives, this.bombs, this.panel, this.banner, this.caption, this.status);
+    this.note.anchor.set(1, 0);
+    this.note.position.set(W - 10, 44);
+    this.view.addChild(this.score, this.lives, this.bombs, this.panel, this.banner, this.caption, this.status, this.note);
     // One slot per weapon; only those in the loadout are shown (see layout).
     weapons.forEach((w) => {
       const box = new Graphics();
@@ -172,20 +180,26 @@ export class Hud {
         label.alpha = on ? 1 : 0.65;
       });
     }
-    if (l.turnLeft !== s.turnLeft || l.weapon !== s.weapon || relayout) this.drawTurn(s);
+    if (l.bars?.join() !== s.bars.join() || l.weapon !== s.weapon || relayout) this.drawBars(s);
     if (l.banner !== s.banner) this.banner.text = s.banner;
     if (l.caption !== s.caption) this.caption.text = s.caption;
     if (l.banner !== s.banner || l.caption !== s.caption) this.drawPanel();
     if (l.status !== s.status) this.status.text = s.status;
+    if (l.note !== s.note) this.note.text = s.note;
     Object.assign(this.last, s);
   }
 
-  private drawTurn(s: HudState): void {
+  private drawBars(s: HudState): void {
     const g = this.turn.clear();
-    const { box } = this.slots[s.weapon];
-    if (!s.turnLeft || !box.visible) return;
     const { w } = slotRow(s.loadout.length, this.large);
-    g.rect(box.x + 4, box.y + SLOT_H - 3, (w - 8) * s.turnLeft, 2).fill(0xffffff);
+    s.bars.forEach((share, i) => {
+      const weapon = s.loadout[i];
+      const { box } = this.slots[weapon];
+      if (!share || !box.visible) return;
+      const inHand = weapon === s.weapon;
+      // One that is still resting is dim, and lights up when it is ready.
+      g.rect(box.x + 4, box.y + SLOT_H - 3, (w - 8) * share, 2).fill({ color: inHand ? 0xffffff : this.weapons[weapon].color, alpha: inHand || share === 1 ? 1 : 0.4 });
+    });
   }
 
   /** A dark panel behind the banner or the caption, whichever is showing. */

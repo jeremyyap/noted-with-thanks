@@ -87,25 +87,41 @@ describe('Rng', () => {
 });
 
 describe('homing', () => {
-  it('turns toward the target by at most turnRate a tick, keeping its speed', () => {
-    const b = bullet({ vx: 3, vy: 0, turnRate: 0.1, homeTicks: 100 });
+  it('turns toward the target no tighter than its turning circle, keeping its speed', () => {
+    const b = bullet({ vx: 3, vy: 0, turnRadius: 30, homeDist: 300 });
     steerToward(b, 0, 100); // target straight below: a quarter turn away
     expect(Math.atan2(b.vy, b.vx)).toBeCloseTo(0.1);
     expect(b.speed()).toBeCloseTo(3);
   });
 
-  it('ends up flying at the target, and stops homing when its ticks run out', () => {
-    const b = bullet({ x: 0, y: 0, vx: 0, vy: -2, turnRate: 0.08, homeTicks: 60 });
+  it('ends up flying at the target, and stops homing when it has flown its homing distance', () => {
+    const b = bullet({ x: 0, y: 0, vx: 0, vy: -2, turnRadius: 25, homeDist: 120 });
     for (let i = 0; i < 60; i++) {
       steerToward(b, 200, 0);
       stepBullet(b);
     }
-    expect(b.homeTicks).toBe(0);
+    expect(b.homeDist).toBe(0);
     const aim = Math.atan2(0 - b.y, 200 - b.x);
     expect(Math.abs(Math.atan2(b.vy, b.vx) - aim)).toBeLessThan(0.05);
     const before = { vx: b.vx, vy: b.vy };
     steerToward(b, -500, 500);
     expect({ vx: b.vx, vy: b.vy }).toEqual(before);
+  });
+
+  it('follows the same curve at any speed', () => {
+    const path = (speed: number) => {
+      const b = bullet({ x: 0, y: 0, vx: 0, vy: -speed, turnRadius: 130, homeDist: 400 });
+      for (let flown = 0; flown < 600; flown += speed) {
+        steerToward(b, 250, 100);
+        stepBullet(b);
+      }
+      return b;
+    };
+    const usual = path(2);
+    for (const speed of [0.5, 1, 1.6, 4]) {
+      const b = path(speed);
+      expect(Math.hypot(b.x - usual.x, b.y - usual.y), `speed ${speed}`).toBeLessThan(6);
+    }
   });
 });
 

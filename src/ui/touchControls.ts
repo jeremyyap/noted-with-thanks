@@ -86,11 +86,12 @@ export class TouchControls {
     );
   }
 
-  /** Marks the weapon that any button fires while they take turns (Multitasking), or none (null). */
-  setTurn(weapon: number | null): void {
+  /** Multitasking: lights the weapons that have its bonus, or would if you switched to them, and dims the rest. Null without it. */
+  setLit(lit: number[] | null): void {
     this.weapons.querySelectorAll<HTMLElement>('.touch-weapon').forEach((b) => {
-      b.classList.toggle('touch-weapon--turn', weapon !== null && b.dataset.weapon === String(weapon));
-      b.classList.toggle('touch-weapon--waiting', weapon !== null && b.dataset.weapon !== String(weapon));
+      const on = lit?.includes(Number(b.dataset.weapon));
+      b.classList.toggle('touch-weapon--lit', on === true);
+      b.classList.toggle('touch-weapon--resting', on === false);
     });
   }
 

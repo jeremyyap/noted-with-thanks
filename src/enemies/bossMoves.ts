@@ -406,7 +406,7 @@ const followUps = (a: Arena): Pattern =>
       yield 40;
       for (let side = a.rng.int(0, 1); ; side = 1 - side) {
         const from = { x: side ? W + 12 : -12, y: a.rng.range(90, 220) };
-        fire(a, from.x, from.y, angleTo(a, from), 1.9, { radius: 12, turnRate: 0.012, homeTicks: 300 });
+        fire(a, from.x, from.y, angleTo(a, from), 1.9, { radius: 12, turnRadius: 158.3, homeDist: 570 });
         yield 65;
       }
     },
@@ -422,8 +422,9 @@ const randomSampling = repeat((a) => {
     const spot = { x: a.rng.range(25, W - 25), y: a.rng.range(80, H * 0.6) };
     if (distance(spot, a.player) < 150 || picked.some((p) => distance(p, spot) < 60)) continue;
     const hold = 60 + picked.length * 14;
+    const maxSpeed = 2.2;
     picked.push(spot);
-    fire(a, spot.x, spot.y, angleTo(a, spot), 0.4, { radius: BIG, hold, motion: 'accel', accel: 0.025, maxSpeed: 2.2, turnRate: 0.02, homeTicks: hold + 70 });
+    fire(a, spot.x, spot.y, angleTo(a, spot), 0.4, { radius: BIG, hold, motion: 'accel', accel: 0.025, maxSpeed, turnRadius: 110, homeDist: (hold + 70) * maxSpeed });
   }
 });
 
@@ -434,7 +435,7 @@ const fullAudit = repeat((a, e) => {
     const ang = -DOWN + ((i + 0.5) / n) * TAU;
     // The first half goes out to the right, so it comes round on that side. One comes right at you.
     const beside = (n / 2 - i) * 42;
-    fire(a, e.x, e.y, ang, 2, { radius: BIG, turnRate: 0.02, homeTicks: 170, homeDX: beside });
+    fire(a, e.x, e.y, ang, 2, { radius: BIG, turnRadius: 100, homeDist: 340, homeDX: beside });
   }
 });
 

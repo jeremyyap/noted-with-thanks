@@ -13,10 +13,10 @@ export interface EchoFan {
 }
 
 export interface Homing {
-  /** Max turn per tick, in radians. */
-  turnRate: number;
-  /** How many ticks it keeps homing. */
-  ticks: number;
+  /** The tightest it can turn: the radius of the circle, in px. */
+  turnRadius: number;
+  /** How far it flies before it stops homing, in px. */
+  dist: number;
 }
 
 /**
@@ -125,7 +125,7 @@ function behaviourLook(b: Bullet): ShotLook | undefined {
   if (b.look) return b.look;
   if (b.emit?.popAfter) return 'mine';
   if (b.bounciness > 0) return 'spin';
-  if (b.homeTicks > 0) return 'comet';
+  if (b.homeDist > 0) return 'comet';
   if (b.motion === 'sine') return 'rim';
   return undefined;
 }
@@ -192,9 +192,8 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     spec: { radius: 8, speed: 5, power: 2.8, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     look: 'comet',
-    homing: { turnRate: 0.09, ticks: 126 },
-    // These two go with the echo's speed (2): a slower one would turn less a tick, for longer.
-    echoHoming: { turnRate: 0.015, ticks: 81 },
+    homing: { turnRadius: 55.56, dist: 630 },
+    echoHoming: { turnRadius: 133.3, dist: 162 },
   },
   /**
    * Saved in the air while you hold fire, then all sent at once when you let go, each at
@@ -241,8 +240,8 @@ export function echoOf(shot: ShotType | null): EchoFan {
 export function launchShot(b: Bullet, def: ShotDef): void {
   b.shot = def.id;
   if (def.homing) {
-    b.turnRate = def.homing.turnRate;
-    b.homeTicks = def.homing.ticks;
+    b.turnRadius = def.homing.turnRadius;
+    b.homeDist = def.homing.dist;
   }
   if (def.emit) armEmitter(b, def.emit);
 }
