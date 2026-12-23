@@ -10,6 +10,8 @@ import type { Rng } from '../core/rng';
 export interface EchoFan {
   count: number;
   gap: number;
+  /** Every other bullet weaves the opposite way, so a pair keeps crossing over (Payload). Blitz rings send single ones. */
+  mirrored?: boolean;
 }
 
 interface Homing {
@@ -179,7 +181,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     echo: { count: 5, gap: (8 * Math.PI) / 180 },
     look: 'ring',
   },
-  /** Slow, big, weaving widely (30 px either way). Comes back as single big bullets that weave as widely. */
+  /** Slow, big, weaving widely (30 px either way). Comes back as two big bullets that weave as widely, in and out of each other. */
   payload: {
     id: 'payload',
     spec: {
@@ -191,7 +193,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
       freq: 0.1,
       tint: PLAYER_SHOT,
     },
-    echo: SINGLE,
+    echo: { count: 2, gap: 0, mirrored: true },
     look: 'rim',
   },
   /** Homes on the nearest enemy: big, slow and easy to aim. Its echo homes on you, gently. */
@@ -209,7 +211,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
    */
   draft: {
     id: 'draft',
-    spec: { radius: 6.5, speed: 8.4, power: 1.7, motion: 'straight', tint: PLAYER_SHOT },
+    spec: { radius: 6.5, speed: 8.4, power: 1.5, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     look: 'letter',
     // Aimed tightly, the whole wave misses after one sidestep (playtest).

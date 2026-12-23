@@ -88,7 +88,7 @@ export const BROADCAST: WeaponDef = {
   },
 };
 
-/** One orb shot at a time: big, slow and weaving, so its echoes are big but easy to read. */
+/** One orb shot at a time: big, slow and weaving, so its echoes are big and slow, in pairs that weave across each other. */
 export const PAYLOAD: WeaponDef = {
   id: 'payload',
   name: 'Payload',
@@ -188,7 +188,7 @@ export const PROS_CONS: Record<WeaponId, { pros: string[]; cons: string[] }> = {
   },
   payload: {
     pros: ['heavy hits drain shields fast', 'big, and sweeps from side to side'],
-    cons: ['its pushback weaves widely too', 'hard to aim from far away'],
+    cons: ['pushback comes back as a weaving pair', 'hard to aim from far away'],
   },
   chaser: {
     pros: ['homes in on enemies', 'easy to aim'],

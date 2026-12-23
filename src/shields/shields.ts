@@ -1,6 +1,6 @@
 import type { Bullet, ShotType } from '../bullets/bullet';
 import type { BulletPool } from '../bullets/pool';
-import { CREAM, echoOf, SHOTS } from '../bullets/shots';
+import { CREAM, echoOf, SHOTS, type EchoFan } from '../bullets/shots';
 import type { Rng } from '../core/rng';
 
 /**
@@ -311,7 +311,7 @@ function reflectAtTarget(
     (opts.through ? heading : back ? heading + Math.PI : Math.atan2(target.y - b.y, target.x - b.x)) +
     (spread > 0 ? ctx.rng.range(-spread, spread) : 0);
 
-  const { count, gap } = opts.fan ?? echoOf(b.shot);
+  const { count, gap, mirrored }: EchoFan = opts.fan ?? echoOf(b.shot);
   /** Those the Spam filter stops. Released last, since the rest are copied from the first. */
   const stopped: Bullet[] = [];
   for (let i = 0; i < count; i++) {
@@ -321,6 +321,7 @@ function reflectAtTarget(
     const a = aim + (i - (count - 1) / 2) * gap;
     e.vx = Math.cos(a) * speed;
     e.vy = Math.sin(a) * speed;
+    if (mirrored && i % 2 === 1) e.phase += Math.PI;
     armEcho(e);
     // A homing fan member homes on its own point beside the player, spread across
     // the direction it was sent, so the fan arrives as a line rather than a clump.
@@ -577,7 +578,9 @@ export function finalBurst(s: Shield): Shield | null {
 
 /** One ring: BLITZ_COUNT spokes, each a single bullet or a fan per the shot type's echo rule. */
 function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield, ctx: ShieldCtx): void {
-  const { count, gap } = echoOf(r.shot);
+  const fan = echoOf(r.shot);
+  // A mirrored pair on every spoke would leave no way through the ring.
+  const { count, gap } = fan.mirrored ? { count: 1, gap: 0 } : fan;
   // Slowed like any echo: the same flight, played slower.
   const k = ctx.echoScale ?? 1;
   const speed = r.speed * k;
