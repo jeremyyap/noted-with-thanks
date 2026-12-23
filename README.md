@@ -25,7 +25,7 @@ the echo's speed (a Payload echo weaves as widely as the Payload did).
 The Plain shield is cream and the seven special ones are the colours of the rainbow: Leverage red, Disruption
 orange, Granularity yellow, Resilience green, Blitz blue, Alignment indigo and Synergy violet.
 
-Enemies' own bullets are white (an escort's are the colour of its shield; a boss's come in several colours and shapes but never white, because its pushback is white), and drawn like the weapon that behaves the same way: studded
+Enemies' own bullets are white (an escort's are the colour of its shield; a boss's come in plain shapes and its own three colours, never white, because its pushback is white), and drawn like the weapon that behaves the same way: studded
 like Spam if they explode, with a spinning spot if they bounce, with Chaser's tail
 while they home (whatever their shape), and with Payload's dark rim if they wobble. Swarms only ever fire small, plain, straight ones: what differs
 is where they come from, and in what pattern. Special bullets are for escorts and bosses.

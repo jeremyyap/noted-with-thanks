@@ -3,9 +3,9 @@ import type { ChildStyle, EmitterSpec } from '../bullets/emitter';
 import { fireLaser } from '../bullets/laser';
 import { Script, type ScriptGen } from '../core/script';
 import { H, W } from '../config';
-import { SHIELDS } from '../shields/shields';
 import type { LevelId } from '../run/run';
 import type { Arena } from '../stage/arena';
+import { SCHEMES } from './bossColours';
 import { crossfire, risers, wall } from './bossPatterns';
 import type { Enemy } from './enemy';
 import {
@@ -21,7 +21,7 @@ import {
   squareBlock,
   tideRing,
 } from './escortPatterns';
-import { angleTo, bossAmplify, bossBurst, bossMirror, CYAN, ENEMY_COLOR, fan, fire, GOLD, GREEN, PINK, ring, type Spot } from './patterns';
+import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ring, type Spot } from './patterns';
 
 /*
  * The bosses' signature moves: a pool for each boss, on its department's firing theme.
@@ -30,8 +30,10 @@ import { angleTo, bossAmplify, bossBurst, bossMirror, CYAN, ENEMY_COLOR, fan, fi
  * screen, the floor, or around you. Whatever can come from behind you is slow, and
  * whatever appears near you waits first.
  *
- * Each move has its own shapes, and one or two colours besides the shield's. A colour goes
- * with a shape or a part of the move, never at random. None is white or cream: a boss's pushback is white.
+ * Each move has its own shapes, and all three of its boss's colours (bossColours.ts): what
+ * has no colour here gets the main one. A colour goes with a shape or a part of the move,
+ * or takes turns, never at random. The shapes are plain, with no letters, faces or signs on
+ * them: most turn to point the way they fly, and those don't read sideways or upside down.
  *
  * These are all the moves' first level.
  */
@@ -46,8 +48,13 @@ export interface BossMove {
 const DOWN = Math.PI / 2;
 const TAU = Math.PI * 2;
 
-const RED = SHIELDS.leverage.color;
-const ORANGE = SHIELDS.disruption.color;
+const { finance, sustainability, legal, hr, comms, facilities, audit, boss } = SCHEMES;
+
+/** Gives each of these in turn. */
+const inTurn = <T>(...all: T[]) => {
+  let n = 0;
+  return () => all[n++ % all.length];
+};
 
 /** Several patterns at once. */
 const together =
@@ -68,14 +75,14 @@ const CELL = 96;
 /** From just off the screen, slowly at first, so nothing springs up beside you. */
 const FROM_EDGE = { radius: BIG, motion: 'accel', accel: 0.012, maxSpeed: 1.15 } as const;
 
-/** Rows of cells fall while columns of them slide in from the left. Each lines up a third of a cell further on, so no cell stays safe. */
+/** Rows of cells fall while columns of them, notes and coins in turn, slide in from the left. Each lines up a third of a cell further on, so no cell stays safe. */
 const spreadsheet = (a: Arena): Pattern =>
   function* () {
     yield 40;
     for (let n = a.rng.int(0, 2); ; n++) {
       const shift = (n % 3) * (CELL / 3);
-      for (let x = shift; x <= W; x += CELL) fire(a, x, -12, DOWN, 0.4, { ...FROM_EDGE, look: 'dollar' });
-      for (let y = 60 + shift; y <= H; y += CELL) fire(a, -12, y, 0, 0.4, { ...FROM_EDGE, look: 'note', tint: GREEN });
+      for (let x = shift; x <= W; x += CELL) fire(a, x, -12, DOWN, 0.4, { ...FROM_EDGE, look: 'square' });
+      for (let y = 60 + shift; y <= H; y += CELL) fire(a, -12, y, 0, 0.4, { ...FROM_EDGE, ...(n % 2 ? { look: 'coin', tint: finance.second } : { look: 'slip', tint: finance.third }) });
       yield 84;
     }
   };
@@ -85,7 +92,7 @@ const compoundInterest = repeat((a, e) => {
   const payout = (every: number, child: ChildStyle): EmitterSpec => ({ shape: 'ring', count: 4, every, times: 1, popAfter: true, child });
   ring(a, e, 4, 1.7, angleTo(a, e), {
     radius: 15,
-    emit: payout(105, { speed: 1.5, radius: 12, tint: GOLD, emit: payout(70, { speed: 1.6, radius: PART, look: 'coin' }) }),
+    emit: payout(105, { speed: 1.5, radius: 12, tint: finance.third, emit: payout(70, { speed: 1.6, radius: PART, look: 'coin', tint: finance.second }) }),
   });
 });
 
@@ -94,20 +101,26 @@ const ARM_SWING = 0.5;
 const ARM_PERIOD = 620;
 
 /** Four unbroken arms split the screen into quarters and swing to and fro, while blocks are thrown into yours. */
-const fourQuarters = (a: Arena): Pattern =>
-  together(
+const fourQuarters = (a: Arena): Pattern => {
+  const money = inTurn({ look: 'coin', tint: finance.second } as const, { look: 'slip', tint: finance.third } as const);
+  let block = money();
+  return together(
     function* (e) {
       yield 40;
       for (let t = 0; ; t += 8) {
-        ring(a, e, 4, 2.4, Math.PI / 4 + ARM_SWING * Math.sin((t / ARM_PERIOD) * TAU), { radius: BIG, look: 'dollar' });
+        ring(a, e, 4, 2.4, Math.PI / 4 + ARM_SWING * Math.sin((t / ARM_PERIOD) * TAU), { radius: BIG, look: 'square' });
         yield 8;
       }
     },
-    dressed(a, repeat((_, e) => squareBlock(a, e, angleTo(a, e)))(a, 130, 130), (b) => {
-      b.look = 'coin';
-      b.tint = GOLD;
+    dressed(a, repeat((_, e) => {
+      block = money();
+      squareBlock(a, e, angleTo(a, e));
+    })(a, 130, 130), (b) => {
+      b.look = block.look;
+      b.tint = block.tint;
     }),
   );
+};
 
 // ------------------------------------------------------------------ Sustainability: bullets that go back where they came from
 
@@ -126,16 +139,18 @@ const carbonCycle = (a: Arena): Pattern =>
       yield 135;
     }
   }, (b) => {
-    // The boss's rings are leaves.
-    if (b.anchorX > 0 && b.anchorX < W) b.look = 'leaf';
-    else b.tint = CYAN;
+    // The boss's rings are leaves, the others plain and round.
+    const own = b.anchorX > 0 && b.anchorX < W;
+    b.look = own ? 'leaf' : null;
+    if (!own) b.tint = b.anchorX > 0 ? sustainability.third : sustainability.second;
   });
 
 const SWELL_STEP = 48;
 
 /** The floor swells: shots rise out of it one after another, from one side to the other and back, and sink again. */
-const risingTide = (a: Arena): Pattern =>
-  together(
+const risingTide = (a: Arena): Pattern => {
+  const leaves = inTurn(sustainability.main, sustainability.main, sustainability.third);
+  return together(
     function* () {
       yield 30;
       for (let n = 0; ; n++) {
@@ -149,18 +164,20 @@ const risingTide = (a: Arena): Pattern =>
             freq: Math.PI / SWELL_TICKS,
             life: SWELL_TICKS,
             look: 'drop',
-            tint: CYAN,
+            tint: sustainability.second,
           });
           yield 13;
         }
       }
     },
-    repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.7, 1.8, { radius: BIG, look: 'leaf' }))(a, 110, 90),
+    repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.7, 1.8, { radius: BIG, look: 'leaf', tint: leaves() }))(a, 110, 90),
   );
+};
 
 /** Wide fans that fly out past you, stop, and go back to where they were thrown from. */
 const returnToSender = (a: Arena): Pattern =>
   function* (e) {
+    const letters = inTurn(sustainability.main, sustainability.second, sustainability.main, sustainability.third);
     yield 40;
     for (let n = 0; ; n++) {
       fan(a, e, angleTo(a, e) + (n % 2 ? 0.15 : 0), 9, 2.4, 3.5, {
@@ -168,8 +185,8 @@ const returnToSender = (a: Arena): Pattern =>
         motion: 'return',
         accel: 0.0098,
         maxSpeed: 1.6,
-        look: 'letter',
-        ...(n % 2 && { tint: GOLD }),
+        look: 'slip',
+        tint: letters(),
       });
       yield 95;
     }
@@ -183,10 +200,13 @@ const LETTER = 13;
 const finePrint = (a: Arena): Pattern =>
   together(
     function* () {
+      // One word in four has been marked up.
+      const words = inTurn(legal.second, legal.second, legal.second, legal.third);
       yield 20;
       for (;;) {
         for (let x = a.rng.range(-60, 0); x < W; ) {
-          for (let n = a.rng.int(3, 6); n > 0; n--, x += LETTER) if (x > 0 && x < W) fire(a, x, -10, DOWN, 0.95, { radius: SMALL, look: 'square', tint: CYAN });
+          const tint = words();
+          for (let n = a.rng.int(3, 6); n > 0; n--, x += LETTER) if (x > 0 && x < W) fire(a, x, -10, DOWN, 0.95, { radius: SMALL, look: 'square', tint });
           x += a.rng.range(65, 90);
         }
         yield 95;
@@ -204,11 +224,11 @@ const finePrint = (a: Arena): Pattern =>
     },
   );
 
-/** What lasers knock out of the edge of the screen: orange diamonds. */
-const sparks = (b: Bullet) => {
+/** What lasers knock out of the edge of the screen: diamonds. */
+const sparks = (b: Bullet, tint = legal.third) => {
   if (b.length > 0) return;
   b.look = 'diamond';
-  b.tint = ORANGE;
+  b.tint = tint;
 };
 
 /** Two sides take turns to question you, with lasers from the left and then the right, and the boss puts in a ring. */
@@ -222,23 +242,26 @@ const crossExamination = (a: Arena): Pattern =>
         yield* sparkingLasers(a, from, [aim - 0.35, aim, aim + 0.35]);
         yield 50;
       }
-    }, sparks),
-    repeat((_, e) => ring(a, e, 14, 1.6, a.rng.range(0, TAU), { radius: BIG, look: 'query', tint: CYAN }))(a, 120, 110),
+    }, (b) => sparks(b)),
+    repeat((_, e) => ring(a, e, 14, 1.6, a.rng.range(0, TAU), { radius: BIG, tint: legal.second }))(a, 120, 110),
   );
 
 /** Lasers all round the boss, one of them through you, then again through the gaps. */
-const closingArgument = (a: Arena): Pattern =>
-  dressed(a, function* (e) {
+const closingArgument = (a: Arena): Pattern => {
+  let again = false;
+  return dressed(a, function* (e) {
     yield 40;
     const n = 8;
     for (;;) {
       const aim = angleTo(a, e);
       for (const turn of [0, Math.PI / n]) {
+        again = turn > 0;
         yield* sparkingLasers(a, e, Array.from({ length: n }, (_, i) => aim + turn + (i / n) * TAU));
         yield 45;
       }
     }
-  }, sparks);
+  }, (b) => sparks(b, again ? legal.second : legal.third));
+};
 
 // ------------------------------------------------------------------ HR: waves
 
@@ -265,13 +288,13 @@ const wellnessWalk = (a: Arena): Pattern =>
             freq: AISLE_WIND,
             phase,
             look: 'heart',
-            ...((x / AISLE) % 2 && { tint: PINK }),
+            ...((x / AISLE) % 2 && { tint: hr.second }),
           });
         }
         yield 11;
       }
     },
-    repeat((_, e) => fire(a, e.x, e.y, angleTo(a, e), 1.9, { radius: 13, look: 'smile', tint: GOLD }))(a, 100, 330),
+    repeat((_, e) => fire(a, e.x, e.y, angleTo(a, e), 1.9, { radius: 13, tint: hr.third }))(a, 100, 330),
   );
 
 /** Braids from the boss, either side of you, with a big shot down the middle, then a braid at you from each top corner. */
@@ -280,7 +303,7 @@ const bondingSession = (a: Arena): Pattern =>
     yield 40;
     for (;;) {
       yield* braidFrom(a, e);
-      fire(a, e.x, e.y, angleTo(a, e), 2.2, { radius: 14, motion: 'sine', amp: 0.6, freq: 0.05, look: 'heart', tint: RED });
+      fire(a, e.x, e.y, angleTo(a, e), 2.2, { radius: 14, motion: 'sine', amp: 0.6, freq: 0.05, look: 'heart', tint: hr.third });
       yield 55;
       for (const x of [40, W - 40]) {
         yield* braidFrom(a, { x, y: -12 }, [a.rng.range(-0.15, 0.15)]);
@@ -289,18 +312,19 @@ const bondingSession = (a: Arena): Pattern =>
     }
   }, (b) => {
     // One strand of each braid.
-    if (b.phase > 0) b.tint = CYAN;
+    if (b.phase > 0) b.tint = hr.second;
   });
 
 /** Rings of pairs that swing apart and together again as they spread, like links of a chain. */
 const moodSwings = (a: Arena): Pattern =>
   function* (e) {
+    const tears = inTurn(hr.main, hr.second);
     yield 40;
     const n = 15;
     for (;;) {
       const from = a.rng.range(0, TAU);
-      ring(a, e, n, 1.7, from, { radius: BIG, motion: 'sine', amp: 2, freq: 0.035, look: 'smile', tint: GOLD });
-      ring(a, e, n, 1.7, from, { radius: BIG, motion: 'sine', amp: 2, freq: 0.035, phase: Math.PI, look: 'frown', tint: CYAN });
+      ring(a, e, n, 1.7, from, { radius: BIG, motion: 'sine', amp: 2, freq: 0.035, tint: hr.third });
+      ring(a, e, n, 1.7, from, { radius: BIG, motion: 'sine', amp: 2, freq: 0.035, phase: Math.PI, look: 'drop', tint: tears() });
       yield 80;
     }
   };
@@ -313,7 +337,7 @@ const split = (count: number, spread: number, every: number, child: ChildStyle):
 const pressRelease = repeat((a, e) =>
   fan(a, e, angleTo(a, e), 5, 1.9, 1.9, {
     radius: 14,
-    emit: split(3, 1.3, 110, { speed: 1.9, radius: BIG, tint: CYAN, emit: split(3, 0.8, 70, { speed: 1.9, radius: PART, look: 'speech', tint: PINK }) }),
+    emit: split(3, 1.3, 110, { speed: 1.9, radius: BIG, tint: comms.second, emit: split(3, 0.8, 70, { speed: 1.9, radius: PART, look: 'slip', tint: comms.third }) }),
   }),
 );
 
@@ -324,7 +348,7 @@ const goingViral = repeat((a, e) => {
     // What it all comes to is likes.
     return split(2, 0.75, 52, { speed: 1.8, radius, tint, ...(rest.length ? { emit: share(rest) } : { look: 'heart' }) });
   };
-  fan(a, e, angleTo(a, e), 3, 1.5, 1.8, { radius: 15, emit: share([[13, SHIELDS.synergy.color], [11, PINK], [9, ORANGE], [PART, RED]]) });
+  fan(a, e, angleTo(a, e), 3, 1.5, 1.8, { radius: 15, emit: share([[13, comms.second], [11, comms.main], [9, comms.second], [PART, comms.third]]) });
 });
 
 /** Rockets keep this far to the side of you as they go up (px). */
@@ -332,8 +356,8 @@ const ROCKET_CLEARANCE = 70;
 
 /** Rockets go up from the floor, burst above you, and the pieces split once more on their way down. */
 const launchParty = repeat((a) => {
-  const colours = [GOLD, CYAN, PINK];
-  const first = a.rng.int(0, 2);
+  const colours = [comms.second, comms.third];
+  const first = a.rng.int(0, 1);
   const speed = 1.7;
   for (const half of [0, 1]) {
     let x = a.rng.range(30, W / 2 - 15) + (half * W) / 2;
@@ -350,7 +374,7 @@ const launchParty = repeat((a) => {
         every: Math.round(rise / speed),
         times: 1,
         popAfter: true,
-        child: { speed: 1.5, radius: BIG, tint: colours[(first + half) % 3], emit: split(2, 0.5, 75, { speed: 1.6, radius: PART, look: 'star' }) },
+        child: { speed: 1.5, radius: BIG, emit: split(2, 0.5, 75, { speed: 1.6, radius: PART, look: 'star', tint: colours[(first + half) % 2] }) },
       },
     });
   }
@@ -364,13 +388,15 @@ const NUT_SIDE = 7;
 /** Growing hexagons, each turned to put its corners where the last one's sides were. */
 const nutsAndBolts = (a: Arena): Pattern =>
   function* (e) {
+    const nuts = inTurn(facilities.second, facilities.third);
     yield 40;
     for (let k = 0; ; k++) {
+      const look = k % 2 ? ({ look: 'hexagon', tint: nuts() } as const) : {};
       const from = k % 2 ? Math.PI / 6 : 0;
       for (let i = 0; i < 6 * NUT_SIDE; i++) {
         const along = ((i % NUT_SIDE) / NUT_SIDE - 0.5) * (Math.PI / 3);
         // Faster towards the corners, which have further to go.
-        fire(a, e.x, e.y, from + (i / (6 * NUT_SIDE)) * TAU, 1.55 / Math.cos(along), { radius: BIG, ...(k % 2 ? { look: 'hexagon', tint: ORANGE } : { look: 'screw' }) });
+        fire(a, e.x, e.y, from + (i / (6 * NUT_SIDE)) * TAU, 1.55 / Math.cos(along), { radius: BIG, ...look });
       }
       yield 100;
     }
@@ -392,8 +418,8 @@ const sprinklerTest = repeat((a, e) => {
       motion: 'brake',
       accel: SPRINKLER_BRAKE,
       look: 'hexagon',
-      tint: ORANGE,
-      emit: { shape: 'ring', count: 6, delay: SPRINKLER_GLIDE + i * 12, every: 75, times: 4, turn: 0.26, popAfter: true, child: { speed: 1.4, radius: PART, look: 'drop', tint: CYAN } },
+      tint: facilities.second,
+      emit: { shape: 'ring', count: 6, delay: SPRINKLER_GLIDE + i * 12, every: 75, times: 4, turn: 0.26, popAfter: true, child: { speed: 1.4, radius: PART, look: 'drop', tint: i % 2 ? facilities.third : facilities.main } },
     });
   }
 });
@@ -416,7 +442,7 @@ const lockdown = (a: Arena): Pattern =>
             const room = (at: number, dir: number, size: number) => (dir > 0 ? (size - 12 - at) / dir : dir < 0 ? (12 - at) / dir : Infinity);
             const reach = Math.min(LOCK_REACH, room(x, c, W), room(y, s, H));
             if (reach < 100 || distance(a.player, { x: x + c * reach, y: y + s * reach }) < 80) continue;
-            fire(a, x + c * reach, y + s * reach, ang + Math.PI, 0.3, { radius: 12, hold: 55, motion: 'accel', accel: 0.015, maxSpeed: 1.6, look: 'warning', tint: GOLD });
+            fire(a, x + c * reach, y + s * reach, ang + Math.PI, 0.3, { radius: 12, hold: 55, motion: 'accel', accel: 0.015, maxSpeed: 1.6, look: 'triangle', tint: facilities.second });
           }
           yield 60;
         }
@@ -424,9 +450,10 @@ const lockdown = (a: Arena): Pattern =>
       }
     },
     function* (e) {
+      const screws = inTurn(facilities.main, facilities.third);
       yield 80;
       for (let turn = 0; ; turn += 0.17) {
-        ring(a, e, 6, 1.9, angleTo(a, e) + turn, { radius: BIG, look: 'screw' });
+        ring(a, e, 6, 1.9, angleTo(a, e) + turn, { radius: BIG, tint: screws() });
         yield 38;
       }
     },
@@ -435,20 +462,25 @@ const lockdown = (a: Arena): Pattern =>
 // ------------------------------------------------------------------ Internal Audit: homing bullets
 
 /** One more question after another, from either side in turn, each following you about, while rings leave you less room. */
-const followUps = (a: Arena): Pattern =>
-  together(
+const followUps = (a: Arena): Pattern => {
+  const marks = inTurn({ tint: audit.second }, { look: 'diamond', tint: audit.third } as const);
+  return together(
     function* () {
       yield 40;
       for (let side = a.rng.int(0, 1); ; side = 1 - side) {
         const from = { x: side ? W + 12 : -12, y: a.rng.range(90, 220) };
-        fire(a, from.x, from.y, angleTo(a, from), 1.9, { radius: 12, turnRadius: 158.3, homeDist: 570, look: 'query' });
+        fire(a, from.x, from.y, angleTo(a, from), 1.9, { radius: 12, turnRadius: 158.3, homeDist: 570, look: 'target' });
         yield 65;
       }
     },
-    repeat((_, e) => ring(a, e, 12, 1.5, a.rng.range(0, TAU), { radius: BIG, look: 'tick', tint: GREEN }))(a, 130, 100),
+    repeat((_, e) => ring(a, e, 12, 1.5, a.rng.range(0, TAU), { radius: BIG, ...marks() }))(a, 130, 100),
   );
+};
 
 const SAMPLES = 9;
+
+/** What each sample turns out to be. */
+const FINDINGS = [{ look: 'target' }, { look: 'diamond', tint: audit.third }, { tint: audit.second }] as const;
 
 /** Samples picked at random all over the upper part of the screen; one after another they turn on you. */
 const randomSampling = repeat((a) => {
@@ -459,9 +491,11 @@ const randomSampling = repeat((a) => {
     const hold = 60 + picked.length * 14;
     const maxSpeed = 2.2;
     picked.push(spot);
-    fire(a, spot.x, spot.y, angleTo(a, spot), 0.4, { radius: BIG, hold, motion: 'accel', accel: 0.025, maxSpeed, turnRadius: 110, homeDist: (hold + 70) * maxSpeed, look: 'target', ...(picked.length % 2 && { look: 'cross', tint: RED }) });
+    fire(a, spot.x, spot.y, angleTo(a, spot), 0.4, { radius: BIG, hold, motion: 'accel', accel: 0.025, maxSpeed, turnRadius: 110, homeDist: (hold + 70) * maxSpeed, ...FINDINGS[picked.length % 3] });
   }
 });
+
+const ANSWERS = [{ look: 'target' }, { tint: audit.second }, { look: 'target' }, { look: 'diamond', tint: audit.third }] as const;
 
 /** Shots go out in every direction, then all come round to you, each to its own place beside you. */
 const fullAudit = repeat((a, e) => {
@@ -470,66 +504,70 @@ const fullAudit = repeat((a, e) => {
     const ang = -DOWN + ((i + 0.5) / n) * TAU;
     // The first half goes out to the right, so it comes round on that side. One comes right at you.
     const beside = (n / 2 - i) * 42;
-    fire(a, e.x, e.y, ang, 2, { radius: BIG, turnRadius: 100, homeDist: 340, homeDX: beside, ...(i % 2 ? { look: 'tick', tint: GREEN } : { look: 'cross', tint: RED }) });
+    fire(a, e.x, e.y, ang, 2, { radius: BIG, turnRadius: 100, homeDist: 340, homeDX: beside, ...ANSWERS[i % 4] });
   }
 });
 
 // ------------------------------------------------------------------ The Director: bullets from every edge
 
 /** Walls with one way through, and a ring behind each. */
-const openDoor = (a: Arena): Pattern =>
-  together(dressed(a, wall(a, 190, 40), (b) => {
-    b.look = 'brick';
-    b.tint = ORANGE;
-  }), repeat((_, e) => ring(a, e, 12, 1.7, a.rng.range(0, TAU), { radius: BIG, look: 'page', tint: CYAN }))(a, 190, 135));
+const openDoor = (a: Arena): Pattern => {
+  const pages = inTurn(boss.second, boss.third);
+  return together(wall(a, 190, 40), repeat((_, e) => ring(a, e, 12, 1.7, a.rng.range(0, TAU), { radius: BIG, look: 'slip', tint: pages() }))(a, 190, 135));
+};
 
 /** Rows rise from the floor while rings come down on them. */
-const bottomUp = (a: Arena): Pattern =>
-  together(dressed(a, risers(a, 80, 30), (b) => {
-    b.tint = CYAN;
-  }), repeat((_, e) => ring(a, e, 14, 1.6, a.rng.range(0, TAU), { radius: BIG, look: 'diamond' }))(a, 120, 70));
+const bottomUp = (a: Arena): Pattern => {
+  const rings = inTurn(boss.second, boss.third);
+  return together(risers(a, 80, 30), repeat((_, e) => ring(a, e, 14, 1.6, a.rng.range(0, TAU), { radius: BIG, look: 'diamond', tint: rings() }))(a, 120, 70));
+};
 
 /** Rows cross from both sides while the boss fires fans at you. */
 const crossFunctional = (a: Arena): Pattern =>
   together(dressed(a, crossfire(a, 60, 30), (b) => {
-    b.tint = b.vx > 0 ? CYAN : GOLD;
-  }), repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.5, 2, { radius: BIG, look: 'speech' }))(a, 100, 80));
+    if (b.vx < 0) b.tint = boss.third;
+  }), repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.5, 2, { radius: BIG, look: 'diamond', tint: boss.second }))(a, 100, 80));
 
 // ------------------------------------------------------------------
 
-/** A move whose bullets are the colour of the boss's shield, unless they have one of their own. */
-const move = (name: string, pattern: (a: Arena) => Pattern): BossMove => ({ name, pattern: (a) => dressed(a, pattern(a), (b, e) => {
-  if (b.tint === ENEMY_COLOR) b.tint = SHIELDS[e.shield.type].color;
-}) });
+/** A boss's moves, whose bullets are its main colour unless they have one of their own. */
+const pool = (id: LevelId, moves: [name: string, pattern: (a: Arena) => Pattern][]): BossMove[] =>
+  moves.map(([name, pattern]) => ({
+    name,
+    pattern: (a) =>
+      dressed(a, pattern(a), (b) => {
+        if (b.tint === ENEMY_COLOR) b.tint = SCHEMES[id].main;
+      }),
+  }));
 
 export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
-  intro: [
-    { name: 'rings and triples', pattern: bossMirror },
-    { name: 'spiral', pattern: bossAmplify },
-    { name: 'fountain', pattern: bossBurst },
-  ],
-  finance: [
-    move('spreadsheet', spreadsheet),
-    move('compound interest', (a) => compoundInterest(a, 165, 40)),
-    move('four quarters', fourQuarters),
-  ],
-  sustainability: [move('carbon cycle', carbonCycle), move('rising tide', risingTide), move('return to sender', returnToSender)],
-  legal: [move('fine print', finePrint), move('cross-examination', crossExamination), move('closing argument', closingArgument)],
-  hr: [move('wellness walk', wellnessWalk), move('bonding session', bondingSession), move('mood swings', moodSwings)],
-  comms: [
-    move('press release', (a) => pressRelease(a, 190, 40)),
-    move('going viral', (a) => goingViral(a, 200, 40)),
-    move('launch party', (a) => launchParty(a, 120, 30)),
-  ],
-  facilities: [
-    move('nuts and bolts', nutsAndBolts),
-    move('sprinkler test', (a) => sprinklerTest(a, 330, 40)),
-    move('lockdown', lockdown),
-  ],
-  audit: [
-    move('follow-ups', followUps),
-    move('random sampling', (a) => randomSampling(a, 190, 40)),
-    move('full audit', (a) => fullAudit(a, 140, 40)),
-  ],
-  boss: [move('open door', openDoor), move('bottom up', bottomUp), move('cross-functional', crossFunctional)],
+  intro: pool('intro', [
+    ['rings and triples', bossMirror],
+    ['spiral', bossAmplify],
+    ['fountain', bossBurst],
+  ]),
+  finance: pool('finance', [
+    ['spreadsheet', spreadsheet],
+    ['compound interest', (a) => compoundInterest(a, 165, 40)],
+    ['four quarters', fourQuarters],
+  ]),
+  sustainability: pool('sustainability', [['carbon cycle', carbonCycle], ['rising tide', risingTide], ['return to sender', returnToSender]]),
+  legal: pool('legal', [['fine print', finePrint], ['cross-examination', crossExamination], ['closing argument', closingArgument]]),
+  hr: pool('hr', [['wellness walk', wellnessWalk], ['bonding session', bondingSession], ['mood swings', moodSwings]]),
+  comms: pool('comms', [
+    ['press release', (a) => pressRelease(a, 190, 40)],
+    ['going viral', (a) => goingViral(a, 200, 40)],
+    ['launch party', (a) => launchParty(a, 120, 30)],
+  ]),
+  facilities: pool('facilities', [
+    ['nuts and bolts', nutsAndBolts],
+    ['sprinkler test', (a) => sprinklerTest(a, 330, 40)],
+    ['lockdown', lockdown],
+  ]),
+  audit: pool('audit', [
+    ['follow-ups', followUps],
+    ['random sampling', (a) => randomSampling(a, 190, 40)],
+    ['full audit', (a) => fullAudit(a, 140, 40)],
+  ]),
+  boss: pool('boss', [['open door', openDoor], ['bottom up', bottomUp], ['cross-functional', crossFunctional]]),
 };
