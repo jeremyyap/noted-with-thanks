@@ -2,13 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanSeed, MAX_SEED, randomSeed, rngFor } from '../src/core/seed';
 import { dailyDate, dailyMode, dailyRecord, dailySeed, dateLabel, recordDaily } from '../src/run/daily';
 import { MODE_IDS, MODES } from '../src/run/modes';
-import { DEPARTMENTS_PER_RUN, difficultyOf, newRun, offerCards, startingOffer } from '../src/run/run';
+import { DEPARTMENTS_PER_RUN, difficultyOf, FEATURED, newRun, offerCards, startingOffer, type Department } from '../src/run/run';
 import { BulletPool } from '../src/bullets/pool';
 import { Rng } from '../src/core/rng';
 import { Script } from '../src/core/script';
 import type { Enemy } from '../src/enemies/enemy';
 import type { Arena } from '../src/stage/arena';
 import { drillGroups, drillName, drillScript, SHIELD_IDS, type DrillKind } from '../src/stage/drills';
+import { levelScript, SHIELD_INTRO } from '../src/stage/levels';
 import { ESCORTS } from '../src/stage/escorts';
 import { SWARMS } from '../src/stage/swarms';
 import { MAX_DIFFICULTY } from '../src/stage/waves';
@@ -159,5 +160,32 @@ describe('arrow keys in the menu', () => {
     expect(nearest(box(0, 0), grid, 0, 1)).toBe(1);
     expect(nearest(box(110, 30), grid, 0, -1)).toBe(0);
     expect(nearest(box(0, 60), grid, 1, 0)).toBe(-1);
+  });
+});
+
+describe('shield introductions', () => {
+  it('say each shield is new just before its first wave, and fit on a phone', () => {
+    for (const text of Object.values(SHIELD_INTRO)) for (const line of text.split('\n')) expect(line.length).toBeLessThanOrEqual(46);
+    const run = newRun(new Rng(3));
+    const [, dept] = run.route;
+    run.at = 1;
+    const a = fakeArena();
+    const said: string[] = [];
+    a.caption = (text) => void said.push(text);
+    let sections = 0;
+    a.sectionClear = () => void sections++;
+    const s = new Script(levelScript(a, run));
+    const worn: string[][] = [];
+    for (let t = 0; t < 5000 && sections < 2; t++) {
+      s.step();
+      if (a.enemies.length) worn.push([...new Set(a.enemies.map((e) => e.shield.type))]);
+      a.enemies = [];
+    }
+    const shields = [FEATURED[dept as Department], run.secondary[dept]!];
+    const intros = said.filter((t) => t.startsWith('NEW SHIELD'));
+    expect(intros).toEqual(shields.map((id) => `NEW SHIELD: ${id.toUpperCase()}\n${SHIELD_INTRO[id as keyof typeof SHIELD_INTRO]}`));
+    // Three waves a section: the first of each has the new shield.
+    expect(worn[0]).toContain(shields[0]);
+    expect(worn[3]).toContain(shields[1]);
   });
 });
