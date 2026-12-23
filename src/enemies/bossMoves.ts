@@ -186,16 +186,16 @@ const WALL_STEP = 0.04;
 /** How far a wall reaches either side of straight down (radians). */
 const WALL_REACH = 1.35;
 
-/** Walls of coins right across the screen, from the top middle, with one gap, which is somewhere else each time. At the top level a coin is aimed at you after each. */
+/** Walls of coins right across the screen, from the top middle, with one gap, which is somewhere else each time. */
 const coinWalls = (a: Arena, level: number): Pattern =>
-  function* (e) {
+  function* () {
     const from = { x: W / 2, y: -BIG };
-    const gap = level >= 5 ? 112 : 130;
+    const gap = level >= 5 ? 130 : 156;
     let x = a.player.x;
     yield 120;
     for (;;) {
       // Far enough that you have to move, on whichever side has room.
-      const shift = a.rng.range(80, level >= 5 ? 165 : 150);
+      const shift = level >= 5 ? a.rng.range(80, 150) : a.rng.range(70, 130);
       const left = x - shift < 70 || (x + shift <= W - 70 && a.rng.next() < 0.5);
       x = Math.max(70, Math.min(W - 70, left ? x + shift : x - shift));
       const to = { x, y: Math.max(a.player.y, 280) };
@@ -204,10 +204,7 @@ const coinWalls = (a: Arena, level: number): Pattern =>
       for (const side of [-1, 1]) {
         for (let t = ang + side * edge; Math.abs(t - DOWN) < WALL_REACH; t += side * WALL_STEP) fire(a, from.x, from.y, t, 1.7, { ...COIN, radius: BIG });
       }
-      const wait = level >= 5 ? 108 : 120;
-      yield wait / 2;
-      if (level >= 5) fire(a, e.x, e.y, angleTo(a, e), 2.4, COIN);
-      yield wait / 2;
+      yield level >= 5 ? 120 : 140;
     }
   };
 
