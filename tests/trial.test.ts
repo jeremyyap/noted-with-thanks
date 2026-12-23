@@ -70,20 +70,22 @@ describe('the trial in the page address', () => {
     expect(trialFromUrl('?boss=all')).toBeNull();
     expect(trialFromUrl('?bullets=x')).toBeNull();
     expect(trialEchoScale(null)).toBe(1);
-    expect(trialFromUrl('?boss=all&bullets=80&pushback=30')).toEqual({ bullets: 0.8, pushback: 0.3 });
-    expect(trialFromUrl('?bullets=80')).toEqual({ bullets: 0.8, pushback: 0.4 });
+    expect(trialFromUrl('?boss=all&bullets=100&pushback=40')).toEqual({ bullets: 1, pushback: 0.4 });
+    expect(trialFromUrl('?bullets=60')).toEqual({ bullets: 0.6, pushback: 0.3 });
+    // The usual speeds.
+    expect(trialFromUrl('?bullets=80&pushback=30')).toBeNull();
   });
 
-  it("pushback flies at 30% of its shot's speed, for every weapon that fires bullets", () => {
+  it("pushback flies at the share asked for of its shot's speed, for every weapon that fires bullets", () => {
     for (const w of WEAPONS) {
       const pool = new BulletPool(64);
       w.fire({ x: 240, y: 500, focus: false, pool, power: 1, size: 1 });
       const b = pool.active.slice(0, pool.count).find((s) => !s.drainOnly);
       if (!b) continue; // Stream: a beam
       const shot = b.speed();
-      const ctx = { pool, rng: new Rng(1), target: PLAYER, echoScale: trialEchoScale(trialFromUrl('?pushback=30')) };
+      const ctx = { pool, rng: new Rng(1), target: PLAYER, echoScale: trialEchoScale(trialFromUrl('?pushback=40')) };
       SHIELDS.plain.onHit(makeShield('plain', 50, 22), b, 240, 100, ctx);
-      expect(b.speed(), w.id).toBeCloseTo(shot * 0.3);
+      expect(b.speed(), w.id).toBeCloseTo(shot * 0.4);
     }
   });
 });

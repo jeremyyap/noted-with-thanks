@@ -154,7 +154,7 @@ export const isPale = (tint: number): boolean => tint === WHITE || tint === CREA
 const SINGLE: EchoFan = { count: 1, gap: 0 };
 
 /**
- * Every echo flies at 40% of its shot's speed (REFLECT_SPEED_SCALE), so a shot's speed
+ * Every echo flies at 30% of its shot's speed (REFLECT_SPEED_SCALE), so a shot's speed
  * also sets how hard its echo is to dodge.
  */
 export const SHOTS: Record<ShotType, ShotDef> = {
@@ -219,7 +219,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     look: 'mine',
     burstsAtEdge: true,
     echoBack: true,
-    echoBurst: { minDist: 90, maxDist: 380, count: 6, speed: 2.2, radius: 3.5 },
+    echoBurst: { minDist: 90, maxDist: 380, count: 6, speed: 1.65, radius: 3.5 },
     impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3.5, power: 1.5 },
   },
   /** A continuous beam: easiest to aim. Its echo is a lance, longer the longer you held it on. */
