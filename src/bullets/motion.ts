@@ -102,7 +102,7 @@ export function slowFlight(b: Bullet, k: number): void {
 }
 
 /** Speed at which a returning bullet turns round. */
-export const RETURN_TURN_SPEED = 0.3;
+const RETURN_TURN_SPEED = 0.3;
 /** A returning bullet is caught this close to its anchor (plus its radius). */
 export const RETURN_CATCH = 8;
 

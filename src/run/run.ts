@@ -52,21 +52,21 @@ export type UpgradeId =
   | 'reorg';
 
 /** Focus time: extra damage per stack while you stay still. */
-export const STILL_DAMAGE = 0.15;
+const STILL_DAMAGE = 0.15;
 /** Hot-desking: extra damage per stack while you keep moving. */
-export const MOVING_DAMAGE = 0.1;
+const MOVING_DAMAGE = 0.1;
 /** Ticks without moving before you count as staying still, so a small dodge or a slow finger doesn't flicker between the two. */
 export const STILL_AFTER = 10;
 /** Spam filter: share of pushback bullets that never appear, per stack. */
-export const FILTERED = 0.1;
+const FILTERED = 0.1;
 /** Face to face: extra damage this close to an enemy's shield (px) or closer, falling to none at `far`. */
-export const FACE_TO_FACE = { damage: 0.4, near: 60, far: 300 };
+const FACE_TO_FACE = { damage: 0.4, near: 60, far: 300 };
 /** Behind their back: extra damage to enemies below you. */
-export const BEHIND_DAMAGE = 0.4;
+const BEHIND_DAMAGE = 0.4;
 /** Strongly worded email: extra damage, and how much bigger your shots and their pushback get. */
-export const STRONGLY_WORDED = { damage: 0.2, size: 1.25 };
+const STRONGLY_WORDED = { damage: 0.2, size: 1.25 };
 /** Work-life balance: slower pushback for less damage. */
-export const WORK_LIFE = { damage: -0.1, echoSpeed: 0.75 };
+const WORK_LIFE = { damage: -0.1, echoSpeed: 0.75 };
 /** Multitasking: extra damage after you switch weapons, for how long, and how long a weapon must have been put away to earn it (ticks). See juggle.ts. */
 export const MULTITASKING = { damage: 0.2, ticks: 240, rest: 240 };
 
@@ -112,7 +112,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
   },
   reorg: { name: 'Reorg', blurb: 'swaps a level 1 weapon for a random one at the top level', max: 1 },
 };
-export const UPGRADE_IDS = Object.keys(UPGRADES) as UpgradeId[];
+const UPGRADE_IDS = Object.keys(UPGRADES) as UpgradeId[];
 
 export type Card =
   | { kind: 'weapon'; weapon: WeaponId }
@@ -151,17 +151,6 @@ function shuffled<T>(xs: readonly T[], rng: Rng): T[] {
   return a;
 }
 
-/**
- * Set to true for a demo build: a run is Procurement only, ending with its boss. The
- * departments are still drawn (Procurement's last reply names them), but not played.
- */
-export const DEMO = false;
-
-/** How many levels of the route a run plays: just the intro in the demo. */
-export function levelsToPlay(run: Run): number {
-  return DEMO ? 1 : run.route.length;
-}
-
 export function newRun(rng: Rng, mode: ModeId = 'office', secret: Secret | null = null): Run {
   const depts = shuffled(DEPARTMENTS, rng).slice(0, DEPARTMENTS_PER_RUN);
   const item = ITEMS[rng.int(0, ITEMS.length - 1)];
@@ -193,17 +182,12 @@ export function shieldsForWave(run: Run, section: number, wave: number): ShieldI
   return section === 1 ? [...earlier, featured] : [...earlier, featured, secondary];
 }
 
-/** The weapons a run can offer: in the demo only the beginner three, else all of them. */
-function runWeapons(): readonly WeaponId[] {
-  return DEMO ? BEGINNER_WEAPONS : ALL_WEAPONS;
-}
-
 /** Offered on a player's very first run: the easiest weapons to pick up. */
 export const BEGINNER_WEAPONS: readonly WeaponId[] = ['ping', 'broadcast', 'chaser'];
 
 /** The three weapons offered at the start of a run: the beginner set on a first run, else random. */
 export function startingOffer(rng: Rng, firstRun = false): Card[] {
-  const weapons = firstRun ? BEGINNER_WEAPONS : shuffled(runWeapons(), rng).slice(0, 3);
+  const weapons = firstRun ? BEGINNER_WEAPONS : shuffled(ALL_WEAPONS, rng).slice(0, 3);
   return weapons.map((weapon) => ({ kind: 'weapon', weapon }));
 }
 
@@ -211,7 +195,7 @@ export function startingOffer(rng: Rng, firstRun = false): Card[] {
 function weaponChoices(run: Run): WeaponId[] {
   const own = run.weapons.filter((w) => (run.levels[w] ?? 1) < MAX_LEVEL);
   if (run.weapons.length >= MAX_WEAPONS) return own;
-  return [...own, ...runWeapons().filter((w) => !run.weapons.includes(w))];
+  return [...own, ...ALL_WEAPONS.filter((w) => !run.weapons.includes(w))];
 }
 
 /** Upgrades that only soften pushback: never offered when a secret seed has taken it away. */
@@ -223,7 +207,7 @@ function upgradeChoices(run: Run, rng: Rng): Card[] {
     if (run.secret?.noPushback && PUSHBACK_ONLY.includes(upgrade)) continue;
     if (upgrade === 'reorg') {
       const from = shuffled(run.weapons.filter((w) => (run.levels[w] ?? 1) === 1), rng)[0];
-      const to = shuffled(runWeapons().filter((w) => !run.weapons.includes(w)), rng)[0];
+      const to = shuffled(ALL_WEAPONS.filter((w) => !run.weapons.includes(w)), rng)[0];
       if (from && to) cards.push({ kind: 'upgrade', upgrade, swap: { from, to } });
       continue;
     }
@@ -305,7 +289,7 @@ export function weaponName(id: WeaponId): string {
 }
 
 /** A card's title and a short line saying what it does. */
-export function cardText(run: Run, card: Card): [string, string] {
+function cardText(run: Run, card: Card): [string, string] {
   if (card.kind === 'upgrade') {
     const u = UPGRADES[card.upgrade];
     if (card.swap) return [u.name, `swap ${weaponName(card.swap.from)} (Lv 1) for a random new weapon at Lv ${MAX_LEVEL}`];

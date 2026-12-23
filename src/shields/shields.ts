@@ -10,7 +10,7 @@ import type { Rng } from '../core/rng';
 export type ShieldId = 'plain' | 'alignment' | 'leverage' | 'blitz' | 'granularity' | 'resilience' | 'disruption' | 'synergy';
 
 /** Everything a burst ring copies from the shot that set it off. */
-export interface RingSpec {
+interface RingSpec {
   radius: number;
   speed: number;
   power: number;
@@ -26,7 +26,7 @@ export interface RingSpec {
 }
 
 /** A burst in progress: its remaining rings fire a few ticks apart. */
-export interface PendingBurst {
+interface PendingBurst {
   ring: RingSpec;
   ringsLeft: number;
   timer: number;
@@ -94,21 +94,19 @@ export interface ShieldDef {
 }
 
 export const LEVERAGE_SIZE = 1.8;
-export const LEVERAGE_SPEED = 1.2;
-export const LEVERAGE_MAX_RADIUS = 26;
+const LEVERAGE_SPEED = 1.2;
+const LEVERAGE_MAX_RADIUS = 26;
 export const BLITZ_THRESHOLD = 12;
 /** Speed of Blitz's rings, lances too, relative to a plain reflection. */
 export const BLITZ_SPEED = 0.8;
 /** Bullets in each ring. */
 export const BLITZ_COUNT = 12;
 /** Damage per ring: a burst fires one ring per this much of its threshold (12 → 3). */
-export const BLITZ_DAMAGE_PER_RING = 4;
+const BLITZ_DAMAGE_PER_RING = 4;
 /** Rings in one burst, from the shield's threshold. */
 export function burstRings(threshold: number): number {
   return Math.max(1, Math.round(threshold / BLITZ_DAMAGE_PER_RING));
 }
-/** Rings in a burst at the default threshold. */
-export const BLITZ_RINGS = burstRings(BLITZ_THRESHOLD);
 /** How long a laser-triggered burst's lances are for each tick of beam it takes to set the burst off (px). */
 const BURST_LANCE_GROWTH = 4;
 /** Length of a laser-triggered burst's lances, from the shield's threshold (12 → 160 px). */
@@ -123,8 +121,8 @@ export const BLITZ_RING_GAP = 14;
 export const BLITZ_WAVE_JITTER = Math.PI / BLITZ_COUNT / 2;
 /** Reflected shots come back slower than they went out, so they stay dodgeable. */
 export const REFLECT_SPEED_SCALE = 0.3;
-export const REFLECT_MIN_SPEED = 1.5;
-export const REFLECT_MAX_SPEED = 3.75;
+const REFLECT_MIN_SPEED = 1.5;
+const REFLECT_MAX_SPEED = 3.75;
 
 /**
  * Echoes replay the original shot's flight at a slower pace: when an echo moves at
@@ -132,7 +130,7 @@ export const REFLECT_MAX_SPEED = 3.75;
  * acceleration by k², so it traces the same path, just slower. A Payload echo
  * therefore weaves as widely as the Payload itself.
  */
-export function timeScale(b: Bullet, k: number): void {
+function timeScale(b: Bullet, k: number): void {
   b.amp *= k;
   b.freq *= k;
   b.accel *= k * k;
@@ -222,7 +220,7 @@ function drain(s: Shield, b: Bullet, ctx: ShieldCtx): boolean {
   return true;
 }
 
-export interface ReflectOptions {
+interface ReflectOptions {
   /** Multiplies the echo's speed (Leverage: faster, Granularity and Disruption: slower; Blitz's rings have BLITZ_SPEED). */
   speedScale?: number;
   /** Replaces the shot type's echo fan (Granularity: many bullets for every shot). */
@@ -265,7 +263,7 @@ function isFiltered(ctx: ShieldCtx): boolean {
  * whether it comes back as one bullet or a fan of copies centred on that aim.
  * With `through`, it instead carries on the way it was heading, out the far side.
  */
-export function reflectAtTarget(
+function reflectAtTarget(
   b: Bullet,
   cx: number,
   cy: number,
@@ -441,16 +439,21 @@ function copyOf(src: Bullet, pool: BulletPool): Bullet | null {
   return b;
 }
 
+/** How most shields take a hit: it drains them, and they send the shot back. */
+function mirror(opts?: ReflectOptions): ShieldDef['onHit'] {
+  return function (this: ShieldDef, s, b, cx, cy, ctx) {
+    if (!drain(s, b, ctx)) return 'locked';
+    reflectAtTarget(b, cx, cy, s, this.color, ctx, opts);
+    return 'reflect';
+  };
+}
+
 /** Plain, the everyday mirror: the shot comes back at you, slowed, with the same size and movement. */
 export const PLAIN: ShieldDef = {
   id: 'plain',
   name: 'Plain',
   color: CREAM,
-  onHit(s, b, cx, cy, ctx) {
-    if (!drain(s, b, ctx)) return 'locked';
-    reflectAtTarget(b, cx, cy, s, this.color, ctx);
-    return 'reflect';
-  },
+  onHit: mirror(),
 };
 
 /**
@@ -462,11 +465,7 @@ export const ALIGNMENT: ShieldDef = {
   id: 'alignment',
   name: 'Alignment',
   color: 0x836fff,
-  onHit(s, b, cx, cy, ctx) {
-    if (!drain(s, b, ctx)) return 'locked';
-    reflectAtTarget(b, cx, cy, s, this.color, ctx);
-    return 'reflect';
-  },
+  onHit: mirror(),
 };
 
 /** Mirrors the shot and makes it bigger and a bit faster than a plain reflection. */
@@ -486,7 +485,7 @@ export const LEVERAGE: ShieldDef = {
 
 /**
  * Swallows every shot and stores its power. Each time the store passes the threshold
- * it bursts: BLITZ_RINGS rings in quick succession, built from the shot that tipped it
+ * it bursts: burstRings() rings in quick succession, built from the shot that tipped it
  * over. Payload makes slow rings of big wobbling bullets, Ping fast rings of thin ones,
  * and Broadcast rings whose every bullet is a small fan (its shot type's echo rule).
  * The hit that empties it always sets off a final burst, which outlives the shield.
@@ -613,7 +612,7 @@ function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield,
 
 /** Granularity sends every shot back as this many slow bullets, in a fan this wide apart. */
 export const GRANULARITY_COUNT = 5;
-export const GRANULARITY_GAP = 0.16;
+const GRANULARITY_GAP = 0.16;
 /** Speed of Granularity's echoes, relative to a plain reflection. */
 export const GRANULARITY_SPEED = 0.5;
 
@@ -626,14 +625,7 @@ export const GRANULARITY: ShieldDef = {
   id: 'granularity',
   name: 'Granularity',
   color: 0xffd447,
-  onHit(s, b, cx, cy, ctx) {
-    if (!drain(s, b, ctx)) return 'locked';
-    reflectAtTarget(b, cx, cy, s, this.color, ctx, {
-      speedScale: GRANULARITY_SPEED,
-      fan: { count: GRANULARITY_COUNT, gap: GRANULARITY_GAP },
-    });
-    return 'reflect';
-  },
+  onHit: mirror({ speedScale: GRANULARITY_SPEED, fan: { count: GRANULARITY_COUNT, gap: GRANULARITY_GAP } }),
 };
 
 /** Resilience: a mirror that regenerates once you stop attacking it. */
@@ -642,11 +634,7 @@ export const RESILIENCE: ShieldDef = {
   name: 'Resilience',
   color: 0x7fd18b,
   regen: { delay: 60, perSecond: 0.15 },
-  onHit(s, b, cx, cy, ctx) {
-    if (!drain(s, b, ctx)) return 'locked';
-    reflectAtTarget(b, cx, cy, s, this.color, ctx);
-    return 'reflect';
-  },
+  onHit: mirror(),
 };
 
 /** Speed of Disruption's echoes, relative to a plain reflection. */
@@ -675,11 +663,7 @@ export const SYNERGY: ShieldDef = {
   id: 'synergy',
   name: 'Synergy',
   color: 0xe46bff,
-  onHit(s, b, cx, cy, ctx) {
-    if (!drain(s, b, ctx)) return 'locked';
-    reflectAtTarget(b, cx, cy, s, this.color, ctx);
-    return 'reflect';
-  },
+  onHit: mirror(),
 };
 
 export const SHIELDS: Record<ShieldId, ShieldDef> = {

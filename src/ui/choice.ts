@@ -1,4 +1,5 @@
 import type { CardView } from '../run/run';
+import { el } from './dom';
 import { iconSvg } from './icons';
 
 const KIND_LABEL: Record<CardView['kind'], string> = { weapon: 'Weapon', upgrade: 'Upgrade' };
@@ -12,7 +13,6 @@ export class ChoiceDialog {
   private heading: HTMLElement;
   private list: HTMLElement;
   private foot: HTMLElement;
-
   private task: HTMLElement;
 
   /**
@@ -107,11 +107,4 @@ export class ChoiceDialog {
     this.win.style.width = `${right - left - 2 * inset}px`;
     this.win.style.top = `${(top + bottom) / 2}px`;
   }
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
 }

@@ -1,4 +1,5 @@
-import { MAX_NAME, playerName, setPlayerName } from './playerName';
+import { el } from './dom';
+import { DEFAULT_NAME, MAX_NAME, playerName, setPlayerName } from './playerName';
 
 /**
  * Asks for the player's name, as an HR onboarding form in a window over the desktop.
@@ -9,8 +10,7 @@ export class NameDialog {
   private input: HTMLInputElement;
 
   constructor(desktop: HTMLElement, private onSaved: (name: string) => void) {
-    this.win = document.createElement('section');
-    this.win.className = 'window name-window';
+    this.win = el('section', 'window name-window');
     this.win.setAttribute('role', 'dialog');
     this.win.setAttribute('aria-label', 'Your name');
     this.win.hidden = true;
@@ -23,7 +23,7 @@ export class NameDialog {
       <form class="name-body" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other">
         <h2>Welcome onboard!</h2>
         <p>Please fill in your preferred name. It will be used in all official correspondence.</p>
-        <label>Preferred name <input type="text" name="preferred-title" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" spellcheck="false" maxlength="${MAX_NAME}" placeholder="Intern"></label>
+        <label>Preferred name <input type="text" name="preferred-title" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" spellcheck="false" maxlength="${MAX_NAME}" placeholder="${DEFAULT_NAME}"></label>
         <div class="name-actions"><button type="submit">Submit</button></div>
       </form>`;
     this.input = this.win.querySelector('input')!;
@@ -37,7 +37,7 @@ export class NameDialog {
   }
 
   show(): void {
-    this.input.value = playerName() === 'Intern' ? '' : playerName();
+    this.input.value = playerName() === DEFAULT_NAME ? '' : playerName();
     this.win.hidden = false;
     this.input.focus();
     this.input.select();

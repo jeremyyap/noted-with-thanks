@@ -8,7 +8,7 @@ import * as comms from './comms';
 import * as facilities from './facilities';
 import * as audit from './audit';
 
-export type { DeptStep, DeptThread } from './types';
+export type { DeptThread } from './types';
 
 /**
  * The department emails: for each department and item, four exchanges (three
