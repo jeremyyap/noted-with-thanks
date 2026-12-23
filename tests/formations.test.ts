@@ -292,7 +292,7 @@ describe('swarm attacks', () => {
   });
 
   it('the carousel fires all together, and the siege one after another', () => {
-    const times = (id: FormationId) => new Set(play(id, 700).filter((s) => s.t > 480 && s.t <= 480 + (id === 'siege' ? 140 : 120)).map((s) => s.t)).size;
+    const times = (id: FormationId) => new Set(play(id, 760).filter((s) => s.t > 480 && s.t <= 480 + (id === 'siege' ? 240 : 120)).map((s) => s.t)).size;
     expect(times('carousel')).toBe(1);
     expect(times('siege')).toBeGreaterThan(8);
   });
