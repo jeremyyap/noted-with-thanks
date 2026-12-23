@@ -69,7 +69,9 @@ import {
   takesTurns,
   weaponName,
   DEMO,
+  levelFromUrl,
   levelsToPlay,
+  skipTo,
   type Card,
   type Run,
 } from './run/run';
@@ -318,6 +320,15 @@ export class Game implements Arena {
     this.run = newRun(this.rng);
     this.stage = null;
     this.onEvent({ type: 'run', item: this.run.item, route: this.run.route });
+    const level = levelFromUrl(search);
+    if (level > 1) {
+      skipTo(this.run, level, this.rng);
+      this.player.weapon = weaponIndex(this.run.weapons[0]);
+      // One for each boss before it.
+      this.player.lives += level - 1;
+      this.offer(offerCards(this.run, this.rng));
+      return;
+    }
     this.offer(startingOffer(this.rng, !hasPlayed()));
   }
 
@@ -1103,7 +1114,7 @@ export class Game implements Arena {
     switch (this.state) {
       case 'title':
         if (this.sandbox) return `SANDBOX\n\nTry any shield against any shot.\nTargets don't attack; you are invincible.\n\n${this.pressTo('start')}`;
-        return `NOTED WITH THANKS${DEMO ? '\n· demo ·' : ''}${this.trial ? `\n${trialLabel(this.trial)}` : ''}\n\nYour shots bounce off their shields.\nPick the weapon whose pushback you can dodge.\n\n${this.touchHints ? TOUCH_CONTROLS : CONTROLS}\n\n${this.pressTo('start')}`;
+        return `NOTED WITH THANKS${DEMO ? '\n· demo ·' : ''}${this.trial ? `\n${trialLabel(this.trial)}` : ''}${levelFromUrl(window.location.search) > 1 ? `\nstarting at level ${levelFromUrl(window.location.search)}` : ''}\n\nYour shots bounce off their shields.\nPick the weapon whose pushback you can dodge.\n\n${this.touchHints ? TOUCH_CONTROLS : CONTROLS}\n\n${this.pressTo('start')}`;
       case 'pick':
         // The choice is shown in a dialog window on the page (see ui/choice.ts), once you reply.
         return this.formOpen ? '' : this.touchHints ? 'NEW EMAIL' : 'NEW EMAIL\n\nread it, then press Reply\n(or Z)';

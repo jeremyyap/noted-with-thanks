@@ -27,6 +27,8 @@ import {
   recipientOf,
   DEMO,
   BEGINNER_WEAPONS,
+  levelFromUrl,
+  skipTo,
 } from '../src/run/run';
 import { exchangeAt, givingUpEmails, ITEM, writeStory, type Story } from '../src/run/story';
 import { SHIELDS } from '../src/shields/shields';
@@ -350,3 +352,23 @@ describe('the demo', () => {
   });
 });
 
+
+describe('starting at a later level', () => {
+  it('only when the page address asks for one there is', () => {
+    expect(levelFromUrl('?level=4&bullets=80')).toBe(4);
+    for (const q of ['', '?level=1', '?level=6', '?level=x', '?level=2.5']) expect(levelFromUrl(q), q).toBe(1);
+  });
+
+  it('has taken every card before it but the last', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const rng = new Rng(seed);
+      const run = newRun(rng);
+      skipTo(run, 4, rng);
+      expect(run.at).toBe(3);
+      expect(run.weapons.length).toBeGreaterThan(0);
+      const stacks = (o: Partial<Record<string, number>>) => Object.values(o).reduce<number>((t, n) => t + n!, 0);
+      // Reorg gives two levels for its card.
+      expect(stacks(run.levels) + stacks(run.upgrades)).toBeGreaterThanOrEqual(12);
+    }
+  });
+});

@@ -262,6 +262,25 @@ export function applyCard(run: Run, card: Card): void {
   }
 }
 
+/** Cards you take in a level: one after each section but the last, and one after its boss. */
+const CARDS_PER_LEVEL = 4;
+
+/** The level to start at, from `?level=4` in the page URL (2 to 5, the Director); 1 without it. */
+export function levelFromUrl(search: string): number {
+  const n = Number(new URLSearchParams(search).get('level'));
+  return Number.isInteger(n) && n >= 2 && n <= DEPARTMENTS_PER_RUN + 2 ? n : 1;
+}
+
+/**
+ * Starts a new run at a later level (from 1), with cards taken at random for the ones before it: a
+ * weapon, and all that follow but the last, which is still to choose.
+ */
+export function skipTo(run: Run, level: number, rng: Rng): void {
+  run.at = level - 1;
+  applyCard(run, startingOffer(rng)[0]);
+  for (let i = 1; i < run.at * CARDS_PER_LEVEL; i++) applyCard(run, offerCards(run, rng)[0]);
+}
+
 export function weaponName(id: WeaponId): string {
   return WEAPONS.find((w) => w.id === id)!.name;
 }

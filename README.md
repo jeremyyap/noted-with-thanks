@@ -98,6 +98,9 @@ difficulty (1–7) and the special shields allowed (none = all Plain). Either ca
 To preview bosses, open `?boss=all` (every one in turn) or `?boss=legal` (a department, `intro` for Procurement or `boss` for the
 Director); add a move, `?boss=legal&move=fine-print`, to see only that one.
 
+To start a run at a later level, open `?level=4` (2 to 5, the Director): you get random cards for the levels before it, all but the
+last, which you choose, and a life for each boss.
+
 To try other speeds, open `?bullets=80&pushback=30`: enemies' own bullets at 80% of their usual speed (the same paths, only
 slower; lasers and how often enemies fire don't change), and pushback at 30% of its shot's speed (40 is usual). It works for a run, and with any
 preview: `?boss=all&bullets=80&pushback=30`. The title screen says when a trial is on.
