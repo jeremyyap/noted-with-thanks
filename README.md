@@ -139,7 +139,7 @@ Game over shows a random tip from `src/run/tips.ts`.
 On a phone (portrait), a strip under the game has your weapons and the bomb in a 2 × 2 square on the left, and a move pad on the
 right. Press and hold a weapon to fire it (that also switches to it); drag on the right, or anywhere
 else, to move without firing. The ship moves as far as your finger does, so your finger never
-covers it. Tap to start, **II** to pause. There is no focus on touch screens.
+covers it. Tap to start, **II** (right of the weapon buttons) to pause. There is no focus on touch screens.
 When the game is drawn small (phones, small windows), its text is drawn larger to stay readable. On narrow screens the mail
 window is hidden and the emails pop up over the game instead: yours, then the reply.
 
