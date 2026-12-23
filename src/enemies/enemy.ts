@@ -31,8 +31,6 @@ export interface Enemy {
   phase: number;
   move: Mover;
   script: Script | null;
-  /** How many times as often as usual it fires. */
-  fireRate: number;
   score: number;
   /** Ticks of hit flash left, for the view. */
   flash: number;
@@ -123,7 +121,6 @@ export function createEnemy(o: EnemyOptions): Enemy {
     phase: 0,
     move: o.move,
     script: null,
-    fireRate: 1,
     score: o.score ?? 500,
     flash: 0,
     leaves: o.leaves ?? false,

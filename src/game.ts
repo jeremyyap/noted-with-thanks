@@ -615,7 +615,6 @@ export class Game implements Arena {
   }
 
   spawn(e: Enemy): Enemy {
-    e.fireRate = this.run?.secret?.fireRate ?? 1;
     if (this.building) {
       this.building.push(e);
       return e;
@@ -886,7 +885,7 @@ export class Game implements Arena {
       e.move(e);
       e.vx = e.x - x;
       e.vy = e.y - y;
-      e.script?.step(e.fireRate);
+      e.script?.step();
       tickShield(e.shield, e.x, e.y, this.shieldCtx);
       if (e.flash > 0) e.flash--;
       // Passing enemies start above the screen, so the top only counts for retreating ones.
