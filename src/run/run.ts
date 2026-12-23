@@ -1,5 +1,6 @@
 import type { Rng } from '../core/rng';
 import type { ShieldId } from '../shields/shields';
+import { MODES, type ModeId } from './modes';
 import { PROS_CONS, WEAPONS, type WeaponId } from '../weapons/weapons';
 
 /**
@@ -128,6 +129,8 @@ export interface Run {
   route: LevelId[];
   /** Index into route of the level being played (or about to be). */
   at: number;
+  /** The game difficulty chosen in the menu. */
+  mode: ModeId;
   /** What the run's emails request. */
   item: ItemId;
   /** The second shield each department's level introduces: one no department of the run features, all different. */
@@ -156,18 +159,18 @@ export function levelsToPlay(run: Run): number {
   return DEMO ? 1 : run.route.length;
 }
 
-export function newRun(rng: Rng): Run {
+export function newRun(rng: Rng, mode: ModeId = 'office'): Run {
   const depts = shuffled(DEPARTMENTS, rng).slice(0, DEPARTMENTS_PER_RUN);
   const item = ITEMS[rng.int(0, ITEMS.length - 1)];
   const featured = depts.map((d) => FEATURED[d]);
   const spare = shuffled(Object.values(FEATURED).filter((s) => !featured.includes(s)), rng);
   const secondary = Object.fromEntries(depts.map((d, i) => [d, spare[i]]));
-  return { weapons: [], levels: {}, upgrades: {}, route: ['intro', ...depts, 'boss'], at: 0, item, secondary };
+  return { weapons: [], levels: {}, upgrades: {}, route: ['intro', ...depts, 'boss'], at: 0, mode, item, secondary };
 }
 
-/** The difficulty of the level being played: its place in the run (Procurement is 1). */
+/** The difficulty of the level being played: its place in the run (Procurement is 1), and more in the harder modes. */
 export function difficultyOf(run: Run): number {
-  return run.at + 1;
+  return run.at + 1 + MODES[run.mode].harder;
 }
 
 /**

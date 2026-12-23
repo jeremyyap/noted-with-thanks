@@ -63,9 +63,21 @@ side by side (click Select or press 1–3). New weapons list their pros and cons
 **Demo build:** the live site plays the full run. Set `DEMO` in `src/run/run.ts` to `true` for a
 demo: Procurement only (three sections, then a boss), ending on an END OF DEMO screen.
 
-Opening the page starts a **run**: choose 1 of 3 weapons (Ping, Broadcast and Chaser on your first run, random after), then play the intro, three
+The page opens on the **main menu** (arrows and Z, mouse or touch):
+
+- **New run**: three difficulties, *Office Hours*, *Overtime* and *Burnout*, each one raising every wave by 1 on the 1–7 scale
+  (`src/run/modes.ts`; bosses are the same in all three for now). Type a **seed** to play a certain run: with the same
+  seed and difficulty, the departments, item, waves, bosses and starting weapons are the same, and so are the later cards if you take the same
+  ones. Pushback and the timing of enemies' shots still depend on how you play. Paused or at the end, the game shows the run's seed. Changing the
+  waves, bosses or cards in the code changes what a seed gives.
+- **Daily challenge**: one seed a day (midnight in Singapore), always on Overtime, retries allowed (`src/run/daily.ts`). The day's best
+  score is kept in this browser; there is no leaderboard yet. A run with god mode, a debug key or a speed trial doesn't count.
+- **Practice**: any swarm, escort or boss pattern, over and over, with up to three weapons of your choice (level 1) and, for swarms and escorts, a
+  shield. Hits are only counted, and bombs don't run out (`src/stage/drills.ts`).
+
+In a **run**: choose 1 of 3 weapons (Ping, Broadcast and Chaser on your first run, random after), then play the intro, three
 of the seven departments (random each run) and the final boss. Waves are random: each level's difficulty is its
-place in the run (one higher in its later sections; the top of the 1–7 scale is for harder modes), and its waves use only shields introduced so far. A run is paced for 20 to 25 minutes: every wave of a section has the same total shield, whatever enemies it draws (but Resilience and Synergy shields are 15% smaller, for the healing and the protection), and leftovers fly off after 30 to 45 seconds (`PACE` in `src/stage/levels.ts`; the bosses' bars are in `src/stage/bosses.ts`). Each level ends in a boss, on its own: a department's wears
+place in the run (one higher in its later sections, and in the harder difficulties), and its waves use only shields introduced so far. A run is paced for 20 to 25 minutes: every wave of a section has the same total shield, whatever enemies it draws (but Resilience and Synergy shields are 15% smaller, for the healing and the protection), and leftovers fly off after 30 to 45 seconds (`PACE` in `src/stage/levels.ts`; the bosses' bars are in `src/stage/bosses.ts`). Each level ends in a boss, on its own: a department's wears
 its featured shield, and each fight draws three of its signature moves at random, one for each shield bar. After each section (not in the boss), choose one
 of three cards: a weapon (a new one, up to 3, or a level up,
 +20% damage, up to level 3, for one you carry), or a game upgrade:
@@ -103,7 +115,7 @@ last, which you choose, and a life for each boss. Add `&cards=multitasking,stron
 
 To try other speeds, open `?bullets=100&pushback=40`: enemies' own bullets at 100% of the speeds in their patterns (80 is usual, `ENEMY_PACE` in `config.ts`; the same paths, only
 faster; lasers and how often enemies fire don't change), and pushback at 40% of its shot's speed (30 is usual). It works for a run, and with any
-preview: `?boss=all&bullets=100&pushback=40`. The title screen says when a trial is on.
+preview: `?boss=all&bullets=100&pushback=40`. The menu says when a trial is on.
 
 To see bullets that fire bullets (sprinklers, mines, cluster shells), open
 http://localhost:5173/?demo=emitters.
@@ -111,7 +123,7 @@ http://localhost:5173/?demo=emitters.
 ## Controls
 
 Arrows/WASD move · **Shift** focus (slow, shows hitbox) · **Z** fire · **X** bomb · **1–3** or **Q/E** weapon (1–7 in the sandbox) · **1–3** choose a card ·
-**P** pause · **M** mute · **F3** debug overlay
+**P** pause (then **Q** for the main menu) · **M** mute · **F3** debug overlay
 
 Touching an enemy costs a life, like a bullet (not while you are invulnerable, or once it is flying away).
 
@@ -145,9 +157,11 @@ per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
 - `src/shields/shields.ts`: shield types; each `onHit` turns a player bullet into what comes back
 - `src/enemies/`: enemies, movers, boss phases (`enemy.ts`); attack patterns as generator scripts (`patterns.ts`); each boss's pool of signature moves (`bossMoves.ts`)
 - `src/ui/`: the desktop around the game (`desktop.css`), the mail client (`mail.ts`), which follows the run through game events, and the choice dialog (`choice.ts`, icons in `icons.ts`)
+- `src/ui/menu.ts`: the main menu, and the way back to it
+- `src/core/seed.ts`: seeds: each part of a run has a random stream of its own, so how you play doesn't change what comes next
 - `src/run/run.ts`: the run: route, cards, weapon levels and upgrades (pure logic)
 - `src/stage/`: the run's levels (`levels.ts`), their bosses (`bosses.ts`), the random wave picker
-  (`waves.ts`) and what it draws from: rated squads (`squads.ts`) and escorts (`escorts.ts`), and the swarms (`swarms.ts`)
+  (`waves.ts`), practice (`drills.ts`), and what it draws from: rated squads (`squads.ts`) and escorts (`escorts.ts`), and the swarms (`swarms.ts`)
 - `src/render/`: Pixi views (batched particle bullets, enemies, HUD, effects). The neon look:
   `gridField.ts` (the spreadsheet background's springs) and `gridView.ts` (its drawing), `trails.ts` (the faint light trails), `bloom.ts` (the glow under
   enemies, effects and the ship), and `neon()` in `shapes.ts` (a glowing line). Bullets have a fixed glow instead, so they stay sharp

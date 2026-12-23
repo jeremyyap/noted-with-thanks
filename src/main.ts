@@ -6,12 +6,14 @@ import { TouchControls } from './ui/touchControls';
 
 /** Height of the touch control strip under the playfield (CSS px). */
 const TOUCH_STRIP = 116;
+import { drillName } from './stage/drills';
 import { DEMO, recipientOf } from './run/run';
 import { MANAGER } from './run/story';
 import { MailClient, type GameEvent } from './ui/mail';
 import { ChoiceDialog } from './ui/choice';
 import { MailPopup } from './ui/mailPopup';
 import { drawDesktopIcons } from './ui/desktopIcons';
+import { ExitButton, MainMenu } from './ui/menu';
 import { NameDialog } from './ui/nameDialog';
 import { hasPlayerName, playerName } from './ui/playerName';
 import '@fontsource/chakra-petch/latin-600.css';
@@ -99,8 +101,12 @@ async function boot(): Promise<void> {
 
   const onEvent = (e: GameEvent) => {
     mail.onGameEvent(e);
+    // The way back to the menu: while paused, and at the end.
+    if (e.type === 'pause' ? e.on : e.type === 'gameover' || e.type === 'clear') {
+      if (!game.preview) exit.show(e.type === 'pause', game.practising ? 'Practice list' : 'Main menu');
+    } else if (e.type === 'pause' || e.type === 'run' || e.type === 'practice' || e.type === 'menu') exit.hide();
     // The pause button only during a level: shown when one starts, hidden when it ends.
-    if (e.type === 'level') {
+    if (e.type === 'level' || e.type === 'practice') {
       pause.hidden = false;
       controls?.setWeapons(game.loadout(), game.weaponLevels());
       controls?.setLit(game.litWeapons());
@@ -109,12 +115,20 @@ async function boot(): Promise<void> {
       controls?.setLit(game.litWeapons());
     } else if (e.type === 'bombs') {
       controls?.setBombs(game.player.bombs);
-    } else if (e.type === 'sent' || e.type === 'gameover' || e.type === 'clear' || e.type === 'run') {
+    } else if (e.type === 'sent' || e.type === 'gameover' || e.type === 'clear' || e.type === 'run' || e.type === 'menu') {
       pause.hidden = true;
       controls?.setWeapons([]);
       controls?.setBombs(null);
     }
     switch (e.type) {
+      case 'menu':
+        popup.hide();
+        setWindow('Noted with Thanks', '—', '—');
+        menu.show(e.practice ? 'practice' : 'main');
+        break;
+      case 'practice':
+        setWindow(`Practice: ${drillName(e.drill)}`, '—', '—');
+        break;
       case 'run':
         popup.hide();
         shown = 0;
@@ -160,6 +174,8 @@ async function boot(): Promise<void> {
     }
   };
   const game = new Game(app, onEvent);
+  const menu = new MainMenu(host, touchScreen, (setup) => game.begin(setup));
+  const exit = new ExitButton(host, touchScreen, () => game.midRun, () => game.quit());
   // Touch: drag to move (core/touch.ts); hold a weapon button to fire it; tap the bomb button to bomb.
   game.touch = new Touch(host, () => host.querySelector('canvas') ?? host, W);
   if (touchScreen) {
@@ -169,6 +185,7 @@ async function boot(): Promise<void> {
       () => (game.touchBomb = true),
     );
     host.classList.add('has-touch-controls');
+    host.style.setProperty('--strip', `${TOUCH_STRIP}px`);
     game.useTouchControls();
     window.addEventListener('blur', () => controls?.release());
   }
@@ -212,6 +229,7 @@ async function boot(): Promise<void> {
   const nameDialog = new NameDialog(document.getElementById('desktop')!, (name) => (trayUser.textContent = name));
   trayUser.addEventListener('click', () => nameDialog.show());
   if (!hasPlayerName()) nameDialog.show();
+  if (!game.preview) menu.show();
   startClock(document.getElementById('clock')!);
   app.ticker.add((t) => game.frame(t.deltaMS));
   // Expose for debugging in the console.

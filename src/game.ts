@@ -9,6 +9,7 @@ import { ENEMY_PACE, H, PLAYER, W } from './config';
 import { Input } from './core/input';
 import { FixedLoop } from './core/loop';
 import { Rng } from './core/rng';
+import { randomSeed, rngFor } from './core/seed';
 import { Script } from './core/script';
 import { DebugOverlay } from './debug';
 import { advancePhase, SYNERGY_DAMAGE, SYNERGY_RANGE, retreat, totalShield, touches, updateTethers, type Enemy } from './enemies/enemy';
@@ -77,6 +78,9 @@ import {
 } from './run/run';
 import { Juggle } from './run/juggle';
 import { pickTip, type Tip } from './run/tips';
+import { DAILY_MODE, dailyDate, dailyRecord, dailySeed, dateLabel, recordDaily, type DailyRecord } from './run/daily';
+import { MODES, type ModeId } from './run/modes';
+import { drillScript, type Drill, type DrillShield } from './stage/drills';
 import { levelScript } from './stage/levels';
 import type { GameEvent } from './ui/mail';
 
@@ -108,35 +112,28 @@ function markPlayed(): void {
   }
 }
 
+/** For what should differ every time. */
+const randomRng = () => new Rng((Math.random() * 2 ** 32) >>> 0);
+
+function isPreview(search: string): boolean {
+  return sandboxFromUrl(search) || demoFromUrl(search) || !!(practiceShieldFromUrl(search) || waveGalleryFromUrl(search) || bossGalleryFromUrl(search));
+}
+
 /** Index into WEAPONS of a weapon id. */
 function weaponIndex(id: WeaponId): number {
   return WEAPONS.findIndex((w) => w.id === id);
 }
 
-/** The title screen's key list, one per line; padded to one width so the centred lines line up. (F3, debug, is left out.) */
-const CONTROLS = [
-  ['Z', 'fire'],
-  ['X', 'bomb'],
-  ['Shift', 'focus'],
-  ['1-3, Q/E', 'switch weapon'],
-  ['P', 'pause'],
-  ['M', 'mute'],
-]
-  // No-break spaces at the end: a wrapping banner trims ordinary ones, unaligning the rows.
-  .map(([k, what]) => `${k.padEnd(10)}${what}`.padEnd(23, '\u00a0'))
-  .join('\n');
-
-/** The title screen's controls on a touch screen. */
-const TOUCH_CONTROLS = [
-  ['hold a weapon', 'fire'],
-  ['drag', 'move'],
-  ['tap the bomb', 'bomb'],
-]
-  .map(([k, what]) => `${k.padEnd(15)}${what}`.padEnd(19, '\u00a0'))
-  .join('\n');
-
 /** Ticks a Blitz shield's final burst gets to play out before a section may end: its rings, and time to dodge them. */
 const FINAL_BURST = 100;
+
+/** What the main menu can start. */
+export type Setup =
+  /** A run; with an empty seed, a new random one each time. */
+  | { kind: 'run'; mode: ModeId; seed: string }
+  | { kind: 'daily' }
+  /** One pattern over and over, with up to three weapons and nothing to lose. */
+  | { kind: 'practice'; drill: Drill; shield: DrillShield; weapons: WeaponId[] };
 
 type State = 'title' | 'pick' | 'mail' | 'playing' | 'paused' | 'gameover' | 'clear';
 
@@ -170,6 +167,20 @@ export class Game implements Arena {
     echoes: [],
   };
   private state: State = 'title';
+  /** What was last started from the menu; Z on the game over screen starts it again. */
+  private setup: Setup = { kind: 'run', mode: 'office', seed: '' };
+  /** The page's address asks for a preview (sandbox, waves, a boss...): it starts from a plain title screen, not the menu. */
+  readonly preview = isPreview(window.location.search);
+  /** The seed of the run in progress. */
+  private seed = '';
+  /** The day of the daily challenge being played, or null. */
+  private day: string | null = null;
+  /** The day's record, once this try is in it. */
+  private record: DailyRecord | null = null;
+  /** Card offers so far in the run: each draws from its own stream of the seed. */
+  private offers = 0;
+  /** A debug key or a trial changed this run, so its score doesn't count. */
+  private tampered = false;
   private debug = new DebugOverlay();
   private god = false;
   /** Hits god mode has let you off since it was turned on. */
@@ -275,23 +286,68 @@ export class Game implements Arena {
 
   // ---------------------------------------------------------------- flow
 
-  private start(): void {
-    this.rng = new Rng(SEED);
-    this.shieldCtx.rng = this.rng;
+  /** Starts what was chosen in the menu. */
+  begin(setup: Setup): void {
+    this.setup = setup;
+    this.start();
+  }
+
+  /** Whether a run is under way that leaving would lose. */
+  get midRun(): boolean {
+    return this.state === 'paused' && !!this.run;
+  }
+
+  /** Leaves the paused or finished game for the main menu. */
+  quit(): void {
+    if (this.state !== 'paused' && this.state !== 'gameover' && this.state !== 'clear') return;
+    if (this.state === 'paused') this.endDaily(false);
+    this.clearField();
+    this.run = null;
+    this.stage = null;
+    this.state = 'title';
+    this.onEvent({ type: 'menu', practice: this.setup.kind === 'practice' });
+  }
+
+  /** Empties the screen. */
+  private clearField(): void {
     this.pool.clear();
     this.finalBursts = [];
     this.enemies = [];
+    this.captionTicks = 0;
+    this.fx.clear();
+    this.grid.reset();
+    this.bottomGlow.reset();
+    this.trails.reset();
+  }
+
+  /** The random stream for one part of this run (see core/seed.ts). */
+  private stream(...part: (string | number)[]): Rng {
+    return rngFor(this.seed, ...part);
+  }
+
+  /** Puts this try's score in the day's record, if it is the daily challenge and was played fairly. */
+  private endDaily(cleared: boolean): void {
+    if (this.day && !this.tampered) this.record = recordDaily(this.day, this.score, cleared);
+  }
+
+  private start(): void {
+    this.rng = new Rng(SEED);
+    // Pushback has randomness of its own, so your shots don't change what enemies do.
+    this.shieldCtx.rng = new Rng(SEED + 1);
+    this.clearField();
     this.player = createPlayer();
     this.shieldCtx.target = this.player;
     this.score = 0;
     this.godHits = 0;
     this.juggle = new Juggle();
-    this.captionTicks = 0;
     this.clearIn = -1;
-    this.fx.clear();
-    this.grid.reset();
-    this.bottomGlow.reset();
-    this.trails.reset();
+    this.run = null;
+    this.day = null;
+    this.record = null;
+    this.offers = 0;
+    this.midLevel = false;
+    // None of an earlier run's upgrades.
+    this.applyRunStats();
     if (this.sandbox) {
       this.god = true;
       this.restartSandbox();
@@ -304,10 +360,9 @@ export class Game implements Arena {
     const bosses = bossGalleryFromUrl(search);
     if (waves || bosses) {
       // Different ones on every load.
-      this.rng = new Rng((Math.random() * 2 ** 32) >>> 0);
-      this.shieldCtx.rng = this.rng;
+      this.rng = randomRng();
+      this.shieldCtx.rng = randomRng();
     }
-    this.run = null;
     const preview = demoFromUrl(search)
       ? emitterDemo(this)
       : practiceShield
@@ -322,23 +377,45 @@ export class Game implements Arena {
       this.state = 'playing';
       return;
     }
-    // A run: a fresh seed each time, so the route, item and offers vary.
-    this.rng = new Rng((Math.random() * 2 ** 32) >>> 0);
-    this.shieldCtx.rng = this.rng;
+    const setup = this.setup;
+    if (setup.kind === 'practice') {
+      this.rng = randomRng();
+      this.shieldCtx.rng = randomRng();
+      this.player.weapon = weaponIndex(setup.weapons[0]);
+      this.stage = new Script(drillScript(this, setup.drill, setup.shield));
+      this.state = 'playing';
+      this.onEvent({ type: 'practice', drill: setup.drill });
+      return;
+    }
+    // A run: its seed decides the route, item, waves, bosses and offers.
+    this.day = setup.kind === 'daily' ? dailyDate() : null;
+    this.seed = this.day ? dailySeed(this.day) : (setup.kind === 'run' && setup.seed) || randomSeed();
+    this.shieldCtx.rng = this.stream('pushback');
+    this.tampered = this.god || !!this.trial;
     // Choose your first weapon, then the intro level.
-    this.run = newRun(this.rng);
+    this.run = newRun(this.stream('run'), setup.kind === 'run' ? setup.mode : DAILY_MODE);
     this.stage = null;
     this.onEvent({ type: 'run', item: this.run.item, route: this.run.route });
+    if (setup.kind === 'daily') {
+      this.offer(startingOffer(this.stream('start')));
+      return;
+    }
     const level = levelFromUrl(search);
     if (level > 1) {
-      skipTo(this.run, level, this.rng, cardsFromUrl(search));
+      skipTo(this.run, level, this.stream('skip'), cardsFromUrl(search));
       this.player.weapon = weaponIndex(this.run.weapons[0]);
       // One for each boss before it.
       this.player.lives += level - 1;
-      this.offer(offerCards(this.run, this.rng));
+      this.offerNext();
       return;
     }
-    this.offer(startingOffer(this.rng, !hasPlayed()));
+    // A typed seed offers everyone the same weapons, even on their first run.
+    this.offer(startingOffer(this.stream('start'), !setup.seed && !hasPlayed()));
+  }
+
+  /** Offers the run's next three cards. */
+  private offerNext(): void {
+    this.offer(offerCards(this.run!, this.stream('cards', this.offers++)));
   }
 
   /** Shows cards to choose from (as post-it notes on the page). */
@@ -388,6 +465,7 @@ export class Game implements Arena {
     this.midLevel = false;
     news();
     this.applyRunStats();
+    this.rng = this.stream('section', run.at, this.part);
     this.player.invuln = 60;
     this.state = 'playing';
     this.sectionShield = 0;
@@ -416,9 +494,9 @@ export class Game implements Arena {
     return echoSpeedScale(this.run) * trialEchoScale(this.trial);
   }
 
-  /** What the run's upgrades do to pushback. */
+  /** What the run's upgrades do to pushback (nothing outside a run). */
   private applyRunStats(): void {
-    const run = this.run!;
+    const { run } = this;
     this.shieldCtx.echoScale = this.echoScale();
     this.shieldCtx.shotSize = shotSize(run);
     this.shieldCtx.filtered = filteredChance(run);
@@ -440,6 +518,7 @@ export class Game implements Arena {
     p.y = PLAYER.startY;
     p.invuln = 60;
     this.applyRunStats();
+    this.rng = this.stream('section', run.at, 0);
     this.stage = new Script(levelScript(this, run));
     this.state = 'playing';
     this.sectionShield = 0;
@@ -473,6 +552,8 @@ export class Game implements Arena {
   togglePause(): void {
     if (this.state === 'playing') this.state = 'paused';
     else if (this.state === 'paused') this.state = 'playing';
+    else return;
+    this.onEvent({ type: 'pause', on: this.state === 'paused' });
   }
 
   /** Whether to show touch hints ("tap") instead of keys. */
@@ -493,22 +574,33 @@ export class Game implements Arena {
     if (this.mailTicks === REPLY_AT) this.onEvent({ type: 'reply', id: run.route[run.at], at: run.at, part: this.part - 1, final });
     if (this.mailTicks < PICK_AT) return;
     if (!final) {
-      this.offer(offerCards(run, this.rng));
+      this.offerNext();
       return;
     }
     if (++run.at < levelsToPlay(run)) {
-      this.offer(offerCards(run, this.rng));
+      this.offerNext();
       return;
     }
     this.score += this.player.lives * 2000;
     this.state = 'clear';
+    this.endDaily(true);
     this.onEvent({ type: 'clear' });
+  }
+
+  get practising(): boolean {
+    return !!this.drilling;
+  }
+
+  /** The practice under way, or null. */
+  private get drilling(): Extract<Setup, { kind: 'practice' }> | null {
+    return this.setup.kind === 'practice' && this.state !== 'title' ? this.setup : null;
   }
 
   /** Indices into WEAPONS of the weapons you can switch to, in key order. */
   loadout(): number[] {
-    // The start screen shows no weapons; outside a run (sandbox, practice) all of them.
+    // The start screen shows no weapons; the sandbox and previews all of them.
     if (this.state === 'title') return [];
+    if (this.drilling) return this.drilling.weapons.map(weaponIndex);
     return this.run ? this.run.weapons.map(weaponIndex) : WEAPONS.map((_, i) => i);
   }
 
@@ -610,6 +702,8 @@ export class Game implements Arena {
     if (this.state !== 'paused') this.stepBackground();
 
     if (this.state === 'title' || this.state === 'gameover' || this.state === 'clear') {
+      // The menu has its own keys, and calls begin().
+      if (this.state === 'title' && !this.preview) return;
       if (input.wasPressed('KeyZ', 'Enter', 'Space') || tapped) this.start();
       return;
     }
@@ -684,6 +778,8 @@ export class Game implements Arena {
     const p = this.player;
     if (!this.pool.active.slice(0, this.pool.count).some((b) => b.faction === 'enemy')) return;
     if (!spendBomb(p)) return;
+    // Practice never runs out of them.
+    if (this.drilling) p.bombs = PLAYER.bombs;
     this.clearEnemyBullets();
     this.fx.ring(p.x, p.y, 10, H * 1.2, 45, 0xffffff, 8);
     this.fx.ring(p.x, p.y, 10, H * 0.9, 45, BOMB_COLOR, 5);
@@ -930,7 +1026,7 @@ export class Game implements Arena {
       // Spam echoes burst in mid-air into a ring that flies to the screen edge.
       if (b.fuse > 0 && b.shot) {
         const burst = SHOTS[b.shot].echoBurst;
-        if (burst && tickFuse(b, pool, burst, W, H, this.rng, shotSize(this.run), this.echoScale())) continue;
+        if (burst && tickFuse(b, pool, burst, W, H, this.shieldCtx.rng, shotSize(this.run), this.echoScale())) continue;
       }
       if (b.arming > 0) b.arming--;
       if (b.life > 0 && --b.life === 0) {
@@ -954,7 +1050,7 @@ export class Game implements Arena {
         const r = b.radius + hitR;
         if (distSqToBullet(b, p.x, p.y) < r * r) {
           this.playerHit();
-          if (!this.god) return; // the pool was cleared; stop iterating it
+          if (!this.god && !this.drilling) return; // the pool was cleared; stop iterating it
         }
       }
     }
@@ -994,7 +1090,7 @@ export class Game implements Arena {
       if (e.tethered) b.power *= SYNERGY_DAMAGE;
       const impact = b.shot ? SHOTS[b.shot].impact : undefined;
       // Out of office: now and then a hit just drains the shield.
-      if (!b.drainOnly && this.run && this.rng.next() < echoFreeChance(this.run)) b.drainOnly = true;
+      if (!b.drainOnly && this.run && this.shieldCtx.rng.next() < echoFreeChance(this.run)) b.drainOnly = true;
       this.shieldCtx.echoes!.length = 0;
       const result = hitShield(s, b, e.x, e.y, this.shieldCtx);
       this.copyEchoes(e);
@@ -1082,7 +1178,7 @@ export class Game implements Arena {
     this.fx.ring(p.x, p.y, 4, 70, 30, 0xff6b8a, 2);
     this.grid.field.push(p.x, p.y, 4);
     this.sfx.play('hit', this.tickCount);
-    if (this.god) {
+    if (this.god || this.drilling) {
       // Only shown and counted; the bullets fly on.
       this.godHits++;
       p.invuln = GOD_HIT_TICKS;
@@ -1094,18 +1190,21 @@ export class Game implements Arena {
     if (alive) this.onEvent({ type: 'bombs' });
     else {
       this.state = 'gameover';
-      this.tip = pickTip(this.rng, this.tip);
+      this.tip = pickTip(randomRng(), this.tip);
+      this.endDaily(false);
       if (this.run) this.onEvent({ type: 'gameover', id: this.run.route[this.run.at] ?? null });
     }
   }
 
   private toggleGod(): void {
     this.god = !this.god;
+    this.tampered = true;
     this.godHits = 0;
   }
 
   private debugKeys(): void {
     const input = this.input;
+    if (input.wasPressed('KeyB', 'KeyN')) this.tampered = true;
     if (input.wasPressed('KeyB')) this.stress();
     if (input.wasPressed('KeyG') && !this.sandbox) this.toggleGod();
     if (input.wasPressed('KeyN')) this.enemies.forEach((e) => (e.alive = false));
@@ -1134,23 +1233,33 @@ export class Game implements Arena {
     switch (this.state) {
       case 'title':
         if (this.sandbox) return `SANDBOX\n\nTry any shield against any shot.\nTargets don't attack; you are invincible.\n\n${this.pressTo('start')}`;
-        return `NOTED WITH THANKS${DEMO ? '\n· demo ·' : ''}${this.trial ? `\n${trialLabel(this.trial)}` : ''}${levelFromUrl(window.location.search) > 1 ? `\nstarting at level ${levelFromUrl(window.location.search)}` : ''}\n\nYour shots bounce off their shields.\nPick the weapon whose pushback you can dodge.\n\n${this.touchHints ? TOUCH_CONTROLS : CONTROLS}\n\n${this.pressTo('start')}`;
+        // The menu, a part of the page (ui/menu.ts), says the rest.
+        return this.preview ? `PREVIEW${this.trial ? `\n${trialLabel(this.trial)}` : ''}\n\n${this.pressTo('start')}` : '';
       case 'pick':
         // The choice is shown in a dialog window on the page (see ui/choice.ts), once you reply.
         return this.formOpen ? '' : this.touchHints ? 'NEW EMAIL' : 'NEW EMAIL\n\nread it, then press Reply\n(or Z)';
       case 'mail':
         return this.mailTicks < REPLY_AT ? 'MESSAGE SENT\n\nwaiting for a reply…' : 'NEW REPLY';
       case 'paused':
-        return 'PAUSED';
+        return `PAUSED${this.runLabel()}`;
       case 'gameover':
-        return `GAME OVER${this.run ? `\n${levelName(this.run.route[this.run.at])}` : ''}\n\nscore ${this.score}${this.tipText()}\n\n${this.pressTo('retry')}`;
+        return `GAME OVER${this.run ? `\n${levelName(this.run.route[this.run.at])}` : ''}\n\nscore ${this.score}${this.runLabel()}${this.tipText()}\n\n${this.pressTo('retry')}`;
       case 'clear':
         if (this.run && DEMO)
           return `END OF DEMO\n\nProcurement signed off.\nThe departments and the Director\nawait in the full game.\n\nscore ${this.score}\n\n${this.pressTo('play again')}`;
-        return `${this.run ? 'APPROVED' : 'STAGE CLEAR'}\n\nscore ${this.score}\n\n${this.pressTo('play again')}`;
+        return `${this.run ? 'APPROVED' : 'STAGE CLEAR'}\n\nscore ${this.score}${this.runLabel()}\n\n${this.pressTo('play again')}`;
       default:
         return '';
     }
+  }
+
+  /** Which run this is: its difficulty and seed, or the day of the challenge and your best score. */
+  private runLabel(): string {
+    if (!this.run) return '';
+    const mode = MODES[this.run.mode].name;
+    if (!this.day) return `\n\n${mode}\nseed ${this.seed}`;
+    const best = (this.record ?? dailyRecord(this.day))?.best;
+    return `\n\nDaily challenge\n${dateLabel(this.day)} · ${mode}${best ? `\nbest today ${best}` : ''}`;
   }
 
   /** The game over screen's tip, under a heading. */
@@ -1202,6 +1311,8 @@ export class Game implements Arena {
     this.grid.draw(playing ? p : null);
     this.bottomGlow.draw();
     this.bloom.update();
+    // The menu has the screen to itself.
+    this.hud.view.visible = playing || this.preview;
     this.hud.sync({
       score: this.score,
       lives: p.lives,
@@ -1218,7 +1329,7 @@ export class Game implements Arena {
       status: this.sandbox && playing
         ? `${this.sandbox.label(WEAPONS[p.weapon].name)}\n1-${WEAPONS.length} shot  , . shield  F formation  - = burst  R reset  G god ${this.god ? 'ON' : 'off'}`
         : '',
-      note: this.god && playing ? `god mode · hits ${this.godHits}` : '',
+      note: this.drilling ? `practice · hits ${this.godHits}` : this.god && playing ? `god mode · hits ${this.godHits}` : '',
     });
     this.debug.update({
       fps: this.app.ticker.FPS,
