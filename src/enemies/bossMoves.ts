@@ -151,8 +151,10 @@ const fourQuarters = (a: Arena, level: number): Pattern => {
 
 /** Between the centres of the bids, and of the offers. Every other column is half of it further out, so no gap runs straight through. */
 const ORDER_GAP = 40;
-/** How high the middle of the spread goes: far enough below the boss that you see its coins coming. */
-const SPREAD_TOP = 410;
+/** The spread stays below the boss. */
+const SPREAD_CEILING = 200;
+/** Once its middle is above this, it turns back down: the nearer the boss, the harder its coins are to dodge. */
+const SPREAD_HIGH = 410;
 /** How near its lower edge comes to the bottom of the screen. */
 const SPREAD_FLOOR = 10;
 
@@ -227,7 +229,7 @@ const bidAskSpread = (a: Arena, level: number): Pattern =>
       // A column is ORDER_GAP behind the one before by the time it comes, however fast bullets fly.
       const speed = ORDER_GAP / (every * ENEMY_PACE);
       const lowest = H - SPREAD_FLOOR - spread / 2;
-      const inside = (y: number) => Math.max(SPREAD_TOP, Math.min(lowest, y));
+      const inside = (y: number) => Math.max(SPREAD_CEILING + spread / 2, Math.min(lowest, y));
       let price = inside(a.player.y);
       let target = price;
       let pace = swing;
@@ -235,7 +237,7 @@ const bidAskSpread = (a: Arena, level: number): Pattern =>
       for (let n = 1; ; n++) {
         if (Math.abs(target - price) < 1) {
           const crash = level >= 5 && price < 460 && a.rng.next() < 0.6;
-          target = crash ? lowest : inside(price + a.rng.range(60, 170) * (a.rng.next() < 0.5 ? -1 : 1));
+          target = crash ? lowest : inside(price + a.rng.range(60, 170) * (price > SPREAD_HIGH && a.rng.next() < 0.5 ? -1 : 1));
           pace = crash ? 49 : a.rng.range(swing * 0.4, swing);
         }
         price += Math.max(-pace, Math.min(pace, target - price));
