@@ -6,6 +6,8 @@ import { TouchControls } from './ui/touchControls';
 
 /** Height of the touch control strip under the playfield (CSS px). */
 const TOUCH_STRIP = 116;
+/** Canvas pixels per CSS px, at most. Phones have 3 or more: over twice the work of 2, for hardly any more sharpness. */
+const MAX_RESOLUTION = 2;
 import { drillName } from './stage/drills';
 import { DEMO } from './run/run';
 import { MailClient, type GameEvent } from './ui/mail';
@@ -42,7 +44,7 @@ async function boot(): Promise<void> {
     height: H,
     background: '#04060f',
     antialias: true,
-    resolution: window.devicePixelRatio || 1,
+    resolution: Math.min(window.devicePixelRatio || 1, MAX_RESOLUTION),
     autoDensity: true,
   });
   host.appendChild(app.canvas);
