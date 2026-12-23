@@ -33,10 +33,10 @@ describe('weapons', () => {
     expect(shots[0].radius).toBeLessThan(PAYLOAD.bullet.radius);
   });
 
-  it('spread fires a 5-way fan that narrows in focus mode', () => {
+  it('spread fires a 3-way fan that narrows in focus mode', () => {
     const wide = fire(BROADCAST);
     const narrow = fire(BROADCAST, true);
-    expect(wide).toHaveLength(5);
+    expect(wide).toHaveLength(3);
     const width = (s: typeof wide) => Math.max(...s.map((b) => b.vx)) - Math.min(...s.map((b) => b.vx));
     expect(width(narrow)).toBeLessThan(width(wide));
   });
@@ -107,10 +107,8 @@ describe('shot looks', () => {
     return pool.active.slice(0, pool.count);
   }
 
-  it("only Broadcast's centre pellet is a ring; the side pellets are plain", () => {
-    const looks = fire(BROADCAST).map(lookOf);
-    expect(looks.filter((l) => l === 'ring')).toHaveLength(1);
-    expect(looks.filter((l) => l === undefined)).toHaveLength(4);
+  it("Broadcast's pellets are all rings", () => {
+    expect(fire(BROADCAST).map(lookOf)).toEqual(['ring', 'ring', 'ring']);
   });
 
   it('Payload has a dark rim, Spam is a mine', () => {
@@ -132,7 +130,7 @@ describe('shot looks', () => {
 
 describe('size tells you what echoes', () => {
   it('every shot that echoes is bigger than every drain-only bullet', () => {
-    const drainOnly = Math.max(BROADCAST.bullet.radius, SHOTS.spam.impact!.radius);
+    const drainOnly = SHOTS.spam.impact!.radius;
     for (const w of WEAPONS) {
       if (w.shot === 'stream') continue; // a beam, drawn as a line
       const pool = new BulletPool(64);

@@ -13,7 +13,7 @@ const BOUNDS = new Rectangle(-50, -50, W + 100, H + 100);
  * the enemy shots and echoes, which are drawn at full strength.
  */
 export const PLAYER_SHOT_ALPHA = 0.28;
-/** Drain-only shots (Spam's fragments, Broadcast's side pellets) are fainter still (playtest): there are many, and they never come back at you. */
+/** Drain-only shots (Spam's fragments) are fainter still (playtest): there are many, and they never come back at you. */
 const DRAIN_ONLY_ALPHA = 0.14;
 
 /** The glow behind a bullet: how far it reaches (its radius times this, plus GLOW_PAD px), and how bright. */

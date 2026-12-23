@@ -247,7 +247,7 @@ function goesBack(b: Bullet, opts: ReflectOptions): boolean {
 
 /**
  * A player bullet touching a shield. Usually the shield's own onHit, but a drain-only
- * bullet (Spam fragments, Broadcast's side pellets) just drains it: it is never
+ * bullet (Spam fragments) just drains it: it is never
  * reflected and charges no Blitz burst, though it can still set off the final one.
  */
 export function hitShield(s: Shield, b: Bullet, cx: number, cy: number, ctx: ShieldCtx): HitResult {
@@ -497,8 +497,7 @@ export const LEVERAGE: ShieldDef = {
 /**
  * Swallows every shot and stores its power. Each time the store passes the threshold
  * it bursts: burstRings() rings in quick succession, built from the shot that tipped it
- * over. Payload makes slow rings of big wobbling bullets, Ping fast rings of thin ones,
- * and Broadcast rings whose every bullet is a small fan (its shot type's echo rule).
+ * over. Payload makes slow rings of big wobbling bullets, Ping fast rings of thin ones.
  * The hit that empties it always sets off a final burst, which outlives the shield.
  */
 export const BLITZ: ShieldDef = {
@@ -630,7 +629,7 @@ export const GRANULARITY_SPEED = 0.5;
 /**
  * Granularity: every shot comes back as GRANULARITY_COUNT slow bullets fanned at the player.
  * Each is easy to dodge; together they pile up into a slow field. This replaces
- * the shot type's own fan (a Broadcast hit is 5 bullets, not 15).
+ * the shot type's own echo rule.
  */
 export const GRANULARITY: ShieldDef = {
   id: 'granularity',

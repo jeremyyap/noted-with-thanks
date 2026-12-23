@@ -39,7 +39,7 @@ import {
   BLITZ_SPEED,
   type ShieldCtx,
 } from '../src/shields/shields';
-import { DRAFT, SPAM, PING, PAYLOAD, CHASER, BROADCAST, BROADCAST_CENTRE, type WeaponDef } from '../src/weapons/weapons';
+import { DRAFT, SPAM, PING, PAYLOAD, CHASER, BROADCAST, type WeaponDef } from '../src/weapons/weapons';
 
 /** Rings in a burst at the default threshold. */
 const BLITZ_RINGS = burstRings(BLITZ_THRESHOLD);
@@ -144,57 +144,50 @@ describe('alignment shield', () => {
 
 });
 
-describe('echo fans (from the shot type)', () => {
-  it('sends a reflected Broadcast shot back as a fan centred on the player', () => {
+describe('echo fans', () => {
+  it('Granularity sends any shot back as a fan centred on the player', () => {
     const { pool, ctx } = setup();
-    const fan = SHOTS.broadcast.echo;
-    PLAIN.onHit(makeShield('plain', 40, 22), shot(pool, BROADCAST), CX, CY, ctx);
+    GRANULARITY.onHit(makeShield('granularity', 40, 22), shot(pool, PING), CX, CY, ctx);
     const echoes = pool.active.slice(0, pool.count);
-    expect(echoes).toHaveLength(fan.count);
-    expect(pool.reflectedCount).toBe(fan.count);
-    const angles = echoes.map((b) => Math.atan2(b.vy, b.vx)).sort((x, y) => x - y);
-    for (let i = 1; i < angles.length; i++) expect(angles[i] - angles[i - 1]).toBeCloseTo(fan.gap);
+    expect(echoes).toHaveLength(GRANULARITY_COUNT);
+    expect(pool.reflectedCount).toBe(GRANULARITY_COUNT);
+    echoes.sort((a, b) => Math.atan2(a.vy, a.vx) - Math.atan2(b.vy, b.vx));
     // The middle bullet is aimed at the player, within the usual wobble.
-    const middle = echoes.find((b) => Math.abs(Math.atan2(b.vy, b.vx) - angles[(fan.count - 1) / 2]) < 1e-9)!;
-    expect(aimError(middle, ctx.target)).toBeLessThanOrEqual(REFLECT_SPREAD + 1e-9);
-    for (const b of echoes) {
-      expect(b.faction).toBe('enemy');
-      expect(b.speed()).toBeCloseTo(echoSpeed('broadcast'));
+    expect(aimError(echoes[(GRANULARITY_COUNT - 1) / 2], ctx.target)).toBeLessThanOrEqual(REFLECT_SPREAD + 1e-9);
+    for (const b of echoes) expect(b.faction).toBe('enemy');
+  });
+
+  it('every weapon\'s shot comes back from a Plain shield as one bullet', () => {
+    for (const w of [PING, BROADCAST, PAYLOAD, CHASER, DRAFT, SPAM]) {
+      const { pool, ctx } = setup();
+      PLAIN.onHit(makeShield('plain', 40, 22), shot(pool, w), CX, CY, ctx);
+      expect(pool.count, w.name).toBe(1);
     }
   });
 
-  it('sends single-bullet shot types back as one bullet', () => {
-    const { pool, ctx } = setup();
-    PLAIN.onHit(makeShield('plain', 40, 22), shot(pool, PING), CX, CY, ctx);
-    expect(pool.count).toBe(1);
-  });
-
-  it('amplifies every bullet in the fan', () => {
+  it('Leverage amplifies it', () => {
     const { pool, ctx } = setup();
     LEVERAGE.onHit(makeShield('leverage', 40, 22), shot(pool, BROADCAST), CX, CY, ctx);
-    const echoes = pool.active.slice(0, pool.count);
-    expect(echoes).toHaveLength(SHOTS.broadcast.echo.count);
-    for (const b of echoes) {
-      expect(b.amplified).toBe(true);
-      expect(b.radius).toBeCloseTo(BROADCAST.bullet.radius * LEVERAGE_SIZE);
-      expect(b.speed()).toBeGreaterThan(echoSpeed('broadcast'));
-    }
+    const [b] = pool.active;
+    expect(b.amplified).toBe(true);
+    expect(b.radius).toBeCloseTo(BROADCAST.bullet.radius * LEVERAGE_SIZE);
+    expect(b.speed()).toBeGreaterThan(echoSpeed('broadcast'));
   });
 });
 
 describe('waves keep their shape', () => {
-  it('a fan turns as a whole: its members stay exactly a gap apart, whatever the seed', () => {
+  it('a fan turns as a whole: its members stay exactly as far apart, whatever the seed', () => {
     for (let seed = 1; seed <= 10; seed++) {
       const { pool, ctx } = setup(seed);
-      const b = shot(pool, BROADCAST);
-      PLAIN.onHit(makeShield('plain', 400, 22), b, CX, CY, ctx);
+      const b = shot(pool, PING);
+      GRANULARITY.onHit(makeShield('granularity', 400, 22), b, CX, CY, ctx);
       const angles = pool.active
         .slice(0, pool.count)
         .filter((e) => e.faction === 'enemy')
         .map((e) => Math.atan2(e.vy, e.vx))
         .sort((x, y) => x - y);
-      expect(angles).toHaveLength(SHOTS.broadcast.echo.count);
-      for (let i = 1; i < angles.length; i++) expect(angles[i] - angles[i - 1]).toBeCloseTo(SHOTS.broadcast.echo.gap, 9);
+      expect(angles).toHaveLength(GRANULARITY_COUNT);
+      for (let i = 2; i < angles.length; i++) expect(angles[i] - angles[i - 1]).toBeCloseTo(angles[1] - angles[0], 9);
     }
   });
 
@@ -298,28 +291,6 @@ describe('blitz shield', () => {
     for (let t = 0; t < BLITZ_RING_GAP * BLITZ_RINGS; t++) tickShield(s, CX, CY, ctx);
     expect(pool.count).toBe(BLITZ_COUNT * BLITZ_RINGS);
     expect(s.bursts).toHaveLength(0);
-  });
-
-  it('turns every ring bullet into a fan when a Broadcast shot sets it off', () => {
-    const { pool, ctx } = setup();
-    const s = makeShield('blitz', 100, 22);
-    s.charge = BLITZ_THRESHOLD - 0.01;
-    BLITZ.onHit(s, shot(pool, BROADCAST), CX, CY, ctx);
-    const fan = SHOTS.broadcast.echo;
-    expect(pool.count).toBe(BLITZ_COUNT * fan.count);
-    // Every bullet sits a whole number of fan gaps from some spoke.
-    const angles = pool.active.slice(0, pool.count).map((b) => Math.atan2(b.vy, b.vx));
-    const spoke = (Math.PI * 2) / BLITZ_COUNT;
-    const base = angles[0];
-    for (const a of angles) {
-      const fits = [...Array(BLITZ_COUNT).keys()].some((k) =>
-        [...Array(fan.count).keys()].some((i) => {
-          const want = base + k * spoke + (i - 0) * fan.gap;
-          return [-2, -1, 0, 1, 2, -3, -4].some((j) => Math.abs(Math.sin((a - (want + j * fan.gap)) / 2)) < 1e-6);
-        }),
-      );
-      expect(fits).toBe(true);
-    }
   });
 
   it('builds the ring from the shot type that triggered it', () => {
@@ -595,7 +566,7 @@ describe('granularity shield', () => {
     }
   });
 
-  it('replaces the shot type fan instead of multiplying it', () => {
+  it('fans any shot, a Broadcast pellet too', () => {
     const { pool, ctx } = setup();
     GRANULARITY.onHit(makeShield('granularity', 40, 22), shot(pool, BROADCAST), CX, CY, ctx);
     expect(pool.count).toBe(GRANULARITY_COUNT);
@@ -900,48 +871,26 @@ describe('configurable burst threshold', () => {
   });
 });
 
-describe('Broadcast: only the centre pellet echoes', () => {
-  /** One volley, each pellet moved onto the shield. */
-  function volley(pool: BulletPool) {
-    BROADCAST.fire({ x: CX, y: CY + 200, focus: false, pool });
-    const pellets = pool.active.slice(pool.count - 5, pool.count);
-    for (const b of pellets) b.y = CY + 20;
-    return pellets;
-  }
-
-  it('fires a bigger, stronger centre pellet and four drain-only side pellets', () => {
-    const { pool } = setup();
-    const pellets = volley(pool);
-    const centre = pellets.filter((b) => !b.drainOnly);
-    expect(centre).toHaveLength(1);
-    expect(centre[0].radius).toBe(BROADCAST_CENTRE.radius);
-    expect(centre[0].power).toBe(BROADCAST_CENTRE.power);
-    expect(BROADCAST_CENTRE.radius).toBeGreaterThan(BROADCAST.bullet.radius);
-    expect(BROADCAST_CENTRE.power).toBeGreaterThan(BROADCAST.bullet.power);
-    expect(Math.atan2(centre[0].vy, centre[0].vx)).toBeCloseTo(-Math.PI / 2);
-  });
-
-  it('the centre pellet comes back as a 5-way fan; side pellets just drain, on any shield', () => {
+describe('Broadcast', () => {
+  it('fires 3 pellets, and each that hits drains, echoes as one bullet and charges a Blitz burst', () => {
+    const volley = (pool: BulletPool) => {
+      BROADCAST.fire({ x: CX, y: CY + 200, focus: false, pool });
+      const pellets = pool.active.slice(0, pool.count);
+      for (const b of pellets) b.y = CY + 20;
+      return pellets;
+    };
     const { pool, ctx } = setup();
     const s = makeShield('plain', 40, 22);
-    const pellets = volley(pool);
-    const results = pellets.map((b) => hitShield(s, b, CX, CY, ctx));
-    expect(results.filter((r) => r === 'reflect')).toHaveLength(1);
-    expect(results.filter((r) => r === 'absorb')).toHaveLength(4);
-    expect(s.value).toBeCloseTo(40 - BROADCAST_CENTRE.power - 4 * BROADCAST.bullet.power);
-    const echoes = pool.active.slice(0, pool.count).filter((b) => b.faction === 'enemy');
-    expect(echoes).toHaveLength(SHOTS.broadcast.echo.count);
-  });
+    expect(volley(pool).map((b) => hitShield(s, b, CX, CY, ctx))).toEqual(['reflect', 'reflect', 'reflect']);
+    expect(s.value).toBeCloseTo(40 - 3 * BROADCAST.bullet.power);
+    expect(pool.active.slice(0, pool.count).filter((b) => b.faction === 'enemy')).toHaveLength(3);
 
-  it('side pellets charge no Blitz burst; the centre one does', () => {
-    const { pool, ctx } = setup();
+    const other = setup();
     const burst = makeShield('blitz', 100, 22, 100);
-    for (const p of volley(pool)) hitShield(burst, p, CX, CY, ctx);
-    expect(burst.charge).toBeCloseTo(BROADCAST_CENTRE.power);
+    for (const p of volley(other.pool)) hitShield(burst, p, CX, CY, other.ctx);
+    expect(burst.charge).toBeCloseTo(3 * BROADCAST.bullet.power);
   });
 });
-
-
 
 describe('alignment shield', () => {
   const OTHER = { x: CX + 80, y: CY };
@@ -957,7 +906,7 @@ describe('alignment shield', () => {
   it('lists the echoes a reflection sends, aimed or not', () => {
     const { pool, ctx } = setup();
     ctx.echoes = [];
-    PLAIN.onHit(makeShield('plain', 40, 22), shot(pool, BROADCAST), CX, CY, ctx);
+    GRANULARITY.onHit(makeShield('granularity', 40, 22), shot(pool, PING), CX, CY, ctx);
     expect(ctx.echoes.length).toBe(5);
     expect(ctx.echoes.every((o) => o.aimed)).toBe(true);
     ctx.echoes = [];
@@ -968,7 +917,7 @@ describe('alignment shield', () => {
   it('copies an aimed echo from its own position, aimed at the player, keeping a fan its shape', () => {
     const { pool, ctx } = setup();
     ctx.echoes = [];
-    PLAIN.onHit(makeShield('plain', 40, 22), shot(pool, BROADCAST), CX, CY, ctx);
+    GRANULARITY.onHit(makeShield('granularity', 40, 22), shot(pool, PING), CX, CY, ctx);
     const sent = ctx.echoes.slice();
     const copies = sent.map((o) => copyEcho(o, { x: CX, y: CY }, OTHER, 14, ctx)!);
     for (const c of copies) {
@@ -1099,7 +1048,7 @@ describe('upgrades that change pushback', () => {
   const echoes = (pool: BulletPool) => pool.active.slice(0, pool.count);
 
   it('the Spam filter stops about that share of bullets, singles, fans and rings alike', () => {
-    for (const [shield, w, all] of [[PLAIN, PING, 1], [PLAIN, BROADCAST, 5], [GRANULARITY, PING, GRANULARITY_COUNT], [BLITZ, PING, BLITZ_COUNT]] as const) {
+    for (const [shield, w, all] of [[PLAIN, PING, 1], [PLAIN, BROADCAST, 1], [GRANULARITY, PING, GRANULARITY_COUNT], [BLITZ, PING, BLITZ_COUNT]] as const) {
       const { pool, ctx } = setup();
       ctx.filtered = 0.3;
       ctx.echoes = [];

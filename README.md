@@ -35,7 +35,7 @@ So the weapon you pick decides what you'll have to dodge:
 | Weapon | Shot | Echo |
 |---|---|---|
 | 1 Ping | the fastest bullet; reliable but lowest damage | single bullets, the quickest echoes (2.6) |
-| 2 Broadcast | 5-way fan with a bigger, stronger centre pellet drawn as a hollow ring; up close all 5 land | only the centre pellet echoes, as a 5-way fan like its own (8° apart); the side pellets just drain shields (and charge no Blitz burst); burst-ring spokes are 5-way fans |
+| 2 Broadcast | 3-way fan (8° apart, 4° in focus) of pellets drawn as hollow rings | every pellet that hits echoes, as a single bullet |
 | 3 Payload | slow, very big (thick dark rim), weaves 30 px either way, each shot the other way from the last | as big, weaving as widely and alternating too, but slow |
 | 4 Chaser | one big, slow homing shot with a comet tail; easy to aim | as big, homes on you gently for its first 160 px |
 | 5 Draft | hold fire to save emails in the air around you (one every 5 ticks, up to 18); let go, or save the last, and they are all sent, each straight at the enemy nearest to it, in front or behind, skipping any that the others will finish off | single bullets aimed loosely at you (up to 20° off), all in one wave too wide for one sidestep |

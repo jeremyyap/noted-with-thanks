@@ -68,10 +68,7 @@ export const PING: WeaponDef = {
   },
 };
 
-/** Broadcast's centre pellet: bigger and stronger than the rest, and the only one that echoes. */
-export const BROADCAST_CENTRE = { ...SHOTS.broadcast.spec, radius: 5.5, power: 1.4 };
-
-/** A 5-way fan: the side pellets only drain shields; the bigger centre one comes back as a fan. */
+/** A wide fan of 3 pellets, each of which echoes. */
 export const BROADCAST: WeaponDef = {
   id: 'broadcast',
   name: 'Broadcast',
@@ -82,11 +79,7 @@ export const BROADCAST: WeaponDef = {
   bullet: SHOTS.broadcast.spec,
   fire(ctx) {
     const step = (ctx.focus ? 4 : 8) * DEG;
-    for (let i = -2; i <= 2; i++) {
-      const b = shoot(ctx, this, ctx.x, UP + i * step, i === 0 ? BROADCAST_CENTRE : this.bullet);
-      // Only the centre pellet is reflected (as a 5-way fan); the rest just drain.
-      if (b && i !== 0) b.drainOnly = true;
-    }
+    for (let i = -1; i <= 1; i++) shoot(ctx, this, ctx.x, UP + i * step);
   },
 };
 
@@ -186,8 +179,8 @@ export const PROS_CONS: Record<WeaponId, { pros: string[]; cons: string[] }> = {
     cons: ['low damage per shot', 'hits only what is straight ahead'],
   },
   broadcast: {
-    pros: ['wide fan hits whole groups', 'side pellets never get pushback'],
-    cons: ['centre pellet comes back as a fan', 'fewer hits from far away'],
+    pros: ['wide fan hits whole groups', 'pushback comes back as single bullets'],
+    cons: ['every pellet that hits gets pushback', 'fewer hits from far away'],
   },
   payload: {
     pros: ['high, steady damage', 'big shots that sweep both sides'],

@@ -134,8 +134,8 @@ function behaviourLook(b: Bullet): ShotLook | undefined {
 }
 
 /**
- * How this bullet is drawn: by its shot type, or by its behaviour if it is an enemy's own. Drain-only bullets (Broadcast's side pellets, Spam's
- * impact fragments) are always plain, so only Broadcast's centre pellet is a ring.
+ * How this bullet is drawn: by its shot type, or by its behaviour if it is an enemy's own. Drain-only bullets (Spam's
+ * impact fragments) are always plain.
  */
 export function lookOf(b: Bullet): ShotLook | undefined {
   const look = b.shot ? SHOTS[b.shot].look : behaviourLook(b);
@@ -172,11 +172,11 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     spec: { radius: 5, speed: 8.75, power: 0.9, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
   },
-  /** Medium pellet. Comes back as a 5-way fan like its own, from mirrors and bursts alike. */
+  /** Hollow pellets, fired as a fan of 3. Each comes back as a single bullet like itself. */
   broadcast: {
     id: 'broadcast',
-    spec: { radius: 3.5, speed: 6.25, power: 0.8, motion: 'straight', tint: PLAYER_SHOT },
-    echo: { count: 5, gap: (8 * Math.PI) / 180 },
+    spec: { radius: 5.5, speed: 6.25, power: 1.4, motion: 'straight', tint: PLAYER_SHOT },
+    echo: SINGLE,
     look: 'ring',
   },
   /** Slow, big, weaving widely (30 px either way), each shot the other way from the last. Comes back as single big bullets that weave as widely. */
