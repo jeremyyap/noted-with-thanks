@@ -149,8 +149,8 @@ const fourQuarters = (a: Arena, level: number): Pattern => {
   );
 };
 
-/** Between the centres of the bids, and of the offers: too close to fit through. */
-const TIGHT = 26;
+/** Between the centres of the bids, and of the offers. Every other column is half of it further out, so no gap runs straight through. */
+const ORDER_GAP = 40;
 /** How high and how low the middle of the spread goes. */
 const SPREAD_TOP = 250;
 const SPREAD_BOTTOM = 530;
@@ -163,13 +163,13 @@ const SPREAD_BOTTOM = 530;
  */
 const bidAskSpread = (a: Arena, level: number): Pattern =>
   function* () {
-    const spread = byLevel(level, 110, 98, 88, 80, 72);
-    const every = byLevel(level, 27, 25, 23, 21, 20);
+    const spread = byLevel(level, 160, 146, 132, 120, 110);
+    const every = byLevel(level, 42, 38, 35, 32, 31);
     /** The most the price moves from one column to the next. */
-    const swing = byLevel(level, 12, 15, 18, 21, 23);
-    const coins = byLevel(level, 11, 10, 9, 8, 7);
-    // A column is TIGHT behind the one before by the time it comes, however fast bullets fly.
-    const speed = TIGHT / (every * ENEMY_PACE);
+    const swing = byLevel(level, 18, 23, 28, 32, 35);
+    const coins = byLevel(level, 7, 7, 6, 5, 5);
+    // A column is ORDER_GAP behind the one before by the time it comes, however fast bullets fly.
+    const speed = ORDER_GAP / (every * ENEMY_PACE);
     const inside = (y: number) => Math.max(SPREAD_TOP, Math.min(SPREAD_BOTTOM, y));
     let price = inside(a.player.y);
     let target = price;
@@ -179,12 +179,13 @@ const bidAskSpread = (a: Arena, level: number): Pattern =>
       if (Math.abs(target - price) < 1) {
         const crash = level >= 5 && price < 340 && a.rng.next() < 0.6;
         target = crash ? SPREAD_BOTTOM : inside(price + a.rng.range(60, 170) * (a.rng.next() < 0.5 ? -1 : 1));
-        pace = crash ? 32 : a.rng.range(swing * 0.4, swing);
+        pace = crash ? 49 : a.rng.range(swing * 0.4, swing);
       }
       price += Math.max(-pace, Math.min(pace, target - price));
       const x = W + 12;
-      for (let y = price - spread / 2 - BIG; y > -BIG; y -= TIGHT) fire(a, x, y, Math.PI, speed, { radius: BIG, look: 'square', tint: finance.third });
-      for (let y = price + spread / 2 + BIG; y < H + BIG; y += TIGHT) fire(a, x, y, Math.PI, speed, { radius: BIG, look: 'square' });
+      const out = spread / 2 + BIG + (n % 2) * (ORDER_GAP / 2);
+      for (let y = price - out; y > -BIG; y -= ORDER_GAP) fire(a, x, y, Math.PI, speed, { radius: BIG, look: 'square', tint: finance.third });
+      for (let y = price + out; y < H + BIG; y += ORDER_GAP) fire(a, x, y, Math.PI, speed, { radius: BIG, look: 'square' });
       if (n % coins === 0) fire(a, x, price + (spread / 4) * (a.rng.next() < 0.5 ? -1 : 1), Math.PI, speed, { radius: PART, look: 'coin', tint: finance.second });
       yield every;
     }
