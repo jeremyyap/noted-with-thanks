@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { BulletPool } from '../src/bullets/pool';
+import { hasTail, lookOf, WHITE } from '../src/bullets/shots';
 import { H, W } from '../src/config';
 import { Rng } from '../src/core/rng';
 import { BOSS_MOVES } from '../src/enemies/bossMoves';
 import { totalShield, WAVE_SHARE, type Enemy } from '../src/enemies/enemy';
 import { DEPARTMENTS, FEATURED, newRun, type LevelId } from '../src/run/run';
-import { SHIELDS } from '../src/shields/shields';
 import type { Arena } from '../src/stage/arena';
 import { bossGalleryFromUrl, MOVES_PER_FIGHT, pickMoves, spawnBoss } from '../src/stage/bosses';
 import { levelScript, PACE } from '../src/stage/levels';
@@ -63,10 +63,11 @@ describe('boss moves', () => {
   });
 
   const moves = LEVELS.filter((id) => id !== 'intro').flatMap((id) => BOSS_MOVES[id].map((m) => ({ id, m, name: m.name })));
-  it.each(moves)("$name: keeps firing, in the colour of the boss's shield, and never on top of you", ({ id, m }) => {
+  it.each(moves)("$name: keeps firing, in a few colours, and never on top of you", ({ id, m }) => {
     const { a, log } = arena();
     const e = spawnBoss(a, id, ['finance', 'legal', 'audit'], 1, [m]);
     let last = 0;
+    const colours = new Set<number>();
     for (let t = 0; t < 1200; t++) {
       e.t++;
       e.move(e);
@@ -75,7 +76,9 @@ describe('boss moves', () => {
       for (let i = before; i < a.pool.count; i++) {
         const b = a.pool.active[i];
         last = t;
-        expect(b.tint).toBe(SHIELDS[e.shield.type].color);
+        // A bullet's own colour, and that of what it fires.
+        colours.add(b.tint);
+        for (let c = b.emit?.child; c; c = c.emit?.child) if (c.tint !== undefined) colours.add(c.tint);
         // Lasers show a warning line first.
         if (b.length > 0) expect(b.arming).toBeGreaterThan(55);
         else expect(Math.hypot(b.x - a.player.x, b.y - a.player.y)).toBeGreaterThan(70);
@@ -83,6 +86,25 @@ describe('boss moves', () => {
     }
     expect(log.spawned).toEqual([e]);
     expect(last).toBeGreaterThan(800);
+    // White is for ordinary enemies.
+    expect(colours).not.toContain(WHITE);
+    expect(colours.size).toBeGreaterThan(1);
+    // Going viral has one for each time it doubles.
+    expect(colours.size).toBeLessThanOrEqual(m.name === 'going viral' ? 5 : 4);
+  });
+});
+
+describe('homing bullets', () => {
+  it('keep their tail while they home, whatever they look like', () => {
+    const { a } = arena();
+    const m = BOSS_MOVES.audit.find((x) => x.name === 'follow-ups')!;
+    const e = spawnBoss(a, 'audit', [], 1, [m]);
+    for (let t = 0; t < 60; t++) e.script!.step();
+    const b = a.pool.active[0];
+    expect(lookOf(b)).toBe('query');
+    expect(hasTail(b)).toBe(true);
+    b.homeDist = 0;
+    expect(hasTail(b)).toBe(false);
   });
 });
 

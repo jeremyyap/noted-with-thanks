@@ -1,4 +1,5 @@
 import type { ChildStyle, EmitterSpec } from '../bullets/emitter';
+import type { Bullet } from '../bullets/bullet';
 import { fireLaser, LASER_WARNING } from '../bullets/laser';
 import { exactly, type ScriptGen } from '../core/script';
 import { H, W } from '../config';
@@ -358,16 +359,22 @@ export const suds = repeat((a, e) => {
   lob(a, e, a.rng.range(-1.8, 1.8), -a.rng.range(2, 4.8), 2);
 });
 
-/** An attack whose bullets, and any they fire in turn, are the colour of its enemy's shield. */
-export const inShieldColour = (a: Arena, pattern: (e: Enemy) => ScriptGen) =>
+/** An attack whose every bullet is given to `dress` as it is fired, to change its looks. What those bullets fire in turn takes after them. */
+export const dressed = (a: Arena, pattern: (e: Enemy) => ScriptGen, dress: (b: Bullet, e: Enemy) => void) =>
   function* (e: Enemy): ScriptGen {
     const script = pattern(e);
     for (;;) {
       const before = a.pool.count;
       const step = script.next();
       // New bullets go at the end of the pool.
-      for (let i = before; i < a.pool.count; i++) a.pool.active[i].tint = SHIELDS[e.shield.type].color;
+      for (let i = before; i < a.pool.count; i++) dress(a.pool.active[i], e);
       if (step.done) return;
       yield step.value;
     }
   };
+
+/** An attack whose bullets, and any they fire in turn, are the colour of its enemy's shield. */
+export const inShieldColour = (a: Arena, pattern: (e: Enemy) => ScriptGen) =>
+  dressed(a, pattern, (b, e) => {
+    b.tint = SHIELDS[e.shield.type].color;
+  });

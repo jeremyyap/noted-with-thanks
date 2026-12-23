@@ -2,8 +2,9 @@ import { Graphics } from 'pixi.js';
 import { TRAIL_LEN, type Bullet } from '../bullets/bullet';
 import type { BulletPool } from '../bullets/pool';
 import type { Skin } from '../run/skins';
-import { lookOf, type ShotLook, type SquareMark } from '../bullets/shots';
+import { hasTail, lookOf, type ShotLook, type Silhouette, type SquareMark } from '../bullets/shots';
 import { ROUND_MARKS, SQUARE_MARKS, type Mark } from './bulletMarks';
+import { drawShape, SHAPES } from './bulletShapes';
 import { BULLET_SKINS, type BulletSkin } from './bulletSkins';
 import { PLAYER_SHOT_ALPHA } from './bulletView';
 import { shade } from './shapes';
@@ -51,6 +52,11 @@ function square(g: Graphics, b: Bullet, half: number, color: number, alpha: numb
 
 const isSquareMark = (look: ShotLook): look is SquareMark => look in SQUARE_MARKS;
 
+const isSilhouette = (look: ShotLook): look is Silhouette => look in SHAPES;
+
+/** Round marks that point the way the bullet flies; the rest stay upright, or roll. */
+const turns = (look: ShotLook) => look === 'arrow' || look === 'pie';
+
 /** The turn that points a mark's foot the way the bullet flies. */
 const facing = (b: Bullet) => Math.atan2(b.vy, b.vx) - Math.PI / 2;
 
@@ -92,9 +98,14 @@ export class ShotLookView {
       // Drawn in place of the orb, so as bright as an orb would be.
       const solid = own ? PLAYER_SHOT_ALPHA : 1;
       const r = b.radius;
+      if (look !== 'comet' && hasTail(b)) this.comet(g, b, alpha);
       // Comets are an orb and a tail, and waiting bullets are hollow, in every skin.
       if (this.bullet !== 'orb' && look !== 'comet' && look !== 'ring') {
         this.skinned(g, b, BULLET_SKINS[this.bullet], look, b.hold > 0 && own ? SAVED_ALPHA : solid);
+        continue;
+      }
+      if (isSilhouette(look)) {
+        drawShape(markOf(g, b, facing(b)), look, 1 + EDGE_WIDTH, EDGE);
         continue;
       }
       if (isSquareMark(look)) {
@@ -140,7 +151,7 @@ export class ShotLookView {
         hexagon(g, b, r * 0.5, shade(b.tint, MARK_SHADE), solid);
       } else {
         g.circle(b.x, b.y, r).fill({ color: b.tint, alpha: solid });
-        ROUND_MARKS[look](markOf(g, b, look === 'arrow' || look === 'pie' ? facing(b) : 0));
+        ROUND_MARKS[look](markOf(g, b, turns(look) ? facing(b) : 0));
       }
     }
   }
@@ -168,9 +179,10 @@ export class ShotLookView {
       hexagon(g, b, r * 0.5, tint, alpha);
     } else if (look !== 'comet' && look !== 'ring') {
       // The mark is light on dark here, the other way round from on a disc. The player's own stay dark, to be faint.
-      const turn = isSquareMark(look) || look === 'arrow' || look === 'pie' ? facing(b) : 0;
+      const turn = isSilhouette(look) || isSquareMark(look) || turns(look) ? facing(b) : 0;
       const mark: Mark = { ...markOf(g, b, turn), r: r * MARK_INSIDE, dark: b.faction === 'player' ? shade(tint, RIM_SHADE) : tint, tint: shade(tint, skin.inside) };
-      if (isSquareMark(look)) SQUARE_MARKS[look](mark);
+      if (isSilhouette(look)) drawShape({ ...mark, tint: mark.dark, dark: mark.tint }, look);
+      else if (isSquareMark(look)) SQUARE_MARKS[look](mark);
       else ROUND_MARKS[look](mark);
     }
   }
