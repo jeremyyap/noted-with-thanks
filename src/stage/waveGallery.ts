@@ -1,7 +1,10 @@
 import type { Rng } from '../core/rng';
 import type { ScriptGen } from '../core/script';
 import { FORMATION_IDS, type FormationId } from '../enemies/formations';
+import { PATTERN_IDS } from '../enemies/weaponPatterns';
+import { weaponName } from '../run/run';
 import { SHIELDS, type ShieldId } from '../shields/shields';
+import type { WeaponId } from '../weapons/weapons';
 import type { Arena } from './arena';
 import { SQUADS } from './squads';
 import { dressSwarm, SWARMS } from './swarms';
@@ -15,6 +18,8 @@ export interface WaveGallery {
   swarm?: FormationId | 'all' | 'none';
   /** These squads one after another, on their own or with the swarm. The difficulty is then their own. */
   squads?: string[];
+  /** The weapon patterns a squad without a swarm gets on top of its own attack, one after another. */
+  patterns?: WeaponId[];
 }
 
 /**
@@ -22,7 +27,7 @@ export interface WaveGallery {
  * `?swarm=patrol` shows one swarm, with random shields unless given, and
  * `?swarm=all` every one in turn; `?waves=4&swarm=none` shows only waves of
  * squads alone. `?squad=lawyer` shows one squad, and `?squad=all` every one in turn; add a swarm to see them
- * together. Null without any of these.
+ * together, or `&pattern=spam` (or `all`) to give a squad on its own that weapon's attack too. Null without any of these.
  */
 export function waveGalleryFromUrl(search: string): WaveGallery | null {
   const q = new URLSearchParams(search);
@@ -31,6 +36,8 @@ export function waveGalleryFromUrl(search: string): WaveGallery | null {
   const swarm = asked === 'all' || asked === 'none' ? asked : FORMATION_IDS.find((id) => id === asked);
   const squad = q.get('squad');
   const squads = SQUADS.map((e) => e.name).filter((name) => squad === 'all' || name === squad);
+  const pattern = q.get('pattern');
+  const patterns = PATTERN_IDS.filter((id) => pattern === 'all' || id === pattern);
   if (waves === null && !swarm && !squads.length) return null;
   const shields = q.get('shields') ?? (swarm ? 'random' : '');
   return {
@@ -38,6 +45,7 @@ export function waveGalleryFromUrl(search: string): WaveGallery | null {
     shields: shields === 'random' ? 'random' : shields.split(',').filter((s): s is ShieldId => Object.hasOwn(SHIELDS, s)),
     ...(swarm && { swarm }),
     ...(squads.length && { squads }),
+    ...(patterns.length && { patterns }),
   };
 }
 
@@ -58,7 +66,7 @@ function squadWave(r: Rng, g: WaveGallery, name: string, n: number): Wave {
   const main: ShieldId = shields.length ? one(r, shields) : 'plain';
   const shape = swarmAt(g, n);
   const swarm = shape && dressSwarm(r, shape, main, shields);
-  return makeWave(Math.min(MAX_DIFFICULTY, squad.rating + (swarm?.rating ?? 0)), main, swarm, squad);
+  return makeWave(Math.min(MAX_DIFFICULTY, squad.rating + (swarm?.rating ?? 0)), main, swarm, { ...squad, weapon: swarm ? undefined : g.patterns?.[n % g.patterns.length] });
 }
 
 /** The next wave of a preview; `n` counts them from 0. */
@@ -88,7 +96,7 @@ export function* waveGallery(a: Arena, g: WaveGallery): ScriptGen {
     const wave = galleryWave(a.rng, g, last, n);
     last = g.swarm ? [] : namesOf(wave);
     a.caption(
-      `${inTurn.length > 1 ? `${(n % inTurn.length) + 1} OF ${inTurn.length} · ` : ''}DIFFICULTY ${wave.difficulty} · ${SHIELDS[wave.main].name.toUpperCase()}\n${wave.parts.map((p) => `${p.name} (${p.rating})`).join('\n+ ')}`,
+      `${inTurn.length > 1 ? `${(n % inTurn.length) + 1} OF ${inTurn.length} · ` : ''}DIFFICULTY ${wave.difficulty} · ${SHIELDS[wave.main].name.toUpperCase()}\n${wave.parts.map((p) => `${p.name} (${p.rating})${p.weapon ? `\n+ ${weaponName(p.weapon)} pattern` : ''}`).join('\n+ ')}`,
       120,
     );
     wave.spawn(a);

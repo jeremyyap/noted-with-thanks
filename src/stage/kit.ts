@@ -1,8 +1,11 @@
 import { W } from '../config';
-import { createEnemy, crossing, swoop, type Mover, type Phase } from '../enemies/enemy';
+import { createEnemy, crossing, swoop, type Enemy, type Mover, type Phase } from '../enemies/enemy';
+import { WEAPON_PATTERNS } from '../enemies/weaponPatterns';
 import { spawnFormation, SWARM_SHIELD, swarmAttack } from '../enemies/formations';
 import { inShieldColour } from '../enemies/squadPatterns';
+import { Script } from '../core/script';
 import { blitzThreshold, type ShieldId } from '../shields/shields';
+import type { WeaponId } from '../weapons/weapons';
 import type { Arena } from './arena';
 import type { Swarm } from './swarms';
 
@@ -20,11 +23,13 @@ export class Kit {
     private readonly difficulty: number,
     private readonly main: ShieldId,
     private readonly shieldColour = false,
+    /** Every enemy it has spawned, except swarms. */
+    readonly spawned: Enemy[] = [],
   ) {}
 
   /** The same, for enemies whose bullets are the colour of their shield. */
   inShieldColour(): Kit {
-    return new Kit(this.a, this.difficulty, this.main, true);
+    return new Kit(this.a, this.difficulty, this.main, true, this.spawned);
   }
 
   /** Ticks between attacks, shorter in harder waves. */
@@ -39,15 +44,24 @@ export class Kit {
   spawn(max: number, move: Mover, attack: Attack, leaves = false, radius?: number): void {
     const m = this.max(max);
     const pattern = attack(this);
-    this.a.spawn(
-      createEnemy({
-        phases: [{ shield: this.main, max: m, burstThreshold: blitzThreshold(m), pattern: this.shieldColour ? inShieldColour(this.a, pattern) : pattern }],
-        move,
-        leaves,
-        radius,
-        score: leaves ? 250 : 500,
-      }),
-    );
+    const e = createEnemy({
+      phases: [{ shield: this.main, max: m, burstThreshold: blitzThreshold(m), pattern: this.shieldColour ? inShieldColour(this.a, pattern) : pattern }],
+      move,
+      leaves,
+      radius,
+      score: leaves ? 250 : 500,
+    });
+    this.spawned.push(e);
+    this.a.spawn(e);
+  }
+
+  /** Gives the enemies spawned so far a weapon's attack on top of their own. They take turns, so it comes as often however many they are. */
+  arm(weapon: WeaponId): void {
+    const { attack, every } = WEAPON_PATTERNS[weapon];
+    const turn = this.every(every);
+    this.spawned.forEach((e, i) => {
+      if (e.script) e.script.beside = new Script(attack(this.a, turn * this.spawned.length, 60 + i * turn)(e));
+    });
   }
 
   /** Passers: `n` small grunts in single file across the screen at height y and back, starting from the left (dir 1) or right. */

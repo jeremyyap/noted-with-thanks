@@ -1,4 +1,4 @@
-import type { Motion } from '../bullets/bullet';
+import type { Bullet, Motion } from '../bullets/bullet';
 import { H, W } from '../config';
 import { armEmitter, type EmitterSpec } from '../bullets/emitter';
 import { slowFlight } from '../bullets/motion';
@@ -41,9 +41,10 @@ export interface ShotStyle {
 /** Enemies' own bullets are white, except squads' (squads.ts); reflected ones take their shield's colour instead. */
 export const ENEMY_COLOR = WHITE;
 
-export function fire(a: Arena, x: number, y: number, angle: number, speed: number, st: ShotStyle = {}): void {
+/** Fires a bullet and returns it, or null if there is no room for more. */
+export function fire(a: Arena, x: number, y: number, angle: number, speed: number, st: ShotStyle = {}): Bullet | null {
   const b = a.pool.alloc();
-  if (!b) return;
+  if (!b) return null;
   b.x = x;
   b.y = y;
   b.vx = Math.cos(angle) * speed;
@@ -73,6 +74,7 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
   }
   if (st.emit) armEmitter(b, st.emit);
   slowFlight(b, a.pool.enemyPace);
+  return b;
 }
 
 /** On screen and far enough in from the sides to be worth firing from. */

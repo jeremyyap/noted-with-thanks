@@ -239,7 +239,7 @@ export const turrets = repeat((a, e) => {
 });
 
 const BALL_RADIUS = 15;
-const BALL_GRAVITY = 0.025;
+export const BALL_GRAVITY = 0.025;
 const BALL_BOUNCE = 0.6;
 
 /** Two beach balls, one to each side, that bounce low along the floor and burst into slow confetti as they land the second time. */

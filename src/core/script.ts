@@ -9,11 +9,14 @@ export class Script {
   /** What rounding has left over of the last wait, so that a tempo is kept exactly. */
   private rest = 0;
   done = false;
+  /** Another script that runs in step with this one, even after it is done. */
+  beside: Script | null = null;
 
   constructor(private gen: ScriptGen) {}
 
   /** Advances it by one tick. At a tempo of 2 its waits are half as long, except those of a single tick (see exactly). */
   step(tempo = 1): void {
+    this.beside?.step(tempo);
     if (this.done) return;
     if (this.wait > 0) {
       this.wait--;
