@@ -276,9 +276,6 @@ export function sizeOf(b: Bullet): number {
   return b.shot ? b.radius / SHOTS[b.shot].spec.radius : 1;
 }
 
-/** Whether this is an impact fragment of a player's shell (Spam): the only player shot with no type. */
-export const isFragment = (b: Bullet): boolean => b.faction === 'player' && b.drainOnly && b.shot === null;
-
 /** One impact fragment at (x, y), flying at angle a: a drain-only player shot that lasts until it leaves the screen. */
 function fragment(pool: BulletPool, impact: ImpactSpec, x: number, y: number, a: number, boost: number, size: number): void {
   const b = pool.alloc();
