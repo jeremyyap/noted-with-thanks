@@ -142,6 +142,19 @@ function timeScale(b: Bullet, k: number): void {
   b.maxSpeed *= k;
 }
 
+/** Share of homing echoes that home on the player exactly; the rest on a random point around them. */
+export const HOME_EXACT = 0.25;
+
+/** Where a homing echo of this shot type homes, from the player: a point picked at random, so a stream of them doesn't clump. */
+function homePoint(shot: ShotType | null, rng: Rng): [number, number] {
+  const h = shot ? SHOTS[shot].echoHoming : undefined;
+  if (!h || rng.next() < HOME_EXACT) return [0, 0];
+  const a = rng.range(0, Math.PI * 2);
+  // The square root spreads the points evenly over the circle.
+  const r = h.scatter * Math.sqrt(rng.next());
+  return [Math.cos(a) * r, Math.sin(a) * r];
+}
+
 /** Gap between the aim points of a homing fan's members, beside the player (px). */
 export const HOME_FAN_SPACING = 28;
 
@@ -323,6 +336,7 @@ function reflectAtTarget(
     (spread > 0 ? ctx.rng.range(-spread, spread) : 0);
 
   const { count, gap } = opts.fan ?? echoOf(b.shot);
+  const [homeX, homeY] = homePoint(b.shot, ctx.rng);
   /** Those the Spam filter stops. Released last, since the rest are copied from the first. */
   const stopped: Bullet[] = [];
   for (let i = 0; i < count; i++) {
@@ -333,11 +347,11 @@ function reflectAtTarget(
     e.vx = Math.cos(a) * speed;
     e.vy = Math.sin(a) * speed;
     armEcho(e);
-    // A homing fan member homes on its own point beside the player, spread across
+    // A homing fan member homes on its own point beside the shot's, spread across
     // the direction it was sent, so the fan arrives as a line rather than a clump.
     const off = (i - (count - 1) / 2) * HOME_FAN_SPACING;
-    e.homeDX = -Math.sin(aim) * off;
-    e.homeDY = Math.cos(aim) * off;
+    e.homeDX = homeX - Math.sin(aim) * off;
+    e.homeDY = homeY + Math.cos(aim) * off;
     // Spam: each echo bursts after its own random distance.
     const burst = def?.echoBurst;
     e.fuse = burst && speed > 0 ? Math.max(1, Math.round(ctx.rng.range(burst.minDist, burst.maxDist) / speed)) : 0;
@@ -621,6 +635,7 @@ function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield,
       b.tint = r.color;
       ctx.pool.markReflected(b);
       armEcho(b);
+      [b.homeDX, b.homeDY] = homePoint(r.shot, ctx.rng);
       b.fuse = fuse;
       if (r.length) {
         // Starts as a stub at the shield's edge and grows out to full length.

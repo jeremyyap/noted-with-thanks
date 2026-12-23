@@ -68,8 +68,8 @@ export interface ShotDef {
   echo: EchoFan;
   /** Homes on the nearest enemy after launch. */
   homing?: Homing;
-  /** Its echo homes on the player. */
-  echoHoming?: Homing;
+  /** Its echo homes on the player, or on a random point up to `scatter` px from them that moves with them. */
+  echoHoming?: Homing & { scatter: number };
   /** How far off the player its echo may be aimed, either way (radians), if not REFLECT_SPREAD. */
   echoSpread?: number;
   /** Fires bullets of its own in flight. */
@@ -206,7 +206,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     echo: SINGLE,
     look: 'comet',
     homing: { turnRadius: 55.56, dist: 630 },
-    echoHoming: { turnRadius: 133.3, dist: 162 },
+    echoHoming: { turnRadius: 133.3, dist: 162, scatter: 100 },
   },
   /**
    * Saved in the air while you hold fire, then all sent at once when you let go, each at
