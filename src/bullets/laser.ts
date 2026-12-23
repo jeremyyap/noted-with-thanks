@@ -27,8 +27,8 @@ export function fireLaser(pool: BulletPool, x: number, y: number, angle: number,
   b.length = LASER_LENGTH;
   b.radius = LASER_RADIUS;
   b.tint = tint;
-  b.arming = warning;
-  b.life = warning + ticks + LASER_FADE;
+  b.arming = Math.round(warning / pool.laserPace);
+  b.life = b.arming + ticks + LASER_FADE;
 }
 
 /** How brightly a laser is drawn: 0 while it is only a warning line, 1 while it can hit you. */

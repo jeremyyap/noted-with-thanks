@@ -70,7 +70,7 @@ The page opens on the **main menu** (arrows and Z, mouse or touch):
 - **Secret seeds** (`src/run/secrets.ts`) also change the rules. Unlike other seeds, each gives a new random run every time. `UNSUBSCRIBE`: enemies send no
   pushback. `NOTED WITH THANKS`: nothing can hurt you. `RUN`: one life, 20% faster, and bosses give a bomb instead of a life. `EMAIL STORM`: you
   never stop firing. `ON MUTE`: you can't fire and are offered no weapons or upgrades, but each wave, and each of a boss's shield bars, is gone after 20
-  seconds. A shield's name, such as `LEVERAGE`: every Plain shield is that one instead, from level 1. Some are in bold in the inbox's other
+  seconds. Enemies and bosses move and fire 20% faster, and their bullets fly 20% faster. A shield's name, such as `LEVERAGE`: every Plain shield is that one instead, from level 1. Some are in bold in the inbox's other
   emails, written `**like this**` in `src/ui/inbox.ts`.
 - **Skins** (`src/run/skins.ts`): some secret seeds only change how the game looks. Typing one starts a run in its skin and unlocks it in that browser;
   the main menu then has a skin picker, for runs, the daily challenge and practice alike. `PAPER TRAIL`: longer, brighter light trails. `BUBBLE TEA`: enemies are cups of bubble tea and plain bullets are

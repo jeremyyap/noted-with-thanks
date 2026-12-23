@@ -2,14 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { BulletPool } from '../src/bullets/pool';
 import { H, W } from '../src/config';
 import { Rng } from '../src/core/rng';
+import { Script } from '../src/core/script';
 import { cleanSeed } from '../src/core/seed';
-import { advancePhase, type Enemy } from '../src/enemies/enemy';
+import { BOSS_MOVES } from '../src/enemies/bossMoves';
+import { advancePhase, createEnemy, enterHover, type Enemy } from '../src/enemies/enemy';
 import { applyCard, filteredChance, newRun, offerCards, type Run } from '../src/run/run';
 import { runSeed, SECRETS, secretOf } from '../src/run/secrets';
 import { pickTip } from '../src/run/tips';
 import { hitShield, makeShield, SHIELDS, type ShieldId } from '../src/shields/shields';
 import type { Arena } from '../src/stage/arena';
 import { levelScript } from '../src/stage/levels';
+import { SQUADS } from '../src/stage/squads';
+import { dressSwarm, SWARMS } from '../src/stage/swarms';
+import { makeWave } from '../src/stage/waves';
 import { boldParts, plainText } from '../src/ui/bold';
 import { fillerPool } from '../src/ui/inbox';
 
@@ -143,6 +148,77 @@ describe('secret seeds', () => {
       applyCard(r, { kind: 'weapon', weapon: 'ping' });
       for (const c of offerCards(r, new Rng(seed))) if (c.kind === 'upgrade') expect(['outOfOffice', 'slowReply', 'spamFilter', 'workLife']).not.toContain(c.upgrade);
     }
+  });
+});
+
+describe('faster enemies', () => {
+  /** Plays a wave for `ticks` at this pace; returns the shots fired, and where its enemies were every 66 ticks of their own time. */
+  function play(spawnWave: (a: Arena) => void, pace: number, seed: number, ticks: number) {
+    const enemies: Enemy[] = [];
+    const a = { pool: new BulletPool(6000), rng: new Rng(seed), player: { x: W / 2, y: H - 80 }, spawn: (e: Enemy) => (enemies.push(Object.assign(e, { pace })), e) } as unknown as Arena;
+    spawnWave(a);
+    let shots = 0;
+    const places: number[][] = [];
+    for (let t = 1; t <= ticks; t++) {
+      for (const e of enemies) {
+        e.t += e.pace;
+        e.move(e);
+        e.script?.step(e.pace);
+      }
+      if (t % Math.round(66 / pace) === 0) places.push(enemies.flatMap((e) => [e.x, e.y]));
+      shots += a.pool.count;
+      a.pool.clear();
+    }
+    return { shots, places };
+  }
+
+  const waves: [name: string, spawnWave: (a: Arena) => void][] = [
+    ...SQUADS.map((s): [string, (a: Arena) => void] => [s.name, (a) => makeWave(s.rating, 'plain', undefined, s).spawn(a)]),
+    ...SWARMS.map((s): [string, (a: Arena) => void] => [s.shape, (a) => makeWave(s.rating, 'plain', dressSwarm(new Rng(1), s, 'plain', [])).spawn(a)]),
+    ...Object.values(BOSS_MOVES)
+      .flat()
+      .map((m): [string, (a: Arena) => void] => [
+        m.name,
+        (a) => void a.spawn(createEnemy({ kind: 'boss', phases: [{ shield: 'plain', max: 100, pattern: m.pattern(a) }], move: enterHover(W / 2, 130, 110, 420, 120) })),
+      ]),
+  ];
+
+  it.each(waves)('%s: moves and fires the same, in five sixths of the time', (_, spawnWave) => {
+    let [usual, fast] = [0, 0];
+    for (let seed = 1; seed <= 4; seed++) {
+      const one = play(spawnWave, 1, seed, 1152);
+      const two = play(spawnWave, 1.2, seed, 960);
+      usual += one.shots;
+      fast += two.shots;
+      // The first few seconds, to within a tick or so.
+      for (let i = 0; i < 8; i++) two.places[i].forEach((v, k) => expect(Math.abs(v - one.places[i][k])).toBeLessThan(2));
+    }
+    expect(fast / usual).toBeGreaterThan(0.9);
+    expect(fast / usual).toBeLessThan(1.1);
+  });
+
+  it.each(waves)('%s: is still there when its 20 seconds are up', (_, spawnWave) => {
+    const { places } = play(spawnWave, 1.2, 1, 1200);
+    const there = places[places.length - 1];
+    expect(there.some((v, i) => i % 2 === 0 && v > -60 && v < W + 60)).toBe(true);
+  });
+
+  it('keeps a tempo exactly, though waits are whole ticks', () => {
+    const ticks = (tempo: number, wait: () => Generator<number, void, void>) => {
+      let n = 0;
+      const s = new Script(
+        (function* () {
+          for (let i = 0; i < 100; i++) yield* wait();
+        })(),
+      );
+      for (; !s.done; n++) s.step(tempo);
+      return n - 1;
+    };
+    const seven = function* () {
+      yield 7;
+    };
+    expect(ticks(1, seven)).toBe(700);
+    expect(Math.abs(ticks(1.2, seven) - 700 / 1.2)).toBeLessThan(1);
   });
 });
 

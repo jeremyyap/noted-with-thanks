@@ -237,7 +237,6 @@ export class Game implements Arena {
     /** Told about the run's progress (the mail client follows it). */
     private onEvent: (e: GameEvent) => void = () => {},
   ) {
-    this.pool.enemyPace = this.trial?.bullets ?? ENEMY_PACE;
     const tex = makeTextures(app.renderer);
     this.bulletView = new BulletView(this.pool, tex);
     this.lanceView = new LanceView(this.pool);
@@ -505,12 +504,19 @@ export class Game implements Arena {
     return echoSpeedScale(this.run) * trialEchoScale(this.trial);
   }
 
-  /** What the run's upgrades do to pushback (nothing outside a run). */
+  /** How many times as fast as usual enemies and their bullets are: some secret seeds change it. */
+  private get enemyPace(): number {
+    return this.run?.secret?.enemyPace ?? 1;
+  }
+
+  /** What the run's upgrades and secret seed do to pushback and enemies' bullets (nothing outside a run). */
   private applyRunStats(): void {
     const { run } = this;
     this.shieldCtx.echoScale = this.echoScale();
     this.shieldCtx.shotSize = shotSize(run);
     this.shieldCtx.filtered = filteredChance(run);
+    this.pool.enemyPace = (this.trial?.bullets ?? ENEMY_PACE) * this.enemyPace;
+    this.pool.laserPace = this.enemyPace;
   }
 
   /** Starts the level at run.at with a clean screen; lives, score and loadout carry over. */
@@ -631,6 +637,7 @@ export class Game implements Arena {
   }
 
   spawn(e: Enemy): Enemy {
+    e.pace = this.enemyPace;
     if (this.building) {
       this.building.push(e);
       return e;
@@ -905,12 +912,12 @@ export class Game implements Arena {
   private updateEnemies(): void {
     if (this.enemies.length) this.scoring.tick();
     for (const e of this.enemies) {
-      e.t++;
+      e.t += e.pace;
       const { x, y } = e;
       e.move(e);
       e.vx = e.x - x;
       e.vy = e.y - y;
-      e.script?.step();
+      e.script?.step(e.pace);
       tickShield(e.shield, e.x, e.y, this.shieldCtx);
       if (e.flash > 0) e.flash--;
       // Passing enemies start above the screen, so the top only counts for retreating ones.
