@@ -6,7 +6,7 @@ import { exactly, Script } from '../src/core/script';
 import { cleanSeed } from '../src/core/seed';
 import type { Enemy } from '../src/enemies/enemy';
 import { applyCard, filteredChance, newRun, offerCards, type Run } from '../src/run/run';
-import { SECRETS, secretOf } from '../src/run/secrets';
+import { runSeed, SECRETS, secretOf } from '../src/run/secrets';
 import { hitShield, makeShield, SHIELDS, type ShieldId } from '../src/shields/shields';
 import type { Arena } from '../src/stage/arena';
 import { ESCORTS } from '../src/stage/escorts';
@@ -45,6 +45,16 @@ function enemiesOf(run: Run): Enemy[] {
 }
 
 describe('secret seeds', () => {
+  it('give a new random run each time, while other seeds always give the same one', () => {
+    for (const s of SECRETS) {
+      const drawn = Array.from({ length: 5 }, () => runSeed(s.seed));
+      expect(drawn).not.toContain(s.seed);
+      expect(new Set(drawn).size).toBe(5);
+    }
+    expect(runSeed('K7Q2MX')).toBe('K7Q2MX');
+    expect(runSeed('')).not.toBe(runSeed(''));
+  });
+
   it('can be typed any way, and only whole', () => {
     expect(secretOf(cleanSeed('Noted with thanks.'))?.invincible).toBe(true);
     expect(secretOf(cleanSeed('email storm'))?.nonstop).toBe(true);

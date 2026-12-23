@@ -1,10 +1,11 @@
+import { randomSeed } from '../core/seed';
 import { SHIELDS, type ShieldId } from '../shields/shields';
 import type { SkinId } from './skins';
 
 /**
  * Secret seeds: typed as a run's seed, these words also change its rules. They are hidden
- * in bold in the intern's other emails (ui/inbox.ts), except the game's own name. Like any
- * other seed, each always gives the same run. Some change only its look, and unlock a skin (run/skins.ts).
+ * in bold in the intern's other emails (ui/inbox.ts), except the game's own name. Unlike
+ * other seeds, each gives a new random run every time. Some change only its look, and unlock a skin (run/skins.ts).
  */
 export interface Secret {
   /** As cleanSeed leaves it: capitals, no spaces. */
@@ -45,4 +46,9 @@ export const SECRETS: readonly Secret[] = [
 /** The secret behind a seed (as cleanSeed leaves it), or null. */
 export function secretOf(seed: string): Secret | null {
   return SECRETS.find((s) => s.seed === seed) ?? null;
+}
+
+/** The seed a run is drawn from: the one typed, or a new random one if that is empty or a secret. */
+export function runSeed(typed: string): string {
+  return typed && !secretOf(typed) ? typed : randomSeed();
 }
