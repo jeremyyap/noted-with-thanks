@@ -170,7 +170,7 @@ export class MainMenu {
       keys.append(pair);
     }
     const title = el('h1', 'menu-title', 'Noted with Thanks');
-    const out = [title, el('p', 'menu-tagline', 'Your shots bounce off their shields. Pick the weapon whose pushback you can dodge.')];
+    const out = [title, el('p', 'menu-tagline', 'a corporate bullet hell game')];
     const trial = trialFromUrl(location.search);
     const level = levelFromUrl(location.search);
     const notes = [trial && trialLabel(trial), level > 1 && `new runs start at level ${level}`].filter(Boolean).join('\n');
