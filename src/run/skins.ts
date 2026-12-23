@@ -5,7 +5,7 @@ import { load, save } from '../core/storage';
  * unlocks it in this browser; the main menu then offers it for every kind of game. A skin only
  * changes how things are drawn: hitboxes, colours and what each bullet does stay the same.
  */
-export const SKIN_IDS = ['email', 'bubbletea', 'spreadsheet'] as const;
+export const SKIN_IDS = ['email', 'papertrail', 'bubbletea', 'spreadsheet'] as const;
 export type SkinId = (typeof SKIN_IDS)[number];
 
 export interface Skin {
@@ -13,10 +13,13 @@ export interface Skin {
   /** What enemies are, inside their shields. */
   enemy: 'envelope' | 'cup' | 'sheet';
   bullet: 'orb' | 'bubble' | 'pie';
+  /** Enemies and their bullets leave longer, brighter light trails. */
+  longTrails?: boolean;
 }
 
 export const SKINS: Record<SkinId, Skin> = {
   email: { name: 'Email', enemy: 'envelope', bullet: 'orb' },
+  papertrail: { name: 'Paper trail', enemy: 'envelope', bullet: 'orb', longTrails: true },
   bubbletea: { name: 'Bubble tea', enemy: 'cup', bullet: 'bubble' },
   spreadsheet: { name: 'Spreadsheet', enemy: 'sheet', bullet: 'pie' },
 };

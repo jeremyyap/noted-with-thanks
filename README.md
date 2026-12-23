@@ -72,10 +72,10 @@ The page opens on the **main menu** (arrows and Z, mouse or touch):
   waves, bosses or cards in the code changes what a seed gives.
 - **Secret seeds** (`src/run/secrets.ts`) also change the rules. Unlike other seeds, each gives a new random run every time. `UNSUBSCRIBE`: no pushback, but enemies
   fire twice as often. `NOTED WITH THANKS`: nothing can hurt you. `RUN`: one life, 20% faster, and bosses give a bomb instead of a life. `EMAIL STORM`: you
-  never stop firing. `PAPER TRAIL`: longer, brighter light trails. A shield's name, such as `LEVERAGE`: every Plain shield is that one instead, from level 1. Some are in bold in the inbox's other
+  never stop firing. A shield's name, such as `LEVERAGE`: every Plain shield is that one instead, from level 1. Some are in bold in the inbox's other
   emails, written `**like this**` in `src/ui/inbox.ts`.
 - **Skins** (`src/run/skins.ts`): some secret seeds only change how the game looks. Typing one starts a run in its skin and unlocks it in that browser;
-  the main menu then has a skin picker, for runs, the daily challenge and practice alike. `BUBBLE TEA`: enemies are cups of bubble tea and bullets are
+  the main menu then has a skin picker, for runs, the daily challenge and practice alike. `PAPER TRAIL`: longer, brighter light trails. `BUBBLE TEA`: enemies are cups of bubble tea and bullets are
   bubbles. `PIVOT TABLES`: enemies are spreadsheets and bullets are pie charts. Sizes and colours stay the same, and so do the marks on special bullets.
 - **Daily challenge**: one seed a day (midnight in Singapore), retries allowed, on Office Hours from Monday to Wednesday, Overtime on
   Thursday and Friday, and Burnout at the weekend (`src/run/daily.ts`). The day's best

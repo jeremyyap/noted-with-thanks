@@ -142,14 +142,16 @@ export class MainMenu {
   private mainScreen(): HTMLElement[] {
     const date = dailyDate();
     const record = dailyRecord(date);
-    const best = record ? ` · best ${record.best.toLocaleString('en-SG')}${record.cleared ? ', approved' : ''}` : '';
-    const start = item('New run', 'Procurement, three departments, then the Director', () => this.show('run'));
+    // Each line under a name is short enough for one line on a small phone. A tick: today's was cleared.
+    const mode = MODES[dailyMode(date)].name;
+    const daily = record ? `${mode} · best ${record.best.toLocaleString('en-SG')}${record.cleared ? ' ✓' : ''}` : `${dateLabel(date)} · ${mode}`;
+    const start = item('New run', 'Get your purchase approved', () => this.show('run'));
     start.dataset.first = '';
     const list = el('div', 'menu-items');
     list.append(
       start,
-      item('Daily challenge', `${dateLabel(date)} · ${MODES[dailyMode(date)].name}${best || ' · one run, the same for everyone'}`, () => this.start({ kind: 'daily' })),
-      item('Practice', 'Swarms, escorts and boss patterns, with nothing to lose', () => this.show('practice')),
+      item('Daily challenge', daily, () => this.start({ kind: 'daily' })),
+      item('Practice', 'Swarms, escorts and bosses', () => this.show('practice')),
     );
     const keys = el('dl', 'menu-controls');
     for (const [k, what] of this.touch ? TOUCH_CONTROLS : CONTROLS) {
