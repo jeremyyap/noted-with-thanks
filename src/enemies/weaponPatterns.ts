@@ -92,23 +92,23 @@ const spam = repeat((a, e) => {
   if (shell) shell.emitAngle = a.rng.range(0, TAU);
 });
 
-/** A long, thin lance at you, which grows out of the enemy. */
+/** A thin lance at you, which grows out of the enemy: short enough to leave room to slip between it and the next. */
 const stream = repeat((a, e) => {
   const lance = fire(a, e.x, e.y, angleTo(a, e), 4, { radius: 4 });
   if (!lance) return;
   lance.length = 1;
-  lance.growTo = 180;
+  lance.growTo = 90;
 });
 
 /** Each weapon's attack, and the ticks from one to the next. */
 export const WEAPON_PATTERNS: Record<WeaponId, { attack: SquadAttack; every: number }> = {
-  ping: { attack: ping, every: 85 },
-  broadcast: { attack: broadcast, every: 105 },
-  payload: { attack: payload, every: 65 },
-  chaser: { attack: chaser, every: 75 },
-  draft: { attack: draft, every: 90 },
-  spam: { attack: spam, every: 100 },
-  stream: { attack: stream, every: 70 },
+  ping: { attack: ping, every: 100 },
+  broadcast: { attack: broadcast, every: 125 },
+  payload: { attack: payload, every: 80 },
+  chaser: { attack: chaser, every: 90 },
+  draft: { attack: draft, every: 110 },
+  spam: { attack: spam, every: 120 },
+  stream: { attack: stream, every: 85 },
 };
 
 export const PATTERN_IDS = Object.keys(WEAPON_PATTERNS) as WeaponId[];

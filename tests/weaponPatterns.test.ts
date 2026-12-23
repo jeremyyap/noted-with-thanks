@@ -93,7 +93,7 @@ describe("a weapon's attack for a squad on its own", () => {
   it("stream's lance grows out of the squad", () => {
     let longest = 0;
     play('manager', 'stream', 400, (b) => (longest = Math.max(longest, b.length)));
-    expect(longest).toBe(180);
+    expect(longest).toBe(90);
   });
 });
 
