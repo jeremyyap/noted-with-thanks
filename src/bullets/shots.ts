@@ -185,7 +185,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     spec: {
       radius: 14,
       speed: 5,
-      power: 8,
+      power: 6,
       motion: 'sine',
       amp: 3,
       freq: 0.1,
@@ -222,13 +222,13 @@ export const SHOTS: Record<ShotType, ShotDef> = {
    */
   spam: {
     id: 'spam',
-    spec: { radius: 10, speed: 6, power: 4, motion: 'straight', tint: PLAYER_SHOT },
+    spec: { radius: 10, speed: 6, power: 6, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     look: 'mine',
     burstsAtEdge: true,
     echoBack: true,
     echoBurst: { minDist: 90, maxDist: 380, count: 6, speed: 1.65, radius: 3.5 },
-    impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3.5, power: 1.5 },
+    impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, radius: 3.5, power: 3 },
   },
   /** A continuous beam: easiest to aim. Its echo is a lance, longer the longer you held it on. */
   stream: {
