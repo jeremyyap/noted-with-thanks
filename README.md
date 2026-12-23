@@ -114,7 +114,8 @@ difficulty (1–7) and the special shields allowed (none = all Plain). Either ca
 `crossroads`, `tide`, `divers`, `net`, `whirlpool`, `siege`, `avalanche`, `flyby`), and `?swarm=all` every one in turn, easiest first. `?waves=4&swarm=none` shows only waves without a swarm. `?squad=all` shows every squad in turn, easiest first, `?squad=lawyer` only one; add `&swarm=v` to see it with a swarm, or `&pattern=spam` (any weapon, or `all`) to see it with that weapon's attack on top. `N` skips to the next wave (with F3 on).
 
 To preview bosses, open `?boss=all` (every one in turn) or `?boss=legal` (a department, `intro` for Procurement or `boss` for the
-Director); add a move, `?boss=legal&move=fine-print`, to see only that one.
+Director); add a move, `?boss=legal&move=fine-print`, to see only that one, and `&level=3` (1 to 5) to see it at that
+level. Only Finance's moves have levels so far: `?boss=finance&move=bid-ask-spread&level=5`.
 
 To start a run at a later level, open `?level=4` (2 to 5, the Director): you get random cards for the levels before it, all but the
 last, which you choose, and a life for each boss. Add `&cards=multitasking,stronglyWorded` to be sure to have those upgrades (ids in `run.ts`).

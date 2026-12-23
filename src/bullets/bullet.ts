@@ -28,6 +28,9 @@ export class Bullet {
   vx = 0;
   vy = 0;
   radius = 4;
+  /** The share its radius grows by each tick, up to maxRadius (0 = stays the same size). */
+  grow = 0;
+  maxRadius = 0;
   power = 1;
   /** Player shots: the damage multiplier it was fired with, already in `power` (its fragments get it too). */
   boost = 1;
@@ -129,6 +132,7 @@ export class Bullet {
   reset(): void {
     this.x = this.y = this.vx = this.vy = 0;
     this.radius = 4;
+    this.grow = this.maxRadius = 0;
     this.power = 1;
     this.boost = 1;
     this.motion = 'straight';

@@ -3,6 +3,7 @@ import { TRAIL_LEN, type Bullet } from './bullet';
 /** Advances one bullet by one tick, by its motion pattern. */
 export function stepBullet(b: Bullet): void {
   b.age++;
+  if (b.grow > 0) b.radius = Math.min(b.maxRadius, b.radius * (1 + b.grow));
   if (b.hold > 0) {
     b.hold--;
     return;
@@ -90,6 +91,8 @@ export function slowFlight(b: Bullet, k: number): void {
   b.vy *= k;
   b.maxSpeed *= k;
   b.freq *= k;
+  // As big at each point of its path, near enough.
+  b.grow *= k;
   // A tide's amp is how far it goes, which stays; a sine's is a speed.
   if (b.motion !== 'tide') b.amp *= k;
   // A tide's accel is how fast it turns, and a brake's the share of speed it loses; the rest gain speed.

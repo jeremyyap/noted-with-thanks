@@ -12,6 +12,9 @@ const TAU = Math.PI * 2;
 
 export interface ShotStyle {
   radius?: number;
+  /** Grows by this share of its size each tick, up to maxRadius. */
+  grow?: number;
+  maxRadius?: number;
   motion?: Motion;
   accel?: number;
   maxSpeed?: number;
@@ -50,6 +53,8 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
   b.vx = Math.cos(angle) * speed;
   b.vy = Math.sin(angle) * speed;
   b.radius = st.radius ?? 5;
+  b.grow = st.grow ?? 0;
+  b.maxRadius = st.maxRadius ?? 0;
   b.motion = st.motion ?? 'straight';
   b.accel = st.accel ?? 0;
   b.maxSpeed = st.maxSpeed ?? 0;
