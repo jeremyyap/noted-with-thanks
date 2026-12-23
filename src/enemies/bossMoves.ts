@@ -182,13 +182,14 @@ const coinSpiral = (a: Arena, level: number): Pattern =>
   };
 
 /** Between two coins of a wall (radians): too close to fit through, however far they have come. */
-const WALL_STEP = 0.055;
+const WALL_STEP = 0.04;
 /** How far a wall reaches either side of straight down (radians). */
 const WALL_REACH = 1.35;
 
-/** Walls of coins right across the screen, with one gap, which is somewhere else each time. At the top level a coin is aimed at you after each. */
+/** Walls of coins right across the screen, from the top middle, with one gap, which is somewhere else each time. At the top level a coin is aimed at you after each. */
 const coinWalls = (a: Arena, level: number): Pattern =>
   function* (e) {
+    const from = { x: W / 2, y: -BIG };
     const gap = level >= 5 ? 112 : 130;
     let x = a.player.x;
     yield 120;
@@ -197,11 +198,11 @@ const coinWalls = (a: Arena, level: number): Pattern =>
       const shift = a.rng.range(80, level >= 5 ? 165 : 150);
       const left = x - shift < 70 || (x + shift <= W - 70 && a.rng.next() < 0.5);
       x = Math.max(70, Math.min(W - 70, left ? x + shift : x - shift));
-      const to = { x, y: Math.max(a.player.y, e.y + 150) };
-      const ang = Math.atan2(to.y - e.y, to.x - e.x);
-      const edge = (gap / 2 + BIG) / distance(to, e);
+      const to = { x, y: Math.max(a.player.y, 280) };
+      const ang = Math.atan2(to.y - from.y, to.x - from.x);
+      const edge = (gap / 2 + BIG) / distance(to, from);
       for (const side of [-1, 1]) {
-        for (let t = ang + side * edge; Math.abs(t - DOWN) < WALL_REACH; t += side * WALL_STEP) fire(a, e.x, e.y, t, 1.7, { ...COIN, radius: BIG });
+        for (let t = ang + side * edge; Math.abs(t - DOWN) < WALL_REACH; t += side * WALL_STEP) fire(a, from.x, from.y, t, 1.7, { ...COIN, radius: BIG });
       }
       const wait = level >= 5 ? 108 : 120;
       yield wait / 2;
