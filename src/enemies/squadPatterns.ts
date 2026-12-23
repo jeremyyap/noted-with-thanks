@@ -120,7 +120,7 @@ function screenEdge(x: number, y: number, angle: number): [number, number] {
  * Legal: thin lines show where the lasers will be, the middle one through you; then all of them fire, and stay a while.
  * Where each one hits the edge of the screen, it throws sparks back, slowly, as they can come from behind you.
  */
-export const lasers = onArrival((a, e) => sparkingLasers(a, e, [-0.64, -0.32, 0, 0.32, 0.64].map((off) => angleTo(a, e) + off)));
+export const lasers = onArrival((a, e) => sparkingLasers(a, e, [-0.76, -0.38, 0, 0.38, 0.76].map((off) => angleTo(a, e) + off)));
 
 /** Lasers at these angles, all at once, each throwing sparks back from where it hits the edge. */
 export function* sparkingLasers(a: Arena, { x, y }: Spot, angles: number[]): ScriptGen {
