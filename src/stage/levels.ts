@@ -1,6 +1,7 @@
 import type { ScriptGen } from '../core/script';
 import { fitShields, totalShield } from '../enemies/enemy';
-import { difficultyOf, levelName, shieldsForWave, type Department, type LevelId, type Run } from '../run/run';
+import { difficultyOf, FEATURED, levelName, shieldsForWave, type Department, type LevelId, type Run } from '../run/run';
+import { SHIELDS, type ShieldId } from '../shields/shields';
 import type { Arena } from './arena';
 import { spawnBoss } from './bosses';
 import { pickWaves, type WaveRequest } from './waves';
@@ -81,10 +82,31 @@ function stageTitle(n: number, id: LevelId): string {
   return `STAGE ${n}\n${levelName(id).toUpperCase()}`;
 }
 
+/** Shown at the start of every run. */
+const HOW_TO_PLAY = 'Shoot at enemies to deplete their shields.\nBut beware - they will shoot back!';
+
+/** Shown before the first wave with each special shield. Lines are broken by hand to fit phones: at most 46 characters. */
+export const SHIELD_INTRO: Record<Exclude<ShieldId, 'plain'>, string> = {
+  leverage: 'Red shields hit back harder.\nTheir pushback is bigger and faster!',
+  resilience: 'Green shields heal when you leave them alone.\nKeep shooting until they break!',
+  granularity: 'Yellow shields split every shot\ninto five slow bullets. Mind the clutter!',
+  synergy: 'Violet shields protect enemies near them.\nBreak them first!',
+  alignment: 'Indigo shields copy the pushback\nof enemies near them. Break them early!',
+  blitz: 'Blue shields store up your hits,\nthen release them all in one burst!',
+  disruption: 'Orange shields let your shots through.\nWatch your back - they return from below!',
+};
+
+/** Shows a message long enough to read before the next wave comes. */
+function* explain(a: Arena, text: string): ScriptGen {
+  a.caption(text, 240);
+  yield 210;
+}
+
 function* intro(a: Arena, run: Run): ScriptGen {
   const difficulty = difficultyOf(run);
-  a.caption(stageTitle(1, 'intro'), 200);
+  a.caption(stageTitle(1, 'intro'), 120);
   yield 120;
+  yield* explain(a, HOW_TO_PLAY);
   // Every enemy wears the Plain shield: no shields are introduced yet.
   const waves = (lead: WaveRequest['lead'], ...difficulties: number[]): WaveRequest[] =>
     difficulties.map((d) => ({ difficulty: d, lead, shields: [] }));
@@ -120,13 +142,15 @@ const DEPARTMENT_WAVES = [3, 3, 3];
  * (see shieldsForWave), section 3 is harder, and section 4, the approval, is the boss.
  */
 function* department(a: Arena, run: Run, dept: Department): ScriptGen {
-  a.caption(stageTitle(run.at + 1, dept), 200);
+  a.caption(stageTitle(run.at + 1, dept), 120);
   yield 120;
   for (let s = 1; s <= DEPARTMENT_WAVES.length; s++) {
     if (s > 1) {
       a.sectionClear();
       yield 60;
     }
+    const shield = [FEATURED[dept], run.secondary[dept]][s - 1];
+    if (shield && shield !== 'plain') yield* explain(a, `NEW SHIELD: ${SHIELDS[shield].name.toUpperCase()}\n${SHIELD_INTRO[shield]}`);
     const difficulty = difficultyOf(run) + (s > 2 ? HARDER : 0);
     yield* randomSection(
       a,

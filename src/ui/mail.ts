@@ -1,6 +1,7 @@
 import { Rng } from '../core/rng';
 import { pickInbox } from './inbox';
 import { playerName } from './playerName';
+import type { Drill } from '../stage/drills';
 import { DEMO, type CardView, type ItemId, type LevelId } from '../run/run';
 import { exchangeAt, givingUpEmails, writeStory, type Attachment, type Email as StoryEmail, type Story, type StoryRun } from '../run/story';
 
@@ -27,6 +28,11 @@ export type GameEvent =
   /** Multitasking: which weapons are lit changed (see Game.litWeapons). */
   | { type: 'lit' }
   | { type: 'clear' }
+  /** Practice has started (it sends no emails). */
+  | { type: 'practice'; drill: Drill }
+  | { type: 'pause'; on: boolean }
+  /** Back to the main menu; `practice`: from practice. */
+  | { type: 'menu'; practice: boolean }
   | { type: 'gameover'; id: LevelId | null };
 
 /** An email as the client shows it. The inbox filler's emails go by their thread's subject. */
@@ -116,6 +122,12 @@ export class MailClient {
       this.filler = MailClient.newInbox(this.run.name);
       this.chain.emails = [];
       this.draft = null;
+    }
+    if (e.type === 'menu') {
+      // The run is over: its emails go.
+      this.run = this.story = this.draft = this.reply = null;
+      this.chain.emails = [];
+      this.render();
     }
     if (!this.run || !this.story) return;
     if (e.type === 'level') {
