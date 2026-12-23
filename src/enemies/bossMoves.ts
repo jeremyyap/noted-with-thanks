@@ -155,30 +155,69 @@ const ORDER_GAP = 40;
 const SPREAD_TOP = 330;
 const SPREAD_BOTTOM = 530;
 
+const COIN = { radius: PART, look: 'coin', tint: finance.second } as const;
+
+/** Three coins: at you, so you step aside, then either side of you, so you don't. */
+const coinFans = (a: Arena): Pattern => {
+  const aside = inTurn(0, 0.17);
+  return repeat((_, e) => fan(a, e, angleTo(a, e) + aside(), 3, 0.68, 2.4, COIN))(a, 74, 120);
+};
+
+/** Rings of coins, each turned a little further than the last, so that they curl past you. Now and then they turn back. */
+const coinSpiral = (a: Arena, level: number): Pattern =>
+  function* (e) {
+    const coins = level >= 3 ? 18 : 15;
+    let ang = a.rng.range(0, TAU);
+    let turn = a.rng.next() < 0.5 ? -1 : 1;
+    yield 120;
+    for (;;) {
+      for (let i = a.rng.int(8, 12); i > 0; i--) {
+        ring(a, e, coins, 2.2, ang, COIN);
+        ang += (turn * TAU) / coins / 3.4;
+        yield level >= 3 ? 18 : 22;
+      }
+      turn = -turn;
+    }
+  };
+
+/** Between two coins of a wall (radians): too close to fit through, however far they have come. */
+const WALL_STEP = 0.055;
+/** How far a wall reaches either side of straight down (radians). */
+const WALL_REACH = 1.35;
+
+/** Walls of coins right across the screen, with one gap, which is somewhere else each time. At the top level a coin is aimed at you after each. */
+const coinWalls = (a: Arena, level: number): Pattern =>
+  function* (e) {
+    const gap = level >= 5 ? 80 : 92;
+    let x = a.player.x;
+    yield 120;
+    for (;;) {
+      // Far enough that you have to move, on whichever side has room.
+      const shift = a.rng.range(80, level >= 5 ? 165 : 150);
+      const left = x - shift < 60 || (x + shift <= W - 60 && a.rng.next() < 0.5);
+      x = Math.max(60, Math.min(W - 60, left ? x + shift : x - shift));
+      const to = { x, y: Math.max(a.player.y, e.y + 150) };
+      const ang = Math.atan2(to.y - e.y, to.x - e.x);
+      const edge = (gap / 2 + BIG) / distance(to, e);
+      for (const side of [-1, 1]) {
+        for (let t = ang + side * edge; Math.abs(t - DOWN) < WALL_REACH; t += side * WALL_STEP) fire(a, e.x, e.y, t, 2.4, { ...COIN, radius: BIG });
+      }
+      const wait = level >= 5 ? 76 : 86;
+      yield wait / 2;
+      if (level >= 5) fire(a, e.x, e.y, angleTo(a, e), 2.4, COIN);
+      yield wait / 2;
+    }
+  };
+
 /**
  * A market with no room but the spread: green above, red below, and a way between them that
- * goes up and down like a price as it all comes in from the right. The boss fires fans of
- * coins into it: one at you, so you step aside, then one either side of you, so you don't.
- * Harder: wider fans of longer lines of coins, closer together, in a slightly narrower spread that
- * moves more; at the top level the price sometimes crashes.
+ * goes up and down like a price as it all comes in from the right. The boss fires coins into
+ * it: fans at first, then a spiral, then walls with a gap to get to. Harder: also a narrower
+ * spread that moves more, and at the top level the price sometimes crashes.
  */
-const bidAskSpread = (a: Arena, level: number): Pattern => {
-  const aside = inTurn(0, 0.5);
-  /** Coins in a fan, and the angle between two of them. */
-  const coins = byLevel(level, 3, 5, 5, 7, 7);
-  const between = byLevel(level, 0.34, 0.32, 0.3, 0.28, 0.26);
-  return together(
-    function* (e) {
-      yield 120;
-      for (;;) {
-        const ang = angleTo(a, e) + aside() * between;
-        for (let i = 0; i < byLevel(level, 1, 1, 2, 2, 3); i++) {
-          fan(a, e, ang, coins, between * (coins - 1), 2.4, { radius: PART, look: 'coin', tint: finance.second });
-          yield 8;
-        }
-        yield byLevel(level, 66, 60, 56, 50, 42);
-      }
-    },
+const bidAskSpread = (a: Arena, level: number): Pattern =>
+  together(
+    byLevel(level, coinFans, coinSpiral, coinSpiral, coinWalls, coinWalls)(a, level),
     function* () {
       const spread = byLevel(level, 160, 146, 132, 120, 110);
       const every = byLevel(level, 42, 38, 35, 32, 31);
@@ -206,7 +245,6 @@ const bidAskSpread = (a: Arena, level: number): Pattern => {
       }
     },
   );
-};
 
 /**
  * Four small debts that grow the longer they roll: easy to pass near the top, huge at the
