@@ -943,7 +943,7 @@ export class Game implements Arena {
       // A Spam shell that hit nothing bursts at the top or bottom.
       if (tickEdgeBurst(b, pool, H)) continue;
       if (hasTail(b)) pushTrail(b);
-      // Spam echoes burst in mid-air into a ring that flies a quarter of the screen's height.
+      // Spam echoes burst in mid-air into a ring that flies 3/8 of the screen's height.
       if (b.fuse > 0 && b.shot) {
         const burst = SHOTS[b.shot].echoBurst;
         if (burst && tickFuse(b, pool, burst, W, H, this.shieldCtx.rng, shotSize(this.run), this.echoScale())) continue;

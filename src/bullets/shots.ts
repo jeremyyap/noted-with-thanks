@@ -232,7 +232,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     look: 'mine',
     burstsAtEdge: true,
     echoBack: true,
-    echoBurst: { minDist: 80, maxDist: 340, count: 6, speed: 1.65, reach: H / 4, radius: 3.5 },
+    echoBurst: { minDist: 80, maxDist: 340, count: 6, speed: 1.65, reach: (H * 3) / 8, radius: 3.5 },
     impact: { count: 6, arc: (Math.PI * 4) / 3, speed: 3.5, reach: H / 2, radius: 3.5, power: 3 },
   },
   /** A continuous beam: easiest to aim. Its echo is a lance, longer the longer you held it on. */
