@@ -2,7 +2,7 @@ import type { Bullet } from '../bullets/bullet';
 import { W } from '../config';
 import { Script, type ScriptGen } from '../core/script';
 import { WHITE } from '../bullets/shots';
-import { BLITZ_THRESHOLD, blitzThreshold, makeShield, shieldSize, type Shield, type ShieldId } from '../shields/shields';
+import { BLITZ_THRESHOLD, blitzThreshold, heal, makeShield, RESILIENCE, shieldSize, type Shield, type ShieldId } from '../shields/shields';
 
 export type Mover = (e: Enemy) => void;
 
@@ -46,6 +46,8 @@ export interface Enemy {
   lances: Bullet[];
   /** Protected by a Synergy shield nearby: takes only SYNERGY_DAMAGE of each hit. */
   tethered: boolean;
+  /** The Resilience enemy nearby that is healing it right now, if any. */
+  healer: Enemy | null;
 }
 
 export interface EnemyOptions {
@@ -68,8 +70,8 @@ export function totalShield(e: Enemy): number {
 
 /**
  * How big a wave's shields are next to the others in it, by type: smaller where the shield
- * takes longer to drain than its size says. Resilience heals, and Synergy keeps damage off
- * the enemies around it.
+ * takes longer to drain than its size says. Resilience heals, itself and
+ * the enemies around it, and Synergy keeps damage off those around it.
  */
 export const WAVE_SHARE: Partial<Record<ShieldId, number>> = { resilience: 0.85, synergy: 0.85 };
 
@@ -129,6 +131,7 @@ export function createEnemy(o: EnemyOptions): Enemy {
     beamTicks: 0,
     lances: [],
     tethered: false,
+    healer: null,
   };
   // A boss fires in so many colours that its shield's would be lost among them.
   if (e.kind === 'boss') e.shield.echoColor = WHITE;
@@ -157,6 +160,25 @@ export function updateTethers(enemies: readonly Enemy[]): void {
         break;
       }
     }
+  }
+}
+
+/** A living Resilience enemy heals enemies within this distance. */
+export const HEALING_RANGE = 110;
+
+/**
+ * One tick of the healing that Resilience enemies give the enemies within HEALING_RANGE of them.
+ * Being near two heals no faster than one. Resilience enemies are left to heal themselves, which
+ * is faster, and bosses heal nobody else.
+ */
+export function healNearby(enemies: readonly Enemy[]): void {
+  const { delay, nearby } = RESILIENCE.regen!;
+  const healers = enemies.filter((e) => e.alive && e.kind !== 'boss' && e.shield.type === 'resilience');
+  for (const e of enemies) {
+    e.healer = null;
+    if (!e.alive || e.shield.type === 'resilience') continue;
+    const healer = healers.find((h) => Math.hypot(h.x - e.x, h.y - e.y) <= HEALING_RANGE);
+    if (healer && heal(e.shield, delay, nearby)) e.healer = healer;
   }
 }
 

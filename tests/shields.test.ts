@@ -4,7 +4,7 @@ import { growLance, steerToward, stepBullet } from '../src/bullets/motion';
 import { BulletPool } from '../src/bullets/pool';
 import { launchShot, SHOTS, spawnImpact, tickFuse } from '../src/bullets/shots';
 import { Rng } from '../src/core/rng';
-import { advancePhase, createEnemy, enterHover, SYNERGY_RANGE, updateTethers } from '../src/enemies/enemy';
+import { advancePhase, createEnemy, enterHover, healNearby, HEALING_RANGE, SYNERGY_RANGE, updateTethers } from '../src/enemies/enemy';
 import {
   LEVERAGE,
   LEVERAGE_SIZE,
@@ -623,6 +623,60 @@ describe('resilience shield', () => {
     }
     drain(40);
     expect(scored).toBeCloseTo(40);
+  });
+
+  describe('healing nearby enemies', () => {
+    function enemyAt(shield: 'resilience' | 'plain', x: number, value = 10, kind: 'grunt' | 'boss' = 'grunt') {
+      const e = createEnemy({ kind, phases: [{ shield, max: 100 }], move: enterHover(x, 100) });
+      e.x = x;
+      e.y = 100;
+      e.shield.value = value;
+      e.shield.sinceHit = regen.delay + 1;
+      return e;
+    }
+    const second = (...enemies: ReturnType<typeof enemyAt>[]) => {
+      for (let t = 0; t < 60; t++) healNearby(enemies);
+    };
+
+    it('gives those in range 5% of their shield a second, however many healers are near', () => {
+      const near = enemyAt('plain', 100 + HEALING_RANGE - 5);
+      const far = enemyAt('plain', 100 + HEALING_RANGE + 15);
+      const healer = enemyAt('resilience', 100);
+      second(healer, enemyAt('resilience', 90), near, far);
+      expect(near.shield.value).toBeCloseTo(15);
+      expect(near.healer).toBe(healer);
+      expect(far.shield.value).toBe(10);
+      expect(far.healer).toBeNull();
+      // It heals itself in tickShield.
+      expect(healer.shield.value).toBe(10);
+    });
+
+    it('waits until the neighbour has gone unhit, and never passes full or mends a broken shield', () => {
+      const healer = enemyAt('resilience', 100);
+      const hit = enemyAt('plain', 120);
+      hit.shield.sinceHit = 0;
+      const nearlyFull = enemyAt('plain', 130, 99);
+      const broken = enemyAt('plain', 140, 0);
+      second(healer, hit, nearlyFull, broken);
+      expect(hit.shield.value).toBe(10);
+      expect(nearlyFull.shield.value).toBe(100);
+      expect(nearlyFull.healer).toBeNull();
+      expect(broken.shield.value).toBe(0);
+    });
+
+    it('scores nothing for draining what was healed', () => {
+      const e = enemyAt('plain', 120);
+      second(enemyAt('resilience', 100), e);
+      expect(scoringDamage(e.shield, 15)).toBeCloseTo(10);
+    });
+
+    it('stops with the healer, and bosses heal nobody', () => {
+      const healer = enemyAt('resilience', 100);
+      const e = enemyAt('plain', 120);
+      healer.alive = false;
+      second(healer, enemyAt('resilience', 110, 10, 'boss'), e);
+      expect(e.shield.value).toBe(10);
+    });
   });
 
   it('other shields do not regenerate', () => {
