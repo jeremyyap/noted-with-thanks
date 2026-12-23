@@ -246,10 +246,13 @@ const bidAskSpread = (a: Arena, level: number): Pattern =>
     },
   );
 
+/** Debts double in size every 2.5 seconds, however fast bullets fly. */
+const DEBT_GROWTH = (2 ** (1 / 150) - 1) / ENEMY_PACE;
+
 /**
  * Tiny debts that grow the longer they roll, faster and faster: easy to pass near the top, huge
  * at the bottom. Small change comes out four ways in between. Harder: they roll back in off
- * the sides, once each, then they roll and grow faster, then there are five.
+ * the sides, once each, then they roll faster, then there are five.
  */
 const compoundInterest = (a: Arena, level: number): Pattern => {
   const change = inTurn({ look: 'coin', tint: finance.second } as const, { look: 'slip', tint: finance.third } as const);
@@ -259,7 +262,7 @@ const compoundInterest = (a: Arena, level: number): Pattern => {
     repeat((_, e) =>
       fan(a, e, roll(e) + a.rng.range(-0.32, 0.32), byLevel(level, 4, 4, 4, 4, 5), byLevel(level, 1.9, 1.9, 1.4, 1.4, 1.7), byLevel(level, 1.35, 1.35, 1.6, 1.6, 1.6), {
         radius: 4,
-        grow: byLevel(level, 0.0062, 0.0066, 0.0072, 0.0074, 0.0074),
+        grow: DEBT_GROWTH,
         maxRadius: 90,
         look: 'coin',
         ...(level >= 2 && { bounciness: 0.5, sideBounces: 1 }),
