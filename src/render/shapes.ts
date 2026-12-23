@@ -15,6 +15,9 @@ export function mix(a: number, b: number, k: number): number {
   return channel(16) | channel(8) | channel(0);
 }
 
+/** The colour `c` darkened: each channel times k. */
+export const shade = (c: number, k: number): number => mix(0, c, k);
+
 /**
  * Strokes a path as a neon line: the colour, then a thin paler core. The glow round it
  * comes from Bloom. `path` is called once per stroke, to draw the path into `g`.
@@ -47,6 +50,52 @@ export function drawEnvelope(g: Graphics, w: number, h: number, color: number): 
   neon(g, (p) => p.rect(-x, -y, w, h), color, 1, line);
   // Flap: a V from the top corners to just below the middle.
   neon(g, (p) => p.moveTo(-x, -y).lineTo(0, h * 0.1).lineTo(x, -y), color, 1, line);
+}
+
+/**
+ * A plastic cup of bubble tea, `h` px high with its straw: another skin's enemy. Centred on (0, 0).
+ * A small one has fewer pearls, so they can still be told apart.
+ */
+export function drawCup(g: Graphics, h: number, color: number): void {
+  const line = h > 50 ? NEON_LINE : 1.3;
+  const top = -h * 0.24;
+  const bottom = h / 2;
+  /** Half the cup's width at a height. */
+  const half = (y: number) => h * (0.33 - (0.1 * (y - top)) / (bottom - top));
+  /** The cup's inside from a height down. */
+  const cup = (y: number) => [-half(y), y, half(y), y, half(bottom), bottom, -half(bottom), bottom];
+  const tea = top + h * 0.14;
+  g.clear();
+  g.poly(cup(top)).fill({ color: 0x000000, alpha: 0.55 });
+  g.poly(cup(tea)).fill({ color, alpha: 0.38 });
+  // The straw, through the lid.
+  neon(g, (p) => p.moveTo(h * 0.02, top).lineTo(h * 0.14, -h / 2), color, 1, line * 1.5);
+  neon(g, (p) => p.poly(cup(top)), color, 1, line);
+  neon(g, (p) => p.moveTo(-half(top) - h * 0.05, top).lineTo(half(top) + h * 0.05, top), color, 1, line * 1.3);
+  // Pearls, heaped at the bottom.
+  const r = h * (h < 24 ? 0.075 : 0.06);
+  const rows = h < 24 ? [2, 1] : [3, 4, 2];
+  rows.forEach((n, row) => {
+    const y = bottom - line - r * (1.2 + row * 1.9);
+    for (let i = 0; i < n; i++) g.circle((i - (n - 1) / 2) * r * 2.3, y, r).fill(mix(color, 0xffffff, 0.35));
+  });
+}
+
+/** A spreadsheet, `w` px wide: another skin's enemy. Centred on (0, 0). A small one has fewer cells. */
+export function drawSheet(g: Graphics, w: number, color: number): void {
+  const line = w > 40 ? NEON_LINE : 1.3;
+  const [cols, rows] = w < 20 ? [2, 3] : w > 40 ? [4, 6] : [3, 4];
+  const h = w * 0.84;
+  const [x, y, cw, ch] = [-w / 2, -h / 2, w / cols, h / rows];
+  g.clear();
+  g.rect(x, y, w, h).fill({ color: 0x000000, alpha: 0.55 });
+  // The header row, and a cell someone has highlighted.
+  g.rect(x, y, w, ch).fill({ color, alpha: 0.6 });
+  g.rect(x + cw * (cols - 1), y + ch * (rows - 2), cw, ch).fill({ color, alpha: 0.4 });
+  for (let i = 1; i < cols; i++) g.moveTo(x + cw * i, y).lineTo(x + cw * i, y + h);
+  for (let i = 1; i < rows; i++) g.moveTo(x, y + ch * i).lineTo(x + w, y + ch * i);
+  g.stroke({ width: line * 0.6, color, alpha: 0.75 });
+  neon(g, (p) => p.rect(x, y, w, h), color, 1, line);
 }
 
 /** A heart in outline, about 16 px wide, centred on (x, y). */

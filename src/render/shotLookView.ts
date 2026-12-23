@@ -1,9 +1,12 @@
 import { Graphics } from 'pixi.js';
 import { TRAIL_LEN, type Bullet } from '../bullets/bullet';
 import type { BulletPool } from '../bullets/pool';
+import type { Skin } from '../run/skins';
 import { lookOf, type ShotLook, type SquareMark } from '../bullets/shots';
 import { ROUND_MARKS, SQUARE_MARKS, type Mark } from './bulletMarks';
+import { BULLET_SKINS, type BulletSkin } from './bulletSkins';
 import { PLAYER_SHOT_ALPHA } from './bulletView';
+import { shade } from './shapes';
 
 /** Length of a comet tail, in multiples of the bullet's radius. */
 const COMET_LENGTH = 2.5;
@@ -33,16 +36,10 @@ const SAVED_ALPHA = 0.14;
 const SQUARE_SIDE = 0.9;
 /** How dark a bullet's marks are, against its own colour: only a little, so that they don't distract. */
 const MARK_SHADE = 0.68;
+/** In another skin's bullet, a mark is this much smaller, to stay clear of the rim. */
+const MARK_INSIDE = 0.62;
 /** How fast marks that roll do so (radians a tick). */
 const MARK_ROLL = 0.05;
-
-/** The colour `c` darkened: each channel times k. */
-function shade(c: number, k: number): number {
-  const r = Math.round(((c >> 16) & 255) * k);
-  const g = Math.round(((c >> 8) & 255) * k);
-  const b = Math.round((c & 255) * k);
-  return (r << 16) | (g << 8) | b;
-}
 
 /** A square facing the way the bullet flies, `half` px from its centre to a side. */
 function square(g: Graphics, b: Bullet, half: number, color: number, alpha: number): void {
@@ -78,6 +75,8 @@ function hexagon(g: Graphics, b: Bullet, r: number, color: number, alpha: number
  */
 export class ShotLookView {
   readonly view = new Graphics();
+  /** Set by the game when one starts. */
+  bullet: Skin['bullet'] = 'orb';
 
   constructor(private pool: BulletPool) {}
 
@@ -93,6 +92,11 @@ export class ShotLookView {
       // Drawn in place of the orb, so as bright as an orb would be.
       const solid = own ? PLAYER_SHOT_ALPHA : 1;
       const r = b.radius;
+      // Comets are an orb and a tail, and waiting bullets are hollow, in every skin.
+      if (this.bullet !== 'orb' && look !== 'comet' && look !== 'ring') {
+        this.skinned(g, b, BULLET_SKINS[this.bullet], look, b.hold > 0 && own ? SAVED_ALPHA : solid);
+        continue;
+      }
       if (isSquareMark(look)) {
         if (!own) square(g, b, r * (SQUARE_SIDE + EDGE_WIDTH), EDGE, 1);
         square(g, b, r * SQUARE_SIDE, b.tint, b.hold > 0 && own ? SAVED_ALPHA : solid);
@@ -138,6 +142,36 @@ export class ShotLookView {
         g.circle(b.x, b.y, r).fill({ color: b.tint, alpha: solid });
         ROUND_MARKS[look](markOf(g, b, look === 'arrow' || look === 'pie' ? facing(b) : 0));
       }
+    }
+  }
+
+  /** A bullet of another skin, with its mark inside so that each kind can still be told apart. */
+  private skinned(g: Graphics, b: Bullet, skin: BulletSkin, look: ShotLook, alpha: number): void {
+    const { x, y, radius: r, tint } = b;
+    if (look === skin.same) return skin.plain(g, x, y, r, tint, alpha);
+    skin.frame(g, x, y, r, tint, alpha);
+    const fill = { color: tint, alpha };
+    if (look === 'rim') {
+      g.circle(x, y, r * 0.45).stroke({ width: r * 0.16, ...fill });
+    } else if (look === 'mine') {
+      // Small bullets, about to get out.
+      for (let k = 0; k < 3; k++) {
+        const a = b.age * MARK_ROLL + (k / 3) * Math.PI * 2;
+        g.circle(x + Math.cos(a) * r * 0.36, y + Math.sin(a) * r * 0.36, r * 0.24).fill(fill);
+      }
+    } else if (look === 'spin') {
+      const a = b.age * SPIN_RATE;
+      g.circle(x + Math.cos(a) * r * 0.32, y + Math.sin(a) * r * 0.32, r * 0.34).fill(fill);
+    } else if (look === 'square') {
+      square(g, b, r * 0.4, tint, alpha);
+    } else if (look === 'hexagon') {
+      hexagon(g, b, r * 0.5, tint, alpha);
+    } else if (look !== 'comet' && look !== 'ring') {
+      // The mark is light on dark here, the other way round from on a disc. The player's own stay dark, to be faint.
+      const turn = isSquareMark(look) || look === 'arrow' || look === 'pie' ? facing(b) : 0;
+      const mark: Mark = { ...markOf(g, b, turn), r: r * MARK_INSIDE, dark: b.faction === 'player' ? shade(tint, RIM_SHADE) : tint, tint: shade(tint, skin.inside) };
+      if (isSquareMark(look)) SQUARE_MARKS[look](mark);
+      else ROUND_MARKS[look](mark);
     }
   }
 

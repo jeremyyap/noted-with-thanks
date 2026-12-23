@@ -1,20 +1,23 @@
 import { Container, Graphics } from 'pixi.js';
 import type { Enemy } from '../enemies/enemy';
 import { SHIELDS } from '../shields/shields';
-import { drawEnvelope, mix, NEON_LINE, neon } from './shapes';
+import type { Skin } from '../run/skins';
+import { drawCup, drawEnvelope, drawSheet, mix, NEON_LINE, neon } from './shapes';
 
 interface Sprite {
   root: Container;
   body: Graphics;
   ring: Graphics;
   bar: Graphics;
-  /** The shield it was last drawn for. */
-  type: string;
+  /** The shield and skin it was last drawn for. */
+  drawn: string;
 }
 
 /** One small container per enemy: envelope in its shield's colour, shield ring (style per shield type), shield bar. */
 export class EnemyView {
   readonly view = new Container();
+  /** Set by the game when one starts. */
+  icon: Skin['enemy'] = 'envelope';
   private sprites = new Map<number, Sprite>();
 
   sync(enemies: Enemy[], tick: number): void {
@@ -43,10 +46,10 @@ export class EnemyView {
     const body = new Graphics();
     const ring = new Graphics();
     const bar = new Graphics();
-    // Enemies are emails: an envelope inside a circular shield (drawn in drawShield).
+    // Enemies are emails: an envelope (or a skin's own icon) inside a circular shield (drawn in drawShield).
     root.addChild(body, ring, bar);
     this.view.addChild(root);
-    return { root, body, ring, bar, type: '' };
+    return { root, body, ring, bar, drawn: '' };
   }
 
   private drawShield(sp: Sprite, e: Enemy, tick: number): void {
@@ -59,12 +62,16 @@ export class EnemyView {
     const locked = s.locked > 0;
     const alpha = locked ? 0.25 + 0.25 * Math.sin(tick * 0.5) : Math.min(1, 0.5 + 0.45 * frac + flash);
 
-    if (sp.type !== s.type) {
+    const look = `${this.icon} ${s.type}`;
+    if (sp.drawn !== look) {
       // A new sprite, or a boss changing shields: the envelope takes the shield's colour.
-      sp.type = s.type;
+      sp.drawn = look;
       // Small (swarm) enemies get a smaller envelope so it stays inside the shield.
       const w = e.kind === 'boss' ? 58 : Math.min(26, r * 1.2);
-      drawEnvelope(sp.body, w, w * 0.68, mix(c, 0xffffff, 0.3));
+      const color = mix(c, 0xffffff, 0.3);
+      if (this.icon === 'cup') drawCup(sp.body, w * 1.25, color);
+      else if (this.icon === 'sheet') drawSheet(sp.body, w, color);
+      else drawEnvelope(sp.body, w, w * 0.68, color);
       sp.bar.position.set(-r, -r - 10);
     }
     sp.body.alpha = Math.min(1, alpha + 0.15);
