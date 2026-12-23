@@ -20,6 +20,8 @@ export interface HudState {
   /** Lives the run started with: those lost show as outlines. */
   startLives: number;
   bombs: number;
+  /** The last bonuses earned, under the lives, or ''. */
+  bonus: string;
   weapon: number;
   /** Indices of the weapons you can use, in key order (all of them outside a run). */
   loadout: number[];
@@ -78,6 +80,10 @@ export class Hud {
     text: '',
     style: { fontFamily: FONT, fontSize: 13, fill: HEART, align: 'right' },
   });
+  private bonus = new Text({
+    text: '',
+    style: { fontFamily: FONT, fontSize: 14, fill: BOMB_COLOR, lineHeight: 18 },
+  });
   private last: Partial<HudState> = {};
   private lastLoadout = '';
   /** Larger text, for when the playfield is drawn small (phones); see setLarge. */
@@ -96,7 +102,7 @@ export class Hud {
     this.status.position.set(W / 2, 92);
     this.note.anchor.set(1, 0);
     this.note.position.set(W - 10, 44);
-    this.view.addChild(this.score, this.lives, this.bombs, this.panel, this.banner, this.caption, this.status, this.note);
+    this.view.addChild(this.score, this.lives, this.bombs, this.bonus, this.panel, this.banner, this.caption, this.status, this.note);
     // One slot per weapon; only those in the loadout are shown (see layout).
     weapons.forEach((w) => {
       const box = new Graphics();
@@ -141,6 +147,8 @@ export class Hud {
     this.banner.style.wordWrapWidth = W - 32;
     this.caption.style.fontSize = k(13);
     this.caption.style.lineHeight = on ? 23 : 18;
+    this.bonus.style.fontSize = k(14);
+    this.bonus.style.lineHeight = k(18);
     this.status.style.fontSize = k(10);
     this.status.style.lineHeight = on ? 18 : 14;
     this.placeBombs();
@@ -187,6 +195,7 @@ export class Hud {
     if (l.banner !== s.banner) this.banner.text = s.banner;
     if (l.caption !== s.caption) this.caption.text = s.caption;
     if (l.banner !== s.banner || l.caption !== s.caption) this.drawPanel();
+    if (l.bonus !== s.bonus) this.bonus.text = s.bonus;
     if (l.status !== s.status) this.status.text = s.status;
     if (l.note !== s.note) this.note.text = s.note;
     Object.assign(this.last, s);
@@ -236,6 +245,7 @@ export class Hud {
   private placeLives(): void {
     this.lives.position.set(8, HEADER_H + (this.large ? 44 : 36));
     this.lives.scale.set(this.large ? 1.35 : 1);
+    this.bonus.position.set(8, this.lives.y + (this.large ? 18 : 14));
   }
 
   /** One small bomb (a ball with a lit fuse) per bomb left. */

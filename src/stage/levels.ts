@@ -37,6 +37,9 @@ export const PACE: readonly Pace[] = [
   { shield: [300, 335, 380], limit: 45 },
 ];
 
+/** Seconds on the clock for each level's boss, by place in the run: only for the speed bonus, as bosses never leave. */
+const BOSS_CLOCK = [45, 60, 70, 80, 90];
+
 /** Waits until every enemy is gone; after `limit` ticks the survivors fly off. */
 function* waitClear(a: Arena, limit = Infinity): ScriptGen {
   let t = 0;
@@ -51,9 +54,9 @@ function* waitClear(a: Arena, limit = Infinity): ScriptGen {
  * gone). Every wave is built up front so the game knows the section's whole shield,
  * and your email types out as that much is drained, however many waves it takes. With a
  * `shield`, each wave's enemies are resized to have that much between them. `plain` is
- * worn in place of Plain, if given.
+ * worn in place of Plain, if given. `boss`: its place in the run, if the section is a boss.
  */
-function* section(a: Arena, waves: ((a: Arena) => void)[], shield?: number, limit?: number, plain?: ShieldId): ScriptGen {
+function* section(a: Arena, waves: ((a: Arena) => void)[], shield?: number, limit?: number, plain?: ShieldId, boss?: number): ScriptGen {
   const built = waves.map((w) => a.build(() => w(a)));
   if (plain) for (const e of built.flat()) replacePlain(e, plain);
   if (shield) for (const wave of built) fitShields(wave, shield);
@@ -61,10 +64,13 @@ function* section(a: Arena, waves: ((a: Arena) => void)[], shield?: number, limi
   for (let i = 0; i < built.length; i++) {
     if (i > 0) yield 40;
     for (const e of built[i]) a.spawn(e);
+    if (boss !== undefined) a.beginWave(BOSS_CLOCK[boss] * 60, true);
+    else a.beginWave(limit ?? 0);
     yield* waitClear(a, limit);
+    // The end of a section clears the screen: let the last Blitz shield's burst play out first.
+    if (i === built.length - 1) while (a.finalBursting()) yield 1;
+    a.waveClear();
   }
-  // The end of a section clears the screen: let the last Blitz shield's burst play out first.
-  while (a.finalBursting()) yield 1;
 }
 
 /** Section `s` (from 1) of the level the run is at: random waves (see waves.ts), one for each request, all led by different formations. */
@@ -140,7 +146,7 @@ function* intro(a: Arena, run: Run): ScriptGen {
 function* bossSection(a: Arena, run: Run, title: string): ScriptGen {
   a.caption(title, 200);
   yield 120;
-  yield* section(a, [() => void spawnBoss(a, run.route[run.at], departmentsOf(run), run.at, undefined, run.secret?.plain)]);
+  yield* section(a, [() => void spawnBoss(a, run.route[run.at], departmentsOf(run), run.at, undefined, run.secret?.plain)], undefined, undefined, undefined, run.at);
 }
 
 /** Waves in each of a department's sections before its boss. */
@@ -177,7 +183,9 @@ function* boss(a: Arena, run: Run): ScriptGen {
   a.caption(stageTitle(run.at + 1, 'boss'), 200);
   yield 120;
   spawnBoss(a, 'boss', departmentsOf(run));
+  a.beginWave(BOSS_CLOCK[run.at] * 60, true);
   yield* waitClear(a);
+  a.waveClear();
 }
 
 /** The script for the level the run is at. */

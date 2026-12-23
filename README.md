@@ -138,6 +138,13 @@ You start a run with 3 **lives**. Beating Procurement's boss or a department's b
 You start with 3 **bombs**, and losing a life refills them to 3. A bomb clears every enemy bullet and echo on
 screen and makes you invulnerable for 1.5 seconds; it does no damage. Pressing it with nothing to clear doesn't use it up.
 
+**Score**: 10 points for each point of shield drained and some for every enemy destroyed, plus bonuses (`src/run/scoring.ts`), where the stage is 1 for Procurement up to 5 for the Director:
+
+- *Perfect wave*: 500 × the stage for losing no life and using no bomb.
+- *Perfect shield*: the same for each of a boss's shield bars.
+- *Speed*: 25 × the stage for each second left on the wave's clock (its time limit; a boss has a clock just for this), if every enemy was destroyed.
+- *Lives left*: 5000 each once the run is approved.
+
 Game over shows a random tip from `src/run/tips.ts`.
 
 On a phone (portrait), a strip under the game has your weapons and the bomb in a 2 × 2 square on the left, and a move pad on the
@@ -164,6 +171,7 @@ per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
 - `src/ui/`: the desktop around the game (`desktop.css`), the mail client (`mail.ts`), which follows the run through game events, and the choice dialog (`choice.ts`, icons in `icons.ts`)
 - `src/ui/menu.ts`: the main menu, and the way back to it
 - `src/core/seed.ts`: seeds: each part of a run has a random stream of its own, so how you play doesn't change what comes next
+- `src/run/scoring.ts`: the bonuses for perfect waves, speed and lives left
 - `src/run/run.ts`: the run: route, cards, weapon levels and upgrades (pure logic)
 - `src/stage/`: the run's levels (`levels.ts`), their bosses (`bosses.ts`), the random wave picker
   (`waves.ts`), practice (`drills.ts`), and what it draws from: rated squads (`squads.ts`) and escorts (`escorts.ts`), and the swarms (`swarms.ts`)

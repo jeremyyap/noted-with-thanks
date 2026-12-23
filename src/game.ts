@@ -74,6 +74,7 @@ import {
 } from './run/run';
 import { Juggle } from './run/juggle';
 import { pickTip, type Tip } from './run/tips';
+import { bonusLines, LIFE_BONUS, Scoring } from './run/scoring';
 import { dailyDate, dailyMode, dailySeed, recordDaily, type DailyRecord } from './run/daily';
 import type { ModeId } from './run/modes';
 import { runSeed, secretOf } from './run/secrets';
@@ -92,8 +93,8 @@ const SEED = 1234;
 const GOD_HIT_TICKS = 30;
 /** Kept once a player has chosen their first weapon in a run, so later runs offer random weapons. */
 const PLAYED_KEY = 'played';
-/** Score for each life left at the end. */
-const LIFE_SCORE = 2000;
+/** Ticks a wave's bonuses stay on screen. */
+const BONUS_TICKS = 150;
 
 /** Index into WEAPONS of a weapon id. */
 function weaponIndex(id: WeaponId): number {
@@ -173,6 +174,11 @@ export class Game implements Arena {
   private godHits = 0;
   private tickCount = 0;
   private score = 0;
+  /** The run's bonuses. */
+  private scoring = new Scoring();
+  /** The last bonuses earned, and how much longer they show. */
+  private bonus: string[] = [];
+  private bonusTicks = 0;
   /** The tip on the game over screen; kept afterwards so the next one differs. */
   private tip: Tip | null = null;
   private captionText = '';
@@ -345,6 +351,8 @@ export class Game implements Arena {
     this.player = createPlayer();
     this.shieldCtx.target = this.player;
     this.score = 0;
+    this.scoring = new Scoring();
+    this.bonusTicks = 0;
     this.godHits = 0;
     this.juggle = new Juggle();
     this.clearIn = -1;
@@ -565,7 +573,7 @@ export class Game implements Arena {
       this.offerNext();
       return;
     }
-    this.score += this.player.lives * LIFE_SCORE;
+    this.score += this.player.lives * LIFE_BONUS;
     this.state = 'clear';
     this.endDaily(true);
     this.onEvent({ type: 'clear' });
@@ -643,6 +651,24 @@ export class Game implements Arena {
     this.sectionShield = shield;
   }
 
+  beginWave(limit: number, boss = false): void {
+    this.scoring.begin(limit, boss);
+  }
+
+  waveClear(): void {
+    if (!this.run) return;
+    const bonus = this.scoring.end(this.run.at + 1);
+    this.score += bonus.perfect + bonus.speed;
+    this.showBonus(bonusLines(bonus));
+  }
+
+  /** Shows bonuses under the lives, below one that is still there (a boss's last bar, then its speed bonus). */
+  private showBonus(lines: string[]): void {
+    if (!lines.length) return;
+    this.bonus = [...(this.bonusTicks > 0 ? this.bonus : []), ...lines].slice(-2);
+    this.bonusTicks = BONUS_TICKS;
+  }
+
   sectionClear(): void {
     if (!this.run) return;
     this.clearEnemyBullets();
@@ -669,7 +695,10 @@ export class Game implements Arena {
     if (input.wasPressed('KeyM')) this.sfx.muted = !this.sfx.muted;
 
     // The background keeps settling between levels.
-    if (this.state !== 'paused') this.stepBackground();
+    if (this.state !== 'paused') {
+      this.stepBackground();
+      if (this.bonusTicks > 0) this.bonusTicks--;
+    }
 
     if (this.state === 'title' || this.state === 'gameover' || this.state === 'clear') {
       // The menu has its own keys, and calls begin().
@@ -720,7 +749,7 @@ export class Game implements Arena {
         this.sendEmail(true);
         return;
       }
-      this.score += this.player.lives * LIFE_SCORE;
+      this.score += this.player.lives * LIFE_BONUS;
       this.state = 'clear';
     }
   }
@@ -747,6 +776,7 @@ export class Game implements Arena {
     const p = this.player;
     if (!this.pool.active.slice(0, this.pool.count).some((b) => b.faction === 'enemy')) return;
     if (!spendBomb(p)) return;
+    this.scoring.flaw();
     // Practice never runs out of them.
     if (this.drilling) p.bombs = PLAYER.bombs;
     this.clearEnemyBullets();
@@ -848,6 +878,7 @@ export class Game implements Arena {
   }
 
   private updateEnemies(): void {
+    if (this.enemies.length) this.scoring.tick();
     for (const e of this.enemies) {
       e.t++;
       const { x, y } = e;
@@ -858,7 +889,10 @@ export class Game implements Arena {
       tickShield(e.shield, e.x, e.y, this.shieldCtx);
       if (e.flash > 0) e.flash--;
       // Passing enemies start above the screen, so the top only counts for retreating ones.
-      if (e.leaves && e.t > 60 && (e.y > H + 60 || e.x < -60 || e.x > W + 60 || (e.retreating && e.y < -60))) e.alive = false;
+      if (e.leaves && e.t > 60 && (e.y > H + 60 || e.x < -60 || e.x > W + 60 || (e.retreating && e.y < -60))) {
+        e.alive = false;
+        this.scoring.escape();
+      }
     }
     this.enemies = this.enemies.filter((e) => e.alive);
     updateTethers(this.enemies);
@@ -1029,6 +1063,11 @@ export class Game implements Arena {
       this.grid.field.push(e.x, e.y, e.kind === 'boss' ? 4 : 2.5);
       const last = finalBurst(e.shield);
       if (last) this.finalBursts.push({ shield: last, x: e.x, y: e.y, t: 0 });
+      if (e.kind === 'boss' && this.run) {
+        const perfect = this.scoring.bar(this.run.at + 1);
+        this.score += perfect;
+        if (perfect) this.showBonus([`PERFECT SHIELD +${perfect}`]);
+      }
       if (advancePhase(e)) {
         this.sfx.play('phase', this.tickCount);
         if (e.kind === 'boss') {
@@ -1066,6 +1105,7 @@ export class Game implements Arena {
 
   private playerHit(): void {
     const p = this.player;
+    this.scoring.flaw();
     this.fx.ring(p.x, p.y, 4, 120, 40, 0xffffff, 3);
     this.fx.ring(p.x, p.y, 4, 70, 30, 0xff6b8a, 2);
     this.grid.field.push(p.x, p.y, 4);
@@ -1108,7 +1148,8 @@ export class Game implements Arena {
 
   private bannerText(): string {
     const { state, run, preview, trial, formOpen, seed, day, record, score, tip, touchHints: touch } = this;
-    return banner({ state, run, sandbox: !!this.sandbox, preview, trial, formOpen, replied: this.mailTicks >= REPLY_AT, seed, day, record, score, tip, touch });
+    const bonuses = { ...this.scoring.totals, lives: this.player.lives };
+    return banner({ state, run, sandbox: !!this.sandbox, preview, trial, formOpen, replied: this.mailTicks >= REPLY_AT, seed, day, record, score, bonuses, tip, touch });
   }
 
   /** A line in the corner while hits are only counted. */
@@ -1170,6 +1211,7 @@ export class Game implements Arena {
       lives: p.lives,
       startLives: this.run?.secret?.oneLife ? 1 : PLAYER.lives,
       bombs: p.bombs,
+      bonus: playing && this.bonusTicks > 0 ? this.bonus.join('\n') : '',
       weapon: p.weapon,
       loadout: this.loadout(),
       levels: this.weaponLevels(),
