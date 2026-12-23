@@ -180,6 +180,7 @@ export function bounceEdges(b: Bullet, width: number, height: number): boolean {
     b.x = Math.max(r, Math.min(width - r, b.x));
     b.vx = -b.vx;
     hit = true;
+    if (b.sideBounces > 0 && --b.sideBounces === 0) b.bounciness = 0;
   }
   if (b.bounces > 0 && b.y > height - r && b.vy > 0) {
     b.y = height - r;

@@ -88,10 +88,12 @@ export class Bullet {
   /**
    * Bouncing: the share of its falling speed it keeps when it bounces off the bottom of
    * the screen (0 = doesn't bounce), and how many of those bounces it has left. It
-   * bounces off the sides for as long as it lives.
+   * bounces off the sides for as long as it lives, unless `sideBounces` limits that.
    */
   bounciness = 0;
   bounces = 0;
+  /** How many times it bounces off a side before it flies on out (0 = no limit). */
+  sideBounces = 0;
   /** Ticks until it bursts into a ring of fragments (Spam echoes); 0 = never. */
   fuse = 0;
   /** A lance still growing to this length (Blitz lances); 0 = done. */
@@ -153,7 +155,7 @@ export class Bullet {
     this.anchorX = this.anchorY = 0;
     this.returning = false;
     this.wraps = this.sideWraps = 0;
-    this.bounciness = this.bounces = 0;
+    this.bounciness = this.bounces = this.sideBounces = 0;
     this.fuse = 0;
     this.growTo = 0;
     this.drainOnly = false;

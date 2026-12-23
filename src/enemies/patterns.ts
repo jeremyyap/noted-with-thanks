@@ -31,6 +31,8 @@ export interface ShotStyle {
   /** Bounces off the sides, and this many times off the bottom, keeping this share of its falling speed. */
   bounciness?: number;
   bounces?: number;
+  /** Bounces off the sides only this many times (0 = no limit). */
+  sideBounces?: number;
   /** Ticks it stays put before it sets off. */
   hold?: number;
   /** Ticks before it is removed (left out: it lasts until it leaves the screen). */
@@ -68,6 +70,7 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
   b.homeDX = st.homeDX ?? 0;
   b.bounciness = st.bounciness ?? 0;
   b.bounces = st.bounces ?? 0;
+  b.sideBounces = st.sideBounces ?? 0;
   b.hold = st.hold ?? 0;
   b.life = st.life ?? 0;
   b.look = st.look ?? null;
