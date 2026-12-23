@@ -177,7 +177,8 @@ per 4 damage, and laser lances scale with it) · `R` reset · `G` god mode
   (`waves.ts`), practice (`drills.ts`), and what it draws from: the swarms (`swarms.ts`) and squads (`squads.ts`), both rated, and what builds them (`kit.ts`)
 - `src/render/`: Pixi views (batched particle bullets, enemies, HUD, effects). The neon look:
   `gridField.ts` (the spreadsheet background's springs) and `gridView.ts` (its drawing), `trails.ts` (the faint light trails), `bloom.ts` (the glow under
-  enemies, effects and the ship), and `neon()` in `shapes.ts` (a glowing line). Bullets have a fixed glow instead, so they stay sharp
+  enemies, effects and the ship), and `neon()` in `shapes.ts` (a glowing line). Bullets have a fixed glow instead, so they stay sharp.
+  Bullets with a look of their own are painted once per skin (`lookStamps.ts`) and only placed each frame (`shotLookView.ts`)
 - `src/audio/sfx.ts`: sound effects synthesised at startup (no audio files)
 
 Tuning lives in the data: shot types in `shots.ts`, shield constants (`LEVERAGE_*`, `BLITZ_*`,
