@@ -24,7 +24,7 @@ const PINK = 0xff7fc4;
  */
 export const SCHEMES: Record<LevelId, Scheme> = {
   /** Coins, and the paper of competing quotations. */
-  intro: { main: GOLD, second: CYAN, third: PINK },
+  intro: { main: GOLD, second: GREEN, third: synergy.color },
   /** Red figures, gold coins, green banknotes. */
   finance: { main: RED, second: GOLD, third: GREEN },
   /** Leaves, water, sunshine. */
@@ -37,8 +37,8 @@ export const SCHEMES: Record<LevelId, Scheme> = {
   comms: { main: alignment.color, second: CYAN, third: PINK },
   /** Tools, safety orange, water. */
   facilities: { main: BLUE, second: ORANGE, third: CYAN },
-  /** Being looked into, passed, failed. */
-  audit: { main: ORANGE, second: GREEN, third: RED },
+  /** Under scrutiny, and two kinds of finding. */
+  audit: { main: ORANGE, second: alignment.color, third: synergy.color },
   /** The one main colour that no department has. */
   boss: { main: CYAN, second: GOLD, third: RED },
 };
