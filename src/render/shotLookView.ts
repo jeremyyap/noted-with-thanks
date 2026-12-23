@@ -1,9 +1,8 @@
-import { Container, Graphics, Rectangle, type Particle, type Renderer, type Texture } from 'pixi.js';
+import { Container, Graphics, Rectangle, type Renderer } from 'pixi.js';
 import { TRAIL_LEN, type Bullet } from '../bullets/bullet';
 import type { BulletPool } from '../bullets/pool';
 import { hasTail, lookOf } from '../bullets/shots';
 import { H, W } from '../config';
-import type { Skin } from '../run/skins';
 import { PLAYER_SHOT_ALPHA } from './bulletView';
 import { LiveParticles } from './liveParticles';
 import { makeStamps, STAMP_R, turnOf, type Stamps } from './lookStamps';
@@ -13,12 +12,6 @@ const COMET_LENGTH = 2.5;
 
 const BOUNDS = new Rectangle(-50, -50, W + 100, H + 100);
 
-/** One skin's bullets: their pictures, and the layer that places them. */
-interface Layer {
-  stamps: Stamps;
-  shown: LiveParticles;
-}
-
 /**
  * Drawing for bullets with a look (see lookOf: weapons' shots, their echoes, and enemy
  * bullets that behave like one). Behind the orb: Chaser's comet tail (along
@@ -26,48 +19,27 @@ interface Layer {
  * circle the size of the hitbox: Broadcast's pellets a hollow ring, Payload a
  * thick dark rim, Spam a studded mine, Draft an envelope, bouncing bullets a spinning spot. The squads' own looks are
  * solid shapes of the same size with marks on them (see bulletMarks.ts). All but the
- * tails are painted beforehand (see lookStamps.ts).
+ * tails are painted beforehand (see lookStamps.ts). They look the same in every skin.
  */
 export class ShotLookView {
   readonly view = new Container();
   private tails = new Graphics();
-  /** The skins used so far. */
-  private layers: Partial<Record<Skin['bullet'], Layer>> = {};
-  private skin: Skin['bullet'] = 'orb';
-  private layer: Layer;
+  private stamps: Stamps;
+  private shown: LiveParticles;
 
-  constructor(private pool: BulletPool, private renderer: Renderer) {
-    this.layer = this.dress('orb');
-  }
-
-  /** Set by the game when one starts. */
-  set bullet(skin: Skin['bullet']) {
-    if (skin !== this.skin) this.layer = this.dress(skin);
-  }
-
-  /** Puts a skin's layer in the view, painting its bullets if this is its first time. */
-  private dress(skin: Skin['bullet']): Layer {
-    this.skin = skin;
-    const layer = (this.layers[skin] ??= this.makeLayer(skin));
-    this.view.removeChildren();
-    this.view.addChild(this.tails, layer.shown.view);
-    return layer;
-  }
-
-  private makeLayer(skin: Skin['bullet']): Layer {
-    const stamps = makeStamps(this.renderer, skin);
+  constructor(private pool: BulletPool, renderer: Renderer) {
+    this.stamps = makeStamps(renderer);
     // Any of them will do to start with: they are all pieces of one picture.
-    const { upright, turning } = [...stamps.enemy.values()][0];
-    const shown = new LiveParticles((upright ?? turning)!, {
+    this.shown = new LiveParticles([...this.stamps.enemy.values()][0], {
       dynamicProperties: { position: true, vertex: true, color: true, rotation: true, uvs: true },
       boundsArea: BOUNDS,
     });
-    return { stamps, shown };
+    this.view.addChild(this.tails, this.shown.view);
   }
 
   sync(): void {
     const g = this.tails.clear();
-    const { stamps, shown } = this.layer;
+    const { stamps, shown } = this;
     const { active, count } = this.pool;
     shown.begin();
     for (let i = 0; i < count; i++) {
@@ -76,26 +48,20 @@ export class ShotLookView {
       if (!look || b.length > 0) continue;
       const own = b.faction === 'player';
       if (hasTail(b)) this.comet(g, b, own ? PLAYER_SHOT_ALPHA * 0.8 : 0.85);
-      // Comets are an orb and a tail, in every skin.
+      // Comets are an orb and a tail.
       if (look === 'comet') continue;
       const stamp = own ? ((b.hold > 0 && stamps.saved.get(look)) || stamps.own.get(look)) : stamps.enemy.get(look);
       if (!stamp) continue;
-      if (stamp.upright) this.place(shown.next(), b, stamp.upright, 0);
-      if (stamp.turning) {
-        const turn = turnOf(look, this.skin);
-        this.place(shown.next(), b, stamp.turning, turn === 'facing' ? Math.atan2(b.vy, b.vx) - Math.PI / 2 : b.age * turn);
-      }
+      const turn = turnOf(look);
+      const p = shown.next();
+      p.texture = stamp;
+      p.x = b.x;
+      p.y = b.y;
+      p.scaleX = p.scaleY = b.radius / STAMP_R;
+      p.rotation = turn === 'facing' ? Math.atan2(b.vy, b.vx) - Math.PI / 2 : b.age * turn;
+      p.tint = b.tint;
     }
     shown.end();
-  }
-
-  private place(p: Particle, b: Bullet, texture: Texture, rotation: number): void {
-    p.texture = texture;
-    p.x = b.x;
-    p.y = b.y;
-    p.scaleX = p.scaleY = b.radius / STAMP_R;
-    p.rotation = rotation;
-    p.tint = b.tint;
   }
 
   /**

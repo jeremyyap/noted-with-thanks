@@ -1,9 +1,7 @@
 import { Graphics, Rectangle, Texture, type Renderer } from 'pixi.js';
 import { ORB_LOOKS, SHOTS, type ShotLook, type Silhouette, type SquareMark } from '../bullets/shots';
-import type { Skin } from '../run/skins';
 import { ROUND_MARKS, SQUARE_MARKS, type Mark } from './bulletMarks';
 import { drawShape, SHAPES } from './bulletShapes';
-import { BULLET_SKINS, type BulletSkin } from './bulletSkins';
 import { PLAYER_SHOT_ALPHA } from './bulletView';
 import { shade } from './shapes';
 
@@ -32,9 +30,6 @@ const SAVED_ALPHA = 0.14;
 const SQUARE_SIDE = 0.9;
 /** How dark a bullet's marks are, against its own colour: only a little, so that they don't distract. */
 const MARK_SHADE = 0.68;
-/** In another skin's bullet, a mark is this much smaller, to stay clear of the rim. */
-const MARK_INSIDE = 0.62;
-
 /** How fast bullets that roll turn (radians a tick). */
 const ROLL = 0.05;
 const HEXAGON_ROLL = 0.03;
@@ -56,12 +51,8 @@ const TINT = 0xffffff;
 export type Owner = 'enemy' | 'own' | 'saved';
 const ALPHA: Record<Owner, number> = { enemy: 1, own: PLAYER_SHOT_ALPHA, saved: SAVED_ALPHA };
 
-/** A bullet's picture: the part that stays upright, then the part that turns. */
-export interface Stamp {
-  upright?: Texture;
-  turning?: Texture;
-}
-export type Stamps = Record<Owner, Map<ShotLook, Stamp>>;
+/** Every look's picture, for each owner. */
+export type Stamps = Record<Owner, Map<ShotLook, Texture>>;
 
 /** How a look turns: it points its foot (+y) the way the bullet flies, it rolls (radians a tick), or neither (0). */
 export type Turn = 'facing' | number;
@@ -69,17 +60,13 @@ export type Turn = 'facing' | number;
 const isSquareMark = (look: ShotLook): look is SquareMark => look in SQUARE_MARKS;
 const isSilhouette = (look: ShotLook): look is Silhouette => look in SHAPES;
 
-export function turnOf(look: ShotLook, skin: Skin['bullet']): Turn {
+export function turnOf(look: ShotLook): Turn {
   if (isSilhouette(look)) return SHAPES[look].rolls ? ROLL : 'facing';
   if (isSquareMark(look) || look === 'square' || look === 'arrow' || look === 'pie') return 'facing';
   if (look === 'hexagon') return HEXAGON_ROLL;
   if (look === 'spin') return SPIN_ROLL;
-  if (look === 'screw' || look === 'recycle' || look === 'ball') return ROLL;
-  // In a skin, a mine is a few small bullets going round.
-  return look === 'mine' && skin !== 'orb' ? ROLL : 0;
+  return look === 'screw' || look === 'recycle' || look === 'ball' ? ROLL : 0;
 }
-
-type Paint = (g: Graphics, x: number, y: number) => void;
 
 const R = STAMP_R;
 
@@ -91,8 +78,8 @@ const hexagon = (g: Graphics, x: number, y: number, r: number) =>
 
 const markAt = (g: Graphics, x: number, y: number, dark: number): Mark => ({ g, x, y, r: R, tint: TINT, dark: shade(TINT, dark), roll: 0, turn: 0 });
 
-/** A bullet as the ordinary skin has it. */
-function paintPlain(g: Graphics, x: number, y: number, look: ShotLook, owner: Owner): void {
+/** Paints one bullet, its foot pointing down. */
+function paint(g: Graphics, x: number, y: number, look: ShotLook, owner: Owner): void {
   const enemy = owner === 'enemy';
   const alpha = ALPHA[owner];
   const body = { color: TINT, alpha };
@@ -136,32 +123,6 @@ function paintPlain(g: Graphics, x: number, y: number, look: ShotLook, owner: Ow
   }
 }
 
-/** The mark inside another skin's bullet, so that each kind can still be told apart. */
-function paintInside(g: Graphics, x: number, y: number, look: ShotLook, owner: Owner, skin: BulletSkin): void {
-  const fill = { color: TINT, alpha: ALPHA[owner] };
-  if (look === 'rim') {
-    g.circle(x, y, R * 0.45).stroke({ width: R * 0.16, ...fill });
-  } else if (look === 'mine') {
-    // Small bullets, about to get out.
-    for (let k = 0; k < 3; k++) {
-      const a = (k / 3) * Math.PI * 2;
-      g.circle(x + Math.cos(a) * R * 0.36, y + Math.sin(a) * R * 0.36, R * 0.24).fill(fill);
-    }
-  } else if (look === 'spin') {
-    g.circle(x + R * 0.32, y, R * 0.34).fill(fill);
-  } else if (look === 'square') {
-    square(g, x, y, 0.4).fill(fill);
-  } else if (look === 'hexagon') {
-    hexagon(g, x, y, 0.5).fill(fill);
-  } else if (look !== 'comet' && look !== 'ring') {
-    // The mark is light on dark here, the other way round from on a disc. The player's own stay dark, to be faint.
-    const mark: Mark = { ...markAt(g, x, y, owner === 'enemy' ? 1 : RIM_SHADE), r: R * MARK_INSIDE, tint: shade(TINT, skin.inside) };
-    if (isSilhouette(look)) drawShape({ ...mark, tint: mark.dark, dark: mark.tint }, look);
-    else if (isSquareMark(look)) SQUARE_MARKS[look](mark);
-    else ROUND_MARKS[look](mark);
-  }
-}
-
 /** The looks each owner's bullets can have, other than the plain orb and the comet (an orb with a tail). */
 const OWN_LOOKS = Object.values(SHOTS).flatMap(({ look }) => (look && ORB_LOOKS.has(look) ? [look] : []));
 const LOOKS: Record<Owner, readonly ShotLook[]> = {
@@ -172,56 +133,33 @@ const LOOKS: Record<Owner, readonly ShotLook[]> = {
 };
 
 /**
- * Paints every look a skin's bullets can have into one picture, once. Drawing a bullet is then
- * only placing a piece of it: painting each bullet again for every frame made the game lag,
- * most of all in the skins whose bullets take more strokes.
+ * Paints every look a bullet can have into one picture, once. Drawing a bullet is then
+ * only placing a piece of it: painting each bullet again for every frame made the game lag.
  */
-export function makeStamps(renderer: Renderer, bullet: Skin['bullet']): Stamps {
+export function makeStamps(renderer: Renderer): Stamps {
   const all = new Graphics();
   const cell = 2 * CELL * STAMP_R;
-  /** Which part of the picture each texture shows; they are made once it is painted. */
-  const frames: Rectangle[] = [];
-  const paint = (reach: number, draw: Paint): number => {
-    const n = frames.length;
-    const [x, y] = [((n % COLUMNS) + 0.5) * cell, (Math.floor(n / COLUMNS) + 0.5) * cell];
-    draw(all, x, y);
-    const half = reach * STAMP_R;
-    return frames.push(new Rectangle(x - half, y - half, 2 * half, 2 * half)) - 1;
-  };
-
-  const skin = bullet === 'orb' ? null : BULLET_SKINS[bullet];
-  const cells: { owner: Owner; look: ShotLook; upright?: number; turning?: number }[] = [];
+  /** Which part of the picture shows each look. */
+  const pieces: { owner: Owner; look: ShotLook; frame: Rectangle }[] = [];
   for (const owner of Object.keys(LOOKS) as Owner[]) {
-    const alpha = ALPHA[owner];
-    const frame = skin && paint(ROUND_REACH, (g, x, y) => skin.frame(g, x, y, R, TINT, alpha));
     for (const look of LOOKS[owner]) {
-      // Waiting bullets are hollow in every skin.
-      if (!skin || frame === null || look === 'ring') {
-        cells.push({ owner, look, turning: paint(isSilhouette(look) ? SILHOUETTE_REACH : ROUND_REACH, (g, x, y) => paintPlain(g, x, y, look, owner)) });
-      } else if (look === skin.same) {
-        cells.push({ owner, look, upright: paint(ROUND_REACH, (g, x, y) => skin.plain(g, x, y, R, TINT, alpha)) });
-      } else {
-        cells.push({ owner, look, upright: frame, turning: paint(1, (g, x, y) => paintInside(g, x, y, look, owner, skin)) });
-      }
+      const n = pieces.length;
+      const [x, y] = [((n % COLUMNS) + 0.5) * cell, (Math.floor(n / COLUMNS) + 0.5) * cell];
+      paint(all, x, y, look, owner);
+      const half = (isSilhouette(look) ? SILHOUETTE_REACH : ROUND_REACH) * STAMP_R;
+      pieces.push({ owner, look, frame: new Rectangle(x - half, y - half, 2 * half, 2 * half) });
     }
   }
-
   const { source } = renderer.generateTexture({
     target: all,
-    frame: new Rectangle(0, 0, COLUMNS * cell, Math.ceil(frames.length / COLUMNS) * cell),
+    frame: new Rectangle(0, 0, COLUMNS * cell, Math.ceil(pieces.length / COLUMNS) * cell),
     resolution: 1,
     antialias: true,
     // Most bullets are a good deal smaller than their picture; without these their marks would shimmer.
     textureSourceOptions: { autoGenerateMipmaps: true },
   });
   all.destroy();
-  const textures = frames.map((frame) => new Texture({ source, frame }));
   const stamps: Stamps = { enemy: new Map(), own: new Map(), saved: new Map() };
-  for (const { owner, look, upright, turning } of cells) {
-    stamps[owner].set(look, {
-      upright: upright === undefined ? undefined : textures[upright],
-      turning: turning === undefined ? undefined : textures[turning],
-    });
-  }
+  for (const { owner, look, frame } of pieces) stamps[owner].set(look, new Texture({ source, frame }));
   return stamps;
 }

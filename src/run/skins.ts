@@ -12,6 +12,7 @@ export interface Skin {
   name: string;
   /** What enemies are, inside their shields. */
   enemy: 'envelope' | 'cup' | 'sheet';
+  /** What plain bullets are; those with a look of their own keep it. */
   bullet: 'orb' | 'bubble' | 'pie';
   /** Enemies and their bullets leave longer, brighter light trails. */
   longTrails?: boolean;

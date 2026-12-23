@@ -339,7 +339,7 @@ export class Game implements Arena {
     // Straight from the seed, as nothing may be kept (private mode).
     const skin = SKINS[unlocks || chosenSkin()];
     this.enemyView.icon = skin.enemy;
-    this.bulletView.bullet = this.shotLookView.bullet = skin.bullet;
+    this.bulletView.bullet = skin.bullet;
     this.trails.setLong(!!skin.longTrails);
   }
 
