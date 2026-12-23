@@ -248,8 +248,8 @@ const bidAskSpread = (a: Arena, level: number): Pattern =>
 
 /**
  * Tiny debts that grow the longer they roll, faster and faster: easy to pass near the top, huge
- * at the bottom. Small change comes out four ways in between. Harder: they grow bigger and
- * come more often, then roll back in off the sides, once each, then there are five.
+ * at the bottom. Small change comes out four ways in between. Harder: they roll back in off
+ * the sides, once each, then they roll and grow faster, then there are five.
  */
 const compoundInterest = (a: Arena, level: number): Pattern => {
   const change = inTurn({ look: 'coin', tint: finance.second } as const, { look: 'slip', tint: finance.third } as const);
@@ -260,9 +260,9 @@ const compoundInterest = (a: Arena, level: number): Pattern => {
       fan(a, e, roll(e) + a.rng.range(-0.32, 0.32), byLevel(level, 4, 4, 4, 4, 5), byLevel(level, 1.9, 1.9, 1.4, 1.4, 1.7), byLevel(level, 1.35, 1.35, 1.6, 1.6, 1.6), {
         radius: 4,
         grow: byLevel(level, 0.0062, 0.0066, 0.0072, 0.0074, 0.0074),
-        maxRadius: byLevel(level, 60, 64, 58, 60, 60),
+        maxRadius: 90,
         look: 'coin',
-        ...(level >= 3 && { bounciness: 0.5, sideBounces: 1 }),
+        ...(level >= 2 && { bounciness: 0.5, sideBounces: 1 }),
       }),
     )(a, byLevel(level, 150, 135, 140, 120, 140), 40),
     repeat((_, e) => {
