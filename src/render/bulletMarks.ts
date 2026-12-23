@@ -15,22 +15,22 @@ export interface Mark {
   turn: number;
 }
 
-type Pt = readonly [number, number];
+export type Pt = readonly [number, number];
 
 /** A point given in radii from the centre, turned with the bullet. */
-function at(m: Mark, [u, v]: Pt): Pt {
+export function at(m: Mark, [u, v]: Pt): Pt {
   const [c, s] = [Math.cos(m.turn) * m.r, Math.sin(m.turn) * m.r];
   return [m.x + u * c - v * s, m.y + u * s + v * c];
 }
 
 /** A line through points. */
-function path(m: Mark, pts: readonly Pt[], width: number, color = m.dark): void {
+export function path(m: Mark, pts: readonly Pt[], width: number, color = m.dark): void {
   pts.forEach((p, i) => (i ? m.g.lineTo(...at(m, p)) : m.g.moveTo(...at(m, p))));
   m.g.stroke({ width: width * m.r, color, cap: 'round', join: 'round' });
 }
 
-const dot = (m: Mark, u: number, v: number, size: number, color = m.dark) => m.g.circle(...at(m, [u, v]), size * m.r).fill(color);
-const poly = (m: Mark, pts: readonly Pt[], color = m.dark) => m.g.poly(pts.flatMap((p) => at(m, p))).fill(color);
+export const dot = (m: Mark, u: number, v: number, size: number, color = m.dark) => m.g.circle(...at(m, [u, v]), size * m.r).fill(color);
+export const poly = (m: Mark, pts: readonly Pt[], color = m.dark) => m.g.poly(pts.flatMap((p) => at(m, p))).fill(color);
 
 /** Marks for round bullets, drawn on a disc of the bullet's colour. */
 export const ROUND_MARKS: Record<RoundMark, (m: Mark) => void> = {
@@ -76,6 +76,28 @@ export const ROUND_MARKS: Record<RoundMark, (m: Mark) => void> = {
   /** For bosses: a chevron pointing the way it flies. */
   arrow(m: Mark) {
     path(m, [[-0.55, -0.2], [0, 0.45], [0.55, -0.2]], 0.24);
+  },
+  /** Finance's boss: a coin. */
+  coin(m: Mark) {
+    m.g.circle(m.x, m.y, 0.72 * m.r).stroke({ width: 0.13 * m.r, color: m.dark });
+    path(m, [[0, -0.32], [0, 0.32]], 0.24);
+  },
+  /** HR's boss: a good mood and a bad one. */
+  smile(m: Mark) {
+    for (const u of [-0.34, 0.34]) dot(m, u, -0.25, 0.16);
+    path(m, [[-0.48, 0.2], [-0.25, 0.46], [0, 0.54], [0.25, 0.46], [0.48, 0.2]], 0.17);
+  },
+  frown(m: Mark) {
+    for (const u of [-0.34, 0.34]) dot(m, u, -0.25, 0.16);
+    path(m, [[-0.46, 0.55], [-0.24, 0.32], [0, 0.25], [0.24, 0.32], [0.46, 0.55]], 0.17);
+  },
+  /** Internal Audit's boss: a question, and a tick. */
+  query(m: Mark) {
+    path(m, [[-0.34, -0.3], [-0.2, -0.56], [0.12, -0.6], [0.34, -0.36], [0.24, -0.1], [0, 0.06], [0, 0.24]], 0.2);
+    dot(m, 0, 0.56, 0.14);
+  },
+  tick(m: Mark) {
+    path(m, [[-0.46, 0.04], [-0.14, 0.38], [0.48, -0.36]], 0.24);
   },
   /** Event organiser: a beach ball, rolling. Darker panels between plain ones, meeting at a cap that is off to one side. */
   ball(m: Mark) {

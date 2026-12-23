@@ -96,18 +96,21 @@ export interface ShotDef {
 
 export type ShotLook =
   | 'comet' | 'ring' | 'rim' | 'mine' | 'spin'
-  // Escorts' own (see escortPatterns.ts).
-  | 'square' | 'hexagon' | RoundMark | SquareMark;
+  // Escorts' and bosses' own (see escortPatterns.ts and bossMoves.ts).
+  | 'square' | 'hexagon' | RoundMark | SquareMark | Silhouette;
 
 /** Escorts' round and square bullets with a mark that suits them (see bulletMarks.ts). */
-export type RoundMark = 'pie' | 'screw' | 'recycle' | 'biscuit' | 'bubble' | 'target' | 'ball' | 'arrow';
+export type RoundMark = 'pie' | 'screw' | 'recycle' | 'biscuit' | 'bubble' | 'target' | 'ball' | 'arrow' | 'coin' | 'smile' | 'frown' | 'query' | 'tick';
 export type SquareMark = 'letter' | 'parcel' | 'dollar' | 'brick';
+/** Bosses' bullets that are neither round nor square (see bulletShapes.ts). Their hitbox is still a circle. */
+export type Silhouette = 'leaf' | 'drop' | 'heart' | 'star' | 'speech' | 'warning' | 'cross' | 'note' | 'page' | 'diamond' | 'rocket';
 
 /** Looks drawn instead of the orb (the rest are drawn behind it). */
 export const ORB_LOOKS: ReadonlySet<ShotLook> = new Set<ShotLook>([
   'ring', 'rim', 'mine', 'spin', 'square', 'hexagon',
-  'pie', 'screw', 'recycle', 'biscuit', 'bubble', 'target', 'ball', 'arrow',
+  'pie', 'screw', 'recycle', 'biscuit', 'bubble', 'target', 'ball', 'arrow', 'coin', 'smile', 'frown', 'query', 'tick',
   'letter', 'parcel', 'dollar', 'brick',
+  'leaf', 'drop', 'heart', 'star', 'speech', 'warning', 'cross', 'note', 'page', 'diamond', 'rocket',
 ]);
 
 /** Mines smaller than this are drawn as plain orbs (studs would be invisible). */
@@ -139,6 +142,11 @@ export function lookOf(b: Bullet): ShotLook | undefined {
   if (!look || b.drainOnly) return undefined;
   if (look === 'mine' && b.radius < MINE_MIN_RADIUS) return undefined;
   return look;
+}
+
+/** Whether it leaves a comet's tail: Chaser's shots do, and every enemy bullet that is homing, whatever it looks like. */
+export function hasTail(b: Bullet): boolean {
+  return lookOf(b) === 'comet' || (b.faction === 'enemy' && b.homeDist > 0 && b.hold === 0 && !b.shot);
 }
 
 /** All player shots share one muted colour: they can't hurt you, so they shouldn't draw the eye. */

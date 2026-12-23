@@ -304,48 +304,57 @@ export const swarmFire = (a: Arena, o: SwarmFireOptions, m: { heading?: (e: Enem
 
 // ------------------------------------------------------------------ boss patterns
 
-/** Phase 1 (Alignment shield): rings alternated with aimed triples. */
+/** Bosses' colours, besides their shield's. White is for pushback. */
+export const GOLD = 0xffc02e;
+export const CYAN = 0x4fe3f0;
+export const PINK = 0xff7fc4;
+export const GREEN = 0x7fd18b;
+
+/** Procurement's three quotations, one to each arm of its spiral. */
+const QUOTES = [GREEN, CYAN, PINK];
+
+/** Rings alternated with aimed triples. */
 export const bossMirror = (a: Arena) =>
   function* (e: Enemy): ScriptGen {
     yield 40;
     let off = 0;
     for (;;) {
-      ring(a, e, 22, 2.1, off);
+      ring(a, e, 22, 2.1, off, { tint: CYAN });
       off += 0.13;
       yield 35;
-      fan(a, e, angleTo(a, e), 3, 0.3, 3.2);
+      fan(a, e, angleTo(a, e), 3, 0.3, 3.2, { look: 'page', tint: GOLD });
       yield 35;
     }
   };
 
-/** Phase 2 (Leverage shield): three-armed spiral, then an aimed 7-way fan. */
+/** Three-armed spiral, then an aimed 7-way fan. */
 export const bossAmplify = (a: Arena) =>
   function* (e: Enemy): ScriptGen {
     yield 40;
     let ang = 0;
     for (;;) {
       for (let i = 0; i < 26; i++) {
-        ring(a, e, 3, 2.4, ang);
+        QUOTES.forEach((tint, q) => fire(a, e.x, e.y, ang + (q / QUOTES.length) * TAU, 2.4, { look: 'page', tint }));
         ang += 0.17;
         yield 5;
       }
       yield 20;
-      fan(a, e, angleTo(a, e), 7, 1.1, 2.8, { radius: 6 });
+      fan(a, e, angleTo(a, e), 7, 1.1, 2.8, { radius: 6, look: 'coin', tint: GOLD });
       yield 50;
     }
   };
 
 /**
- * Phase 3 (burst shield): lobs shots upward that arc over and fall (boomerang),
+ * Lobs shots upward that arc over and fall (boomerang),
  * plus slow accelerating rings.
  */
 export const bossBurst = (a: Arena) =>
   function* (e: Enemy): ScriptGen {
     yield 40;
     for (;;) {
-      fan(a, e, -Math.PI / 2, 9, 2.2, 3.2, { motion: 'boomerang', accel: 0.045, radius: 6 });
+      fan(a, e, -Math.PI / 2, 9, 2.2, 3.2, { motion: 'boomerang', accel: 0.045, radius: 6, look: 'coin', tint: GOLD });
       yield 45;
-      ring(a, e, 16, 0.8, a.rng.range(0, TAU), { motion: 'accel', accel: 0.03, maxSpeed: 3.2 });
+      ring(a, e, 16, 0.8, a.rng.range(0, TAU), { motion: 'accel', accel: 0.03, maxSpeed: 3.2, tint: CYAN });
       yield 45;
     }
   };

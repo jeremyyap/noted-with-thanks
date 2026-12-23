@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { applySpec } from '../src/bullets/bullet';
 import { BulletPool } from '../src/bullets/pool';
+import { hasTail, isPale, launchShot, lookOf, SHOTS, WHITE, type ShotType } from '../src/bullets/shots';
 import { H, W } from '../src/config';
 import { Rng } from '../src/core/rng';
 import { BOSS_MOVES } from '../src/enemies/bossMoves';
-import { totalShield, WAVE_SHARE, type Enemy } from '../src/enemies/enemy';
+import { advancePhase, createEnemy, totalShield, WAVE_SHARE, type Enemy } from '../src/enemies/enemy';
 import { DEPARTMENTS, FEATURED, newRun, type LevelId } from '../src/run/run';
-import { SHIELDS } from '../src/shields/shields';
+import { beamHit, hitShield, SHIELDS, tickShield, type ShieldId } from '../src/shields/shields';
 import type { Arena } from '../src/stage/arena';
 import { bossGalleryFromUrl, MOVES_PER_FIGHT, pickMoves, spawnBoss } from '../src/stage/bosses';
 import { levelScript, PACE } from '../src/stage/levels';
@@ -62,11 +64,12 @@ describe('boss moves', () => {
     expect(orders.size).toBeGreaterThan(2);
   });
 
-  const moves = LEVELS.filter((id) => id !== 'intro').flatMap((id) => BOSS_MOVES[id].map((m) => ({ id, m, name: m.name })));
-  it.each(moves)("$name: keeps firing, in the colour of the boss's shield, and never on top of you", ({ id, m }) => {
+  const moves = LEVELS.flatMap((id) => BOSS_MOVES[id].map((m) => ({ id, m, name: m.name })));
+  it.each(moves)("$name: keeps firing, in a few colours, and never on top of you", ({ id, m }) => {
     const { a, log } = arena();
     const e = spawnBoss(a, id, ['finance', 'legal', 'audit'], 1, [m]);
     let last = 0;
+    const colours = new Set<number>();
     for (let t = 0; t < 1200; t++) {
       e.t++;
       e.move(e);
@@ -75,7 +78,9 @@ describe('boss moves', () => {
       for (let i = before; i < a.pool.count; i++) {
         const b = a.pool.active[i];
         last = t;
-        expect(b.tint).toBe(SHIELDS[e.shield.type].color);
+        // A bullet's own colour, and that of what it fires.
+        colours.add(b.tint);
+        for (let c = b.emit?.child; c; c = c.emit?.child) if (c.tint !== undefined) colours.add(c.tint);
         // Lasers show a warning line first.
         if (b.length > 0) expect(b.arming).toBeGreaterThan(55);
         else expect(Math.hypot(b.x - a.player.x, b.y - a.player.y)).toBeGreaterThan(70);
@@ -83,6 +88,54 @@ describe('boss moves', () => {
     }
     expect(log.spawned).toEqual([e]);
     expect(last).toBeGreaterThan(800);
+    // White is for its pushback, and cream is too close to it.
+    expect([...colours].some(isPale)).toBe(false);
+    expect(colours.size).toBeGreaterThan(1);
+    // Going viral has one for each time it doubles.
+    expect(colours.size).toBeLessThanOrEqual(m.name === 'going viral' ? 5 : 4);
+  });
+});
+
+describe("a boss's pushback", () => {
+  const TYPES = Object.keys(SHIELDS) as ShieldId[];
+  /** Hits an enemy of this kind until its shield breaks; returns the colours of all that comes back. */
+  const pushback = (kind: 'boss' | 'grunt', shield: ShieldId, shot: ShotType) => {
+    const pool = new BulletPool(3000);
+    const ctx = { pool, rng: new Rng(1), target: { x: W / 2, y: H - 80 } };
+    // Its second bar, to check that the colour outlasts the first.
+    const e = createEnemy({ kind, phases: [{ shield: 'plain', max: 10 }, { shield, max: 40 }], move: () => {} });
+    advancePhase(e, 0);
+    for (let n = 0; n < 60 && e.shield.value > 0; n++) {
+      if (shot === 'stream') beamHit(e.shield, 3, 200, 100, ctx);
+      const b = pool.alloc()!;
+      applySpec(b, SHOTS[shot].spec, -Math.PI / 2);
+      b.faction = 'player';
+      launchShot(b, SHOTS[shot]);
+      hitShield(e.shield, b, 200, 100, ctx);
+      for (let t = 0; t < 15; t++) tickShield(e.shield, 200, 100, ctx);
+    }
+    return new Set(pool.active.slice(0, pool.count).filter((b) => b.faction === 'enemy').map((b) => b.tint));
+  };
+
+  it.each(TYPES)('%s: is white whatever you shoot, and an ordinary enemy keeps its colour', (shield) => {
+    for (const shot of Object.keys(SHOTS) as ShotType[]) {
+      expect([...pushback('boss', shield, shot)], shot).toEqual([WHITE]);
+      expect([...pushback('grunt', shield, shot)], shot).toEqual([SHIELDS[shield].color]);
+    }
+  });
+});
+
+describe('homing bullets', () => {
+  it('keep their tail while they home, whatever they look like', () => {
+    const { a } = arena();
+    const m = BOSS_MOVES.audit.find((x) => x.name === 'follow-ups')!;
+    const e = spawnBoss(a, 'audit', [], 1, [m]);
+    for (let t = 0; t < 60; t++) e.script!.step();
+    const b = a.pool.active[0];
+    expect(lookOf(b)).toBe('query');
+    expect(hasTail(b)).toBe(true);
+    b.homeDist = 0;
+    expect(hasTail(b)).toBe(false);
   });
 });
 

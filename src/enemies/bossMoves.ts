@@ -1,7 +1,9 @@
+import type { Bullet } from '../bullets/bullet';
 import type { ChildStyle, EmitterSpec } from '../bullets/emitter';
 import { fireLaser } from '../bullets/laser';
 import { Script, type ScriptGen } from '../core/script';
 import { H, W } from '../config';
+import { SHIELDS } from '../shields/shields';
 import type { LevelId } from '../run/run';
 import type { Arena } from '../stage/arena';
 import { crossfire, risers, wall } from './bossPatterns';
@@ -9,7 +11,7 @@ import type { Enemy } from './enemy';
 import {
   BIG,
   braidFrom,
-  inShieldColour,
+  dressed,
   LAWYER_BEAM,
   LAWYER_WARNING,
   PART,
@@ -19,7 +21,7 @@ import {
   squareBlock,
   tideRing,
 } from './escortPatterns';
-import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ring, type Spot } from './patterns';
+import { angleTo, bossAmplify, bossBurst, bossMirror, CYAN, ENEMY_COLOR, fan, fire, GOLD, GREEN, PINK, ring, type Spot } from './patterns';
 
 /*
  * The bosses' signature moves: a pool for each boss, on its department's firing theme.
@@ -27,6 +29,9 @@ import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ri
  * Unlike escorts' attacks, their bullets may come from anywhere: the edges of the
  * screen, the floor, or around you. Whatever can come from behind you is slow, and
  * whatever appears near you waits first.
+ *
+ * Each move has its own shapes, and one or two colours besides the shield's. A colour goes
+ * with a shape or a part of the move, never at random. None is white or cream: a boss's pushback is white.
  *
  * These are all the moves' first level.
  */
@@ -40,6 +45,9 @@ export interface BossMove {
 
 const DOWN = Math.PI / 2;
 const TAU = Math.PI * 2;
+
+const RED = SHIELDS.leverage.color;
+const ORANGE = SHIELDS.disruption.color;
 
 /** Several patterns at once. */
 const together =
@@ -67,7 +75,7 @@ const spreadsheet = (a: Arena): Pattern =>
     for (let n = a.rng.int(0, 2); ; n++) {
       const shift = (n % 3) * (CELL / 3);
       for (let x = shift; x <= W; x += CELL) fire(a, x, -12, DOWN, 0.4, { ...FROM_EDGE, look: 'dollar' });
-      for (let y = 60 + shift; y <= H; y += CELL) fire(a, -12, y, 0, 0.4, { ...FROM_EDGE, look: 'dollar' });
+      for (let y = 60 + shift; y <= H; y += CELL) fire(a, -12, y, 0, 0.4, { ...FROM_EDGE, look: 'note', tint: GREEN });
       yield 84;
     }
   };
@@ -77,7 +85,7 @@ const compoundInterest = repeat((a, e) => {
   const payout = (every: number, child: ChildStyle): EmitterSpec => ({ shape: 'ring', count: 4, every, times: 1, popAfter: true, child });
   ring(a, e, 4, 1.7, angleTo(a, e), {
     radius: 15,
-    emit: payout(105, { speed: 1.5, radius: 12, emit: payout(70, { speed: 1.6, radius: PART, look: 'dollar' }) }),
+    emit: payout(105, { speed: 1.5, radius: 12, tint: GOLD, emit: payout(70, { speed: 1.6, radius: PART, look: 'coin' }) }),
   });
 });
 
@@ -95,7 +103,10 @@ const fourQuarters = (a: Arena): Pattern =>
         yield 8;
       }
     },
-    repeat((_, e) => squareBlock(a, e, angleTo(a, e)))(a, 130, 130),
+    dressed(a, repeat((_, e) => squareBlock(a, e, angleTo(a, e)))(a, 130, 130), (b) => {
+      b.look = 'coin';
+      b.tint = GOLD;
+    }),
   );
 
 // ------------------------------------------------------------------ Sustainability: bullets that go back where they came from
@@ -106,7 +117,7 @@ const SWELL_TICKS = 660;
 
 /** Rings that swell and shrink back, from the boss and from either side in turn. */
 const carbonCycle = (a: Arena): Pattern =>
-  function* (e) {
+  dressed(a, function* (e) {
     yield 40;
     for (let side = 0; ; side = 1 - side) {
       tideRing(a, e, SWELL_REACH, SWELL_TICKS);
@@ -114,7 +125,11 @@ const carbonCycle = (a: Arena): Pattern =>
       tideRing(a, { x: side * W, y: H * 0.35 }, SWELL_REACH, SWELL_TICKS);
       yield 135;
     }
-  };
+  }, (b) => {
+    // The boss's rings are leaves.
+    if (b.anchorX > 0 && b.anchorX < W) b.look = 'leaf';
+    else b.tint = CYAN;
+  });
 
 const SWELL_STEP = 48;
 
@@ -133,13 +148,14 @@ const risingTide = (a: Arena): Pattern =>
             amp: a.rng.range(150, 320),
             freq: Math.PI / SWELL_TICKS,
             life: SWELL_TICKS,
-            look: 'recycle',
+            look: 'drop',
+            tint: CYAN,
           });
           yield 13;
         }
       }
     },
-    repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.7, 1.8, { radius: BIG, look: 'recycle' }))(a, 110, 90),
+    repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.7, 1.8, { radius: BIG, look: 'leaf' }))(a, 110, 90),
   );
 
 /** Wide fans that fly out past you, stop, and go back to where they were thrown from. */
@@ -152,7 +168,8 @@ const returnToSender = (a: Arena): Pattern =>
         motion: 'return',
         accel: 0.0098,
         maxSpeed: 1.6,
-        look: 'recycle',
+        look: 'letter',
+        ...(n % 2 && { tint: GOLD }),
       });
       yield 95;
     }
@@ -169,7 +186,7 @@ const finePrint = (a: Arena): Pattern =>
       yield 20;
       for (;;) {
         for (let x = a.rng.range(-60, 0); x < W; ) {
-          for (let n = a.rng.int(3, 6); n > 0; n--, x += LETTER) if (x > 0 && x < W) fire(a, x, -10, DOWN, 0.95, { radius: SMALL, look: 'square' });
+          for (let n = a.rng.int(3, 6); n > 0; n--, x += LETTER) if (x > 0 && x < W) fire(a, x, -10, DOWN, 0.95, { radius: SMALL, look: 'square', tint: CYAN });
           x += a.rng.range(65, 90);
         }
         yield 95;
@@ -187,10 +204,17 @@ const finePrint = (a: Arena): Pattern =>
     },
   );
 
+/** What lasers knock out of the edge of the screen: orange diamonds. */
+const sparks = (b: Bullet) => {
+  if (b.length > 0) return;
+  b.look = 'diamond';
+  b.tint = ORANGE;
+};
+
 /** Two sides take turns to question you, with lasers from the left and then the right, and the boss puts in a ring. */
 const crossExamination = (a: Arena): Pattern =>
   together(
-    function* () {
+    dressed(a, function* () {
       yield 40;
       for (let side = a.rng.int(0, 1); ; side = 1 - side) {
         const from = { x: side * W, y: a.rng.range(H * 0.2, H * 0.5) };
@@ -198,13 +222,13 @@ const crossExamination = (a: Arena): Pattern =>
         yield* sparkingLasers(a, from, [aim - 0.35, aim, aim + 0.35]);
         yield 50;
       }
-    },
-    repeat((_, e) => ring(a, e, 14, 1.6, a.rng.range(0, TAU), { radius: BIG }))(a, 120, 110),
+    }, sparks),
+    repeat((_, e) => ring(a, e, 14, 1.6, a.rng.range(0, TAU), { radius: BIG, look: 'query', tint: CYAN }))(a, 120, 110),
   );
 
 /** Lasers all round the boss, one of them through you, then again through the gaps. */
 const closingArgument = (a: Arena): Pattern =>
-  function* (e) {
+  dressed(a, function* (e) {
     yield 40;
     const n = 8;
     for (;;) {
@@ -214,7 +238,7 @@ const closingArgument = (a: Arena): Pattern =>
         yield 45;
       }
     }
-  };
+  }, sparks);
 
 // ------------------------------------------------------------------ HR: waves
 
@@ -240,28 +264,33 @@ const wellnessWalk = (a: Arena): Pattern =>
             amp: AISLE_SWAY * AISLE_WIND,
             freq: AISLE_WIND,
             phase,
+            look: 'heart',
+            ...((x / AISLE) % 2 && { tint: PINK }),
           });
         }
         yield 11;
       }
     },
-    repeat((_, e) => fire(a, e.x, e.y, angleTo(a, e), 1.9, { radius: 13 }))(a, 100, 330),
+    repeat((_, e) => fire(a, e.x, e.y, angleTo(a, e), 1.9, { radius: 13, look: 'smile', tint: GOLD }))(a, 100, 330),
   );
 
 /** Braids from the boss, either side of you, with a big shot down the middle, then a braid at you from each top corner. */
 const bondingSession = (a: Arena): Pattern =>
-  function* (e) {
+  dressed(a, function* (e) {
     yield 40;
     for (;;) {
       yield* braidFrom(a, e);
-      fire(a, e.x, e.y, angleTo(a, e), 2.2, { radius: 14, motion: 'sine', amp: 0.6, freq: 0.05 });
+      fire(a, e.x, e.y, angleTo(a, e), 2.2, { radius: 14, motion: 'sine', amp: 0.6, freq: 0.05, look: 'heart', tint: RED });
       yield 55;
       for (const x of [40, W - 40]) {
         yield* braidFrom(a, { x, y: -12 }, [a.rng.range(-0.15, 0.15)]);
         yield 55;
       }
     }
-  };
+  }, (b) => {
+    // One strand of each braid.
+    if (b.phase > 0) b.tint = CYAN;
+  });
 
 /** Rings of pairs that swing apart and together again as they spread, like links of a chain. */
 const moodSwings = (a: Arena): Pattern =>
@@ -270,7 +299,8 @@ const moodSwings = (a: Arena): Pattern =>
     const n = 15;
     for (;;) {
       const from = a.rng.range(0, TAU);
-      for (const phase of [0, Math.PI]) ring(a, e, n, 1.7, from, { radius: BIG, motion: 'sine', amp: 2, freq: 0.035, phase });
+      ring(a, e, n, 1.7, from, { radius: BIG, motion: 'sine', amp: 2, freq: 0.035, look: 'smile', tint: GOLD });
+      ring(a, e, n, 1.7, from, { radius: BIG, motion: 'sine', amp: 2, freq: 0.035, phase: Math.PI, look: 'frown', tint: CYAN });
       yield 80;
     }
   };
@@ -283,17 +313,18 @@ const split = (count: number, spread: number, every: number, child: ChildStyle):
 const pressRelease = repeat((a, e) =>
   fan(a, e, angleTo(a, e), 5, 1.9, 1.9, {
     radius: 14,
-    emit: split(3, 1.3, 110, { speed: 1.9, radius: BIG, emit: split(3, 0.8, 70, { speed: 1.9, radius: PART }) }),
+    emit: split(3, 1.3, 110, { speed: 1.9, radius: BIG, tint: CYAN, emit: split(3, 0.8, 70, { speed: 1.9, radius: PART, look: 'speech', tint: PINK }) }),
   }),
 );
 
 /** Each shot becomes two, again and again, until it has spread everywhere. */
 const goingViral = repeat((a, e) => {
-  const share = (radii: number[]): EmitterSpec => {
-    const [radius, ...rest] = radii;
-    return split(2, 0.75, 52, { speed: 1.8, radius, ...(rest.length && { emit: share(rest) }) });
+  const share = (sizes: [radius: number, tint: number][]): EmitterSpec => {
+    const [[radius, tint], ...rest] = sizes;
+    // What it all comes to is likes.
+    return split(2, 0.75, 52, { speed: 1.8, radius, tint, ...(rest.length ? { emit: share(rest) } : { look: 'heart' }) });
   };
-  fan(a, e, angleTo(a, e), 3, 1.5, 1.8, { radius: 15, emit: share([13, 11, 9, PART]) });
+  fan(a, e, angleTo(a, e), 3, 1.5, 1.8, { radius: 15, emit: share([[13, SHIELDS.synergy.color], [11, PINK], [9, ORANGE], [PART, RED]]) });
 });
 
 /** Rockets keep this far to the side of you as they go up (px). */
@@ -301,6 +332,8 @@ const ROCKET_CLEARANCE = 70;
 
 /** Rockets go up from the floor, burst above you, and the pieces split once more on their way down. */
 const launchParty = repeat((a) => {
+  const colours = [GOLD, CYAN, PINK];
+  const first = a.rng.int(0, 2);
   const speed = 1.7;
   for (const half of [0, 1]) {
     let x = a.rng.range(30, W / 2 - 15) + (half * W) / 2;
@@ -310,13 +343,14 @@ const launchParty = repeat((a) => {
     const rise = H + 12 - a.rng.range(170, 330);
     fire(a, x, H + 12, -DOWN, speed, {
       radius: 14,
+      look: 'rocket',
       emit: {
         shape: 'ring',
         count: 11,
         every: Math.round(rise / speed),
         times: 1,
         popAfter: true,
-        child: { speed: 1.5, radius: BIG, emit: split(2, 0.5, 75, { speed: 1.6, radius: PART }) },
+        child: { speed: 1.5, radius: BIG, tint: colours[(first + half) % 3], emit: split(2, 0.5, 75, { speed: 1.6, radius: PART, look: 'star' }) },
       },
     });
   }
@@ -336,7 +370,7 @@ const nutsAndBolts = (a: Arena): Pattern =>
       for (let i = 0; i < 6 * NUT_SIDE; i++) {
         const along = ((i % NUT_SIDE) / NUT_SIDE - 0.5) * (Math.PI / 3);
         // Faster towards the corners, which have further to go.
-        fire(a, e.x, e.y, from + (i / (6 * NUT_SIDE)) * TAU, 1.55 / Math.cos(along), { radius: BIG, look: 'screw' });
+        fire(a, e.x, e.y, from + (i / (6 * NUT_SIDE)) * TAU, 1.55 / Math.cos(along), { radius: BIG, ...(k % 2 ? { look: 'hexagon', tint: ORANGE } : { look: 'screw' }) });
       }
       yield 100;
     }
@@ -358,7 +392,8 @@ const sprinklerTest = repeat((a, e) => {
       motion: 'brake',
       accel: SPRINKLER_BRAKE,
       look: 'hexagon',
-      emit: { shape: 'ring', count: 6, delay: SPRINKLER_GLIDE + i * 12, every: 75, times: 4, turn: 0.26, popAfter: true, child: { speed: 1.4, radius: PART, look: 'screw' } },
+      tint: ORANGE,
+      emit: { shape: 'ring', count: 6, delay: SPRINKLER_GLIDE + i * 12, every: 75, times: 4, turn: 0.26, popAfter: true, child: { speed: 1.4, radius: PART, look: 'drop', tint: CYAN } },
     });
   }
 });
@@ -381,7 +416,7 @@ const lockdown = (a: Arena): Pattern =>
             const room = (at: number, dir: number, size: number) => (dir > 0 ? (size - 12 - at) / dir : dir < 0 ? (12 - at) / dir : Infinity);
             const reach = Math.min(LOCK_REACH, room(x, c, W), room(y, s, H));
             if (reach < 100 || distance(a.player, { x: x + c * reach, y: y + s * reach }) < 80) continue;
-            fire(a, x + c * reach, y + s * reach, ang + Math.PI, 0.3, { radius: 12, hold: 55, motion: 'accel', accel: 0.015, maxSpeed: 1.6, look: 'hexagon' });
+            fire(a, x + c * reach, y + s * reach, ang + Math.PI, 0.3, { radius: 12, hold: 55, motion: 'accel', accel: 0.015, maxSpeed: 1.6, look: 'warning', tint: GOLD });
           }
           yield 60;
         }
@@ -406,11 +441,11 @@ const followUps = (a: Arena): Pattern =>
       yield 40;
       for (let side = a.rng.int(0, 1); ; side = 1 - side) {
         const from = { x: side ? W + 12 : -12, y: a.rng.range(90, 220) };
-        fire(a, from.x, from.y, angleTo(a, from), 1.9, { radius: 12, turnRadius: 158.3, homeDist: 570 });
+        fire(a, from.x, from.y, angleTo(a, from), 1.9, { radius: 12, turnRadius: 158.3, homeDist: 570, look: 'query' });
         yield 65;
       }
     },
-    repeat((_, e) => ring(a, e, 12, 1.5, a.rng.range(0, TAU), { radius: BIG }))(a, 130, 100),
+    repeat((_, e) => ring(a, e, 12, 1.5, a.rng.range(0, TAU), { radius: BIG, look: 'tick', tint: GREEN }))(a, 130, 100),
   );
 
 const SAMPLES = 9;
@@ -424,7 +459,7 @@ const randomSampling = repeat((a) => {
     const hold = 60 + picked.length * 14;
     const maxSpeed = 2.2;
     picked.push(spot);
-    fire(a, spot.x, spot.y, angleTo(a, spot), 0.4, { radius: BIG, hold, motion: 'accel', accel: 0.025, maxSpeed, turnRadius: 110, homeDist: (hold + 70) * maxSpeed });
+    fire(a, spot.x, spot.y, angleTo(a, spot), 0.4, { radius: BIG, hold, motion: 'accel', accel: 0.025, maxSpeed, turnRadius: 110, homeDist: (hold + 70) * maxSpeed, look: 'target', ...(picked.length % 2 && { look: 'cross', tint: RED }) });
   }
 });
 
@@ -435,7 +470,7 @@ const fullAudit = repeat((a, e) => {
     const ang = -DOWN + ((i + 0.5) / n) * TAU;
     // The first half goes out to the right, so it comes round on that side. One comes right at you.
     const beside = (n / 2 - i) * 42;
-    fire(a, e.x, e.y, ang, 2, { radius: BIG, turnRadius: 100, homeDist: 340, homeDX: beside });
+    fire(a, e.x, e.y, ang, 2, { radius: BIG, turnRadius: 100, homeDist: 340, homeDX: beside, ...(i % 2 ? { look: 'tick', tint: GREEN } : { look: 'cross', tint: RED }) });
   }
 });
 
@@ -443,23 +478,31 @@ const fullAudit = repeat((a, e) => {
 
 /** Walls with one way through, and a ring behind each. */
 const openDoor = (a: Arena): Pattern =>
-  together(wall(a, 190, 40), repeat((_, e) => ring(a, e, 12, 1.7, a.rng.range(0, TAU), { radius: BIG }))(a, 190, 135));
+  together(dressed(a, wall(a, 190, 40), (b) => {
+    b.look = 'brick';
+    b.tint = ORANGE;
+  }), repeat((_, e) => ring(a, e, 12, 1.7, a.rng.range(0, TAU), { radius: BIG, look: 'page', tint: CYAN }))(a, 190, 135));
 
 /** Rows rise from the floor while rings come down on them. */
 const bottomUp = (a: Arena): Pattern =>
-  together(risers(a, 80, 30), repeat((_, e) => ring(a, e, 14, 1.6, a.rng.range(0, TAU), { radius: BIG }))(a, 120, 70));
+  together(dressed(a, risers(a, 80, 30), (b) => {
+    b.tint = CYAN;
+  }), repeat((_, e) => ring(a, e, 14, 1.6, a.rng.range(0, TAU), { radius: BIG, look: 'diamond' }))(a, 120, 70));
 
 /** Rows cross from both sides while the boss fires fans at you. */
 const crossFunctional = (a: Arena): Pattern =>
-  together(crossfire(a, 60, 30), repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.5, 2, { radius: BIG }))(a, 100, 80));
+  together(dressed(a, crossfire(a, 60, 30), (b) => {
+    b.tint = b.vx > 0 ? CYAN : GOLD;
+  }), repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.5, 2, { radius: BIG, look: 'speech' }))(a, 100, 80));
 
 // ------------------------------------------------------------------
 
-/** A move whose bullets are the colour of the boss's shield. */
-const move = (name: string, pattern: (a: Arena) => Pattern): BossMove => ({ name, pattern: (a) => inShieldColour(a, pattern(a)) });
+/** A move whose bullets are the colour of the boss's shield, unless they have one of their own. */
+const move = (name: string, pattern: (a: Arena) => Pattern): BossMove => ({ name, pattern: (a) => dressed(a, pattern(a), (b, e) => {
+  if (b.tint === ENEMY_COLOR) b.tint = SHIELDS[e.shield.type].color;
+}) });
 
 export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
-  // Procurement's bullets are white, as they are in the rest of its level.
   intro: [
     { name: 'rings and triples', pattern: bossMirror },
     { name: 'spiral', pattern: bossAmplify },

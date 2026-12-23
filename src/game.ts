@@ -3,7 +3,7 @@ import { applySpec, type Bullet } from './bullets/bullet';
 import { stepEmitter } from './bullets/emitter';
 import { bounceEdges, distSqToBullet, growLance, pushTrail, steerToward, stepBullet, stepReturn, wrapSides, wrapTop } from './bullets/motion';
 import { canHit } from './bullets/laser';
-import { lookOf, PLAYER_SHOT, SHOTS, sizeOf, spawnImpact, tickEdgeBurst, tickFuse } from './bullets/shots';
+import { hasTail, PLAYER_SHOT, SHOTS, sizeOf, spawnImpact, tickEdgeBurst, tickFuse } from './bullets/shots';
 import { BulletPool } from './bullets/pool';
 import { ENEMY_PACE, H, PLAYER, W } from './config';
 import { Input } from './core/input';
@@ -1046,7 +1046,7 @@ export class Game implements Arena {
       growLance(b);
       // A Spam shell that hit nothing bursts at the top or bottom.
       if (tickEdgeBurst(b, pool, H)) continue;
-      if (lookOf(b) === 'comet') pushTrail(b);
+      if (hasTail(b)) pushTrail(b);
       // Spam echoes burst in mid-air into a ring that flies to the screen edge.
       if (b.fuse > 0 && b.shot) {
         const burst = SHOTS[b.shot].echoBurst;

@@ -51,6 +51,8 @@ export interface Shield {
   sinceHit: number;
   /** Blitz shields: damage needed to set off a burst; also sets its rings and lance length. */
   burstThreshold: number;
+  /** The colour of what it sends back, if not its own (bosses': white). */
+  echoColor?: number;
 }
 
 export interface ShieldCtx {
@@ -243,7 +245,7 @@ export function hitShield(s: Shield, b: Bullet, cx: number, cy: number, ctx: Shi
   if (b.drainOnly) {
     if (!drain(s, b, ctx)) return 'locked';
     const last = s.type === 'blitz' && s.value === 0;
-    if (last) startBurst(ringFrom(b, BLITZ.color), cx, cy, s, ctx);
+    if (last) startBurst(ringFrom(b, s.echoColor ?? BLITZ.color), cx, cy, s, ctx);
     ctx.pool.release(b);
     return last ? 'burst' : 'absorb';
   }
@@ -281,7 +283,7 @@ export function reflectAtTarget(
   // One sent back the way it came may leave the top once and come in from the bottom.
   if (back) b.wraps = 1;
   ctx.pool.markReflected(b);
-  b.tint = color;
+  b.tint = s.echoColor ?? color;
   // A boomerang shot should keep falling toward the player, not curve back up.
   if (b.motion === 'boomerang') b.accel = Math.abs(b.accel);
   const def = b.shot ? SHOTS[b.shot] : null;
@@ -393,7 +395,7 @@ export function beamHit(s: Shield, amount: number, cx: number, cy: number, ctx: 
     accel: 0,
     maxSpeed: 0,
     shot: 'stream',
-    color: BLITZ.color,
+    color: s.echoColor ?? BLITZ.color,
     length: burstLanceLength(s.burstThreshold),
   };
   return chargeBlitz(s, amount, ring, cx, cy, ctx) ? 'burst' : 'absorb';
@@ -495,7 +497,7 @@ export const BLITZ: ShieldDef = {
   color: 0x38a8ff,
   onHit(s, b, cx, cy, ctx) {
     if (!drain(s, b, ctx)) return 'locked';
-    const fired = chargeBlitz(s, b.power, ringFrom(b, this.color), cx, cy, ctx);
+    const fired = chargeBlitz(s, b.power, ringFrom(b, s.echoColor ?? this.color), cx, cy, ctx);
     ctx.pool.release(b);
     return fired ? 'burst' : 'absorb';
   },
