@@ -47,6 +47,7 @@ import { demoFromUrl, emitterDemo, practice, practiceShieldFromUrl } from './sta
 import { bossGallery, bossGalleryFromUrl } from './stage/bosses';
 import { waveGallery, waveGalleryFromUrl } from './stage/waveGallery';
 import { Sandbox, sandboxFromUrl } from './stage/sandbox';
+import { trialEchoScale, trialFromUrl, trialLabel } from './stage/trial';
 import { MAX_DRAFTS, savedDrafts, sendDrafts } from './weapons/drafts';
 import { SEND_COOLDOWN, WEAPONS, type WeaponId } from './weapons/weapons';
 import {
@@ -154,10 +155,13 @@ export class Game implements Arena {
   /** Final bursts of emptied Blitz shields, firing their rings where the enemy was; each is kept for FINAL_BURST ticks. */
   private finalBursts: { shield: Shield; x: number; y: number; t: number }[] = [];
   private stage: Script | null = null;
+  /** Speeds being tried out, if the page's address asks for any. */
+  private trial = trialFromUrl(window.location.search);
   private shieldCtx: ShieldCtx = {
     pool: this.pool,
     rng: this.rng,
     target: this.player,
+    echoScale: trialEchoScale(this.trial),
     echoes: [],
   };
   private state: State = 'title';
@@ -224,6 +228,7 @@ export class Game implements Arena {
     /** Told about the run's progress (the mail client follows it). */
     private onEvent: (e: GameEvent) => void = () => {},
   ) {
+    this.pool.enemyPace = this.trial?.bullets ?? 1;
     const tex = makeTextures(app.renderer);
     this.bulletView = new BulletView(this.pool, tex);
     this.lanceView = new LanceView(this.pool);
@@ -387,10 +392,15 @@ export class Game implements Arena {
     this.onEvent({ type: 'typing', progress: p });
   }
 
+  /** Multiplies every echo's speed: the run's upgrades, and the trial if there is one. */
+  private echoScale(): number {
+    return echoSpeedScale(this.run) * trialEchoScale(this.trial);
+  }
+
   /** What the run's upgrades do to pushback. */
   private applyRunStats(): void {
     const run = this.run!;
-    this.shieldCtx.echoScale = echoSpeedScale(run);
+    this.shieldCtx.echoScale = this.echoScale();
     this.shieldCtx.shotSize = shotSize(run);
     this.shieldCtx.filtered = filteredChance(run);
   }
@@ -824,7 +834,7 @@ export class Game implements Arena {
     // the beam is still on.
     // So it does if the Spam filter stopped them all, once they would have broken off.
     const { echoMax } = SHOTS.stream.beam!;
-    const life = Math.ceil(echoMax / (reflectSpeed(SHOTS.stream.spec.speed) * echoSpeedScale(this.run)));
+    const life = Math.ceil(echoMax / (reflectSpeed(SHOTS.stream.spec.speed) * this.echoScale()));
     const stopped = !e.lances.length && !!this.shieldCtx.filtered && e.shield.type !== 'blitz' && e.beamTicks % life === 0;
     if (full || stopped) this.startLance(e);
   }
@@ -900,7 +910,7 @@ export class Game implements Arena {
       // Spam echoes burst in mid-air into a ring that flies to the screen edge.
       if (b.fuse > 0 && b.shot) {
         const burst = SHOTS[b.shot].echoBurst;
-        if (burst && tickFuse(b, pool, burst, W, H, this.rng, shotSize(this.run), echoSpeedScale(this.run))) continue;
+        if (burst && tickFuse(b, pool, burst, W, H, this.rng, shotSize(this.run), this.echoScale())) continue;
       }
       if (b.arming > 0) b.arming--;
       if (b.life > 0 && --b.life === 0) {
@@ -1093,7 +1103,7 @@ export class Game implements Arena {
     switch (this.state) {
       case 'title':
         if (this.sandbox) return `SANDBOX\n\nTry any shield against any shot.\nTargets don't attack; you are invincible.\n\n${this.pressTo('start')}`;
-        return `NOTED WITH THANKS${DEMO ? '\n· demo ·' : ''}\n\nYour shots bounce off their shields.\nPick the weapon whose pushback you can dodge.\n\n${this.touchHints ? TOUCH_CONTROLS : CONTROLS}\n\n${this.pressTo('start')}`;
+        return `NOTED WITH THANKS${DEMO ? '\n· demo ·' : ''}${this.trial ? `\n${trialLabel(this.trial)}` : ''}\n\nYour shots bounce off their shields.\nPick the weapon whose pushback you can dodge.\n\n${this.touchHints ? TOUCH_CONTROLS : CONTROLS}\n\n${this.pressTo('start')}`;
       case 'pick':
         // The choice is shown in a dialog window on the page (see ui/choice.ts), once you reply.
         return this.formOpen ? '' : this.touchHints ? 'NEW EMAIL' : 'NEW EMAIL\n\nread it, then press Reply\n(or Z)';

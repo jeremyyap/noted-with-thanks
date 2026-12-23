@@ -79,6 +79,28 @@ export function steerToward(b: Bullet, tx: number, ty: number): void {
   b.vy = Math.sin(a) * s;
 }
 
+/**
+ * Slows a freshly fired bullet to `k` times its speed (or speeds it up) along the very same path: it
+ * curves, bounces, homes, stops, turns back and splits in the same places, only later. Not for lasers,
+ * which don't fly.
+ */
+export function slowFlight(b: Bullet, k: number): void {
+  if (k === 1) return;
+  b.vx *= k;
+  b.vy *= k;
+  b.maxSpeed *= k;
+  b.freq *= k;
+  // A tide's amp is how far it goes, which stays; a sine's is a speed.
+  if (b.motion !== 'tide') b.amp *= k;
+  // A tide's accel is how fast it turns, and a brake's the share of speed it loses; the rest gain speed.
+  b.accel *= b.motion === 'tide' || b.motion === 'brake' ? k : k * k;
+  // Homing needs nothing: it goes by the distance flown.
+  const later = (ticks: number) => Math.round(ticks / k);
+  b.hold = later(b.hold);
+  b.life = later(b.life);
+  b.emitTimer = later(b.emitTimer);
+}
+
 /** Speed at which a returning bullet turns round. */
 export const RETURN_TURN_SPEED = 0.3;
 /** A returning bullet is caught this close to its anchor (plus its radius). */

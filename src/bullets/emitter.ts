@@ -1,6 +1,7 @@
 import { H, W } from '../config';
 import type { Bullet, Motion } from './bullet';
 import { fireLaser } from './laser';
+import { slowFlight } from './motion';
 import type { BulletPool } from './pool';
 import type { ShotLook } from './shots';
 
@@ -73,7 +74,7 @@ export function stepEmitter(b: Bullet, pool: BulletPool, target: { x: number; y:
   if (!spec) return false;
   if (--b.emitTimer > 0) return false;
   if (onScreen(b)) volley(b, spec, pool, target);
-  b.emitTimer = spec.every;
+  b.emitTimer = Math.round(spec.every / paceOf(b, pool));
   if (--b.emitLeft > 0) return false;
   b.emit = null;
   return spec.popAfter === true;
@@ -99,6 +100,9 @@ function volley(b: Bullet, spec: EmitterSpec, pool: BulletPool, target: { x: num
   }
 }
 
+/** How fast a bullet's children fly: pushback's and the player's as they are, an enemy's own at the pool's pace. */
+const paceOf = (b: Bullet, pool: BulletPool) => (b.faction === 'enemy' && !b.reflected ? pool.enemyPace : 1);
+
 function spawnChild(parent: Bullet, c: ChildStyle, angle: number, pool: BulletPool): void {
   const b = pool.alloc();
   if (!b) return;
@@ -119,4 +123,5 @@ function spawnChild(parent: Bullet, c: ChildStyle, angle: number, pool: BulletPo
   b.faction = parent.faction;
   if (parent.reflected) pool.markReflected(b);
   if (c.emit) armEmitter(b, c.emit);
+  slowFlight(b, paceOf(parent, pool));
 }

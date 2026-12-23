@@ -11,6 +11,8 @@ export class BulletPool {
   count = 0;
   /** Live bullets with reflected = true, for the global reflection cap. */
   reflectedCount = 0;
+  /** How fast enemies' own bullets fly, as a share of normal (see stage/trial.ts). Shots, pushback and lasers aren't affected. */
+  enemyPace = 1;
   private free: number[];
 
   constructor(readonly capacity: number) {

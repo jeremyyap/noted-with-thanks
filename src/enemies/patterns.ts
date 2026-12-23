@@ -1,6 +1,7 @@
 import type { Motion } from '../bullets/bullet';
 import { H, W } from '../config';
 import { armEmitter, type EmitterSpec } from '../bullets/emitter';
+import { slowFlight } from '../bullets/motion';
 import { WHITE, type ShotLook } from '../bullets/shots';
 import type { ScriptGen } from '../core/script';
 import type { Arena } from '../stage/arena';
@@ -70,6 +71,7 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
     b.anchorY = y;
   }
   if (st.emit) armEmitter(b, st.emit);
+  slowFlight(b, a.pool.enemyPace);
 }
 
 /** On screen and far enough in from the sides to be worth firing from. */
