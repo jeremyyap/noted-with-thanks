@@ -149,12 +149,12 @@ const fourQuarters = (a: Arena, level: number): Pattern => {
   );
 };
 
-/** Between the centres of the bids, and of the offers. Every other column is half of it further out, so no gap runs straight through. */
-const ORDER_GAP = 40;
+/** Between two bullets of a column, and between two columns. Every other column is half of it further out, so no gap runs straight through. */
+const MARKET_GAP = 40;
 /** How far the price can climb from its lowest. */
 const PRICE_RANGE = 200;
-/** How near the spread's lower edge comes to the bottom of the screen. */
-const SPREAD_FLOOR = 10;
+/** How near the margin's lower edge comes to the bottom of the screen. */
+const MARGIN_FLOOR = 10;
 
 const COIN = { radius: PART, look: 'coin', tint: finance.second } as const;
 
@@ -209,22 +209,22 @@ const coinWalls = (a: Arena, level: number): Pattern =>
   };
 
 /**
- * A market with no room but the spread: green above, red below, and a way between them that
+ * A market with no room but the margin: green above, red below, and a way between them that
  * goes up and down like a price as it all comes in from the right. The boss fires coins into
  * it: fans at first, then a spiral, then walls with a gap to get to. Harder: also a narrower
- * spread that moves more, and at the top level the price sometimes crashes.
+ * margin that moves more, and at the top level the price sometimes crashes.
  */
-const bidAskSpread = (a: Arena, level: number): Pattern =>
+const profitMargin = (a: Arena, level: number): Pattern =>
   together(
     byLevel(level, coinFans, coinSpiral, coinSpiral, coinWalls, coinWalls)(a, level),
     function* () {
-      const spread = byLevel(level, 160, 146, 132, 120, 110);
+      const margin = byLevel(level, 160, 146, 132, 120, 110);
       const every = byLevel(level, 42, 38, 35, 32, 31);
       /** The most the price moves from one column to the next. */
       const swing = byLevel(level, 18, 23, 28, 32, 35);
-      // A column is ORDER_GAP behind the one before by the time it comes, however fast bullets fly.
-      const speed = ORDER_GAP / (every * ENEMY_PACE);
-      const lowest = H - SPREAD_FLOOR - spread / 2;
+      // A column is MARKET_GAP behind the one before by the time it comes, however fast bullets fly.
+      const speed = MARKET_GAP / (every * ENEMY_PACE);
+      const lowest = H - MARGIN_FLOOR - margin / 2;
       const inside = (y: number) => Math.max(lowest - PRICE_RANGE, Math.min(lowest, y));
       let price = inside(a.player.y);
       let target = price;
@@ -238,9 +238,9 @@ const bidAskSpread = (a: Arena, level: number): Pattern =>
         }
         price += Math.max(-pace, Math.min(pace, target - price));
         const x = W + 12;
-        const out = spread / 2 + BIG + (n % 2) * (ORDER_GAP / 2);
-        for (let y = price - out; y > -BIG; y -= ORDER_GAP) fire(a, x, y, Math.PI, speed, { radius: BIG, look: 'square', tint: finance.third });
-        for (let y = price + out; y < H + BIG; y += ORDER_GAP) fire(a, x, y, Math.PI, speed, { radius: BIG, look: 'square' });
+        const out = margin / 2 + BIG + (n % 2) * (MARKET_GAP / 2);
+        for (let y = price - out; y > -BIG; y -= MARKET_GAP) fire(a, x, y, Math.PI, speed, { radius: BIG, look: 'square', tint: finance.third });
+        for (let y = price + out; y < H + BIG; y += MARKET_GAP) fire(a, x, y, Math.PI, speed, { radius: BIG, look: 'square' });
         yield every;
       }
     },
@@ -768,7 +768,7 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
     ['spreadsheet', spreadsheet],
     ['dividends', dividends],
     ['four quarters', fourQuarters],
-    ['bid-ask spread', bidAskSpread],
+    ['profit margin', profitMargin],
     ['compound interest', compoundInterest],
     ['margin call', marginCall],
   ]),
