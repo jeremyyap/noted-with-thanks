@@ -3,15 +3,15 @@ import { H, W } from '../src/config';
 import { BulletPool } from '../src/bullets/pool';
 import { Rng } from '../src/core/rng';
 import type { Enemy } from '../src/enemies/enemy';
-import { newRun, shieldsForWave } from '../src/run/run';
+import { newRun, shieldsForWave, waveDifficulties } from '../src/run/run';
 import { SHIELDS, type ShieldId } from '../src/shields/shields';
 import type { Arena } from '../src/stage/arena';
 import { FORMATION_IDS, formation, groupCount } from '../src/enemies/formations';
 import { dressSwarm, SWARMS } from '../src/stage/swarms';
-import { ESCORTS } from '../src/stage/escorts';
-import { Kit, SQUADS } from '../src/stage/squads';
+import { SQUADS } from '../src/stage/squads';
+import { Kit } from '../src/stage/kit';
 import { galleryWave, waveGalleryFromUrl } from '../src/stage/waveGallery';
-import { leadOf, MAX_DIFFICULTY, pickWave, pickWaves, type Wave } from '../src/stage/waves';
+import { MAX_DIFFICULTY, namesOf, NEEDS_SWARM, pickWave, pickWaves, type Wave } from '../src/stage/waves';
 
 const LEVELS = Array.from({ length: MAX_DIFFICULTY }, (_, i) => i + 1);
 const SPECIAL = (Object.keys(SHIELDS) as ShieldId[]).filter((s) => s !== 'plain');
@@ -64,32 +64,70 @@ describe('picking a wave', () => {
     expect(pickWave(new Rng(1), { difficulty: 9, shields: [] }).difficulty).toBe(7);
   });
 
-  it('has squads of every rating, and escorts up to 4', () => {
-    for (const d of LEVELS) expect(SQUADS.filter((f) => f.rating === d).length).toBeGreaterThanOrEqual(3);
-    for (const d of [1, 2, 3, 4]) expect(ESCORTS.filter((f) => f.rating === d).length).toBeGreaterThanOrEqual(2);
-    const names = [...SQUADS, ...ESCORTS].map((f) => f.name);
+  it('has squads of every rating up to 5, each with its own name', () => {
+    for (const d of [1, 2, 3, 4, 5]) expect(SQUADS.filter((f) => f.rating === d).length).toBeGreaterThanOrEqual(2);
+    const names = SQUADS.map((f) => f.name);
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it('is mostly swarms, but not only', () => {
-    const swarms = seeds(200).filter((s) => pickWave(new Rng(s), { difficulty: 4, shields: ['blitz'] }).parts[0].shape);
-    expect(swarms.length).toBeGreaterThan(110);
-    expect(swarms.length).toBeLessThan(180);
-  });
-
-  it('a section leads each wave with a different formation, the same for the same seed', () => {
-    for (const seed of seeds(40)) {
-      for (const difficulty of LEVELS) {
-        for (const lead of ['swarm', 'squad', undefined] as const) {
-          const reqs = [1, 2, 3].map(() => ({ difficulty, lead, shields: [] }));
-          const names = pickWaves(new Rng(seed), reqs).map(leadOf);
-          // Only two swarms are rated 1, so a third swarm wave repeats one.
-          const few = difficulty === 1 && lead !== 'squad';
-          expect(new Set(names).size).toBeGreaterThanOrEqual(few ? 2 : 3);
-          expect(pickWaves(new Rng(seed), reqs).map(leadOf)).toEqual(names);
+  it('is a swarm, with a squad for any difficulty it leaves over, or now and then one or two different squads', () => {
+    for (const difficulty of LEVELS) {
+      const sizes = new Set<number>();
+      let alone = 0;
+      for (const seed of seeds(400)) {
+        const parts = pickWave(new Rng(seed), { difficulty, shields: ['blitz'] }).parts;
+        const squads = parts.filter((p) => !p.shape);
+        if (parts[0].shape) expect(squads).toHaveLength(parts[0].rating < difficulty ? 1 : 0);
+        else {
+          alone++;
+          sizes.add(squads.length);
+          expect(new Set(squads.map((e) => e.name)).size).toBe(squads.length);
         }
       }
+      expect(alone).toBeGreaterThan(50);
+      expect(alone).toBeLessThan(110);
+      expect([...sizes].sort()).toEqual(difficulty === 1 ? [1] : difficulty <= 5 ? [1, 2] : [2]);
     }
+  });
+
+  it('always has a swarm if it is built around Synergy or Alignment, and no squad wears either without one', () => {
+    for (const difficulty of LEVELS) {
+      for (const seed of seeds(150)) {
+        for (const squadsOnly of [undefined, true]) {
+          const wave = pickWave(new Rng(seed), { difficulty, shields: SPECIAL, squadsOnly });
+          if (wave.parts[0].shape) continue;
+          const { a, enemies } = arena(seed);
+          wave.spawn(a);
+          for (const s of NEEDS_SWARM) expect(shieldsOf(enemies)).not.toContain(s);
+        }
+        for (const main of NEEDS_SWARM) expect(pickWave(new Rng(seed), { difficulty, shields: [main], squadsOnly: true }).parts[0].shape).toBeDefined();
+      }
+    }
+  });
+
+  it("a section's waves are made of different formations, the same for the same seed", () => {
+    for (const seed of seeds(40)) {
+      for (const difficulty of LEVELS) {
+        const reqs = [1, 2, 3].map(() => ({ difficulty, shields: [] }));
+        const waves = pickWaves(new Rng(seed), reqs).map((w) => namesOf(w).join());
+        // Only two swarms and two squads are rated 1, so a third wave may repeat one.
+        expect(new Set(waves).size).toBeGreaterThanOrEqual(difficulty === 1 ? 2 : 3);
+        expect(pickWaves(new Rng(seed), reqs).map((w) => namesOf(w).join())).toEqual(waves);
+      }
+    }
+  });
+
+  it('Office Hours opens with two different waves of the easiest swarms and squads', () => {
+    const run = newRun(new Rng(1));
+    const seen = new Set<string>();
+    for (const seed of seeds(200)) {
+      const [first, second] = pickWaves(new Rng(seed), waveDifficulties(run, 1).map((difficulty) => ({ difficulty, shields: [] }))).map(namesOf);
+      expect(first).toHaveLength(1);
+      expect(second).toHaveLength(1);
+      expect(first).not.toEqual(second);
+      seen.add(first[0]);
+    }
+    expect([...seen].sort()).toEqual(['conga', 'messengers', 'supervisor', 'v']);
   });
 });
 
@@ -110,25 +148,22 @@ describe('shields in a wave', () => {
     }
   });
 
-  it('Synergy always has other shields with it to protect, in squads and swarms', () => {
-    for (const lead of ['squad', 'swarm'] as const) {
-      // Waves of difficulty 1 are only in the intro, which is all Plain.
-      for (const difficulty of LEVELS.slice(1)) {
-        for (const seed of seeds(60)) {
-          const { a, enemies } = arena(seed);
-          const wave = pickWave(new Rng(seed), { difficulty, shields: ['synergy'], lead });
-          wave.spawn(a);
-          expect([...shieldsOf(enemies)].sort(), wave.parts[0].name).toEqual(['plain', 'synergy']);
-        }
+  it('Synergy always has other shields with it to protect', () => {
+    for (const difficulty of LEVELS) {
+      for (const seed of seeds(60)) {
+        const { a, enemies } = arena(seed);
+        const wave = pickWave(new Rng(seed), { difficulty, shields: ['synergy'] });
+        wave.spawn(a);
+        expect([...shieldsOf(enemies)].sort(), wave.parts[0].name).toEqual(['plain', 'synergy']);
       }
     }
   });
 
-  it('every escort and squad can wear every shield', () => {
-    for (const f of [...SQUADS, ...ESCORTS]) {
+  it('every squad can wear every shield', () => {
+    for (const f of SQUADS) {
       for (const shield of SPECIAL) {
         const { a, enemies } = arena(1);
-        f.build(new Kit(a, f.rating, shield, [shield]));
+        f.build(new Kit(a, f.rating, shield));
         expect(shieldsOf(enemies), f.name).toContain(shield);
       }
     }
@@ -225,7 +260,7 @@ describe('swarms', () => {
 
   it('a newly introduced shield can lead a swarm on its own, with Plain', () => {
     for (const s of SPECIAL) {
-      const wave = pickWave(new Rng(1), { difficulty: 2, shields: [s], lead: 'swarm' });
+      const wave = pickWave(new Rng(1), { difficulty: 2, shields: [s], squadsOnly: false });
       expect(wave.main).toBe(s);
       expect(wave.parts[0].shape).toBeDefined();
     }
@@ -264,35 +299,20 @@ describe('which shields a wave may use', () => {
 });
 
 describe('waves in play', () => {
-  const squads = SQUADS.map((f) => [f.rating, f.name] as const);
-  /** A squad as the picker builds it, all Plain. */
-  const squad = (name: string, difficulty: number) =>
-    pickWave(new Rng(1), { difficulty, shields: [], lead: 'squad', avoid: SQUADS.map((f) => f.name).filter((n) => n !== name) });
-
-  // The busiest of the old fixed Procurement waves fired about 12 bullets a second.
-  it.each(squads)('rating %i, %s: shoots, but no more than its rating allows', (rating, name) => {
-    const wave = squad(name, rating);
-    expect(wave.parts[0].name).toBe(name);
-    for (const seed of seeds(5)) {
-      const rate = play(wave, seed, 60 * 20).fired / 20;
-      expect(rate).toBeGreaterThan(0.5);
-      expect(rate).toBeLessThan(rating <= 2 ? 12.5 : 12.5 + 5 * (rating - 2));
-    }
-  });
-
+  // Only waves with a swarm, as squads alone fire fewer, bigger bullets.
   // Two levels apart: neighbours can come out even, since a laser or a homing shot is one bullet like any other.
   it('get busier with the difficulty', () => {
     const rate = LEVELS.map((difficulty) => {
-      const all = seeds(80).map((s) => play(pickWave(new Rng(s), { difficulty, shields: SPECIAL }), s, 600).fired / 10);
+      const all = seeds(80).map((s) => play(pickWave(new Rng(s), { difficulty, shields: SPECIAL, squadsOnly: false }), s, 600).fired / 10);
       return all.reduce((x, y) => x + y) / all.length;
     });
     for (let i = 2; i < rate.length; i++) expect(rate[i]).toBeGreaterThan(rate[i - 2]);
   });
 
   it('enemies that fly through stay in sight for at least 12 seconds, and none is removed before that', () => {
-    for (const f of [...SQUADS, ...ESCORTS]) {
+    for (const f of SQUADS) {
       const { a, enemies } = arena(1);
-      f.build(new Kit(a, f.rating, 'leverage', ['leverage']));
+      f.build(new Kit(a, f.rating, 'leverage'));
       for (const e of enemies.filter((x) => x.leaves)) {
         let seen = 0;
         for (e.t = 1; e.t < 60 * 60; e.t++) {
@@ -352,6 +372,12 @@ describe('the preview URL', () => {
     const r = new Rng(3);
     const shapes = [...SWARMS, SWARMS[0]].map((_, n) => galleryWave(r, g, [], n).parts[0].shape);
     expect(shapes).toEqual([...SWARMS, SWARMS[0]].map((s) => s.shape));
+  });
+
+  it('?swarm=none shows only waves without a swarm', () => {
+    const g = waveGalleryFromUrl('?waves=4&swarm=none')!;
+    const r = new Rng(1);
+    for (let i = 0; i < 30; i++) expect(galleryWave(r, g).parts.some((p) => p.shape)).toBe(false);
   });
 
   it('random draws every difficulty and every special shield', () => {

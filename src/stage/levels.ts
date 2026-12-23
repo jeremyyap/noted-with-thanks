@@ -4,7 +4,7 @@ import { FEATURED, levelName, shieldsForWave, waveDifficulties, type Department,
 import { SHIELDS, type ShieldId } from '../shields/shields';
 import type { Arena } from './arena';
 import { spawnBoss } from './bosses';
-import { pickWaves, type WaveRequest } from './waves';
+import { NEEDS_SWARM, pickWaves, type WaveRequest } from './waves';
 
 /**
  * The run's levels: a short intro and one template for the seven departments, both made of
@@ -33,6 +33,9 @@ export const PACE: readonly Pace[] = [
   { shield: [220, 240, 280], limit: 40 },
   { shield: [300, 335, 380], limit: 45 },
 ];
+
+/** Sections of waves in each level, before its boss. */
+const SECTIONS = 3;
 
 /** Seconds on the clock for each level's boss, by place in the run: only for the speed bonus, as bosses never leave. */
 const BOSS_CLOCK = [45, 60, 70, 80, 90];
@@ -70,15 +73,19 @@ function* section(a: Arena, waves: ((a: Arena) => void)[], shield?: number, limi
   }
 }
 
-/** Section `s` (from 1) of the level the run is at: random waves (see waves.ts), one for each request, all led by different formations. */
-const randomSection = (a: Arena, run: Run, s: number, reqs: WaveRequest[]) =>
-  section(
+/** Section `s` (from 1) of the level the run is at: random waves (see waves.ts), one for each request, all made of different formations. */
+const randomSection = (a: Arena, run: Run, s: number, reqs: WaveRequest[]) => {
+  // A secret seed can put a shield that needs a swarm in place of Plain, which any wave may have.
+  const plain = run.secret?.plain;
+  const allowed = plain && NEEDS_SWARM.includes(plain) ? reqs.map((q) => ({ ...q, squadsOnly: false })) : reqs;
+  return section(
     a,
-    pickWaves(a.rng, reqs).map((w) => (arena) => w.spawn(arena)),
+    pickWaves(a.rng, allowed).map((w) => (arena) => w.spawn(arena)),
     PACE[run.at].shield[s - 1],
     PACE[run.at].limit * 60,
-    run.secret?.plain,
+    plain,
   );
+};
 
 /** The departments of the run, in order. */
 const departmentsOf = (run: Run) => run.route.filter((l): l is Department => l !== 'intro' && l !== 'boss');
@@ -119,20 +126,12 @@ function* intro(a: Arena, run: Run): ScriptGen {
   // Every enemy wears the Plain shield: no shields are introduced yet, unless a secret seed put one in its place.
   const plain = run.secret?.plain;
   if (plain && plain !== 'plain') yield* introduce(a, plain);
-  const waves = (s: number, lead?: WaveRequest['lead']): WaveRequest[] =>
-    waveDifficulties(run, s).map((difficulty) => ({ difficulty, lead, shields: [] }));
-  // 1. A few Plain shields.
-  yield* randomSection(a, run, 1, waves(1, 'squad'));
-  a.sectionClear();
-  yield 60;
-  // 2. Swarms: three different formations.
-  yield* randomSection(a, run, 2, waves(2, 'swarm'));
-  a.sectionClear();
-  yield 60;
-  // 3. A mix: swarms, some with an escort, and squads.
-  yield* randomSection(a, run, 3, waves(3));
-  a.sectionClear();
-  yield 60;
+  // 1 to 3. Random waves, all Plain.
+  for (let s = 1; s <= SECTIONS; s++) {
+    yield* randomSection(a, run, s, waveDifficulties(run, s).map((difficulty) => ({ difficulty, shields: [] })));
+    a.sectionClear();
+    yield 60;
+  }
   // 4. Procurement's sign-off: its boss.
   yield* bossSection(a, run, 'PROCUREMENT SIGN-OFF');
 }
@@ -144,9 +143,6 @@ function* bossSection(a: Arena, run: Run, title: string): ScriptGen {
   yield* section(a, [() => void spawnBoss(a, run.route[run.at], departmentsOf(run), run.at, undefined, run.secret?.plain)], undefined, undefined, undefined, run.at);
 }
 
-/** A department's sections before its boss. */
-const DEPARTMENT_SECTIONS = 3;
-
 /**
  * A department: section 1 introduces its featured shield, section 2 a secondary one
  * (see shieldsForWave), each with an easier first wave, section 3 adds nothing new, and
@@ -155,7 +151,7 @@ const DEPARTMENT_SECTIONS = 3;
 function* department(a: Arena, run: Run, dept: Department): ScriptGen {
   a.caption(stageTitle(run.at + 1, dept), 120);
   yield 120;
-  for (let s = 1; s <= DEPARTMENT_SECTIONS; s++) {
+  for (let s = 1; s <= SECTIONS; s++) {
     if (s > 1) {
       a.sectionClear();
       yield 60;

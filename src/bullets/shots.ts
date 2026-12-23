@@ -96,10 +96,10 @@ export interface ShotDef {
 
 export type ShotLook =
   | 'comet' | 'ring' | 'rim' | 'mine' | 'spin'
-  // Escorts' and bosses' own (see escortPatterns.ts and bossMoves.ts).
+  // Squads' and bosses' own (see squadPatterns.ts and bossMoves.ts).
   | 'square' | 'hexagon' | RoundMark | SquareMark | Silhouette;
 
-/** Escorts' round and square bullets with a mark that suits them (see bulletMarks.ts). */
+/** Squads' round and square bullets with a mark that suits them (see bulletMarks.ts). */
 export type RoundMark = 'pie' | 'screw' | 'recycle' | 'biscuit' | 'bubble' | 'target' | 'ball' | 'arrow' | 'coin';
 export type SquareMark = 'letter' | 'parcel' | 'dollar' | 'brick';
 /** Bosses' bullets that are neither round nor square (see bulletShapes.ts). Their hitbox is still a circle. */

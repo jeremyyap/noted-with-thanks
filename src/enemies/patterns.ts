@@ -38,7 +38,7 @@ export interface ShotStyle {
   emit?: EmitterSpec;
 }
 
-/** Enemies' own bullets are white, except escorts' (escorts.ts); reflected ones take their shield's colour instead. */
+/** Enemies' own bullets are white, except squads' (squads.ts); reflected ones take their shield's colour instead. */
 export const ENEMY_COLOR = WHITE;
 
 export function fire(a: Arena, x: number, y: number, angle: number, speed: number, st: ShotStyle = {}): void {
@@ -99,68 +99,9 @@ export function fan(a: Arena, e: Spot, center: number, n: number, spread: number
   }
 }
 
-// ------------------------------------------------------------------ grunt patterns
-
-/** Every `every` ticks, a small fan aimed at the player. */
-export const aimedVolley =
-  (a: Arena, o: { every: number; n: number; spread: number; speed: number; delay?: number }) =>
-  function* (e: Enemy): ScriptGen {
-    yield o.delay ?? 50 + a.rng.int(0, 40);
-    for (;;) {
-      if (inView(e)) fan(a, e, angleTo(a, e), o.n, o.spread, o.speed);
-      yield o.every;
-    }
-  };
-
-/** Every `every` ticks, a ring with a drifting offset. */
-export const ringPulse =
-  (a: Arena, o: { every: number; n: number; speed: number; delay?: number; radius?: number }) =>
-  function* (e: Enemy): ScriptGen {
-    yield o.delay ?? 60 + a.rng.int(0, 40);
-    let off = a.rng.range(0, TAU);
-    for (;;) {
-      if (inView(e)) ring(a, e, o.n, o.speed, off, { radius: o.radius });
-      off += 0.21;
-      yield o.every;
-    }
-  };
-
-/** For enemies passing through: drop a shot straight down now and then. */
-export const dropper =
-  (a: Arena, o: { every: number; speed: number }) =>
-  function* (e: Enemy): ScriptGen {
-    yield 20 + a.rng.int(0, 30);
-    for (;;) {
-      if (inView(e)) fire(a, e.x, e.y, Math.PI / 2, o.speed);
-      yield o.every;
-    }
-  };
-
-// ------------------------------------------------------------------ squad patterns
-
-/*
- * Attacks for single enemies (see squads.ts). They stay off the departments' themes: no
- * 4- or 6-way symmetry, no bullets that return, wave, split or home, no lasers.
- */
+// ------------------------------------------------------------------ squad patterns (the special ones are in squadPatterns.ts)
 
 export const startDelay = (a: Arena, delay?: number) => delay ?? 50 + a.rng.int(0, 40);
-
-/** A short burst at you: `n` shots down one line, `gap` ticks apart. The aim is set as the burst starts. */
-export const burst =
-  (a: Arena, o: { every: number; n: number; gap: number; speed: number; delay?: number }) =>
-  function* (e: Enemy): ScriptGen {
-    yield startDelay(a, o.delay);
-    for (;;) {
-      if (inView(e)) {
-        const ang = angleTo(a, e);
-        for (let i = 0; i < o.n; i++) {
-          fire(a, e.x, e.y, ang, o.speed);
-          yield o.gap;
-        }
-      }
-      yield o.every;
-    }
-  };
 
 /** A windscreen wiper: single shots sweeping across the arc below it, one way and then back. */
 export const sweep =
@@ -219,33 +160,6 @@ export const stack =
           }
         }
       }
-      yield o.every;
-    }
-  };
-
-/** Paperwork rain: slow shots tipped out below it, every `every` ticks, each at a random angle in the cone. */
-export const rain =
-  (a: Arena, o: { every: number; cone: number; speed: number; delay?: number }) =>
-  function* (e: Enemy): ScriptGen {
-    yield startDelay(a, o.delay);
-    for (;;) {
-      if (inView(e)) fire(a, e.x, e.y, Math.PI / 2 + a.rng.range(-0.5, 0.5) * o.cone, o.speed * a.rng.range(0.85, 1.15));
-      yield o.every;
-    }
-  };
-
-/** A ring that sets off slowly and picks up speed: easy to read, then quick to close. */
-export const surgeRing =
-  (a: Arena, o: { every: number; n: number; speed: number; maxSpeed: number; delay?: number; radius?: number }) =>
-  function* (e: Enemy): ScriptGen {
-    yield startDelay(a, o.delay);
-    for (;;) {
-      if (inView(e)) ring(a, e, o.n, o.speed, a.rng.range(0, TAU), {
-          motion: 'accel',
-          accel: 0.025,
-          maxSpeed: o.maxSpeed,
-          radius: o.radius,
-        });
       yield o.every;
     }
   };

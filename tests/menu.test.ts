@@ -10,7 +10,7 @@ import type { Enemy } from '../src/enemies/enemy';
 import type { Arena } from '../src/stage/arena';
 import { drillGroups, drillName, drillScript, SHIELD_IDS, type DrillKind } from '../src/stage/drills';
 import { levelScript, SHIELD_INTRO } from '../src/stage/levels';
-import { ESCORTS } from '../src/stage/escorts';
+import { SQUADS } from '../src/stage/squads';
 import { SWARMS } from '../src/stage/swarms';
 import { MAX_DIFFICULTY } from '../src/stage/waves';
 import { nearest } from '../src/ui/spatial';
@@ -134,15 +134,15 @@ function fakeArena(): Arena & { enemies: Enemy[] } {
 describe('practice', () => {
   const drills = (kind: DrillKind) => drillGroups(kind).flatMap((g) => g.drills.map((d) => d.drill));
 
-  it('lists every swarm and escort, and every boss with its moves', () => {
+  it('lists every swarm and squad, and every boss with its moves', () => {
     expect(drills('swarm')).toHaveLength(SWARMS.length);
-    expect(drills('escort')).toHaveLength(ESCORTS.length);
+    expect(drills('squad')).toHaveLength(SQUADS.length);
     expect(drillGroups('boss')).toHaveLength(9);
     for (const g of drillGroups('boss')) expect(g.drills.length).toBeGreaterThanOrEqual(4);
   });
 
   it('spawns each one, again once it is beaten', () => {
-    for (const d of (['swarm', 'escort', 'boss'] as const).flatMap(drills)) {
+    for (const d of (['swarm', 'squad', 'boss'] as const).flatMap(drills)) {
       const a = fakeArena();
       const s = new Script(drillScript(a, d, 'random'));
       for (let t = 0; t < 40; t++) s.step();

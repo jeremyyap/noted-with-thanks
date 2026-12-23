@@ -20,13 +20,13 @@ import {
   sparkingLasers,
   squareBlock,
   tideRing,
-} from './escortPatterns';
+} from './squadPatterns';
 import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ring, type Spot } from './patterns';
 
 /*
  * The bosses' signature moves: a pool for each boss, on its department's firing theme.
  * A fight uses three of them, one for each of the boss's shields (see stage/bosses.ts).
- * Unlike escorts' attacks, their bullets may come from anywhere: the edges of the
+ * Unlike squads' attacks, their bullets may come from anywhere: the edges of the
  * screen, the floor, or around you. Whatever can come from behind you is slow, and
  * whatever appears near you waits first.
  *

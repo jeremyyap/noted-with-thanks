@@ -6,20 +6,20 @@ import { DEPARTMENTS, DEPARTMENTS_PER_RUN, levelName, type LevelId } from '../ru
 import { SHIELDS, type ShieldId } from '../shields/shields';
 import type { Arena } from './arena';
 import { pickMoves, spawnBoss } from './bosses';
-import { ESCORTS } from './escorts';
+import { SQUADS } from './squads';
 import { PACE } from './levels';
 import { dressSwarm, SWARMS } from './swarms';
 import { makeWave, one } from './waves';
 
-/** Practice mode: one swarm, escort or boss pattern, over and over. */
+/** Practice mode: one swarm, squad or boss pattern, over and over. */
 export type Drill =
   | { kind: 'swarm'; shape: FormationId }
-  | { kind: 'escort'; name: string }
+  | { kind: 'squad'; name: string }
   /** Without a move: a whole fight, three moves drawn at random. */
   | { kind: 'boss'; boss: LevelId; move?: string };
 
 export type DrillKind = Drill['kind'];
-/** What swarms and escorts wear: one shield, or a different one each time. (A boss has its own.) */
+/** What swarms and squads wear: one shield, or a different one each time. (A boss has its own.) */
 export type DrillShield = ShieldId | 'random';
 
 export const SHIELD_IDS = Object.keys(SHIELDS) as ShieldId[];
@@ -33,7 +33,7 @@ const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 export function drillName(d: Drill): string {
   if (d.kind === 'swarm') return capital(FORMATION_NAMES[d.shape]);
-  if (d.kind === 'escort') return capital(d.name);
+  if (d.kind === 'squad') return capital(d.name);
   return d.move ? capital(d.move) : `${bossName(d.boss)}: whole fight`;
 }
 
@@ -44,7 +44,7 @@ export interface DrillGroup {
   drills: { label: string; drill: Drill }[];
 }
 
-/** Everything there is to practise of one kind: swarms and escorts by difficulty, boss patterns by boss. */
+/** Everything there is to practise of one kind: swarms and squads by difficulty, boss patterns by boss. */
 export function drillGroups(kind: DrillKind): DrillGroup[] {
   if (kind === 'boss') {
     return (['intro', ...DEPARTMENTS, 'boss'] as LevelId[]).map((boss) => ({
@@ -58,7 +58,7 @@ export function drillGroups(kind: DrillKind): DrillGroup[] {
   const all: { rating: number; drill: Drill }[] =
     kind === 'swarm'
       ? SWARMS.map(({ rating, shape }) => ({ rating, drill: { kind, shape } }))
-      : ESCORTS.map(({ rating, name }) => ({ rating, drill: { kind, name } }));
+      : SQUADS.map(({ rating, name }) => ({ rating, drill: { kind, name } }));
   return [...new Set(all.map((d) => d.rating))].map((rating) => ({
     title: `Difficulty ${rating}`,
     drills: all.filter((d) => d.rating === rating).map(({ drill }) => ({ label: drillName(drill), drill })),
@@ -92,8 +92,8 @@ function spawnDrill(a: Arena, d: Drill, shield: DrillShield): void {
   const main = shield === 'random' ? one(r, SHIELD_IDS) : shield;
   const specials = main === 'plain' ? [] : [main];
   const swarm = d.kind === 'swarm' ? SWARMS.find((s) => s.shape === d.shape)! : null;
-  const escort = d.kind === 'escort' ? ESCORTS.find((e) => e.name === d.name)! : undefined;
-  const wave = makeWave((swarm ?? escort)!.rating, main, specials, swarm ? dressSwarm(r, swarm, main, specials) : undefined, escort);
+  const squad = d.kind === 'squad' ? SQUADS.find((e) => e.name === d.name)! : undefined;
+  const wave = makeWave((swarm ?? squad)!.rating, main, swarm ? dressSwarm(r, swarm, main, specials) : undefined, ...(squad ? [squad] : []));
   const enemies = a.build(() => wave.spawn(a));
   fitShields(enemies, WAVE_SHIELD);
   for (const e of enemies) a.spawn(e);

@@ -9,13 +9,13 @@ import type { Enemy } from './enemy';
 import { angleTo, ENEMY_COLOR, fan, fire, inView, ring, startDelay, type Spot } from './patterns';
 
 /*
- * The escorts' special bullets (see escorts.ts), big ones that each ask something
+ * The squads' special bullets (see squads.ts), big ones that each ask something
  * different of you. All of them leave from the enemy itself; attacks that come from
  * elsewhere are for bosses (bossPatterns.ts). Seven follow the departments' firing themes. Each attack fires once
  * every `every` ticks while its enemy is in view.
  */
 
-/** Escorts' bullets: over twice as big as a plain swarm bullet (4), and bigger than any other a swarm fires. */
+/** Squads' bullets: over twice as big as a plain swarm bullet (4), and bigger than any other a swarm fires. */
 export const BIG = 10;
 /** The smaller bullets that come out of a big one: still twice a plain swarm bullet. */
 export const PART = 8;
@@ -26,10 +26,10 @@ const DOWN = Math.PI / 2;
 const TAU = Math.PI * 2;
 
 /** Fires every so many ticks. `first` is when it starts, if not at random. */
-export type EscortAttack = (a: Arena, every: number, first?: number) => (e: Enemy) => ScriptGen;
+export type SquadAttack = (a: Arena, every: number, first?: number) => (e: Enemy) => ScriptGen;
 
 export const repeat =
-  (shoot: (a: Arena, e: Enemy) => ScriptGen | void): EscortAttack =>
+  (shoot: (a: Arena, e: Enemy) => ScriptGen | void): SquadAttack =>
   (a, every, first) =>
     function* (e) {
       yield startDelay(a, first);
@@ -86,7 +86,7 @@ const ENCORE = 35;
 
 /** An attack fired each time an enemy that goes from place to place (see dash) comes to a stop. */
 const onArrival =
-  (shoot: (a: Arena, e: Enemy) => ScriptGen | void): EscortAttack =>
+  (shoot: (a: Arena, e: Enemy) => ScriptGen | void): SquadAttack =>
   (a) =>
     function* (e) {
       let [x, y] = [e.x, e.y];
@@ -133,7 +133,7 @@ export function* sparkingLasers(a: Arena, { x, y }: Spot, angles: number[]): Scr
 }
 
 /** One laser at you, then two rings before the next. Its warning is as long as the lawyer's, but the laser is brief: a gentle first one. */
-export const pointer: EscortAttack = (a, every, first) =>
+export const pointer: SquadAttack = (a, every, first) =>
   function* (e) {
     const rings = 2;
     const wait = Math.round(every / (rings + 1));
@@ -264,7 +264,7 @@ export const beachBalls = repeat((a, e) => {
 });
 
 /** A spiral of two arms that never stops, turning one way and then the other. `every` is the ticks between shots. */
-export const spiral: EscortAttack = (a, every) =>
+export const spiral: SquadAttack = (a, every) =>
   function* (e) {
     yield startDelay(a);
     let angle = a.rng.range(0, TAU);
@@ -299,7 +299,7 @@ const HOSE_STEP = 16;
  * lands moves from the near side to the far one, and back the next time. `every` is the pause between
  * swings. The hose on the right starts half a turn late, so a pair, one on each side, take turns.
  */
-export const hose: EscortAttack = (a, every) =>
+export const hose: SquadAttack = (a, every) =>
   function* (e) {
     yield 70 + (e.x < W / 2 ? 0 : Math.round((HOSE_SHOTS * HOSE_STEP + every) / 2));
     for (let out = true; ; out = !out) {
@@ -319,7 +319,7 @@ const ARC_GAP = 190;
 const ARC_REACH = 130;
 /** Between shots (radians): as far apart as they can be with the arc still shut when it reaches the bottom corners. */
 const ARC_STEP = 0.065;
-/** Bigger still than the other escorts' bullets. */
+/** Bigger still than the other squads' bullets. */
 const ARC_RADIUS = 16;
 
 /** A dense arc from one side to the other, with one way through. It sets off slowly. */

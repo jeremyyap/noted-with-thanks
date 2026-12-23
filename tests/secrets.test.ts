@@ -9,8 +9,8 @@ import { applyCard, filteredChance, newRun, offerCards, type Run } from '../src/
 import { runSeed, SECRETS, secretOf } from '../src/run/secrets';
 import { hitShield, makeShield, SHIELDS, type ShieldId } from '../src/shields/shields';
 import type { Arena } from '../src/stage/arena';
-import { ESCORTS } from '../src/stage/escorts';
 import { levelScript } from '../src/stage/levels';
+import { SQUADS } from '../src/stage/squads';
 import { makeWave } from '../src/stage/waves';
 import { boldParts, plainText } from '../src/ui/bold';
 import { fillerPool } from '../src/ui/inbox';
@@ -101,13 +101,13 @@ describe('secret seeds', () => {
     }
   });
 
-  it('UNSUBSCRIBE: every escort fires about twice as often', () => {
-    const fired = (escort: (typeof ESCORTS)[number], fireRate: number) => {
+  it('UNSUBSCRIBE: every squad fires about twice as often', () => {
+    const fired = (squad: (typeof SQUADS)[number], fireRate: number) => {
       let shots = 0;
       for (let seed = 1; seed <= 3; seed++) {
         const enemies: Enemy[] = [];
         const a = { pool: new BulletPool(4000), rng: new Rng(seed), player: { x: W / 2, y: H - 80 }, spawn: (e: Enemy) => (enemies.push(Object.assign(e, { fireRate })), e) } as unknown as Arena;
-        makeWave(escort.rating, 'plain', [], undefined, escort).spawn(a);
+        makeWave(squad.rating, 'plain', undefined, squad).spawn(a);
         for (let t = 0; t < 2400; t++) {
           for (const e of enemies) {
             e.t++;
@@ -120,10 +120,10 @@ describe('secret seeds', () => {
       }
       return shots;
     };
-    for (const escort of ESCORTS) {
-      const ratio = fired(escort, 2) / fired(escort, 1);
-      expect(ratio, escort.name).toBeGreaterThan(1.6);
-      expect(ratio, escort.name).toBeLessThan(2.4);
+    for (const squad of SQUADS) {
+      const ratio = fired(squad, 2) / fired(squad, 1);
+      expect(ratio, squad.name).toBeGreaterThan(1.6);
+      expect(ratio, squad.name).toBeLessThan(2.4);
     }
   });
 });
@@ -165,5 +165,43 @@ describe('bold in emails', () => {
     for (const s of seeds) expect(secretOf(s), s).not.toBeNull();
     expect(seeds).toEqual(expect.arrayContaining(['UNSUBSCRIBE', 'RUN', 'EMAILSTORM', 'PAPERTRAIL', 'BUBBLETEA', 'PIVOTTABLES']));
     expect(seeds).not.toContain('NOTEDWITHTHANKS');
+  });
+});
+
+describe('a secret shield that works through its neighbours', () => {
+  it('leaves no wave without a swarm', () => {
+    for (const seed of ['SYNERGY', 'ALIGNMENT']) {
+      for (let n = 1; n <= 30; n++) {
+        const waves: Enemy[][] = [];
+        let building = false;
+        const a = {
+          pool: new BulletPool(100),
+          rng: new Rng(n),
+          player: { x: W / 2, y: H - 80 },
+          spawn: (e: Enemy) => {
+            if (building) waves[waves.length - 1].push(e);
+            return e;
+          },
+          build: (f: () => void) => {
+            waves.push([]);
+            building = true;
+            f();
+            building = false;
+            return waves[waves.length - 1];
+          },
+          enemyCount: () => 0,
+          finalBursting: () => false,
+          caption() {},
+          beginSection() {},
+          beginWave() {},
+          waveClear() {},
+          sectionClear() {},
+          stageClear() {},
+        } as unknown as Arena;
+        for (const _ of levelScript(a, secretRun(seed, new Rng(n)))) if (waves.length >= 9) break;
+        // Every swarm has at least 6 enemies, and most waves of squads have fewer.
+        for (const wave of waves.slice(0, 9)) expect(wave.length).toBeGreaterThanOrEqual(6);
+      }
+    }
   });
 });
