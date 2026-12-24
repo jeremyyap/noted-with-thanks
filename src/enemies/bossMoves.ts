@@ -148,9 +148,9 @@ const coinFans = (a: Arena): Pattern => {
 };
 
 /** Rings of coins, each turned a little further than the last, so that they curl past you. Now and then they turn back. */
-const coinSpiral = (a: Arena): Pattern =>
+const coinSpiral = (a: Arena, level: number): Pattern =>
   function* (e) {
-    const coins = 12;
+    const coins = level >= 3 ? 15 : 12;
     let ang = a.rng.range(0, TAU);
     let turn = a.rng.next() < 0.5 ? -1 : 1;
     yield 120;
@@ -158,7 +158,7 @@ const coinSpiral = (a: Arena): Pattern =>
       for (let i = a.rng.int(8, 12); i > 0; i--) {
         ring(a, e, coins, 2.2, ang, COIN);
         ang += (turn * TAU) / coins / 3.4;
-        yield 28;
+        yield level >= 3 ? 22 : 28;
       }
       turn = -turn;
     }
@@ -195,13 +195,14 @@ const coinWalls = (a: Arena): Pattern =>
  * A market with no room but the margin: green above, red below, and a way between them that
  * goes up and down like a price as it all comes in from the right. The boss fires coins into
  * it: fans at first, then a spiral, then walls with a gap to get to, and the margin is narrower
- * and moves more. The twist at levels 3 and 5 is that the price sometimes crashes or soars.
+ * and moves more. The twist at levels 3 and 5 is that the price sometimes crashes or soars; the
+ * margin is a little narrower too, and level 3's spiral denser.
  */
 const profitMargin = (a: Arena, level: number): Pattern =>
   together(
-    byLevel(level, coinFans, coinSpiral, coinSpiral, coinWalls, coinWalls)(a),
+    byLevel(level, coinFans, coinSpiral, coinSpiral, coinWalls, coinWalls)(a, level),
     function* () {
-      const margin = byLevel(level, 160, 146, 146, 120, 120);
+      const margin = byLevel(level, 160, 146, 132, 120, 110);
       const every = byLevel(level, 42, 38, 38, 32, 32);
       /** The most the price moves from one column to the next. */
       const swing = byLevel(level, 18, 23, 23, 32, 32);
