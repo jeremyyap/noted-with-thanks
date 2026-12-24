@@ -622,7 +622,7 @@ const greenwashing = (a: Arena, level: number): Pattern =>
       dirt = dirt.filter((d) => d.b !== b);
     };
     /** How far round from straight down the middle of your cone was, every tick since the hoses started. */
-    let wheel: number[] = [];
+    let wheel = [0];
     /** The hoses' spray: the drops that dirt bursts into are blue, and don't paint. */
     const drops = () => a.pool.active.slice(0, a.pool.count).filter((b) => b.faction === 'enemy' && b.look === 'drop' && b.tint === main);
     yield 120;
@@ -640,7 +640,7 @@ const greenwashing = (a: Arena, level: number): Pattern =>
       // How far round from straight down you are.
       const you = Math.atan2(e.x - a.player.x, a.player.y - e.y);
       // They have just started, or a bomb or a lost life has cleared the screen: either side of you.
-      if (!drops().length) wheel = [you];
+      if ((wheel.length - 1) % HOSE_EVERY === 0 && !drops().length) wheel = [you];
       if (wheel.length === 1) [swung, spun] = [0, Infinity];
       const now = wheel.length - 1;
       // The drops level with you were sprayed a while ago. If you are between two other hoses than
