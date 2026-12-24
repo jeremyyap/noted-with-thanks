@@ -196,7 +196,7 @@ describe('Carbon Footprint', () => {
   it('makes an emission where you are at a steady beat, harmless until you have had time to leave', () => {
     const { a, emissions, tick } = start(1);
     const born = new Set<number>();
-    for (let t = 0; t < 180; t++) {
+    for (let t = 0; t < 300; t++) {
       a.player.x = W / 2 + 60 * Math.sin(t / 40);
       const before = new Set(emissions());
       tick();
@@ -209,7 +209,7 @@ describe('Carbon Footprint', () => {
     }
     const at = [...born];
     expect(at.length).toBeGreaterThan(3);
-    for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1]).toBe(32);
+    for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1]).toBe(60);
     expect(emissions().some(canHit)).toBe(true);
   });
 
