@@ -76,11 +76,12 @@ export class BulletView {
       // Your shots don't glow, nor does what can't hurt you yet.
       if (!own && b.arming === 0) {
         const glow = glows.next();
-        glow.alpha = fade * (isPale(b.tint) ? PALE_GLOW_ALPHA : GLOW_ALPHA);
+        const special = b.glowReach > 0;
+        glow.alpha = fade * (special ? 1 : isPale(b.tint) ? PALE_GLOW_ALPHA : GLOW_ALPHA);
         glow.x = b.x;
         glow.y = b.y;
-        glow.scaleX = glow.scaleY = (b.radius * GLOW_SCALE + GLOW_PAD) / GLOW_R;
-        glow.tint = b.tint;
+        glow.scaleX = glow.scaleY = (b.radius * (special ? b.glowReach : GLOW_SCALE) + GLOW_PAD) / GLOW_R;
+        glow.tint = special ? b.glowTint : b.tint;
       }
       const look = lookOf(b);
       const stamp = look && ORB_LOOKS.has(look) ? (own ? ((b.hold > 0 && stamps.saved.get(look)) || stamps.own.get(look)) : stamps.enemy.get(look)) : undefined;

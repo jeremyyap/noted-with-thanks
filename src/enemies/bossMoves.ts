@@ -444,6 +444,8 @@ const costContainment = (a: Arena, level: number): Pattern => {
 
 /** How long an emission is faint and harmless (ticks, at the usual speed of 1). */
 const EMISSION_FORMS = 60;
+/** From then on it glows red, so that you can tell. */
+const EMISSION_GLOW = { tint: 0xff2020, reach: 4 };
 
 /**
  * Your own emissions: every so often one appears right where you are, faint at first, then as deadly
@@ -458,6 +460,7 @@ const emissions = (a: Arena, every: number, stay: number, pieces: number): Patte
       radius: 11,
       look: 'plain',
       tint: sustainability.third,
+      glow: EMISSION_GLOW,
       hold: lasts,
       ...(pieces > 1 && { hold: lasts * 2, emit: { shape: 'forward', count: pieces, spread: (TAU * (pieces - 1)) / pieces, every: lasts, times: 1, popAfter: true, child: { ...drift, speed: 0.4, radius: 6.5 } } }),
     });

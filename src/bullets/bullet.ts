@@ -85,6 +85,9 @@ export class Bullet {
   beamPace = 0;
   beamTint = 0;
   beamShort = 0;
+  /** Its glow, if not as usual: the colour, and how many times its radius it reaches (0 = as usual). */
+  glowTint = 0;
+  glowReach = 0;
 
   /** Times it can still leave the top of the screen and come back in from the bottom. */
   wraps = 0;
@@ -160,6 +163,7 @@ export class Bullet {
     this.anchorX = this.anchorY = 0;
     this.returning = false;
     this.beamPace = this.beamTint = this.beamShort = 0;
+    this.glowTint = this.glowReach = 0;
     this.wraps = this.sideWraps = 0;
     this.bounciness = this.bounces = this.sideBounces = 0;
     this.fuse = 0;
