@@ -26,7 +26,7 @@ describe('the beam on a boss that changes phase', () => {
     });
     const beam = new Beam(() => {});
     let changed = false;
-    for (let t = 0; t < 250; t++) {
+    for (let t = 0; t < 500; t++) {
       beam.step(SHOTS.stream.beam!, PLAYER, [boss], ctx, () => 1);
       if (boss.shield.value <= 0 && !changed) {
         changed = true;

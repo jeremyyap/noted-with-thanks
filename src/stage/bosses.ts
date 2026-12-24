@@ -2,10 +2,10 @@ import { W } from '../config';
 import type { Rng } from '../core/rng';
 import type { ScriptGen } from '../core/script';
 import { BOSS_MOVES, MAX_LEVEL, type BossMove } from '../enemies/bossMoves';
-import { byPhase, createEnemy, type Enemy, type Path } from '../enemies/enemy';
+import { byPhase, createEnemy, INVULNERABLE_TICKS, type Enemy, type Path } from '../enemies/enemy';
 import { DEPARTMENTS, FEATURED, levelName, type Department, type LevelId, type Run } from '../run/run';
 import { MODES } from '../run/modes';
-import type { ShieldId } from '../shields/shields';
+import type { Regen, ShieldId } from '../shields/shields';
 import type { Arena } from './arena';
 
 /**
@@ -17,15 +17,15 @@ import type { Arena } from './arena';
 export const MOVES_PER_FIGHT = 3;
 
 /** Shield in each bar. A department boss's grows with the department's place in the run (1 to 3). */
-const PROCUREMENT_BARS = [80, 90, 100];
-const DEPARTMENT_BARS = [185, 220, 280];
-const DIRECTOR_BAR = 335;
+const PROCUREMENT_BARS = [120, 135, 150];
+const DEPARTMENT_BARS = [280, 330, 420];
+const DIRECTOR_BAR = 500;
 /**
- * A Resilience bar is smaller and heals at a third of the usual speed: it heals by a share
- * of its whole, which on a boss is more than some weapons can drain.
+ * A Resilience bar is smaller, waits longer to heal and heals 2% a second, not the usual 15%:
+ * it heals by a share of its whole, which on a boss is more than some weapons can drain.
  */
-const HEALING_BAR = 0.6;
-const HEALING_SPEED = 1 / 3;
+const HEALING_BAR = 0.85;
+const HEALING: Regen = { delay: 120, perSecond: 0.02 };
 
 /** Three different moves of this boss, in random order. */
 export function pickMoves(r: Rng, id: LevelId): BossMove[] {
@@ -70,19 +70,19 @@ export function spawnBoss(
   plain: ShieldId = 'plain',
   level = 1,
 ): Enemy {
-  return a.spawn(
-    createEnemy({
-      kind: 'boss',
-      radius: 46,
-      regenScale: HEALING_SPEED,
-      score: id === 'boss' ? 10000 : 5000,
-      move: byPhase(moves.map((m) => m.path?.(a) ?? sway)),
-      phases: moves.map((m, i) => {
-        const shield = barShield(id, i, departments, plain);
-        return { shield, max: barSize(shield, id, i, at), pattern: m.pattern(a, level) };
-      }),
+  const boss = createEnemy({
+    kind: 'boss',
+    radius: 46,
+    regen: HEALING,
+    score: id === 'boss' ? 10000 : 5000,
+    move: byPhase(moves.map((m) => m.path?.(a, level) ?? sway)),
+    phases: moves.map((m, i) => {
+      const shield = barShield(id, i, departments, plain);
+      return { shield, max: barSize(shield, id, i, at), pattern: m.pattern(a, level) };
     }),
-  );
+  });
+  boss.shield.locked = INVULNERABLE_TICKS;
+  return a.spawn(boss);
 }
 
 // ------------------------------------------------------------------ preview
@@ -95,7 +95,7 @@ export interface BossGallery {
   level?: number;
 }
 
-const slug = (name: string) => name.replaceAll(' ', '-');
+const slug = (name: string) => name.replaceAll(/[ ,]+/g, '-');
 
 /**
  * Reads `?boss=legal` from the page URL (a department, `intro` or `boss`), or `?boss=all`.

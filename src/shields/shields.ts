@@ -34,6 +34,12 @@ interface PendingBurst {
   angle: number;
 }
 
+/** Regenerating: how long after the last hit it starts (ticks), and the share of its whole that comes back each second. */
+export interface Regen {
+  delay: number;
+  perSecond: number;
+}
+
 export interface Shield {
   type: ShieldId;
   value: number;
@@ -45,8 +51,8 @@ export interface Shield {
   bursts: PendingBurst[];
   /** Ticks during which hits are absorbed and do nothing (boss phase changes). */
   locked: number;
-  /** Multiplies how fast a Resilience shield regenerates (bosses' are slower). */
-  regenScale: number;
+  /** How it regenerates while it is a Resilience shield, if not as usual (bosses' wait longer and are slower). */
+  regen: Regen | null;
   /** Ticks since it last took a hit (Resilience regenerates once this passes its delay). */
   sinceHit: number;
   /** How much of its value has healed back, by itself or by a Resilience shield nearby: draining that again scores nothing. */
@@ -180,10 +186,13 @@ export function makeShield(
   max: number,
   radius: number,
   burstThreshold = BLITZ_THRESHOLD,
-  regenScale = 1,
+  regen: Regen | null = null,
 ): Shield {
-  return { type, value: max, max, radius, charge: 0, bursts: [], locked: 0, sinceHit: 0, healed: 0, burstThreshold, regenScale };
+  return { type, value: max, max, radius, charge: 0, bursts: [], locked: 0, sinceHit: 0, healed: 0, burstThreshold, regen };
 }
+
+/** How it regenerates, if it does. */
+export const regenOf = (s: Shield): Regen | undefined => SHIELDS[s.type].regen && (s.regen ?? SHIELDS[s.type].regen);
 
 /** The part of `damage` just done to a shield that scores: none for what had healed back, so a shield is worth its size once. */
 export function scoringDamage(s: Shield, damage: number): number {
@@ -208,8 +217,8 @@ export function heal(s: Shield, delay: number, perSecond: number): boolean {
 export function tickShield(s: Shield, cx: number, cy: number, ctx: ShieldCtx): void {
   if (s.locked > 0) s.locked--;
   s.sinceHit++;
-  const regen = SHIELDS[s.type].regen;
-  if (regen) heal(s, regen.delay, regen.perSecond * s.regenScale);
+  const regen = regenOf(s);
+  if (regen) heal(s, regen.delay, regen.perSecond);
   for (let i = s.bursts.length - 1; i >= 0; i--) {
     const p = s.bursts[i];
     if (--p.timer > 0) continue;

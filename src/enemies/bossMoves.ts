@@ -1,6 +1,6 @@
 import type { Bullet } from '../bullets/bullet';
 import type { ChildStyle, EmitterSpec } from '../bullets/emitter';
-import { fireLaser, LASER_FADE, LASER_RADIUS, movingLaser, placeLaser, warningPatch } from '../bullets/laser';
+import { fireLaser, LASER_FADE, LASER_RADIUS, movingLaser, placeLaser, SHORT_WARNING, warningPatch } from '../bullets/laser';
 import { Script, type ScriptGen } from '../core/script';
 import { ENEMY_PACE, H, W } from '../config';
 import type { LevelId } from '../run/run';
@@ -35,8 +35,8 @@ import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ri
  * them: most turn to point the way they fly, and those don't read sideways or upside down.
  *
  * A move has five levels: an easy pattern, a medium one, the medium one with a small twist, a
- * hard one, and the hard one with a small twist. Only Finance's have them so far: the others play
- * the same at every level.
+ * hard one, and the hard one with a small twist. Only Finance's, and Sustainability's Carbon
+ * Footprint and Biophilic Design, have them so far: the others play the same at every level.
  */
 
 type Pattern = (e: Enemy) => ScriptGen;
@@ -46,7 +46,7 @@ export interface BossMove {
   /** `level` is from 1 to MAX_LEVEL. */
   pattern: (a: Arena, level?: number) => Pattern;
   /** Where the boss is during it, if it doesn't just sway from side to side as usual. */
-  path?: (a: Arena) => Path;
+  path?: (a: Arena, level?: number) => Path;
 }
 
 export const MAX_LEVEL = 5;
@@ -246,6 +246,9 @@ const CIRCLE = 10;
 const CIRCLE_PERIOD = 360;
 const smallCircle = (): Path => (t) => [W / 2 + CIRCLE * Math.sin((t / CIRCLE_PERIOD) * TAU), 130 - CIRCLE * Math.cos((t / CIRCLE_PERIOD) * TAU)];
 
+/** The boss stays put in the middle of the screen, or at level 1 halfway from there to its usual height. */
+const centred = (_: Arena, level = 1): Path => () => [W / 2, level === 1 ? 225 : H / 2];
+
 /** A ring of money from off the screen, `n` bullets, that closes in slowly and evenly on where the boss will be when it gets there. */
 const claw = (a: Arena, e: Enemy, n: number, speed: number, from: number, st: (i: number) => ShotStyle): void => {
   const life = (CLAW_FROM - CLAW_TO) / speed;
@@ -437,7 +440,113 @@ const costContainment = (a: Arena, level: number): Pattern => {
   return !overlap ? inTurns(60, 0) : together(inTurns(60, 2 * every - lasts), inTurns(60 + every, 2 * every - lasts));
 };
 
-// ------------------------------------------------------------------ Sustainability: bullets that go back where they came from
+// ------------------------------------------------------------------ Sustainability: bullets that go back where they came from, and what you leave behind you
+
+/** Until an emission can hurt you it glows red, to warn you. */
+const EMISSION_WARNING = { tint: 0xff2020, reach: 4 };
+
+/**
+ * Your own emissions: every so often one appears right where you are, faint at first, then as deadly
+ * as any bullet after `forms` ticks, so you can't stay put. After `stay` more ticks it drifts away, whole or in `pieces`.
+ */
+const emissions = (a: Arena, every: number, forms: number, stay: number, pieces: number): Pattern =>
+  repeat(() => {
+    const drift = { motion: 'accel', accel: 0.012, maxSpeed: 1.2 } as const;
+    const lasts = forms + stay;
+    const b = fire(a, a.player.x, a.player.y, a.rng.range(0, TAU), 0.2, {
+      ...drift,
+      radius: 11,
+      look: 'plain',
+      tint: sustainability.third,
+      warning: EMISSION_WARNING,
+      hold: lasts,
+      ...(pieces > 1 && { hold: lasts * 2, emit: { shape: 'forward', count: pieces, spread: (TAU * (pieces - 1)) / pieces, every: lasts, times: 1, popAfter: true, child: { ...drift, speed: 0.4, radius: 6.5 } } }),
+    });
+    if (b) b.arming = Math.round(forms / a.pool.enemyPace);
+  })(a, every, 60);
+
+/** 100 px a second, at the usual pace. */
+const DROP_SPEED = 2.083;
+
+/**
+ * You leave a trail of emissions behind you wherever you go, while the boss sends drops of
+ * water at you, and rings of leaves that spiral out, one ring clockwise and the next the other way. Go
+ * round in a small circle and you shut yourself in. From level 2 they come faster
+ * and stay longer, and there is more to dodge. At levels 4 and 5 they burst too. The twist at
+ * levels 3 and 5: each drop splits into a fan of smaller ones on its way.
+ */
+const carbonFootprint = (a: Arena, level: number): Pattern => {
+  const easy = level === 1;
+  const aside = inTurn(0, 0.13);
+  const way = inTurn(0.8, -0.8);
+  const drop = { radius: 20, tint: sustainability.second, look: 'drop' } as const;
+  const twist = level === 3 || level >= 5;
+  // About halfway to the bottom of the screen.
+  const splits: EmitterSpec = { shape: 'forward', count: 3, spread: 0.7, every: 96, times: 1, popAfter: true, child: { ...drop, radius: 10, speed: 0.8 * DROP_SPEED } };
+  return together(
+    emissions(a, easy ? 60 : 45, easy ? 96 : 60, easy ? 110 : 140, level >= 4 ? 4 : 1),
+    repeat((_, e) => fan(a, e, angleTo(a, e), easy ? 1 : 3, 0.9, DROP_SPEED, { ...drop, ...(twist && { emit: splits }) }))(a, easy ? 90 : 120, 40),
+    repeat((_, e) => ring(a, e, easy ? 12 : 16, 1.5, angleTo(a, e) + aside(), { radius: BIG, look: 'leaf', motion: 'swirl', maxSpeed: 1.5, amp: way() }))(a, easy ? 150 : 115, 85),
+  );
+};
+
+/** How long a drop flies before it bursts, and then its pieces before they turn into leaves (ticks), and the share of its speed each loses in one. */
+const DROP_TICKS = 85;
+const DROP_BRAKE = 0.03;
+const PIECE_TICKS = 93;
+const PIECE_BRAKE = 0.0194;
+/** Where lasers to and from the boss end: at its shield plus their own width (px from its middle). */
+const BOSS_EDGE = 54;
+/** How far from you they may aim (px). */
+const LEAF_NEAR = 80;
+/** The speed with which it goes this far (px) in so long. */
+const thrown = (far: number, ticks: number, brake: number) => (far * brake) / (1 - Math.exp(-brake * ticks));
+
+/**
+ * Biophilic design brings water, plants and daylight into the office. Water: big drops are thrown
+ * out one by one, stop, and split into rings of smaller bullets. Plants: those stop as well, turn
+ * into leaves, and each flies in a straight line at a spot near where you are just then (those
+ * already off the screen are gone). Sunlight: at the edge of the screen a leaf becomes a laser back
+ * to the boss. At level 1 drops only go down, into leaves that fly straight on out, one of each ring
+ * at you. Harder: more drops, in more pieces. The twist at levels 3 and 5: the boss shines too,
+ * six lasers all round, turned at random each time.
+ */
+const biophilicDesign = (a: Arena, level: number): Pattern => {
+  const spot = () => {
+    const [ang, far] = [a.rng.range(0, TAU), LEAF_NEAR * Math.sqrt(a.rng.next())];
+    return { x: Math.cos(ang) * far, y: Math.sin(ang) * far };
+  };
+  const leaf: ChildStyle = { speed: byLevel(level, 2.6, 2.6, 2.6, 2.86, 2.86), radius: 9, tint: sustainability.main, look: 'leaf', beam: { tint: sustainability.third, short: BOSS_EDGE } };
+  const piece: ChildStyle = {
+    motion: 'brake',
+    accel: PIECE_BRAKE,
+    speed: thrown(180, PIECE_TICKS, PIECE_BRAKE),
+    radius: 9,
+    tint: sustainability.main,
+    look: 'plain',
+    emit: { shape: 'aimed', beside: spot, count: 1, every: PIECE_TICKS, times: 1, popAfter: true, child: leaf },
+  };
+  const pieces = byLevel(level, 3, 3, 3, 4, 4);
+  const throwOut = repeat((_, e) =>
+    void fire(a, e.x, e.y, level === 1 ? DOWN + a.rng.range(-1, 1) : a.rng.range(0, TAU), thrown(byLevel(level, 170, 136, 136, 136, 136), DROP_TICKS, DROP_BRAKE), {
+      motion: 'brake',
+      accel: DROP_BRAKE,
+      radius: 20,
+      tint: sustainability.second,
+      look: 'drop',
+      emit: { shape: level === 1 ? 'aimed' : 'forward', count: pieces, spread: (TAU * (pieces - 1)) / pieces, every: DROP_TICKS, times: 1, popAfter: true, child: level === 1 ? leaf : piece },
+    }),
+    // Not before the boss is in its place, as the lasers go there.
+  )(a, byLevel(level, 60, 60, 60, 50, 50), 130);
+  if (level !== 3 && level < 5) return throwOut;
+  return together(throwOut, repeat((_, e) => {
+    const from = a.rng.range(0, TAU);
+    for (let i = 0; i < 6; i++) {
+      const ang = from + (i / 6) * TAU;
+      fireLaser(a.pool, e.x + Math.cos(ang) * BOSS_EDGE, e.y + Math.sin(ang) * BOSS_EDGE, ang, sustainability.third, SHORT_WARNING + LASER_FADE);
+    }
+  })(a, 240, 400));
+};
 
 /** How far rings swell, to the bottom corners, and how long shots are away (ticks). */
 const SWELL_REACH = 540;
@@ -868,7 +977,13 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
     ['clawback provision', clawbackProvision, smallCircle],
     ['cost containment', costContainment, aboveSquares],
   ]),
-  sustainability: pool('sustainability', [['carbon cycle', carbonCycle], ['rising tide', risingTide], ['return to sender', returnToSender]]),
+  sustainability: pool('sustainability', [
+    ['carbon footprint', carbonFootprint, smallCircle],
+    ['biophilic design', biophilicDesign, centred],
+    ['carbon cycle', carbonCycle],
+    ['rising tide', risingTide],
+    ['return to sender', returnToSender],
+  ]),
   legal: pool('legal', [['fine print', finePrint], ['cross-examination', crossExamination], ['closing argument', closingArgument]]),
   hr: pool('hr', [['wellness walk', wellnessWalk], ['bonding session', bondingSession], ['mood swings', moodSwings]]),
   comms: pool('comms', [

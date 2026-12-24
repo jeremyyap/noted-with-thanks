@@ -39,6 +39,8 @@ export interface ShotStyle {
   life?: number;
   /** Drawn some other way than its behaviour says. */
   look?: ShotLook;
+  /** Glows in this colour, reaching this many times its radius, while it can't hurt you yet. */
+  warning?: { tint: number; reach: number };
   /** Makes the shot fire bullets of its own. */
   emit?: EmitterSpec;
 }
@@ -65,6 +67,7 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
   b.phase = st.phase ?? 0;
   b.faction = 'enemy';
   b.tint = st.tint ?? ENEMY_COLOR;
+  if (st.warning) [b.warnTint, b.warnReach] = [st.warning.tint, st.warning.reach];
   b.turnRadius = st.turnRadius ?? 0;
   b.homeDist = st.homeDist ?? 0;
   b.homeDX = st.homeDX ?? 0;
@@ -85,7 +88,12 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
     b.anchorX = x;
     b.anchorY = y;
   }
-  if (st.emit) armEmitter(b, st.emit);
+  if (st.emit) {
+    armEmitter(b, st.emit);
+    // What it fires may fly back here.
+    b.anchorX = x;
+    b.anchorY = y;
+  }
   slowFlight(b, a.pool.enemyPace);
   return b;
 }

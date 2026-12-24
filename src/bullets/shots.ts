@@ -98,6 +98,8 @@ export interface ShotDef {
 }
 
 export type ShotLook =
+  // A plain orb, whatever it does.
+  | 'plain'
   | 'comet' | 'ring' | 'rim' | 'mine' | 'spin'
   // Squads' and bosses' own (see squadPatterns.ts and bossMoves.ts).
   | 'square' | 'hexagon' | RoundMark | SquareMark | Silhouette;
@@ -127,6 +129,7 @@ export const MINE_MIN_RADIUS = 5;
  */
 function behaviourLook(b: Bullet): ShotLook | undefined {
   if (b.faction !== 'enemy') return undefined;
+  if (b.look === 'plain') return undefined;
   if (b.hold > 0) return 'ring';
   if (b.look) return b.look;
   if (b.emit?.popAfter) return 'mine';

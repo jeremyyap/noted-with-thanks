@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applySpec } from '../src/bullets/bullet';
-import { stepBullet, stepReturn } from '../src/bullets/motion';
+import { applySpec, type Bullet } from '../src/bullets/bullet';
+import { stepEmitter } from '../src/bullets/emitter';
+import { bounceEdges, stepBullet, stepReturn } from '../src/bullets/motion';
 import { canHit } from '../src/bullets/laser';
 import { BulletPool } from '../src/bullets/pool';
 import { hasTail, isPale, launchShot, lookOf, SHOTS, WHITE, type ShotType } from '../src/bullets/shots';
@@ -69,7 +70,8 @@ describe('boss moves', () => {
     expect(orders.size).toBeGreaterThan(2);
   });
 
-  const moves = LEVELS.flatMap((id) => BOSS_MOVES[id].flatMap((m) => (id === 'finance' ? [1, 2, 3, 4, 5] : [1]).map((level) => ({ id, m, level, name: `${m.name}, level ${level}` }))));
+  const LEVELLED = (id: LevelId, name: string) => id === 'finance' || ['carbon footprint', 'biophilic design'].includes(name);
+  const moves = LEVELS.flatMap((id) => BOSS_MOVES[id].flatMap((m) => (LEVELLED(id, m.name) ? [1, 2, 3, 4, 5] : [1]).map((level) => ({ id, m, level, name: `${m.name}, level ${level}` }))));
   it.each(moves)("$name: keeps firing, in all of its boss's colours and no others, and never on top of you", ({ id, m, level }) => {
     const { a, log } = arena();
     const e = spawnBoss(a, id, ['finance', 'legal', 'audit'], 1, [m], 'plain', level);
@@ -85,10 +87,15 @@ describe('boss moves', () => {
         last = t;
         // A bullet's own colour, and that of what it fires.
         colours.add(b.tint);
-        for (let c = b.emit?.child; c; c = c.emit?.child) if (c.tint !== undefined) colours.add(c.tint);
+        for (let c = b.emit?.child; c; c = c.emit?.child) {
+          if (c.tint !== undefined) colours.add(c.tint);
+          if (c.beam) colours.add(c.beam.tint);
+        }
         // Lasers show a warning line first, or are placed off the screen as they appear.
         if (b.length > 0 && b.arming === 0) expect(Math.min(b.x, W - b.x, b.y, H - b.y)).toBeLessThan(0);
-        else if (b.length > 0) expect(b.arming).toBeGreaterThan(55);
+        else if (b.length > 0) expect(b.arming).toBeGreaterThan(m.name === 'biophilic design' ? 45 : 55);
+        // What appears on you is harmless at first.
+        else if (b.arming > 0) expect(b.arming).toBeGreaterThan(55);
         else expect(Math.hypot(b.x - a.player.x, b.y - a.player.y)).toBeGreaterThan(70);
       }
       // Some change colour later.
@@ -164,6 +171,133 @@ describe('Clawback Provision', () => {
       expect(landed).toBeGreaterThan(100);
       expect(where.size).toBeGreaterThan(2);
     }
+  });
+});
+
+describe('Carbon Footprint', () => {
+  const start = (level: number) => {
+    const { a } = arena();
+    const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'carbon footprint')!], 'plain', level);
+    const emissions = () => a.pool.active.slice(0, a.pool.count).filter((b) => b.tint === SCHEMES.sustainability.third);
+    const tick = (fires = true) => {
+      e.t++;
+      e.move(e);
+      if (fires) e.script!.step();
+      for (let i = a.pool.count - 1; i >= 0; i--) {
+        const b = a.pool.active[i];
+        stepBullet(b);
+        if (b.arming > 0) b.arming--;
+        if (stepEmitter(b, a.pool, a.player)) a.pool.release(b);
+      }
+    };
+    return { a, emissions, tick };
+  };
+
+  it('makes an emission where you are at a steady beat, harmless until you have had time to leave', () => {
+    const { a, emissions, tick } = start(1);
+    const born = new Set<number>();
+    for (let t = 0; t < 300; t++) {
+      a.player.x = W / 2 + 60 * Math.sin(t / 40);
+      const before = new Set(emissions());
+      tick();
+      for (const b of emissions()) {
+        if (before.has(b)) continue;
+        born.add(t);
+        expect(Math.hypot(b.x - a.player.x, b.y - a.player.y)).toBeLessThan(1);
+        expect(b.arming).toBeGreaterThan(55);
+      }
+    }
+    const at = [...born];
+    expect(at.length).toBeGreaterThan(3);
+    for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1]).toBe(60);
+    expect(emissions().some(canHit)).toBe(true);
+  });
+
+  it('sends every one of them off the screen in the end, in pieces at levels 4 and 5', () => {
+    for (const level of [1, 2, 3, 4, 5]) {
+      const { a, emissions, tick } = start(level);
+      for (let t = 0; t < 200 && !emissions().length; t++) tick();
+      const [first] = emissions();
+      const { x, y } = first;
+      let most = 0;
+      for (let t = 0; t < 1500; t++) {
+        tick(false);
+        most = Math.max(most, emissions().length);
+      }
+      expect(most).toBe(level >= 4 ? 4 : 1);
+      for (const b of emissions()) expect(Math.hypot(b.x - x, b.y - y)).toBeGreaterThan(800);
+      expect(a.pool.count).toBeGreaterThan(0);
+    }
+  });
+
+  it('splits each water drop into three smaller ones at levels 3 and 5 only', () => {
+    for (const level of [1, 2, 3, 4, 5]) {
+      const { a, tick } = start(level);
+      const drops = () => a.pool.active.slice(0, a.pool.count).filter((b) => b.look === 'drop');
+      while (!drops().length) tick();
+      const [{ radius }] = drops();
+      const first = drops().length;
+      for (let t = 0; t < 110; t++) tick(false);
+      const twist = level === 3 || level === 5;
+      expect(drops()).toHaveLength(twist ? first * 3 : first);
+      for (const b of drops()) expect(b.radius < radius).toBe(twist);
+    }
+  });
+});
+
+describe('Biophilic Design', () => {
+  it.each([1, 2])('level %i: splits, flies at you or a spot near you, and becomes a laser from the edge of the screen to the boss', (level) => {
+    const { a } = arena();
+    const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'biophilic design')!], 'plain', level);
+    const { main, second, third } = SCHEMES.sustainability;
+    const seen: number[] = [];
+    let [aimed, back] = [0, 0];
+    const isLeaf = (b: Bullet) => b.look === 'leaf';
+    for (let t = 0; t < 1500; t++) {
+      e.t++;
+      e.move(e);
+      // One throw.
+      if (!seen.length) e.script!.step();
+      for (let i = a.pool.count - 1; i >= 0; i--) {
+        const b = a.pool.active[i];
+        if (!seen.includes(b.tint)) seen.push(b.tint);
+        stepBullet(b);
+        if (bounceEdges(b, W, H)) {
+          expect(b.tint).toBe(third);
+          expect(canHit(b)).toBe(false);
+          expect(b.arming).toBeGreaterThan(45);
+          expect(Math.abs(Math.hypot(b.x - e.x, b.y - e.y) - 54)).toBeLessThan(1);
+          back++;
+        }
+        if (b.arming > 0) b.arming--;
+        if (b.life > 0 && --b.life === 0) {
+          a.pool.release(b);
+          continue;
+        }
+        const before = a.pool.count;
+        if (!stepEmitter(b, a.pool, a.player)) continue;
+        const c = a.pool.active[before];
+        // At level 1 the middle one of the three.
+        if (level === 1 && c) {
+          const middle = a.pool.active[before + 1];
+          expect(isLeaf(middle)).toBe(true);
+          expect(Math.atan2(middle.vy, middle.vx)).toBeCloseTo(Math.atan2(a.player.y - middle.y, a.player.x - middle.x));
+          aimed++;
+        } else if (b.tint === main && c) {
+          expect(isLeaf(c)).toBe(true);
+          // How far from you its line passes.
+          expect(Math.abs((a.player.x - c.x) * c.vy - (a.player.y - c.y) * c.vx) / Math.hypot(c.vx, c.vy)).toBeLessThanOrEqual(80);
+          aimed++;
+        }
+        a.pool.release(b);
+      }
+    }
+    expect(seen).toEqual([second, main, third]);
+    // Of the pieces that turn into leaves, those that got off the screen first are gone.
+    if (level === 1) expect([aimed, back]).toEqual([1, 3]);
+    else expect(back).toBe(aimed);
+    expect(aimed).toBeGreaterThan(0);
+    expect(a.pool.count).toBe(0);
   });
 });
 
@@ -413,9 +547,43 @@ describe('how long a run lasts', () => {
   it('bosses have more shield the later they come, and Resilience ones less, which heals slower', () => {
     const boss = (id: LevelId, at?: number) => spawnBoss(arena().a, id, ['hr', 'comms', 'audit'], at);
     const totals = [boss('intro'), boss('legal', 1), boss('legal', 2), boss('legal', 3), boss('boss')].map(totalShield);
-    expect(totals).toEqual([270, 555, 660, 840, 1005]);
-    expect(totalShield(boss('sustainability', 1))).toBe(333);
-    expect(boss('sustainability', 1).shield.regenScale).toBeCloseTo(1 / 3);
+    expect(totals).toEqual([405, 840, 990, 1260, 1500]);
+    expect(totalShield(boss('sustainability', 1))).toBe(714);
+    const { shield } = boss('sustainability', 1);
+    shield.value = 100;
+    const ctx = { pool: new BulletPool(10), player: { x: 0, y: 0 }, rng: new Rng(1) } as never;
+    for (let t = 0; t < 120; t++) tickShield(shield, 0, 0, ctx);
+    expect(shield.value).toBe(100);
+    for (let t = 0; t < 60; t++) tickShield(shield, 0, 0, ctx);
+    expect(shield.value).toBeCloseTo(100 + 0.02 * shield.max);
+  });
+});
+
+describe('the start of each shield bar', () => {
+  it('has the boss unhurt for 5 seconds, and sending no pushback', () => {
+    const pool = new BulletPool(100);
+    const ctx = { pool, rng: new Rng(1), target: { x: W / 2, y: H - 80 } };
+    const e = spawnBoss(arena().a, 'legal', ['legal', 'hr', 'comms']);
+    const shoot = () => {
+      const b = pool.alloc()!;
+      applySpec(b, SHOTS.ping.spec, -Math.PI / 2);
+      b.faction = 'player';
+      launchShot(b, SHOTS.ping);
+      hitShield(e.shield, b, 200, 100, ctx);
+    };
+    for (let bar = 0; bar < 3; bar++) {
+      if (bar > 0) advancePhase(e);
+      for (let t = 0; t < 300; t++) {
+        shoot();
+        tickShield(e.shield, 200, 100, ctx);
+      }
+      expect(e.shield.value).toBe(e.shield.max);
+      expect(pool.count).toBe(0);
+      shoot();
+      expect(e.shield.value).toBeLessThan(e.shield.max);
+      expect(pool.count).toBeGreaterThan(0);
+      pool.clear();
+    }
   });
 });
 

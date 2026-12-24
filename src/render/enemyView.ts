@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
-import type { Enemy } from '../enemies/enemy';
-import { SHIELDS } from '../shields/shields';
+import { INVULNERABLE_TICKS, type Enemy } from '../enemies/enemy';
+import { regenOf, SHIELDS } from '../shields/shields';
 import type { Skin } from '../run/skins';
 import { drawCup, drawEnvelope, drawSheet, mix, NEON_LINE, neon } from './shapes';
 
@@ -57,10 +57,11 @@ export class EnemyView {
     const def = SHIELDS[s.type];
     const c = def.color;
     const r = s.radius;
-    const frac = s.max > 0 ? s.value / s.max : 0;
+    const locked = Math.min(1, s.locked / INVULNERABLE_TICKS);
+    // While a boss can't be hurt, its bar fills up.
+    const frac = s.max > 0 ? (s.value / s.max) * (1 - locked) : 0;
     const flash = e.flash > 0 ? 0.5 : 0;
-    const locked = s.locked > 0;
-    const alpha = locked ? 0.25 + 0.25 * Math.sin(tick * 0.5) : Math.min(1, 0.5 + 0.45 * frac + flash);
+    const alpha = locked ? 0.25 : Math.min(1, 0.5 + 0.45 * frac + flash);
 
     const look = `${this.icon} ${s.type}`;
     if (sp.drawn !== look) {
@@ -99,8 +100,7 @@ export class EnemyView {
     } else if (s.type === 'resilience') {
       // Resilience: a ring, plus a pulsing inner ring while it is regenerating.
       ring(r);
-      const regen = SHIELDS.resilience.regen!;
-      if (s.sinceHit > regen.delay && s.value < s.max) healing();
+      if (s.sinceHit > regenOf(s)!.delay && s.value < s.max) healing();
     } else if (s.type === 'synergy') {
       // Synergy: two rings, the outer one slowly pulsing outward.
       ring(r);
@@ -126,6 +126,8 @@ export class EnemyView {
       }
     }
     if (e.healer) healing();
+    // A boss that can't be hurt yet is faint, inside an arc that runs down until it can.
+    if (locked) neon(g, (p) => p.moveTo(0, -(r + 8)).arc(0, 0, r + 8, -Math.PI / 2, -Math.PI / 2 + locked * Math.PI * 2), c, 0.8, line);
     const w = r * 2;
     const bar = sp.bar.clear().rect(0, 0, w, 3).fill({ color: 0x000000, alpha: 0.5 }).rect(0, 0, w * frac, 3).fill(c);
     // More than one shield bar (a boss): a pip per bar above it, centred. Cleared bars

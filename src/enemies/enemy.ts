@@ -2,7 +2,7 @@ import type { Bullet } from '../bullets/bullet';
 import { W } from '../config';
 import { Script, type ScriptGen } from '../core/script';
 import { WHITE } from '../bullets/shots';
-import { BLITZ_THRESHOLD, blitzThreshold, heal, makeShield, RESILIENCE, shieldSize, type Shield, type ShieldId } from '../shields/shields';
+import { BLITZ_THRESHOLD, blitzThreshold, heal, makeShield, RESILIENCE, shieldSize, type Regen, type Shield, type ShieldId } from '../shields/shields';
 
 export type Mover = (e: Enemy) => void;
 
@@ -55,8 +55,8 @@ export interface EnemyOptions {
   kind?: 'grunt' | 'boss';
   phases: Phase[];
   radius?: number;
-  /** Multiplies how fast its Resilience shields regenerate (default 1). */
-  regenScale?: number;
+  /** How its Resilience shields regenerate, if not as usual. */
+  regen?: Regen;
   move: Mover;
   score?: number;
   leaves?: boolean;
@@ -118,7 +118,7 @@ export function createEnemy(o: EnemyOptions): Enemy {
     y: -100,
     t: 0,
     pace: 1,
-    shield: makeShield(first.shield, first.max, o.radius ?? 22, first.burstThreshold, o.regenScale),
+    shield: makeShield(first.shield, first.max, o.radius ?? 22, first.burstThreshold, o.regen),
     phases,
     phase: 0,
     move: o.move,
@@ -183,12 +183,15 @@ export function healNearby(enemies: readonly Enemy[]): void {
   }
 }
 
+/** How long a boss can't be hurt at the start of each shield bar (5 seconds): its attacks take a while to get going. */
+export const INVULNERABLE_TICKS = 300;
+
 /**
  * Called when the shield reaches 0. Moves to the next phase if there is one
- * (refilled, locked briefly so the change is readable) and returns true;
+ * (refilled, and locked for `lockTicks`) and returns true;
  * returns false when the enemy is destroyed.
  */
-export function advancePhase(e: Enemy, lockTicks = 75): boolean {
+export function advancePhase(e: Enemy, lockTicks = INVULNERABLE_TICKS): boolean {
   if (e.phase + 1 >= e.phases.length) return false;
   e.phase++;
   const p = e.phases[e.phase];

@@ -81,6 +81,13 @@ export class Bullet {
   anchorX = 0;
   anchorY = 0;
   returning = false;
+  /** Becomes a laser from the edge of the screen when it gets there, to `beamShort` px from its anchor, in this colour, `beamPace` times as quick as usual (0 = doesn't). */
+  beamPace = 0;
+  beamTint = 0;
+  beamShort = 0;
+  /** Its glow while it can't hurt you yet: the colour, and how many times its radius it reaches (0 = none). */
+  warnTint = 0;
+  warnReach = 0;
 
   /** Times it can still leave the top of the screen and come back in from the bottom. */
   wraps = 0;
@@ -108,7 +115,7 @@ export class Bullet {
    */
   length = 0;
 
-  /** An enemy laser (see laser.ts): ticks left as a thin warning line that can't hurt you. */
+  /** Ticks left as a warning that can't hurt you: a thin line for an enemy laser (see laser.ts), and faint for any other. */
   arming = 0;
 
   /** Ticks it stays where it is before it starts to move; Infinity for a saved draft (Draft), until it is sent. */
@@ -155,6 +162,8 @@ export class Bullet {
     this.anchor = null;
     this.anchorX = this.anchorY = 0;
     this.returning = false;
+    this.beamPace = this.beamTint = this.beamShort = 0;
+    this.warnTint = this.warnReach = 0;
     this.wraps = this.sideWraps = 0;
     this.bounciness = this.bounces = this.sideBounces = 0;
     this.fuse = 0;

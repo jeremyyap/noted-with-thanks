@@ -6,6 +6,7 @@ import { isPale, lookOf, ORB_LOOKS } from '../bullets/shots';
 import { H, W } from '../config';
 import type { Skin } from '../run/skins';
 import { LiveParticles } from './liveParticles';
+import { mix } from './shapes';
 import { makeStamps, PLAYER_SHOT_ALPHA, STAMP_R, turnOf, type Stamps } from './lookStamps';
 import { GLOW_R, type Textures } from './textures';
 
@@ -20,6 +21,9 @@ const GLOW_PAD = 3;
 const GLOW_ALPHA = 0.7;
 /** Ticks over which a bullet that is about to vanish fades out. */
 const FADE = 10;
+/** How bright a bullet is that can't hurt you yet, and the ticks it takes to get that bright, and then from there to full as it becomes able to. */
+const UNLIT = 0.4;
+const LIGHTING = 20;
 /** White and cream bullets glow less: such pale light would spread furthest and hide the shapes. */
 const PALE_GLOW_ALPHA = 0.42;
 
@@ -71,14 +75,20 @@ export class BulletView {
     for (const b of order) {
       const own = b.faction === 'player';
       const fade = b.life > 0 && !b.emit ? Math.min(1, b.life / FADE) : 1;
-      // Your shots don't glow.
-      if (!own) {
+      // Your shots don't glow, nor does what can't hurt you yet, unless with a warning.
+      const warning = b.arming > 0 && b.warnReach > 0;
+      // How far in it has faded, and then how far on from there to how it will be.
+      const seen = Math.min(1, b.age / LIGHTING);
+      const lit = Math.max(0, 1 - b.arming / LIGHTING);
+      const strength = seen * (UNLIT + (1 - UNLIT) * lit);
+      if (!own && (b.arming === 0 || warning)) {
         const glow = glows.next();
-        glow.alpha = fade * (isPale(b.tint) ? PALE_GLOW_ALPHA : GLOW_ALPHA);
+        const usual = isPale(b.tint) ? PALE_GLOW_ALPHA : GLOW_ALPHA;
+        glow.alpha = fade * (warning ? seen * (1 + (usual - 1) * lit) : usual);
         glow.x = b.x;
         glow.y = b.y;
-        glow.scaleX = glow.scaleY = (b.radius * GLOW_SCALE + GLOW_PAD) / GLOW_R;
-        glow.tint = b.tint;
+        glow.scaleX = glow.scaleY = (b.radius * (warning ? b.warnReach + (GLOW_SCALE - b.warnReach) * lit : GLOW_SCALE) + GLOW_PAD) / GLOW_R;
+        glow.tint = warning ? mix(b.warnTint, b.tint, lit) : b.tint;
       }
       const look = lookOf(b);
       const stamp = look && ORB_LOOKS.has(look) ? (own ? ((b.hold > 0 && stamps.saved.get(look)) || stamps.own.get(look)) : stamps.enemy.get(look)) : undefined;
@@ -92,11 +102,11 @@ export class BulletView {
         p.texture = stamp;
         p.rotation = turn === 'facing' ? Math.atan2(b.vy, b.vx) - Math.PI / 2 : b.age * turn;
         // The player's own are painted see-through.
-        p.alpha = 1;
+        p.alpha = b.arming > 0 ? strength : 1;
       } else {
         p.texture = stamps.plain[this.bullet];
         p.rotation = 0;
-        p.alpha = fade * (!own ? 1 : b.drainOnly ? DRAIN_ONLY_ALPHA : PLAYER_SHOT_ALPHA);
+        p.alpha = fade * (b.arming > 0 ? strength : !own ? 1 : b.drainOnly ? DRAIN_ONLY_ALPHA : PLAYER_SHOT_ALPHA);
       }
     }
     shown.end();

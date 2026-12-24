@@ -122,7 +122,7 @@ function paint(g: Graphics, x: number, y: number, look: ShotLook, owner: Owner):
       // A dark body with a lighter spot going round it: a bouncing bullet spins as it flies.
       g.circle(x, y, R).fill({ color: shade(TINT, SPIN_BODY), alpha });
       g.circle(x + R * SPOT_AT, y, R * SPOT_R).fill({ color: TINT, alpha: alpha * SPOT_ALPHA });
-    } else if (look !== 'comet') {
+    } else if (look !== 'comet' && look !== 'plain') {
       g.circle(x, y, R).fill(body);
       ROUND_MARKS[look](markAt(g, x, y, MARK_SHADE));
     }

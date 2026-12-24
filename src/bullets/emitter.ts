@@ -20,6 +20,8 @@ export interface ChildStyle {
   freq?: number;
   /** Ticks it stays put first. */
   hold?: number;
+  /** At the edge of the screen it becomes a laser to `short` px from where the first of its parents was fired. */
+  beam?: { tint: number; short: number };
   look?: ShotLook;
   /** Children can fire bullets of their own (keep nesting shallow: counts multiply). */
   emit?: EmitterSpec;
@@ -44,6 +46,8 @@ export interface EmitterSpec {
   times: number;
   turn?: number;
   spread?: number;
+  /** Aims this far beside the player instead (px), asked anew for each volley. */
+  beside?: () => { x: number; y: number };
   child: ChildStyle;
   /** Remove the parent after its last volley, like a mine popping. */
   popAfter?: boolean;
@@ -87,8 +91,9 @@ function volley(b: Bullet, spec: EmitterSpec, pool: BulletPool, target: { x: num
   }
   const n = Math.max(1, spec.count);
   if (spec.shape === 'aimed' || spec.shape === 'forward') {
+    const off = spec.beside?.() ?? { x: 0, y: 0 };
     const aim =
-      spec.shape === 'aimed' ? Math.atan2(target.y - b.y, target.x - b.x) : Math.atan2(b.vy, b.vx);
+      spec.shape === 'aimed' ? Math.atan2(target.y + off.y - b.y, target.x + off.x - b.x) : Math.atan2(b.vy, b.vx);
     const spread = spec.spread ?? 0;
     for (let i = 0; i < n; i++) {
       const t = n === 1 ? 0 : i / (n - 1) - 0.5;
@@ -119,6 +124,13 @@ function spawnChild(parent: Bullet, c: ChildStyle, angle: number, pool: BulletPo
   b.freq = c.freq ?? 0;
   b.hold = c.hold ?? 0;
   b.look = c.look ?? null;
+  b.anchorX = parent.anchorX;
+  b.anchorY = parent.anchorY;
+  if (c.beam) {
+    b.beamPace = pool.laserPace;
+    b.beamTint = c.beam.tint;
+    b.beamShort = c.beam.short;
+  }
   b.power = c.power ?? parent.power;
   b.faction = parent.faction;
   if (parent.reflected) pool.markReflected(b);

@@ -12,7 +12,7 @@ drains a shield, and the shield sends something back:
 | Leverage | double red ring | your shot, aimed back at you, 1.8× bigger and 20% faster |
 | Blitz | dashed blue ring | nothing, until it has stored its threshold (12 by default, set per enemy); then one ring of 12 per 4 damage of threshold (3 at 12), in quick succession, built from the shot that set it off. Its size is rounded up to a whole number of bursts, so the hit that empties it always sets off a final one |
 | Granularity | thick, slowly breathing yellow ring | 5 slow bullets fanned at you, for every shot |
-| Resilience | green ring; inner ring pulses while healing | your shot, like Plain; heals 15%/s after 1 s without being hit, and enemies within 110 px (joined to it by a green line) 5%/s after the same wait; a boss heals only itself |
+| Resilience | green ring; inner ring pulses while healing | your shot, like Plain; heals 15%/s after 1 s without being hit, and enemies within 110 px (joined to it by a green line) 5%/s after the same wait; a boss heals only itself, 2%/s after 2 s |
 | Disruption | solid orange ring; the bottom of the screen glows orange while one is out | your shot carries on upward, 20% slower than other echoes, off the top, and comes back in from the bottom; before that, one that leaves by a side comes back in from the other, once |
 | Synergy | violet ring with a pulsing outer ring | your shot, like Plain; enemies within 110 px, tethered to it, take only 25% damage while it lives |
 
@@ -84,7 +84,7 @@ The page opens on the **main menu** (arrows and Z, mouse or touch):
 In a **run**: choose 1 of 3 weapons (Ping, Broadcast and Chaser on your first run, random after), then play the intro, three
 of the seven departments (random each run) and the final boss. Waves are random, mostly a swarm with or without a squad, and about 1 in 5 only squads, two of them or one with a random weapon's attack on top of its own (`src/enemies/weaponPatterns.ts`) (never with Synergy or Alignment as the main shield, which need a swarm): Procurement is
 difficulty 2 on the 1–7 scale and each department one more than the level before, but the first two waves of the run and each wave that introduces a shield are one easier (`WAVE_DIFFICULTY` in `src/run/run.ts`; the harder difficulties add to it), and a level's waves use only shields introduced so far. A run is paced for 20 to 25 minutes: every wave of a section has the same total shield, whatever enemies it draws (but Resilience and Synergy shields are 15% smaller, for the healing and the protection), and leftovers fly off after 30 to 45 seconds (`PACE` in `src/stage/levels.ts`; the bosses' bars are in `src/stage/bosses.ts`). Each level ends in a boss, on its own: a department's wears
-its featured shield, and each fight draws three of its signature moves at random, one for each shield bar. After each section (not in the boss), choose one
+its featured shield, and each fight draws three of its signature moves at random, one for each shield bar. It can't be hurt for the first 5 seconds of each bar, while the move gets going. After each section (not in the boss), choose one
 of three cards: a weapon (a new one, up to 3, or a level up,
 +20% damage, up to level 3, for one you carry), or a game upgrade:
 
@@ -115,7 +115,7 @@ difficulty (1–7) and the special shields allowed (none = all Plain). Either ca
 
 To preview bosses, open `?boss=all` (every one in turn) or `?boss=legal` (a department, `intro` for Procurement or `boss` for the
 Director); add a move, `?boss=legal&move=fine-print`, to see only that one, and `&level=3` (1 to 5) to see it at that
-level. Only four of Finance's have levels so far, Profit Margin, Compound Interest, Clawback Provision and Cost Containment: `?boss=finance&move=profit-margin&level=5`.
+level. Only Finance's have levels so far, and Sustainability's Carbon Footprint and Biophilic Design: `?boss=finance&move=profit-margin&level=5`.
 
 To start a run at a later level, open `?level=4` (2 to 5, the Director): you get random cards for the levels before it, all but the
 last, which you choose, and a life for each boss. Add `&cards=multitasking,stronglyWorded` to be sure to have those upgrades (ids in `run.ts`).
