@@ -183,12 +183,15 @@ export function healNearby(enemies: readonly Enemy[]): void {
   }
 }
 
+/** How long a boss can't be hurt at the start of each shield bar (5 seconds): its attacks take a while to get going. */
+export const INVULNERABLE_TICKS = 300;
+
 /**
  * Called when the shield reaches 0. Moves to the next phase if there is one
- * (refilled, locked briefly so the change is readable) and returns true;
+ * (refilled, and locked for `lockTicks`) and returns true;
  * returns false when the enemy is destroyed.
  */
-export function advancePhase(e: Enemy, lockTicks = 75): boolean {
+export function advancePhase(e: Enemy, lockTicks = INVULNERABLE_TICKS): boolean {
   if (e.phase + 1 >= e.phases.length) return false;
   e.phase++;
   const p = e.phases[e.phase];

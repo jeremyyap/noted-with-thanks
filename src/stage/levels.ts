@@ -37,8 +37,8 @@ export const PACE: readonly Pace[] = [
 /** Sections of waves in each level, before its boss. */
 const SECTIONS = 3;
 
-/** Seconds on the clock for each level's boss, by place in the run: only for the speed bonus, as bosses never leave. */
-const BOSS_CLOCK = [45, 60, 70, 80, 90];
+/** Seconds on the clock for each level's boss, by place in the run, 15 of them for when it can't be hurt: only for the speed bonus, as bosses never leave. */
+const BOSS_CLOCK = [60, 75, 85, 95, 105];
 
 /** The same in ticks. Waiting a boss out earns no speed bonus. */
 const bossClock = (run: Run) => (run.secret?.waitOut ? 0 : BOSS_CLOCK[run.at] * 60);

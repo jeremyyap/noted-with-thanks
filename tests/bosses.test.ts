@@ -545,6 +545,34 @@ describe('how long a run lasts', () => {
   });
 });
 
+describe('the start of each shield bar', () => {
+  it('has the boss unhurt for 5 seconds, and sending no pushback', () => {
+    const pool = new BulletPool(100);
+    const ctx = { pool, rng: new Rng(1), target: { x: W / 2, y: H - 80 } };
+    const e = spawnBoss(arena().a, 'legal', ['legal', 'hr', 'comms']);
+    const shoot = () => {
+      const b = pool.alloc()!;
+      applySpec(b, SHOTS.ping.spec, -Math.PI / 2);
+      b.faction = 'player';
+      launchShot(b, SHOTS.ping);
+      hitShield(e.shield, b, 200, 100, ctx);
+    };
+    for (let bar = 0; bar < 3; bar++) {
+      if (bar > 0) advancePhase(e);
+      for (let t = 0; t < 300; t++) {
+        shoot();
+        tickShield(e.shield, 200, 100, ctx);
+      }
+      expect(e.shield.value).toBe(e.shield.max);
+      expect(pool.count).toBe(0);
+      shoot();
+      expect(e.shield.value).toBeLessThan(e.shield.max);
+      expect(pool.count).toBe(1);
+      pool.clear();
+    }
+  });
+});
+
 describe('previewing bosses', () => {
   it('?boss= shows one boss or all of them, and &move= a single move', () => {
     expect(bossGalleryFromUrl('?boss=all')!.bosses).toHaveLength(LEVELS.length);

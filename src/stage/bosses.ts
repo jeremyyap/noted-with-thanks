@@ -2,7 +2,7 @@ import { W } from '../config';
 import type { Rng } from '../core/rng';
 import type { ScriptGen } from '../core/script';
 import { BOSS_MOVES, MAX_LEVEL, type BossMove } from '../enemies/bossMoves';
-import { byPhase, createEnemy, type Enemy, type Path } from '../enemies/enemy';
+import { byPhase, createEnemy, INVULNERABLE_TICKS, type Enemy, type Path } from '../enemies/enemy';
 import { DEPARTMENTS, FEATURED, levelName, type Department, type LevelId, type Run } from '../run/run';
 import { MODES } from '../run/modes';
 import type { Regen, ShieldId } from '../shields/shields';
@@ -70,19 +70,19 @@ export function spawnBoss(
   plain: ShieldId = 'plain',
   level = 1,
 ): Enemy {
-  return a.spawn(
-    createEnemy({
-      kind: 'boss',
-      radius: 46,
-      regen: HEALING,
-      score: id === 'boss' ? 10000 : 5000,
-      move: byPhase(moves.map((m) => m.path?.(a, level) ?? sway)),
-      phases: moves.map((m, i) => {
-        const shield = barShield(id, i, departments, plain);
-        return { shield, max: barSize(shield, id, i, at), pattern: m.pattern(a, level) };
-      }),
+  const boss = createEnemy({
+    kind: 'boss',
+    radius: 46,
+    regen: HEALING,
+    score: id === 'boss' ? 10000 : 5000,
+    move: byPhase(moves.map((m) => m.path?.(a, level) ?? sway)),
+    phases: moves.map((m, i) => {
+      const shield = barShield(id, i, departments, plain);
+      return { shield, max: barSize(shield, id, i, at), pattern: m.pattern(a, level) };
     }),
-  );
+  });
+  boss.shield.locked = INVULNERABLE_TICKS;
+  return a.spawn(boss);
 }
 
 // ------------------------------------------------------------------ preview
