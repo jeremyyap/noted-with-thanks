@@ -551,10 +551,11 @@ const biophilicDesign = (a: Arena, level: number): Pattern => {
   })(a, 240, 400));
 };
 
-/** The two hoses: how fast they spray, how often (ticks: too close together to get through), how far each is from the middle of the cone (radians), and how far that swings either side of straight down, and how long it takes there and back (ticks). */
-const HOSE_SPEED = 3.6;
-const HOSE_EVERY = 7;
-const HOSE_CONE = 0.4;
+/** Hoses all round the boss, with you between two of them: how many, how fast they spray, and how often (ticks: too close together to get through). */
+const HOSES = 8;
+const HOSE_SPEED = 4.8;
+const HOSE_EVERY = 6;
+/** How far the two either side of you swing from straight down (radians), and how long that takes there and back (ticks). */
 const HOSE_REACH = 0.45;
 const HOSE_PERIOD = 540;
 /** The cone starts with you in the middle, and takes this long to swing on its own (ticks). */
@@ -562,9 +563,9 @@ const HOSE_CATCH = 180;
 
 /** Lines of dirt: how often they come (ticks), how many, how far apart (radians), how far out their bullets stop (px), and the share of their speed those lose in a tick. */
 const DIRT_EVERY = 270;
-const DIRT_LINES = 3;
+const DIRT_LINES = 2;
 const DIRT_SPREAD = 0.62;
-const DIRT_STOPS = [140, 220, 300, 380, 460];
+const DIRT_STOPS = [160, 250, 340, 430];
 const DIRT_BRAKE = 0.02;
 /** The spray doesn't stick until they have nearly stopped (ticks), so that you see the lines first. */
 const DIRT_SETTLES = 110;
@@ -573,8 +574,8 @@ const DIRT_LASTS = 900;
 const PAINT_FUSE = 60;
 
 /**
- * The boss shoots out lines of golden dirt that slow down and stop, and two hoses spray green either side
- * of you, in a cone that swings from side to side with you in it. Whatever dirt the spray touches turns green and swells, and a moment later it bursts into
+ * The boss shoots out lines of golden dirt that slow down and stop, and hoses spray green all round. You are
+ * in the cone between two of them, which swings from side to side. Whatever dirt the spray touches turns green and swells, and a moment later it bursts into
  * small green bullets.
  */
 const greenwashing = (a: Arena): Pattern =>
@@ -600,7 +601,7 @@ const greenwashing = (a: Arena): Pattern =>
       }
       if (t % HOSE_EVERY === 0) {
         const cone = DOWN + aside * Math.max(0, 1 - t / HOSE_CATCH) + swing * HOSE_REACH * Math.sin((t / HOSE_PERIOD) * TAU);
-        for (const side of [-1, 1]) fire(a, e.x, e.y, cone + side * HOSE_CONE, HOSE_SPEED, { radius: 8, look: 'drop', tint: main });
+        for (let i = 0; i < HOSES; i++) fire(a, e.x, e.y, cone + ((i + 0.5) / HOSES) * TAU, HOSE_SPEED, { radius: 8, look: 'drop', tint: main });
       }
       const spray = a.pool.active.slice(0, a.pool.count).filter((b) => b.faction === 'enemy' && b.look === 'drop');
       dirt = dirt.filter((d) => {
