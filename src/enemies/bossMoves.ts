@@ -549,7 +549,7 @@ const biophilicDesign = (a: Arena, level: number): Pattern => {
 };
 
 /** The hose sprays this fast, swings this far either side of straight down (radians), and takes this long there and back (ticks). */
-const HOSE_SPEED = 2.4;
+const HOSE_SPEED = 3.6;
 const HOSE_REACH = 0.85;
 const HOSE_PERIOD = 420;
 /** It splutters: so long on, then so long off (ticks), which leaves gaps to get through. */
@@ -574,7 +574,7 @@ const PAINT_FUSE = 60;
  */
 const greenwashing = (a: Arena): Pattern =>
   function* (e) {
-    const { main, second, third } = sustainability;
+    const { main, third } = sustainability;
     const swing = a.rng.next() < 0.5 ? -1 : 1;
     /** The dirt on the screen, and when it bursts, once it has been painted. */
     let dirt: { b: Bullet; bursts: number }[] = [];
@@ -594,9 +594,7 @@ const greenwashing = (a: Arena): Pattern =>
       }
       const ang = DOWN + swing * HOSE_REACH * Math.sin((t / HOSE_PERIOD) * TAU);
       const on = t % (HOSE_ON + HOSE_OFF);
-      // Each squirt starts with a drop of clean water.
-      if (on === 0) fire(a, e.x, e.y, ang, HOSE_SPEED, { radius: BIG, look: 'drop', tint: second });
-      else if (on < HOSE_ON && on % 4 === 0) fire(a, e.x, e.y, ang + a.rng.range(-0.03, 0.03), HOSE_SPEED, { radius: a.rng.range(6, 9), look: 'plain', tint: main });
+      if (on < HOSE_ON && on % 8 === 0) fire(a, e.x, e.y, ang + a.rng.range(-0.03, 0.03), HOSE_SPEED, { radius: a.rng.range(7, 9), look: 'drop', tint: main });
       const spray = a.pool.active.slice(0, a.pool.count).filter((b) => b.faction === 'enemy' && b.motion === 'straight' && b.tint === main);
       dirt = dirt.filter((d) => {
         const { b } = d;

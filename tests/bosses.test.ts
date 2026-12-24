@@ -107,7 +107,9 @@ describe('boss moves', () => {
     expect(last).toBeGreaterThan(800);
     // White is for its pushback, and cream is too close to it.
     expect([...colours].some(isPale)).toBe(false);
-    expect(colours).toEqual(new Set(Object.values(SCHEMES[id])));
+    // Greenwashing is all green and gold.
+    const { second, ...rest } = SCHEMES[id];
+    expect(colours).toEqual(new Set(Object.values(m.name === 'greenwashing' ? rest : { second, ...rest })));
   });
 });
 
