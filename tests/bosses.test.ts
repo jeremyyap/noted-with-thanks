@@ -534,7 +534,7 @@ describe('how long a run lasts', () => {
     const totals = [boss('intro'), boss('legal', 1), boss('legal', 2), boss('legal', 3), boss('boss')].map(totalShield);
     expect(totals).toEqual([270, 555, 660, 840, 1005]);
     expect(totalShield(boss('sustainability', 1))).toBe(333);
-    expect(boss('sustainability', 1).shield.regenScale).toBeCloseTo(1 / 3);
+    expect(boss('sustainability', 1).shield.regenScale).toBeCloseTo(1 / 6);
   });
 });
 

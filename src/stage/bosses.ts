@@ -21,11 +21,11 @@ const PROCUREMENT_BARS = [80, 90, 100];
 const DEPARTMENT_BARS = [185, 220, 280];
 const DIRECTOR_BAR = 335;
 /**
- * A Resilience bar is smaller and heals at a third of the usual speed: it heals by a share
+ * A Resilience bar is smaller and heals at a sixth of the usual speed: it heals by a share
  * of its whole, which on a boss is more than some weapons can drain.
  */
 const HEALING_BAR = 0.6;
-const HEALING_SPEED = 1 / 3;
+const HEALING_SPEED = 1 / 6;
 
 /** Three different moves of this boss, in random order. */
 export function pickMoves(r: Rng, id: LevelId): BossMove[] {
