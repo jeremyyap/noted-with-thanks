@@ -246,6 +246,9 @@ const CIRCLE = 10;
 const CIRCLE_PERIOD = 360;
 const smallCircle = (): Path => (t) => [W / 2 + CIRCLE * Math.sin((t / CIRCLE_PERIOD) * TAU), 130 - CIRCLE * Math.cos((t / CIRCLE_PERIOD) * TAU)];
 
+/** The boss stays where it is. */
+const still = (): Path => () => [W / 2, 130];
+
 /** A ring of money from off the screen, `n` bullets, that closes in slowly and evenly on where the boss will be when it gets there. */
 const claw = (a: Arena, e: Enemy, n: number, speed: number, from: number, st: (i: number) => ShotStyle): void => {
   const life = (CLAW_FROM - CLAW_TO) / speed;
@@ -480,6 +483,8 @@ const carbonFootprint = (a: Arena, level: number): Pattern => {
 const WASTE_BRAKE = 0.03;
 const REDUCE_TICKS = 85;
 const REUSE_TICKS = 60;
+/** Where lasers to and from the boss end: at its shield (px from its middle). */
+const BOSS_EDGE = 50;
 /** How far from you they may aim (px). */
 const REUSE_NEAR = 80;
 /** The speed with which it goes this far (px) in so long. */
@@ -498,10 +503,10 @@ const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
     const [ang, far] = [a.rng.range(0, TAU), REUSE_NEAR * Math.sqrt(a.rng.next())];
     return { x: Math.cos(ang) * far, y: Math.sin(ang) * far };
   };
-  const still = { motion: 'brake', accel: WASTE_BRAKE } as const;
-  const leaf: ChildStyle = { speed: byLevel(level, 2.6, 3.3, 3.3, 3.5, 3.5), radius: 9, tint: sustainability.main, look: 'leaf', beam: sustainability.third };
+  const slowing = { motion: 'brake', accel: WASTE_BRAKE } as const;
+  const leaf: ChildStyle = { speed: byLevel(level, 2.6, 3.3, 3.3, 3.5, 3.5), radius: 9, tint: sustainability.main, look: 'leaf', beam: { tint: sustainability.third, short: BOSS_EDGE } };
   const piece: ChildStyle = {
-    ...still,
+    ...slowing,
     speed: thrown(180, REUSE_TICKS),
     radius: 9,
     tint: sustainability.main,
@@ -511,7 +516,7 @@ const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
   const pieces = byLevel(level, 3, 4, 4, 5, 5);
   const throwOut = repeat((_, e) =>
     void fire(a, e.x, e.y, DOWN + a.rng.range(-1, 1), thrown(170, REDUCE_TICKS), {
-      ...still,
+      ...slowing,
       radius: 20,
       tint: sustainability.second,
       look: 'drop',
@@ -522,7 +527,7 @@ const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
   if (level !== 3 && level < 5) return throwOut;
   return together(throwOut, repeat((_, e) => {
     const aim = angleTo(a, e);
-    for (const off of [-0.35, 0, 0.35]) fireLaser(a.pool, e.x, e.y, aim + off, sustainability.third, LASER_WARNING + LASER_FADE);
+    for (const off of [-0.35, 0, 0.35]) fireLaser(a.pool, e.x + Math.cos(aim + off) * BOSS_EDGE, e.y + Math.sin(aim + off) * BOSS_EDGE, aim + off, sustainability.third, LASER_WARNING + LASER_FADE);
   })(a, byLevel(level, 150, 150, 150, 125, 125), 400));
 };
 
@@ -957,7 +962,7 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
   ]),
   sustainability: pool('sustainability', [
     ['carbon footprint', carbonFootprint, smallCircle],
-    ['reduce, reuse, recycle', reduceReuseRecycle, smallCircle],
+    ['reduce, reuse, recycle', reduceReuseRecycle, still],
     ['carbon cycle', carbonCycle],
     ['rising tide', risingTide],
     ['return to sender', returnToSender],

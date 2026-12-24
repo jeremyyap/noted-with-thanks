@@ -89,7 +89,7 @@ describe('boss moves', () => {
         colours.add(b.tint);
         for (let c = b.emit?.child; c; c = c.emit?.child) {
           if (c.tint !== undefined) colours.add(c.tint);
-          if (c.beam !== undefined) colours.add(c.beam);
+          if (c.beam) colours.add(c.beam.tint);
         }
         // Lasers show a warning line first, or are placed off the screen as they appear.
         if (b.length > 0 && b.arming === 0) expect(Math.min(b.x, W - b.x, b.y, H - b.y)).toBeLessThan(0);
@@ -251,7 +251,7 @@ describe('Reduce, Reuse, Recycle', () => {
           expect(b.tint).toBe(third);
           expect(canHit(b)).toBe(false);
           expect(b.arming).toBeGreaterThan(55);
-          expect(Math.hypot(b.x - e.x, b.y - e.y)).toBeLessThan(45);
+          expect(Math.abs(Math.hypot(b.x - e.x, b.y - e.y) - 50)).toBeLessThan(1);
           back++;
         }
         if (b.arming > 0) b.arming--;

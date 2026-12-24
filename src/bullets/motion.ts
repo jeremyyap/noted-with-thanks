@@ -196,7 +196,9 @@ export function wrapSides(b: Bullet, width: number): boolean {
 function beamBack(b: Bullet, width: number, height: number): boolean {
   const r = b.radius;
   if (!((b.x < r && b.vx < 0) || (b.x > width - r && b.vx > 0) || (b.y < r && b.vy < 0) || (b.y > height - r && b.vy > 0))) return false;
-  becomeLaser(b, b.anchorX, b.anchorY, b.beamTint, b.beamPace);
+  const [dx, dy] = [b.anchorX - b.x, b.anchorY - b.y];
+  const reach = 1 - b.beamShort / Math.hypot(dx, dy);
+  becomeLaser(b, b.x + dx * reach, b.y + dy * reach, b.beamTint, b.beamPace);
   b.beamPace = 0;
   return true;
 }
