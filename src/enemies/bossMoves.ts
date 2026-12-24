@@ -572,8 +572,8 @@ const SPIN_TICKS = 80;
 const DIRT_EVERY = 270;
 const DIRT_RING = 16;
 const DIRT_RING_STOPS = [220, 380] as const;
-/** How fast the ring goes that doesn't stop. */
-const DIRT_FLIES = 3;
+/** How fast the ring goes that doesn't stop: faster than the others set off, so that it leads. */
+const DIRT_FLIES = 8;
 const DIRT_BRAKE = 0.02;
 /** The spray doesn't stick until they have nearly stopped (ticks), so that you see the lines first. */
 const DIRT_SETTLES = 110;
