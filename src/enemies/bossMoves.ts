@@ -492,7 +492,8 @@ const thrown = (far: number, ticks: number) => (far * WASTE_BRAKE) / (1 - Math.e
  * pieces. The twist at levels 3 and 5: the boss uses what it gets back once more, and throws it at you.
  */
 const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
-  const pieces = byLevel(level, 5, 7, 7, 8, 8);
+  const pieces = byLevel(level, 3, 4, 4, 5, 5);
+  const back = { speed: byLevel(level, 1.2, 1.5, 1.5, 1.6, 1.6), tint: sustainability.third };
   const spot = () => {
     const [ang, far] = [a.rng.range(0, TAU), REUSE_NEAR * Math.sqrt(a.rng.next())];
     return { x: Math.cos(ang) * far, y: Math.sin(ang) * far };
@@ -511,9 +512,10 @@ const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
         popAfter: true,
         child: {
           ...still,
-          speed: thrown(60, REUSE_TICKS),
+          speed: thrown(180, REUSE_TICKS),
           radius: 9,
           tint: sustainability.second,
+          back,
           emit: {
             shape: 'aimed',
             beside: spot,
@@ -521,7 +523,7 @@ const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
             every: REUSE_TICKS,
             times: 1,
             popAfter: true,
-            child: { speed: byLevel(level, 2.6, 3.3, 3.3, 3.5, 3.5), radius: 8, look: 'plain', back: { speed: byLevel(level, 1.2, 1.5, 1.5, 1.6, 1.6), tint: sustainability.third } },
+            child: { speed: byLevel(level, 2.6, 3.3, 3.3, 3.5, 3.5), radius: 8, look: 'plain', back },
           },
         },
       },

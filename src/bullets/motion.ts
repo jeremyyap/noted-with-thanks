@@ -202,6 +202,7 @@ function turnBack(b: Bullet, width: number, height: number): boolean {
   b.maxSpeed = b.backSpeed;
   b.tint = b.backTint;
   b.backSpeed = 0;
+  b.emit = null;
   return true;
 }
 

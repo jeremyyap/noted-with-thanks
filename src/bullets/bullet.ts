@@ -81,7 +81,7 @@ export class Bullet {
   anchorX = 0;
   anchorY = 0;
   returning = false;
-  /** Turns back at the edge of the screen, and flies to its anchor at this speed, in this colour (0 = doesn't). */
+  /** Turns back at the edge of the screen, and flies to its anchor at this speed, in this colour, firing no more (0 = doesn't). */
   backSpeed = 0;
   backTint = 0;
 
