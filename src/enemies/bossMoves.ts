@@ -559,15 +559,18 @@ const HOSE_OFF = 18;
 const DIRT_EVERY = 210;
 const DIRT_LINES = 3;
 const DIRT_SPREAD = 0.62;
-const DIRT_STOPS = [130, 195, 260, 325, 390, 455];
-const DIRT_BRAKE = 0.015;
+const DIRT_STOPS = [140, 220, 300, 380, 460];
+const DIRT_BRAKE = 0.02;
+/** The spray doesn't stick until they have nearly stopped (ticks), so that you see the lines first. */
+const DIRT_SETTLES = 110;
 /** Dirt that no paint has reached goes by itself after this long, and what has been painted explodes after this long (ticks). */
 const DIRT_LASTS = 900;
 const PAINT_FUSE = 60;
 
 /**
  * The boss shoots out lines of golden dirt that slow down and stop, and a hose sprays green from side
- * to side. Whatever dirt the spray touches turns green and swells, and a moment later it bursts.
+ * to side. Whatever dirt green touches turns green too and swells, and a moment later it bursts into
+ * small green bullets, which can set off the dirt around it.
  */
 const greenwashing = (a: Arena): Pattern =>
   function* (e) {
@@ -599,7 +602,7 @@ const greenwashing = (a: Arena): Pattern =>
         const { b } = d;
         // Gone, or swept away and its slot used for something else.
         if (!b.alive || b.motion !== 'brake') return false;
-        if (d.bursts === Infinity && spray.some((s) => Math.hypot(s.x - b.x, s.y - b.y) < s.radius + b.radius)) {
+        if (d.bursts === Infinity && b.age > DIRT_SETTLES && spray.some((s) => Math.hypot(s.x - b.x, s.y - b.y) < s.radius + b.radius)) {
           d.bursts = t + PAINT_FUSE;
           b.tint = main;
           b.life = 0;
@@ -607,7 +610,7 @@ const greenwashing = (a: Arena): Pattern =>
           b.maxRadius = 1.5 * BIG;
         }
         if (t < d.bursts) return true;
-        ring(a, b, 4, 1.7, a.rng.range(0, TAU), { radius: 6.5, look: 'plain', tint: third });
+        ring(a, b, 4, 1.7, a.rng.range(0, TAU), { radius: 6.5, look: 'plain', tint: main });
         a.pool.release(b);
         return false;
       });
