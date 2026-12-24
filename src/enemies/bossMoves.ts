@@ -170,7 +170,7 @@ const WALL_STEP = 0.04;
 const WALL_REACH = 1.35;
 
 /** Walls of coins right across the screen, from the top middle, with one gap, which is somewhere else each time. */
-const coinWalls = (a: Arena): Pattern =>
+const coinWalls = (a: Arena, level: number): Pattern =>
   function* () {
     const from = { x: W / 2, y: -BIG };
     const gap = 156;
@@ -187,7 +187,7 @@ const coinWalls = (a: Arena): Pattern =>
       for (const side of [-1, 1]) {
         for (let t = ang + side * edge; Math.abs(t - DOWN) < WALL_REACH; t += side * WALL_STEP) fire(a, from.x, from.y, t, 1.53, { ...COIN, radius: BIG });
       }
-      yield 140;
+      yield level >= 5 ? 140 : 160;
     }
   };
 
@@ -196,7 +196,8 @@ const coinWalls = (a: Arena): Pattern =>
  * goes up and down like a price as it all comes in from the right. The boss fires coins into
  * it: fans at first, then a spiral, then walls with a gap to get to, and the margin is narrower
  * and moves more. The twist at levels 3 and 5 is that the price sometimes crashes or soars; the
- * margin is a little narrower too, and level 3's spiral denser.
+ * margin is a little narrower too, level 3's spiral denser and level
+ * 5's walls closer together.
  */
 const profitMargin = (a: Arena, level: number): Pattern =>
   together(
