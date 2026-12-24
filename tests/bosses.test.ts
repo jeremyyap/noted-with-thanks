@@ -70,7 +70,7 @@ describe('boss moves', () => {
     expect(orders.size).toBeGreaterThan(2);
   });
 
-  const LEVELLED = (id: LevelId, name: string) => id === 'finance' || ['carbon footprint', 'biophilic design'].includes(name);
+  const LEVELLED = (id: LevelId, name: string) => id === 'finance' || ['carbon footprint', 'biophilic design', 'greenwashing'].includes(name);
   const moves = LEVELS.flatMap((id) => BOSS_MOVES[id].flatMap((m) => (LEVELLED(id, m.name) ? [1, 2, 3, 4, 5] : [1]).map((level) => ({ id, m, level, name: `${m.name}, level ${level}` }))));
   it.each(moves)("$name: keeps firing, in all of its boss's colours and no others, and never on top of you", ({ id, m, level }) => {
     const { a, log } = arena();
@@ -289,6 +289,36 @@ describe('Greenwashing', () => {
       // The dirt they painted has burst into blue drops.
       expect(blue).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('Greenwashing, levels 4 and 5', () => {
+  it.each([4, 5])('level %i: swings 45 degrees either way, with a hose down the middle that has gaps', (level) => {
+    const { a } = arena();
+    const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'greenwashing')!], 'plain', level);
+    const counts = new Set<number>();
+    /** How far round from straight down the middle of your cone is, each time the hoses spray (radians). */
+    const middles: number[] = [];
+    [a.player.x, a.player.y] = [W / 2, 230];
+    for (let t = 0; t < 1500; t++) {
+      const before = a.pool.count;
+      e.t++;
+      e.move(e);
+      e.script!.step();
+      const fresh = a.pool.active.slice(before, a.pool.count).filter((b) => b.look === 'drop' && b.tint === SCHEMES.sustainability.main);
+      if (fresh.length) {
+        counts.add(fresh.length);
+        middles.push(Math.atan2(-fresh[0].vx, fresh[0].vy) - Math.PI / 6);
+        // Keep to the same cone, close to the boss.
+        const at = middles.at(-1)!;
+        [a.player.x, a.player.y] = [e.x - Math.sin(at) * 100, e.y + Math.cos(at) * 100];
+      }
+      for (const b of [...a.pool.active.slice(0, a.pool.count)]) stepBullet(b);
+    }
+    // Six on their own, and twelve between the gaps.
+    expect(counts).toEqual(new Set([6, 12]));
+    expect(Math.max(...middles)).toBeCloseTo(Math.PI / 4, 1);
+    expect(Math.min(...middles)).toBeCloseTo(-Math.PI / 4, 1);
   });
 });
 

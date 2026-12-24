@@ -551,24 +551,26 @@ const biophilicDesign = (a: Arena, level: number): Pattern => {
   })(a, 240, 400));
 };
 
-/** Hoses all round the boss, with you between two of them: how many, how fast they spray, and how often (ticks: too close together to get through). */
-const HOSES = 8;
+/**
+ * Hoses all round the boss, with you in the cone between two of them: how many cones, how fast they
+ * spray, and how often (ticks: too close together to get through). At levels 4 and 5 every cone has one
+ * more hose down its middle, with gaps to cross it by: this many drops and then a gap of this many.
+ */
+const HOSE_CONES = [8, 8, 8, 6, 6] as const;
 const HOSE_SPEED = 4.8;
 const HOSE_EVERY = 6;
-/** How far the two either side of you swing from straight down (radians), and how long that takes there and back (ticks). */
-const HOSE_REACH = 0.45;
-const HOSE_PERIOD = 540;
+const HOSE_DROPS = 8;
+const HOSE_GAP = 5;
+/** How far your cone swings from straight down (radians), and how long that takes there and back (ticks). */
+const HOSE_REACH = [0.45, 0.45, 0.45, Math.PI / 4, Math.PI / 4] as const;
+const HOSE_PERIOD = [540, 540, 540, 720, 720] as const;
 /** The most the wheel of hoses turns in a tick (radians): slow enough to keep up with. */
 const HOSE_TURN = 0.007;
 
-/** At level 1 the dirt is a ring instead: of how many, and how far out it stops, from and to (px). */
+/** Rings of dirt: how often they come (ticks), of how many, how far out they stop, from and to (px), and the share of its speed it loses in a tick. */
+const DIRT_EVERY = 270;
 const DIRT_RING = 16;
 const DIRT_RING_STOPS = [220, 380] as const;
-/** Lines of dirt: how often they come (ticks), how many, how far apart (radians), how far out their bullets stop (px), and the share of their speed those lose in a tick. */
-const DIRT_EVERY = 270;
-const DIRT_LINES = 2;
-const DIRT_SPREAD = 0.62;
-const DIRT_STOPS = [160, 250, 340, 430];
 const DIRT_BRAKE = 0.02;
 /** The spray doesn't stick until they have nearly stopped (ticks), so that you see the lines first. */
 const DIRT_SETTLES = 110;
@@ -577,7 +579,7 @@ const DIRT_LASTS = 900;
 const PAINT_FUSE = 60;
 
 /**
- * The boss shoots out golden dirt, in a ring or in lines, that slows down and stops, and hoses spray
+ * The boss shoots out golden dirt, in rings, that slows down and stops, and hoses spray
  * green all round. Whichever two you are between, they turn until you are under the boss, and swing
  * from side to side. Whatever dirt the spray touches turns green and swells, and a moment later it
  * bursts into small blue drops.
@@ -586,6 +588,8 @@ const greenwashing = (a: Arena, level: number): Pattern =>
   function* (e) {
     const { main, second, third } = sustainability;
     const swing = a.rng.next() < 0.5 ? -1 : 1;
+    const gap = TAU / byLevel(level, ...HOSE_CONES);
+    const split = level >= 4;
     /** The dirt on the screen, and when it bursts, once it has been painted. */
     let dirt: { b: Bullet; bursts: number }[] = [];
     /** One bullet of dirt, which stops this far out. */
@@ -596,39 +600,37 @@ const greenwashing = (a: Arena, level: number): Pattern =>
       dirt = dirt.filter((d) => d.b !== b);
       dirt.push({ b, bursts: Infinity });
     };
-    /** How far round from straight down the middle of your gap was, every tick since the hoses started. */
+    /** How far round from straight down the middle of your cone was, every tick since the hoses started. */
     let wheel: number[] = [];
     /** The hoses' spray: the drops that dirt bursts into are blue, and don't paint. */
     const drops = () => a.pool.active.slice(0, a.pool.count).filter((b) => b.faction === 'enemy' && b.look === 'drop' && b.tint === main);
     yield 120;
     for (let t = 0; ; t++) {
       if (t % DIRT_EVERY === 0) {
-        // At level 1 a ring, and otherwise lines.
-        if (level === 1) {
-          const [turned, far] = [a.rng.range(0, TAU), a.rng.range(...DIRT_RING_STOPS)];
-          for (let n = 0; n < DIRT_RING; n++) shoot(turned + (n / DIRT_RING) * TAU, far);
-        } else {
-          const middle = DOWN + a.rng.range(-0.25, 0.25);
-          for (let line = 0; line < DIRT_LINES; line++) {
-            for (const far of DIRT_STOPS) shoot(middle + (line - (DIRT_LINES - 1) / 2) * DIRT_SPREAD, far);
-          }
-        }
+        const [turned, far] = [a.rng.range(0, TAU), a.rng.range(...DIRT_RING_STOPS)];
+        for (let n = 0; n < DIRT_RING; n++) shoot(turned + (n / DIRT_RING) * TAU, far);
       }
       // How far round from straight down you are.
       const you = Math.atan2(e.x - a.player.x, a.player.y - e.y);
       // They have just started, or a bomb or a lost life has cleared the screen: either side of you.
-      if (!drops().length) wheel = [you];
+      // With a hose down the middle, you are in the half further out.
+      if (!drops().length) wheel = [split ? you - (Math.sign(you) || swing) * (gap / 4) : you];
       const now = wheel.length - 1;
       // The drops level with you were sprayed a while ago. If you are between two other hoses than
-      // before, those are the two that matter from now on: all the gaps are the same.
+      // before, those are the two that matter from now on: all the cones are the same.
       const ago = (distance(e, a.player) / (HOSE_SPEED * a.pool.enemyPace)) * e.pace;
-      const gap = TAU / HOSES;
       const moved = Math.round((you - wheel[Math.max(0, now - Math.round(ago))]) / gap) * gap;
       if (moved) wheel = wheel.map((w) => w + moved);
       const at = wheel[now];
-      if (now % HOSE_EVERY === 0) for (let i = 0; i < HOSES; i++) fire(a, e.x, e.y, DOWN + at + (i + 0.5) * gap, HOSE_SPEED, { radius: 8, look: 'drop', tint: main });
-      // It turns until your gap is under the boss, and swings from side to side there.
-      const to = swing * HOSE_REACH * Math.sin((now / HOSE_PERIOD) * TAU);
+      if (now % HOSE_EVERY === 0) {
+        const spray = (ang: number) => {
+          for (let i = 0; i < TAU / gap - 0.5; i++) fire(a, e.x, e.y, DOWN + at + ang + i * gap, HOSE_SPEED, { radius: 8, look: 'drop', tint: main });
+        };
+        spray(gap / 2);
+        if (split && (now / HOSE_EVERY) % (HOSE_DROPS + HOSE_GAP) < HOSE_DROPS) spray(0);
+      }
+      // It turns until your cone is under the boss, and swings from side to side there.
+      const to = swing * byLevel(level, ...HOSE_REACH) * Math.sin((now / byLevel(level, ...HOSE_PERIOD)) * TAU);
       wheel.push(at + Math.max(-HOSE_TURN, Math.min(HOSE_TURN, to - at)));
       const spray = drops();
       dirt = dirt.filter((d) => {
