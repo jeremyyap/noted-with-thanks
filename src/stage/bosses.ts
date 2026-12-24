@@ -5,7 +5,7 @@ import { BOSS_MOVES, MAX_LEVEL, type BossMove } from '../enemies/bossMoves';
 import { byPhase, createEnemy, type Enemy, type Path } from '../enemies/enemy';
 import { DEPARTMENTS, FEATURED, levelName, type Department, type LevelId, type Run } from '../run/run';
 import { MODES } from '../run/modes';
-import type { ShieldId } from '../shields/shields';
+import type { Regen, ShieldId } from '../shields/shields';
 import type { Arena } from './arena';
 
 /**
@@ -21,11 +21,11 @@ const PROCUREMENT_BARS = [80, 90, 100];
 const DEPARTMENT_BARS = [185, 220, 280];
 const DIRECTOR_BAR = 335;
 /**
- * A Resilience bar is smaller and heals 2% a second, not the usual 15%: it heals by a share
- * of its whole, which on a boss is more than some weapons can drain.
+ * A Resilience bar is smaller, waits longer to heal and heals 2% a second, not the usual 15%:
+ * it heals by a share of its whole, which on a boss is more than some weapons can drain.
  */
 const HEALING_BAR = 0.6;
-const HEALING_SPEED = 2 / 15;
+const HEALING: Regen = { delay: 120, perSecond: 0.02 };
 
 /** Three different moves of this boss, in random order. */
 export function pickMoves(r: Rng, id: LevelId): BossMove[] {
@@ -74,7 +74,7 @@ export function spawnBoss(
     createEnemy({
       kind: 'boss',
       radius: 46,
-      regenScale: HEALING_SPEED,
+      regen: HEALING,
       score: id === 'boss' ? 10000 : 5000,
       move: byPhase(moves.map((m) => m.path?.(a, level) ?? sway)),
       phases: moves.map((m, i) => {

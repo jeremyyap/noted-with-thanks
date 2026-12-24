@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import type { Enemy } from '../enemies/enemy';
-import { SHIELDS } from '../shields/shields';
+import { regenOf, SHIELDS } from '../shields/shields';
 import type { Skin } from '../run/skins';
 import { drawCup, drawEnvelope, drawSheet, mix, NEON_LINE, neon } from './shapes';
 
@@ -99,8 +99,7 @@ export class EnemyView {
     } else if (s.type === 'resilience') {
       // Resilience: a ring, plus a pulsing inner ring while it is regenerating.
       ring(r);
-      const regen = SHIELDS.resilience.regen!;
-      if (s.sinceHit > regen.delay && s.value < s.max) healing();
+      if (s.sinceHit > regenOf(s)!.delay && s.value < s.max) healing();
     } else if (s.type === 'synergy') {
       // Synergy: two rings, the outer one slowly pulsing outward.
       ring(r);

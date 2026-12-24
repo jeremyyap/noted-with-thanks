@@ -534,7 +534,13 @@ describe('how long a run lasts', () => {
     const totals = [boss('intro'), boss('legal', 1), boss('legal', 2), boss('legal', 3), boss('boss')].map(totalShield);
     expect(totals).toEqual([270, 555, 660, 840, 1005]);
     expect(totalShield(boss('sustainability', 1))).toBe(333);
-    expect(boss('sustainability', 1).shield.regenScale * SHIELDS.resilience.regen!.perSecond).toBeCloseTo(0.02);
+    const { shield } = boss('sustainability', 1);
+    shield.value = 100;
+    const ctx = { pool: new BulletPool(10), player: { x: 0, y: 0 }, rng: new Rng(1) } as never;
+    for (let t = 0; t < 120; t++) tickShield(shield, 0, 0, ctx);
+    expect(shield.value).toBe(100);
+    for (let t = 0; t < 60; t++) tickShield(shield, 0, 0, ctx);
+    expect(shield.value).toBeCloseTo(100 + 0.02 * shield.max);
   });
 });
 

@@ -2,7 +2,7 @@ import type { Bullet } from '../bullets/bullet';
 import { W } from '../config';
 import { Script, type ScriptGen } from '../core/script';
 import { WHITE } from '../bullets/shots';
-import { BLITZ_THRESHOLD, blitzThreshold, heal, makeShield, RESILIENCE, shieldSize, type Shield, type ShieldId } from '../shields/shields';
+import { BLITZ_THRESHOLD, blitzThreshold, heal, makeShield, RESILIENCE, shieldSize, type Regen, type Shield, type ShieldId } from '../shields/shields';
 
 export type Mover = (e: Enemy) => void;
 
@@ -55,8 +55,8 @@ export interface EnemyOptions {
   kind?: 'grunt' | 'boss';
   phases: Phase[];
   radius?: number;
-  /** Multiplies how fast its Resilience shields regenerate (default 1). */
-  regenScale?: number;
+  /** How its Resilience shields regenerate, if not as usual. */
+  regen?: Regen;
   move: Mover;
   score?: number;
   leaves?: boolean;
@@ -118,7 +118,7 @@ export function createEnemy(o: EnemyOptions): Enemy {
     y: -100,
     t: 0,
     pace: 1,
-    shield: makeShield(first.shield, first.max, o.radius ?? 22, first.burstThreshold, o.regenScale),
+    shield: makeShield(first.shield, first.max, o.radius ?? 22, first.burstThreshold, o.regen),
     phases,
     phase: 0,
     move: o.move,
