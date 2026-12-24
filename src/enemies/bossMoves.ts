@@ -377,20 +377,22 @@ const laserSquare = (a: Arena, tint: number, lit: boolean) => {
 const SQUARE_EDGE = 14;
 const SQUARE_TOP = 215;
 
-/** How long you have to see the outline before its lasers set off, and how long they stay shut (ticks). */
+/** How long the outline shows before the burst, how long after that its lasers set off, and how long they stay shut (ticks). */
+const SQUARE_WARNING = 30;
 const SQUARE_DELAY = 45;
 const SQUARE_SHUT = 8;
 /** At levels 3 and 5, how long before a square shuts the next one starts (ticks). */
-const SQUARE_OVERLAP = 60;
+const SQUARE_OVERLAP = 90;
 /** And how far apart the two are at least (px). */
 const SQUARE_GAP = 60;
 
 /**
- * An outline shows where costs will be contained, and coins burst out of its middle in rings of
- * different speeds, and rings of notes that spiral out both ways. A moment later a huge square of lasers closes in from off the screen, turning
- * as it comes, until it shuts on the outline and vanishes, so you have to get in there first, through
- * what comes out. The outline is smaller at every level. Harder: more coins and notes, and lasers
- * that close in sooner. The twist at levels 3 and 5 is that the next square starts before the last has shut.
+ * An outline shows where costs will be contained. A moment later coins burst out of its middle in
+ * rings of different speeds, with rings of notes that spiral out both ways. Then a huge square of
+ * lasers closes in from off the screen, turning as it comes, until it shuts on the outline and
+ * vanishes, so you have to get in there first, through what comes out. The outline is smaller at
+ * every level. Harder: more coins and notes, and lasers that close in sooner. The twist at levels 3
+ * and 5 is that the next square starts before the last has shut.
  */
 const costContainment = (a: Arena, level: number): Pattern => {
   const half = byLevel(level, 80, 74, 68, 62, 56);
@@ -421,6 +423,8 @@ const costContainment = (a: Arena, level: number): Pattern => {
     }
     last = at;
     const outline = laserSquare(a, finance.third, false);
+    outline.place(at.x, at.y, half);
+    yield SQUARE_WARNING;
     const way = a.rng.next() < 0.5 ? -1 : 1;
     const from = a.rng.range(0, TAU);
     // All at once, fast, then slowing to a drift. The slowest coins are still out of the square well before it shuts.
@@ -434,7 +438,6 @@ const costContainment = (a: Arena, level: number): Pattern => {
       const turned = from + (i / noteDrifts.length / notes) * TAU;
       ring(a, at, notes, drift * 3, turned, { radius: BIG, motion: 'swirl', accel: 0.0125, maxSpeed: drift, amp: i % 2 ? -way * 0.7 : way * 0.7, look: 'longNote', tint: finance.third });
     });
-    outline.place(at.x, at.y, half);
     yield SQUARE_DELAY;
     const lasers = laserSquare(a, finance.main, true);
     // From where all four sides are off the screen, however they are turned. They stop with their inner edges on the outline.
@@ -452,9 +455,9 @@ const costContainment = (a: Arena, level: number): Pattern => {
     lasers.remove(LASER_FADE);
     yield LASER_FADE + 10;
   };
-  const lasts = SQUARE_DELAY + closing + SQUARE_SHUT + LASER_FADE + 10;
+  const lasts = SQUARE_WARNING + SQUARE_DELAY + closing + SQUARE_SHUT + LASER_FADE + 10;
   // One after another, or two in turn, so that each starts before the last has shut.
-  const every = overlap ? SQUARE_DELAY + closing - SQUARE_OVERLAP : lasts;
+  const every = overlap ? SQUARE_WARNING + SQUARE_DELAY + closing - SQUARE_OVERLAP : lasts;
   const inTurns = (first: number, rest: number): Pattern =>
     function* (e) {
       yield first;
