@@ -719,17 +719,20 @@ const carbonCycle = (a: Arena, level: number): Pattern =>
     const every = byLevel(level, ...SWELL_EVERY);
     const half = Math.floor(every / 2);
     const n = byLevel(level, ...SWELL_COUNT);
+    // They all turn the same way, or at levels 3 and 5 every other one the other way.
+    const way = a.rng.next() < 0.5 ? 1 : -1;
+    const between = level === 3 || level === 5 ? -way : way;
     let to = a.rng.next() < 0.5 ? W / 2 - SWELL_ASIDE : W / 2 + SWELL_ASIDE;
     e.sent = { from: e.x, to, at: e.t };
     // Once it has come in from the top, too.
     yield SWELL_START + SWELL_STOP / 2;
     for (let x = 0; ; x = W - x) {
-      tideRing(a, e, SWELL_REACH, SWELL_TICKS, n);
+      tideRing(a, e, SWELL_REACH, SWELL_TICKS, n, way);
       yield SWELL_STOP / 2;
       to = W - to;
       e.sent = { from: e.x, to, at: e.t };
       yield half - SWELL_STOP / 2;
-      tideRing(a, { x, y: H * 0.35 }, SWELL_REACH, SWELL_TICKS, n);
+      tideRing(a, { x, y: H * 0.35 }, SWELL_REACH, SWELL_TICKS, n, between);
       yield every - half;
     }
   }, (b) => {
