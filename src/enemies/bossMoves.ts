@@ -443,9 +443,9 @@ const costContainment = (a: Arena, level: number): Pattern => {
     // From where all four sides are off the screen, however they are turned. They stop with their inner edges on the outline.
     const far = Math.hypot(Math.max(at.x, W - at.x), Math.max(at.y, H - at.y)) + 20;
     const shut = half + LASER_RADIUS;
-    // Sooner, if the boss acts faster.
+    // Fast at first, and slower and slower as they close in. Sooner, if the boss acts faster.
     for (let t = 0; t < closing; t += e.pace) {
-      const left = 1 - t / closing;
+      const left = (1 - t / closing) ** 2;
       lasers.place(at.x, at.y, shut + (far - shut) * left, way * Math.PI * left);
       yield 1;
     }
