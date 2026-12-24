@@ -482,7 +482,7 @@ const carbonFootprint = (a: Arena, level: number): Pattern => {
   const drop = { radius: 20, tint: sustainability.second, look: 'drop' } as const;
   const twist = level === 3 || level >= 5;
   // About halfway to the bottom of the screen.
-  const splits: EmitterSpec = { shape: 'forward', count: 3, spread: 0.7, every: 96, times: 1, popAfter: true, child: { ...drop, radius: 11, speed: DROP_SPEED } };
+  const splits: EmitterSpec = { shape: 'forward', count: 3, spread: 0.7, every: 96, times: 1, popAfter: true, child: { ...drop, radius: 10, speed: 0.8 * DROP_SPEED } };
   return together(
     emissions(a, easy ? 60 : 45, easy ? 96 : 60, easy ? 110 : 140, level >= 4 ? 4 : 1),
     repeat((_, e) => fan(a, e, angleTo(a, e), easy ? 1 : 3, 0.9, DROP_SPEED, { ...drop, ...(twist && { emit: splits }) }))(a, easy ? 90 : 120, 40),
