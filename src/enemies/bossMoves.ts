@@ -561,6 +561,9 @@ const HOSE_PERIOD = 540;
 /** The cone starts with you in the middle, and takes this long to swing on its own (ticks). */
 const HOSE_CATCH = 180;
 
+/** At level 1 the dirt is a ring instead: of how many, and how far out it stops, from and to (px). */
+const DIRT_RING = 16;
+const DIRT_RING_STOPS = [220, 380] as const;
 /** Lines of dirt: how often they come (ticks), how many, how far apart (radians), how far out their bullets stop (px), and the share of their speed those lose in a tick. */
 const DIRT_EVERY = 270;
 const DIRT_LINES = 2;
@@ -574,33 +577,40 @@ const DIRT_LASTS = 900;
 const PAINT_FUSE = 60;
 
 /**
- * The boss shoots out lines of golden dirt that slow down and stop, and hoses spray green all round. You are
+ * The boss shoots out golden dirt, in a ring or in lines, that slows down and stops, and hoses spray green all round. You are
  * in the cone between two of them, which swings from side to side. Whatever dirt the spray touches turns green and swells, and a moment later it bursts into
  * small green bullets.
  */
-const greenwashing = (a: Arena): Pattern =>
+const greenwashing = (a: Arena, level: number): Pattern =>
   function* (e) {
     const { main, third } = sustainability;
     const swing = a.rng.next() < 0.5 ? -1 : 1;
     /** The dirt on the screen, and when it bursts, once it has been painted. */
     let dirt: { b: Bullet; bursts: number }[] = [];
+    /** One bullet of dirt, which stops this far out. */
+    const shoot = (ang: number, far: number) => {
+      const b = fire(a, e.x, e.y, ang, far * DIRT_BRAKE, { motion: 'brake', accel: DIRT_BRAKE, radius: BIG, look: 'plain', tint: third, life: DIRT_LASTS });
+      if (!b) return;
+      // A slot used before: that dirt is gone.
+      dirt = dirt.filter((d) => d.b !== b);
+      dirt.push({ b, bursts: Infinity });
+    };
     yield 90;
     const aside = Math.max(-1, Math.min(1, angleTo(a, e) - DOWN));
     for (let t = 0; ; t++) {
       if (t % DIRT_EVERY === 0) {
-        const middle = DOWN + a.rng.range(-0.25, 0.25);
-        for (let line = 0; line < DIRT_LINES; line++) {
-          for (const far of DIRT_STOPS) {
-            const b = fire(a, e.x, e.y, middle + (line - (DIRT_LINES - 1) / 2) * DIRT_SPREAD, far * DIRT_BRAKE, { motion: 'brake', accel: DIRT_BRAKE, radius: BIG, look: 'plain', tint: third, life: DIRT_LASTS });
-            if (!b) continue;
-            // A slot used before: that dirt is gone.
-            dirt = dirt.filter((d) => d.b !== b);
-            dirt.push({ b, bursts: Infinity });
+        // At level 1 a ring, and otherwise lines.
+        if (level === 1) {
+          const [turned, far] = [a.rng.range(0, TAU), a.rng.range(...DIRT_RING_STOPS)];
+          for (let n = 0; n < DIRT_RING; n++) shoot(turned + (n / DIRT_RING) * TAU, far);
+        } else {
+          const middle = DOWN + a.rng.range(-0.25, 0.25);
+          for (let line = 0; line < DIRT_LINES; line++) {
+            for (const far of DIRT_STOPS) shoot(middle + (line - (DIRT_LINES - 1) / 2) * DIRT_SPREAD, far);
           }
         }
       }
-      if (t % HOSE_EVERY === 0) {
-        const cone = DOWN + aside * Math.max(0, 1 - t / HOSE_CATCH) + swing * HOSE_REACH * Math.sin((t / HOSE_PERIOD) * TAU);
+      const cone = DOWN + aside * Math.max(0, 1 - t / HOSE_CATCH) + swing * HOSE_REACH * Math.sin((t / HOSE_PERIOD) * TAU);
         for (let i = 0; i < HOSES; i++) fire(a, e.x, e.y, cone + ((i + 0.5) / HOSES) * TAU, HOSE_SPEED, { radius: 8, look: 'drop', tint: main });
       }
       const spray = a.pool.active.slice(0, a.pool.count).filter((b) => b.faction === 'enemy' && b.look === 'drop');
