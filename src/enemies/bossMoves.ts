@@ -708,53 +708,6 @@ const carbonCycle = (a: Arena): Pattern =>
     if (!own) b.tint = b.anchorX > 0 ? sustainability.third : sustainability.second;
   });
 
-const SWELL_STEP = 48;
-
-/** The floor swells: shots rise out of it one after another, from one side to the other and back, and sink again. */
-const risingTide = (a: Arena): Pattern => {
-  const leaves = inTurn(sustainability.main, sustainability.main, sustainability.third);
-  return together(
-    function* () {
-      yield 30;
-      for (let n = 0; ; n++) {
-        const shift = n % 2 ? SWELL_STEP / 2 : 0;
-        for (let x = shift; x <= W; x += SWELL_STEP) {
-          fire(a, n % 2 ? W - x : x, H + 12, -DOWN, 1, {
-            radius: BIG,
-            motion: 'tide',
-            phase: -DOWN,
-            amp: a.rng.range(150, 320),
-            freq: Math.PI / SWELL_TICKS,
-            life: SWELL_TICKS,
-            look: 'drop',
-            tint: sustainability.second,
-          });
-          yield 13;
-        }
-      }
-    },
-    repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.7, 1.8, { radius: BIG, look: 'leaf', tint: leaves() }))(a, 110, 90),
-  );
-};
-
-/** Wide fans that fly out past you, stop, and go back to where they were thrown from. */
-const returnToSender = (a: Arena): Pattern =>
-  function* (e) {
-    const letters = inTurn(sustainability.main, sustainability.second, sustainability.main, sustainability.third);
-    yield 40;
-    for (let n = 0; ; n++) {
-      fan(a, e, angleTo(a, e) + (n % 2 ? 0.15 : 0), 9, 2.4, 3.5, {
-        radius: BIG,
-        motion: 'return',
-        accel: 0.0098,
-        maxSpeed: 1.6,
-        look: 'slip',
-        tint: letters(),
-      });
-      yield 95;
-    }
-  };
-
 // ------------------------------------------------------------------ Legal: lasers
 
 const LETTER = 13;
@@ -1121,8 +1074,6 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
     ['biophilic design', biophilicDesign, centred],
     ['greenwashing', greenwashing, stillAtTop],
     ['carbon cycle', carbonCycle],
-    ['rising tide', risingTide],
-    ['return to sender', returnToSender],
   ]),
   legal: pool('legal', [['fine print', finePrint], ['cross-examination', crossExamination], ['closing argument', closingArgument]]),
   hr: pool('hr', [['wellness walk', wellnessWalk], ['bonding session', bondingSession], ['mood swings', moodSwings]]),
