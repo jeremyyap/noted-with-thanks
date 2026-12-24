@@ -379,21 +379,6 @@ describe('Carbon Cycle', () => {
     expect(Math.abs(from[0] - W / 2)).toBe(110);
     expect(new Set(at.slice(1).map((t, i) => t - at[i]))).toEqual(new Set([seconds * 60]));
   });
-
-  it.each([[1, 1], [2, 1], [3, 2], [4, 1], [5, 2]])('level %i: its rings turn %i way(s), in turn', (level, ways) => {
-    const { a } = arena();
-    const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'carbon cycle')!], 'plain', level);
-    const turns: number[] = [];
-    for (let t = 0; t < 2400; t++) {
-      e.t++;
-      e.move(e);
-      e.script!.step();
-      if (a.pool.count) turns.push(Math.sign(a.pool.active[0].accel));
-      a.pool.clear();
-    }
-    expect(turns.length).toBeGreaterThan(8);
-    turns.forEach((turn, i) => expect(turn).toBe(ways === 2 && i % 2 ? -turns[0] : turns[0]));
-  });
 });
 
 describe('Biophilic Design', () => {

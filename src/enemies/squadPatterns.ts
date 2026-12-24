@@ -64,11 +64,12 @@ const TIDE_REACH = 410;
 const TIDE_TICKS = 540;
 const TIDE_TURN = 0.002;
 
-/** Sustainability: a slowly turning ring that swells out to the edges, eases to a stop, and shrinks back to where it came from. One of its bullets goes through where you are, so no corner is safe. Of two enemies, one on each side, each turns its own `way`. */
-export function tideRing(a: Arena, e: Spot, reach = TIDE_REACH, ticks = TIDE_TICKS, n = 20, way = e.x < W / 2 ? 1 : -1): void {
+/** Sustainability: a slowly turning ring that swells out to the edges, eases to a stop, and shrinks back to where it came from. One of its bullets goes through where you are, so no corner is safe. */
+export function tideRing(a: Arena, e: Spot, reach = TIDE_REACH, ticks = TIDE_TICKS, n = 20): void {
   const away = Math.hypot(a.player.x - e.x, a.player.y - e.y);
   if (away < RING_CLEARANCE) return;
-  const turn = way * TIDE_TURN;
+  // One on each side turns each way.
+  const turn = e.x < W / 2 ? TIDE_TURN : -TIDE_TURN;
   // Allows for how far the ring turns before it gets to you.
   const from = angleTo(a, e) - turn * (ticks / Math.PI) * Math.asin(Math.min(1, away / reach));
   for (let i = 0; i < n; i++) {
