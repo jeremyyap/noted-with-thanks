@@ -696,7 +696,7 @@ const SWELL_TICKS = 900 * ENEMY_PACE;
 const SWELL_EVERY = [450, 225, 225, 150, 150] as const;
 /** How many in a ring. */
 const SWELL_COUNT = [20, 20, 20, 16, 16] as const;
-/** At levels 3 and 5 an extra large one sets off with each ring, straight at you, and leaves the screen: its radius and speed. */
+/** At levels 3 and 5 an extra large leaf sets off with each of the boss's rings, straight at you, and leaves the screen: its radius and speed. */
 const SWELL_GIANT = 24;
 const SWELL_GIANT_SPEED = 3;
 
@@ -723,21 +723,18 @@ const carbonCycle = (a: Arena, level: number): Pattern =>
     const every = byLevel(level, ...SWELL_EVERY);
     const half = Math.floor(every / 2);
     const n = byLevel(level, ...SWELL_COUNT);
-    const send = (at: { x: number; y: number }) => {
-      tideRing(a, at, SWELL_REACH, SWELL_TICKS, n);
-      if ((level === 3 || level === 5) && distance(at, a.player) > RING_CLEARANCE) fire(a, at.x, at.y, angleTo(a, at), SWELL_GIANT_SPEED, { radius: SWELL_GIANT });
-    };
     let to = a.rng.next() < 0.5 ? W / 2 - SWELL_ASIDE : W / 2 + SWELL_ASIDE;
     e.sent = { from: e.x, to, at: e.t };
     // Once it has come in from the top, too.
     yield SWELL_START + SWELL_STOP / 2;
     for (let x = 0; ; x = W - x) {
-      send(e);
+      tideRing(a, e, SWELL_REACH, SWELL_TICKS, n);
+      if ((level === 3 || level === 5) && distance(e, a.player) > RING_CLEARANCE) fire(a, e.x, e.y, angleTo(a, e), SWELL_GIANT_SPEED, { radius: SWELL_GIANT });
       yield SWELL_STOP / 2;
       to = W - to;
       e.sent = { from: e.x, to, at: e.t };
       yield half - SWELL_STOP / 2;
-      send({ x, y: H * 0.35 });
+      tideRing(a, { x, y: H * 0.35 }, SWELL_REACH, SWELL_TICKS, n);
       yield every - half;
     }
   }, (b) => {

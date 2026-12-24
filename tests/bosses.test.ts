@@ -380,7 +380,7 @@ describe('Carbon Cycle', () => {
     expect(new Set(at.slice(1).map((t, i) => t - at[i]))).toEqual(new Set([seconds * 60]));
   });
 
-  it.each([[1, 0], [2, 0], [3, 1], [4, 0], [5, 1]])('level %i: %i extra large with each ring, which comes at you and leaves the screen', (level, large) => {
+  it.each([[1, 0], [2, 0], [3, 1], [4, 0], [5, 1]])('level %i: %i extra large with each ring of leaves, which comes at you and leaves the screen', (level, large) => {
     const { a } = arena();
     const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'carbon cycle')!], 'plain', level);
     [a.player.x, a.player.y] = [150, 480];
@@ -394,7 +394,7 @@ describe('Carbon Cycle', () => {
       if (!ring.length) continue;
       rings++;
       const giants = ring.filter((b) => b.radius > 20);
-      expect(giants.length).toBe(large);
+      expect(giants.length).toBe(ring[0].look === 'leaf' ? large : 0);
       for (const b of giants) {
         let nearest = Infinity;
         for (let k = 0; k < 400; k++) {
