@@ -295,6 +295,21 @@ describe('Greenwashing', () => {
   });
 });
 
+describe("Greenwashing's rings of dirt", () => {
+  it.each([[1, 1, 0], [2, 2, 0], [3, 2, 1], [4, 2, 0], [5, 2, 1]])('level %i: %i that stop, and %i that leave the screen', (level, stop, leave) => {
+    const { a } = arena();
+    const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'greenwashing')!], 'plain', level);
+    const gold = () => a.pool.active.slice(0, a.pool.count).filter((b) => b.tint === SCHEMES.sustainability.third);
+    while (!gold().length) {
+      e.t++;
+      e.move(e);
+      e.script!.step();
+    }
+    expect(gold().filter((b) => b.motion === 'brake').length).toBe(16 * stop);
+    expect(gold().filter((b) => b.motion !== 'brake').length).toBe(16 * leave);
+  });
+});
+
 describe('Greenwashing, levels 4 and 5', () => {
   it.each([4, 5])('level %i: turns up to 26 degrees either way, with ten hoses', (level) => {
     const { a } = arena();
