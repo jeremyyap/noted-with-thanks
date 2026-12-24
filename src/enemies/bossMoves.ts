@@ -249,6 +249,9 @@ const smallCircle = (): Path => (t) => [W / 2 + CIRCLE * Math.sin((t / CIRCLE_PE
 /** The boss stays put in the middle of the screen, or at level 1 halfway from there to its usual height. */
 const centred = (_: Arena, level = 1): Path => () => [W / 2, level === 1 ? 225 : H / 2];
 
+/** The boss stays put at the top, in the middle. */
+const stillAtTop = (): Path => () => [W / 2, 130];
+
 /** A ring of money from off the screen, `n` bullets, that closes in slowly and evenly on where the boss will be when it gets there. */
 const claw = (a: Arena, e: Enemy, n: number, speed: number, from: number, st: (i: number) => ShotStyle): void => {
   const life = (CLAW_FROM - CLAW_TO) / speed;
@@ -548,15 +551,17 @@ const biophilicDesign = (a: Arena, level: number): Pattern => {
   })(a, 240, 400));
 };
 
-/** The hose sprays this fast, swings this far either side of straight down (radians), and takes this long there and back (ticks). */
+/** The two hoses: how fast they spray, how often (ticks: too close together to get through), how far each is from the middle of the cone (radians), and how far that swings either side of straight down, and how long it takes there and back (ticks). */
 const HOSE_SPEED = 3.6;
-const HOSE_REACH = 0.85;
-const HOSE_PERIOD = 420;
-/** It splutters: so long on, then so long off (ticks), which leaves gaps to get through. */
-const HOSE_ON = 44;
-const HOSE_OFF = 18;
+const HOSE_EVERY = 7;
+const HOSE_CONE = 0.4;
+const HOSE_REACH = 0.45;
+const HOSE_PERIOD = 540;
+/** The cone starts with you in the middle, and takes this long to swing on its own (ticks). */
+const HOSE_CATCH = 180;
+
 /** Lines of dirt: how often they come (ticks), how many, how far apart (radians), how far out their bullets stop (px), and the share of their speed those lose in a tick. */
-const DIRT_EVERY = 210;
+const DIRT_EVERY = 270;
 const DIRT_LINES = 3;
 const DIRT_SPREAD = 0.62;
 const DIRT_STOPS = [140, 220, 300, 380, 460];
@@ -568,8 +573,8 @@ const DIRT_LASTS = 900;
 const PAINT_FUSE = 60;
 
 /**
- * The boss shoots out lines of golden dirt that slow down and stop, and a hose sprays green from side
- * to side. Whatever dirt the spray touches turns green and swells, and a moment later it bursts into
+ * The boss shoots out lines of golden dirt that slow down and stop, and two hoses spray green either side
+ * of you, in a cone that swings from side to side with you in it. Whatever dirt the spray touches turns green and swells, and a moment later it bursts into
  * small green bullets.
  */
 const greenwashing = (a: Arena): Pattern =>
@@ -579,6 +584,7 @@ const greenwashing = (a: Arena): Pattern =>
     /** The dirt on the screen, and when it bursts, once it has been painted. */
     let dirt: { b: Bullet; bursts: number }[] = [];
     yield 90;
+    const aside = Math.max(-1, Math.min(1, angleTo(a, e) - DOWN));
     for (let t = 0; ; t++) {
       if (t % DIRT_EVERY === 0) {
         const middle = DOWN + a.rng.range(-0.25, 0.25);
@@ -592,9 +598,10 @@ const greenwashing = (a: Arena): Pattern =>
           }
         }
       }
-      const ang = DOWN + swing * HOSE_REACH * Math.sin((t / HOSE_PERIOD) * TAU);
-      const on = t % (HOSE_ON + HOSE_OFF);
-      if (on < HOSE_ON && on % 8 === 0) fire(a, e.x, e.y, ang + a.rng.range(-0.03, 0.03), HOSE_SPEED, { radius: a.rng.range(7, 9), look: 'drop', tint: main });
+      if (t % HOSE_EVERY === 0) {
+        const cone = DOWN + aside * Math.max(0, 1 - t / HOSE_CATCH) + swing * HOSE_REACH * Math.sin((t / HOSE_PERIOD) * TAU);
+        for (const side of [-1, 1]) fire(a, e.x, e.y, cone + side * HOSE_CONE, HOSE_SPEED, { radius: 8, look: 'drop', tint: main });
+      }
       const spray = a.pool.active.slice(0, a.pool.count).filter((b) => b.faction === 'enemy' && b.look === 'drop');
       dirt = dirt.filter((d) => {
         const { b } = d;
@@ -1048,7 +1055,7 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
   sustainability: pool('sustainability', [
     ['carbon footprint', carbonFootprint, smallCircle],
     ['biophilic design', biophilicDesign, centred],
-    ['greenwashing', greenwashing],
+    ['greenwashing', greenwashing, stillAtTop],
     ['carbon cycle', carbonCycle],
     ['rising tide', risingTide],
     ['return to sender', returnToSender],
