@@ -694,15 +694,37 @@ const SWELL_TICKS = 660;
 /** How often a ring sets off (ticks). */
 const SWELL_EVERY = [180, 135, 135, 100, 100] as const;
 
-/** Rings that swell and shrink back, from the boss and from either side in turn. */
+/** How far to either side of the middle the boss goes (px), and how long it stops there for: its ring sets off halfway through (ticks). */
+const SWELL_ASIDE = 110;
+const SWELL_STOP = 60;
+
+/** How long the boss takes to get there: from one side to the other, all the time between two stops. */
+const crossing = (level: number, from: number, to: number) => ((2 * byLevel(level, ...SWELL_EVERY) - SWELL_STOP) * Math.abs(to - from)) / (2 * SWELL_ASIDE);
+
+/** Goes over to where its attack sends it, gently, and stops. */
+const sideToSide = (_: Arena, level = 1): Path => (_t, e) => {
+  if (!e?.sent) return [W / 2, 130];
+  const { from, to, at } = e.sent;
+  const k = Math.min(1, (e.t - at) / Math.max(1, crossing(level, from, to)));
+  return [from + ((to - from) * (1 - Math.cos(k * Math.PI))) / 2, 130];
+};
+
+/** Rings that swell and shrink back, from the boss at one side and then the other, and from either edge in turn. */
 const carbonCycle = (a: Arena, level: number): Pattern =>
   dressed(a, function* (e) {
-    yield 40;
+    const every = byLevel(level, ...SWELL_EVERY);
+    let to = a.rng.next() < 0.5 ? W / 2 - SWELL_ASIDE : W / 2 + SWELL_ASIDE;
+    e.sent = { from: e.x, to, at: e.t };
+    // Once it has come in from the top, too.
+    yield Math.max(140, Math.round(crossing(level, e.x, to)) + SWELL_STOP / 2);
     for (let side = 0; ; side = 1 - side) {
       tideRing(a, e, SWELL_REACH, SWELL_TICKS);
-      yield byLevel(level, ...SWELL_EVERY);
+      yield SWELL_STOP / 2;
+      to = W - to;
+      e.sent = { from: e.x, to, at: e.t };
+      yield every - SWELL_STOP / 2;
       tideRing(a, { x: side * W, y: H * 0.35 }, SWELL_REACH, SWELL_TICKS);
-      yield byLevel(level, ...SWELL_EVERY);
+      yield every;
     }
   }, (b) => {
     // The boss's rings are leaves; water comes from the left, and suns from the right.
@@ -1076,7 +1098,7 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
     ['carbon footprint', carbonFootprint, smallCircle],
     ['biophilic design', biophilicDesign, centred],
     ['greenwashing', greenwashing, stillAtTop],
-    ['carbon cycle', carbonCycle],
+    ['carbon cycle', carbonCycle, sideToSide],
   ]),
   legal: pool('legal', [['fine print', finePrint], ['cross-examination', crossExamination], ['closing argument', closingArgument]]),
   hr: pool('hr', [['wellness walk', wellnessWalk], ['bonding session', bondingSession], ['mood swings', moodSwings]]),

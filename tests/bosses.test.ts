@@ -355,6 +355,32 @@ describe('Greenwashing, levels 4 and 5', () => {
   });
 });
 
+describe('Carbon Cycle', () => {
+  it.each([1, 2, 4])('level %i: the boss stops at one side and then the other to send out its leaves', (level) => {
+    const { a } = arena();
+    const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'carbon cycle')!], 'plain', level);
+    const from: number[] = [];
+    const at: number[] = [];
+    for (let t = 0; t < 2400; t++) {
+      const was = e.x;
+      e.t++;
+      e.move(e);
+      e.script!.step();
+      if (a.pool.active.slice(0, a.pool.count).some((b) => b.look === 'leaf')) {
+        // Standing still as they set off.
+        expect(e.x).toBeCloseTo(was);
+        from.push(Math.round(e.x));
+        at.push(t);
+      }
+      a.pool.clear();
+    }
+    expect(from.length).toBeGreaterThan(5);
+    from.forEach((x, i) => expect(x).toBe(i % 2 ? W - from[0] : from[0]));
+    expect(Math.abs(from[0] - W / 2)).toBe(110);
+    expect(new Set(at.slice(1).map((t, i) => t - at[i])).size).toBe(1);
+  });
+});
+
 describe('Biophilic Design', () => {
   it.each([1, 2])('level %i: splits, flies at you or a spot near you, and becomes a laser from the edge of the screen to the boss', (level) => {
     const { a } = arena();
