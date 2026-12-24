@@ -515,7 +515,7 @@ const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
   };
   const pieces = byLevel(level, 3, 3, 3, 4, 4);
   const throwOut = repeat((_, e) =>
-    void fire(a, e.x, e.y, level === 1 ? DOWN + a.rng.range(-1, 1) : a.rng.range(0, TAU), thrown(170, REDUCE_TICKS), {
+    void fire(a, e.x, e.y, level === 1 ? DOWN + a.rng.range(-1, 1) : a.rng.range(0, TAU), thrown(byLevel(level, 170, 136, 136, 136, 136), REDUCE_TICKS), {
       ...slowing,
       radius: 20,
       tint: sustainability.second,
