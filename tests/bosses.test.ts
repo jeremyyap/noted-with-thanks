@@ -81,6 +81,8 @@ describe('boss moves', () => {
       e.t++;
       e.move(e);
       const before = a.pool.count;
+      // Patches that have shown for a while where something will burst out.
+      const shown = a.pool.active.slice(0, before).filter((b) => b.length === 0 && b.arming === Infinity).map((b) => ({ x: b.x, y: b.y }));
       e.script!.step();
       for (let i = before; i < a.pool.count; i++) {
         const b = a.pool.active[i];
@@ -96,7 +98,7 @@ describe('boss moves', () => {
         else if (b.length > 0) expect(b.arming).toBeGreaterThan(m.name === 'biophilic design' ? 45 : 55);
         // What appears on you is harmless at first.
         else if (b.arming > 0) expect(b.arming).toBeGreaterThan(55);
-        else expect(Math.hypot(b.x - a.player.x, b.y - a.player.y)).toBeGreaterThan(70);
+        else if (!shown.some((p) => p.x === b.x && p.y === b.y)) expect(Math.hypot(b.x - a.player.x, b.y - a.player.y)).toBeGreaterThan(70);
       }
       // Some change colour later.
       if (t % 30 === 0) for (const b of a.pool.active.slice(0, a.pool.count)) colours.add(b.tint);
