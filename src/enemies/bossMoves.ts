@@ -18,7 +18,6 @@ import {
   repeat,
   SMALL,
   sparkingLasers,
-  squareBlock,
   tideRing,
 } from './squadPatterns';
 import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ring, type ShotStyle, type Spot } from './patterns';
@@ -36,8 +35,8 @@ import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ri
  * them: most turn to point the way they fly, and those don't read sideways or upside down.
  *
  * A move has five levels: an easy pattern, a medium one, the medium one with a small twist, a
- * hard one, and the hard one with a small twist. Only Finance's Profit Margin, Compound Interest,
- * Clawback Provision and Cost Containment have them so far: the others play the same at every level.
+ * hard one, and the hard one with a small twist. Only Finance's have them so far: the others play
+ * the same at every level.
  */
 
 type Pattern = (e: Enemy) => ScriptGen;
@@ -79,58 +78,7 @@ const together =
 
 const distance = (p: Spot, q: Spot) => Math.hypot(p.x - q.x, p.y - q.y);
 
-// ------------------------------------------------------------------ Finance: squares, four-way symmetry; and Leverage: small things that get out of hand
-
-const CELL = 96;
-/** From just off the screen, slowly at first, so nothing springs up beside you. */
-const FROM_EDGE = { radius: BIG, motion: 'accel', accel: 0.012, maxSpeed: 1.15 } as const;
-
-/** Rows of cells fall while columns of them, notes and coins in turn, slide in from the left. Each lines up a third of a cell further on, so no cell stays safe. */
-const spreadsheet = (a: Arena): Pattern =>
-  function* () {
-    yield 40;
-    for (let n = a.rng.int(0, 2); ; n++) {
-      const shift = (n % 3) * (CELL / 3);
-      for (let x = shift; x <= W; x += CELL) fire(a, x, -12, DOWN, 0.4, { ...FROM_EDGE, look: 'square' });
-      for (let y = 60 + shift; y <= H; y += CELL) fire(a, -12, y, 0, 0.4, { ...FROM_EDGE, ...(n % 2 ? { look: 'coin', tint: finance.second } : { look: 'note', tint: finance.third }) });
-      yield 84;
-    }
-  };
-
-/** Four shots go out at right angles; each pays out four more, and each of those four more again. */
-const dividends = repeat((a, e) => {
-  const payout = (every: number, child: ChildStyle): EmitterSpec => ({ shape: 'ring', count: 4, every, times: 1, popAfter: true, child });
-  ring(a, e, 4, 1.7, angleTo(a, e), {
-    radius: 15,
-    emit: payout(105, { speed: 1.5, radius: 12, tint: finance.third, emit: payout(70, { speed: 1.6, radius: PART, look: 'coin', tint: finance.second }) }),
-  });
-});
-
-/** How far the four arms swing either way (radians), and how long there and back takes (ticks). */
-const ARM_SWING = 0.5;
-const ARM_PERIOD = 620;
-
-/** Four unbroken arms split the screen into quarters and swing to and fro, while blocks are thrown into yours. */
-const fourQuarters = (a: Arena): Pattern => {
-  const money = inTurn({ look: 'coin', tint: finance.second } as const, { look: 'note', tint: finance.third } as const);
-  let block = money();
-  return together(
-    function* (e) {
-      yield 40;
-      for (let t = 0; ; t += 8) {
-        ring(a, e, 4, 2.4, Math.PI / 4 + ARM_SWING * Math.sin((t / ARM_PERIOD) * TAU), { radius: BIG, look: 'square' });
-        yield 8;
-      }
-    },
-    dressed(a, repeat((_, e) => {
-      block = money();
-      squareBlock(a, e, angleTo(a, e));
-    })(a, 130, 130), (b) => {
-      b.look = block.look;
-      b.tint = block.tint;
-    }),
-  );
-};
+// ------------------------------------------------------------------ Finance: money; and Leverage: small things that get out of hand
 
 /** Between two bullets of a column, and between two columns. Every other column is half of it further out, so no gap runs straight through. */
 const MARKET_GAP = 40;
@@ -915,9 +863,6 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
     ['fountain', bossBurst],
   ]),
   finance: pool('finance', [
-    ['spreadsheet', spreadsheet],
-    ['dividends', (a) => dividends(a, 165, 40)],
-    ['four quarters', fourQuarters],
     ['profit margin', profitMargin, dashAndStop],
     ['compound interest', compoundInterest],
     ['clawback provision', clawbackProvision, smallCircle],
