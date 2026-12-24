@@ -476,7 +476,7 @@ const carbonFootprint = (a: Arena, level: number): Pattern => {
   const twist = level === 3 || level >= 5;
   const aside = inTurn(0, 0.13);
   return together(
-    emissions(a, byLevel(level, 32, 25, 25, 19, 19), byLevel(level, 110, 140, 140, 160, 160), twist ? 4 : 1),
+    emissions(a, byLevel(level, 60, 25, 25, 19, 19), byLevel(level, 110, 140, 140, 160, 160), twist ? 4 : 1),
     repeat((_, e) => fan(a, e, angleTo(a, e), byLevel(level, 1, 3, 3, 3, 3), 0.9, byLevel(level, 2.1, 2.2, 2.2, 2.5, 2.5), { radius: 20, tint: sustainability.second }))(a, byLevel(level, 90, 95, 95, 75, 75), 40),
     repeat((_, e) => ring(a, e, byLevel(level, 14, 18, 18, 24, 24), 1.5, angleTo(a, e) + aside(), { radius: BIG, look: 'leaf' }))(a, byLevel(level, 150, 115, 115, 95, 95), 85),
   );
