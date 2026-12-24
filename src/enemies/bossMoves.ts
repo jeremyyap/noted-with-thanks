@@ -231,7 +231,7 @@ const profitMargin = (a: Arena, level: number): Pattern =>
 /** The height the boss stays at, how long a dash takes and how long it then stops for (ticks), how near the sides it goes, and the shortest dash. */
 const DASH_Y = 130;
 const DASH_TICKS = 30;
-const DASH_REST = 150;
+const DASH_REST = 120;
 const DASH_EDGE = 80;
 const DASH_MIN = 120;
 
