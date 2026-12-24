@@ -229,6 +229,20 @@ describe('Carbon Footprint', () => {
       expect(a.pool.count).toBeGreaterThan(0);
     }
   });
+
+  it('splits each water drop into three smaller ones at levels 3 and 5 only', () => {
+    for (const level of [1, 2, 3, 4, 5]) {
+      const { a, tick } = start(level);
+      const drops = () => a.pool.active.slice(0, a.pool.count).filter((b) => b.look === 'drop');
+      while (!drops().length) tick();
+      const [{ radius }] = drops();
+      const first = drops().length;
+      for (let t = 0; t < 110; t++) tick(false);
+      const twist = level === 3 || level === 5;
+      expect(drops()).toHaveLength(twist ? first * 3 : first);
+      for (const b of drops()) expect(b.radius < radius).toBe(twist);
+    }
+  });
 });
 
 describe('Biophilic Design', () => {

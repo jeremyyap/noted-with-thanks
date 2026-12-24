@@ -465,19 +465,27 @@ const emissions = (a: Arena, every: number, forms: number, stay: number, pieces:
     if (b) b.arming = Math.round(forms / a.pool.enemyPace);
   })(a, every, 60);
 
+/** 100 px a second, at the usual pace. */
+const DROP_SPEED = 2.083;
+
 /**
  * You leave a trail of emissions behind you wherever you go, while the boss sends drops of
  * water at you, and rings of leaves that spiral out, one ring clockwise and the next the other way. Go
  * round in a small circle and you shut yourself in. From level 2 they come faster
- * and stay longer, and there is more to dodge. At levels 4 and 5 they burst too.
+ * and stay longer, and there is more to dodge. At levels 4 and 5 they burst too. The twist at
+ * levels 3 and 5: each drop splits into a fan of smaller ones on its way.
  */
 const carbonFootprint = (a: Arena, level: number): Pattern => {
   const easy = level === 1;
   const aside = inTurn(0, 0.13);
   const way = inTurn(0.8, -0.8);
+  const drop = { radius: 20, tint: sustainability.second, look: 'drop' } as const;
+  const twist = level === 3 || level >= 5;
+  // About halfway to the bottom of the screen.
+  const splits: EmitterSpec = { shape: 'forward', count: 3, spread: 0.7, every: 96, times: 1, popAfter: true, child: { ...drop, radius: 11, speed: DROP_SPEED } };
   return together(
     emissions(a, easy ? 60 : 45, easy ? 96 : 60, easy ? 110 : 140, level >= 4 ? 4 : 1),
-    repeat((_, e) => fan(a, e, angleTo(a, e), easy ? 1 : 3, 0.9, 2.083, { radius: 20, tint: sustainability.second, look: 'drop' }))(a, easy ? 90 : 120, 40),
+    repeat((_, e) => fan(a, e, angleTo(a, e), easy ? 1 : 3, 0.9, DROP_SPEED, { ...drop, ...(twist && { emit: splits }) }))(a, easy ? 90 : 120, 40),
     repeat((_, e) => ring(a, e, easy ? 12 : 16, 1.5, angleTo(a, e) + aside(), { radius: BIG, look: 'leaf', motion: 'swirl', maxSpeed: 1.5, amp: way() }))(a, easy ? 150 : 115, 85),
   );
 };
