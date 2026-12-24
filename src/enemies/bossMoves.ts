@@ -383,7 +383,7 @@ const SQUARE_SHUT = 8;
 
 /**
  * An outline shows where costs will be contained, and coins burst out of its middle in rings of
- * different speeds, with a ring of notes that spiral out. A moment later a huge square of lasers closes in from off the screen, turning
+ * different speeds, with a ring of notes that spiral out both ways. A moment later a huge square of lasers closes in from off the screen, turning
  * as it comes, until it shuts on the outline and vanishes, so you have to get in there first, through
  * what comes out. The outline is smaller at every level. Harder: more coins and notes, and lasers
  * that close in sooner. The twist at levels 3 and 5 is that the lasers turn twice as far.
@@ -410,7 +410,6 @@ const costContainment = (a: Arena, level: number): Pattern =>
         if (away(p) > best) [at, best] = [p, away(p)];
       }
       const outline = laserSquare(a, finance.third, false);
-      // The notes and the lasers turn the same way.
       const way = a.rng.next() < 0.5 ? -1 : 1;
       const from = a.rng.range(0, TAU);
       // All at once, fast, then slowing to a drift. The slowest coins are still out of the square well before it shuts.
@@ -419,7 +418,10 @@ const costContainment = (a: Arena, level: number): Pattern =>
         const turned = from + (i / drifts.length / coins) * TAU;
         ring(a, at, coins, drift * 3, turned, { radius: BIG, motion: 'brake', accel: 0.025, maxSpeed: drift, look: 'coin', tint: finance.second });
       });
-      ring(a, at, notes, 3.25, from, { radius: BIG, motion: 'swirl', accel: 0.025, maxSpeed: 1.1, amp: way * 0.7, look: 'longNote', tint: finance.third });
+      // Every other note winds the other way, so they cross as they go.
+      for (const side of [0, 1]) {
+        ring(a, at, notes / 2, 3.25, from + (side / notes) * TAU, { radius: BIG, motion: 'swirl', accel: 0.025, maxSpeed: 1.1, amp: side ? -0.7 : 0.7, look: 'longNote', tint: finance.third });
+      }
       outline.place(at.x, at.y, half);
       yield SQUARE_DELAY;
       const lasers = laserSquare(a, finance.main, true);
