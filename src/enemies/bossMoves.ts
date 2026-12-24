@@ -559,8 +559,8 @@ const HOSES = [8, 8, 8, 12, 12] as const;
 const HOSE_SPEED = 4.8;
 const HOSE_EVERY = 6;
 /** How far your cone swings from straight down (radians), and how long that takes there and back (ticks). */
-const HOSE_REACH = [0.45, 0.45, 0.45, Math.PI / 4, Math.PI / 4] as const;
-const HOSE_PERIOD = [540, 540, 540, 720, 720] as const;
+const HOSE_REACH = 0.45;
+const HOSE_PERIOD = 540;
 /** The most the wheel of hoses turns in a tick (radians): slow enough to keep up with. */
 const HOSE_TURN = 0.007;
 
@@ -569,7 +569,7 @@ const HOSE_TURN = 0.007;
  * to. How long it waits (ticks), and how far it goes at least (radians).
  */
 const WIND_WAITS = 50;
-const WIND_TURNS = Math.PI / 6;
+const WIND_TURNS = Math.PI / 12;
 
 /** At level 5 the hoses also spin round fast every so often, and end up where they were: how often and for how long (ticks), and how many times round. */
 const SPIN_EVERY = 300;
@@ -598,7 +598,6 @@ const greenwashing = (a: Arena, level: number): Pattern =>
     const { main, second, third } = sustainability;
     const swing = a.rng.next() < 0.5 ? -1 : 1;
     const gap = TAU / byLevel(level, ...HOSES);
-    const reach = byLevel(level, ...HOSE_REACH);
     /** Which way the wind blows your cone, since when, and which way it blew before. */
     let wind = { from: 0, to: 0, since: 0 };
     /** The dirt on the screen, and when it bursts, once it has been painted. */
@@ -640,7 +639,7 @@ const greenwashing = (a: Arena, level: number): Pattern =>
         for (let i = 0; i < byLevel(level, ...HOSES); i++) fire(a, e.x, e.y, DOWN + at + spin + (i + 0.5) * gap, HOSE_SPEED, { radius: 8, look: 'drop', tint: main });
       }
       // It turns until your cone is under the boss, and swings from side to side there, or goes with the wind.
-      let to = swing * reach * Math.sin((now / byLevel(level, ...HOSE_PERIOD)) * TAU);
+      let to = swing * HOSE_REACH * Math.sin((now / HOSE_PERIOD) * TAU);
       if (spun < 1) {
         // The wind waits.
         to = at;
@@ -651,7 +650,7 @@ const greenwashing = (a: Arena, level: number): Pattern =>
         to = wind.from + (wind.to - wind.from) * ease(Math.min(1, (now - wind.since) / takes));
         if (now - wind.since > takes + WIND_WAITS && Math.abs(at - wind.to) < 0.01) {
           let next = wind.to;
-          while (Math.abs(next - wind.to) < WIND_TURNS) next = a.rng.range(-reach, reach);
+          while (Math.abs(next - wind.to) < WIND_TURNS) next = a.rng.range(-HOSE_REACH, HOSE_REACH);
           wind = { from: wind.to, to: next, since: now };
         }
       }
