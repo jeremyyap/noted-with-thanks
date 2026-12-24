@@ -382,16 +382,18 @@ const SQUARE_DELAY = 45;
 const SQUARE_SHUT = 8;
 
 /**
- * An outline shows where costs will be contained, and bullets burst slowly out of its middle in a
- * square that spreads. A moment later a huge square of lasers closes in from off the screen, turning
+ * An outline shows where costs will be contained, and rings of coins burst slowly out of its
+ * middle while notes spiral out. A moment later a huge square of lasers closes in from off the screen, turning
  * as it comes, until it shuts on the outline and vanishes, so you have to get in there first, through
- * what comes out. The outline is smaller at every level. Harder: more and denser bursts, and lasers
+ * what comes out. The outline is smaller at every level. Harder: more rings and more arms to the spiral, and lasers
  * that close in sooner. The twist at levels 3 and 5 is that the lasers turn twice as far.
  */
 const costContainment = (a: Arena, level: number): Pattern =>
   function* () {
     const half = byLevel(level, 80, 74, 68, 62, 56);
     const bursts = byLevel(level, 1, 2, 2, 3, 3);
+    const coins = byLevel(level, 14, 16, 16, 18, 18);
+    const arms = byLevel(level, 1, 2, 2, 3, 3);
     const closing = byLevel(level, 270, 240, 240, 230, 230);
     const turn = level === 3 || level >= 5 ? Math.PI : Math.PI / 2;
     const minX = SQUARE_EDGE + half;
@@ -407,9 +409,20 @@ const costContainment = (a: Arena, level: number): Pattern =>
         if (away(p) > best) [at, best] = [p, away(p)];
       }
       const outline = laserSquare(a, finance.third, false);
+      // The notes and the lasers turn the same way.
+      const way = a.rng.next() < 0.5 ? -1 : 1;
+      const from = a.rng.range(0, TAU);
       const show = (t: number) => {
         outline.place(at.x, at.y, half);
-        if (t % 35 === 0 && t / 35 < bursts) squareBurst(a, at, byLevel(level, 5, 6, 6, 6, 6), (t / 35) % 2);
+        const burst = t / 35;
+        if (Number.isInteger(burst) && burst < bursts) {
+          // Each ring in the gaps of the one before.
+          for (let i = 0; i < coins; i++) fire(a, at.x, at.y, from + ((i + (burst % 2) / 2) / coins) * TAU, 0.3, { radius: BIG, motion: 'accel', accel: 0.012, maxSpeed: 1.5, look: 'coin', tint: finance.second });
+        }
+        const note = t / 7;
+        if (Number.isInteger(note) && note < 14) {
+          for (let i = 0; i < arms; i++) fire(a, at.x, at.y, from + way * note * 0.32 + (i / arms) * TAU, 1.1, { radius: BIG, look: 'note', tint: finance.third });
+        }
       };
       for (let t = 0; t < SQUARE_DELAY; t++) {
         show(t);
@@ -419,7 +432,6 @@ const costContainment = (a: Arena, level: number): Pattern =>
       // From where all four sides are off the screen, however they are turned. They stop with their inner edges on the outline.
       const far = Math.hypot(Math.max(at.x, W - at.x), Math.max(at.y, H - at.y)) + 20;
       const shut = half + LASER_RADIUS;
-      const way = a.rng.next() < 0.5 ? -1 : 1;
       for (let t = 0; t <= closing; t++) {
         const left = 1 - t / closing;
         show(SQUARE_DELAY + t);
@@ -432,19 +444,6 @@ const costContainment = (a: Arena, level: number): Pattern =>
       yield LASER_FADE + 10;
     }
   };
-
-/** Bullets from one point, `n` to each side of a square, that keep its shape as they spread. Every other burst (`odd`) is in between. */
-function squareBurst(a: Arena, at: Spot, n: number, odd: number): void {
-  const st: ShotStyle = odd ? { look: 'square' } : { look: 'coin', tint: finance.second };
-  for (let side = 0; side < 4; side++) {
-    for (let i = 0; i < n; i++) {
-      const [u, v] = [1, ((i + (odd ? 0.5 : 0)) / n) * 2 - 1];
-      const [dx, dy] = [[u, v], [-v, u], [-u, -v], [v, -u]][side];
-      const far = Math.hypot(dx, dy);
-      fire(a, at.x, at.y, Math.atan2(dy, dx), 0.3 * far, { radius: BIG, motion: 'accel', accel: 0.012 * far, maxSpeed: 1.25 * far, ...st });
-    }
-  }
-}
 
 // ------------------------------------------------------------------ Sustainability: bullets that go back where they came from
 
