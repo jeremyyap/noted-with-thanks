@@ -168,13 +168,26 @@ describe('Clawback Provision', () => {
 
 describe('Cost Containment', () => {
   const containment = BOSS_MOVES.finance.find((m) => m.name === 'cost containment')!;
-  /** The lasers of one kind (an outline never arms), as the box they make: middle and half its width. */
-  const box = (a: Arena, outline: boolean) => {
-    const lasers = a.pool.active.slice(0, a.pool.count).filter((b) => b.length > 0 && (b.arming === Infinity) === outline && b.life === 0);
-    if (lasers.length < 4) return null;
-    const xs = lasers.map((b) => b.x);
-    const ys = lasers.map((b) => b.y);
-    return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2, half: (Math.max(...xs) - Math.min(...xs)) / 2 };
+  /** The squares that lasers of one kind (an outline never arms) make: middle and half their width. */
+  const boxes = (a: Arena, outline: boolean) => {
+    const lasers = a.pool.active.slice(0, a.pool.count).filter((b) => b.length > 1 && (b.arming === Infinity) === outline && b.life === 0);
+    const squares: { x: number; y: number; half: number }[] = [];
+    while (lasers.length) {
+      // Each side starts where the one before ends.
+      const sides = [lasers.pop()!];
+      for (;;) {
+        const { x, y } = sides[sides.length - 1];
+        const next = lasers.findIndex((b) => {
+          const v = b.speed();
+          return Math.hypot(b.x - (b.vx / v) * b.length - x, b.y - (b.vy / v) * b.length - y) < 0.01;
+        });
+        if (next < 0) break;
+        sides.push(...lasers.splice(next, 1));
+      }
+      const mean = (k: 'x' | 'y') => sides.reduce((sum, b) => sum + b[k], 0) / 4;
+      if (sides.length === 4) squares.push({ x: mean('x'), y: mean('y'), half: sides[0].length / 2 });
+    }
+    return squares;
   };
 
   it('shuts its lasers on the outline, which is on the screen and smaller at every level', () => {
@@ -182,27 +195,25 @@ describe('Cost Containment', () => {
     for (let level = 1; level <= 5; level++) {
       const { a } = arena(level);
       const e = spawnBoss(a, 'finance', ['finance'], 1, [containment], 'plain', level);
-      let outline: ReturnType<typeof box> = null;
       let shut = 0;
       for (let t = 0; t < 1500; t++) {
         e.t++;
         e.move(e);
-        const before = box(a, true);
+        const before = boxes(a, true);
         e.script!.step();
-        outline = box(a, true) ?? outline;
-        const lasers = box(a, false);
-        if (!before || box(a, true)) continue;
-        // The outline has just gone.
-        shut++;
-        expect(lasers!.x).toBeCloseTo(outline!.x);
-        expect(lasers!.y).toBeCloseTo(outline!.y);
-        expect(lasers!.half - 7).toBeCloseTo(outline!.half);
-        expect(outline!.x - outline!.half).toBeGreaterThan(0);
-        expect(outline!.x + outline!.half).toBeLessThan(W);
-        expect(outline!.y + outline!.half).toBeLessThan(H);
+        const after = boxes(a, true);
+        // An outline goes as its lasers shut on it.
+        const gone = before.length > after.length ? before.filter((o) => !after.some((p) => p.x === o.x && p.y === o.y)) : [];
+        for (const outline of gone) {
+          shut++;
+          expect(boxes(a, false).some((l) => Math.hypot(l.x - outline.x, l.y - outline.y) < 0.1 && Math.abs(l.half - 7 - outline.half) < 0.1)).toBe(true);
+          expect(outline.x - outline.half).toBeGreaterThan(0);
+          expect(outline.x + outline.half).toBeLessThan(W);
+          expect(outline.y + outline.half).toBeLessThan(H);
+          halves[level - 1] = outline.half;
+        }
       }
       expect(shut).toBeGreaterThan(1);
-      halves.push(outline!.half);
     }
     for (let i = 1; i < 5; i++) expect(halves[i]).toBeLessThan(halves[i - 1]);
   });

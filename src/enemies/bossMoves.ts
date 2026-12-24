@@ -380,67 +380,78 @@ const SQUARE_TOP = 215;
 /** How long you have to see the outline before its lasers set off, and how long they stay shut (ticks). */
 const SQUARE_DELAY = 45;
 const SQUARE_SHUT = 8;
+/** At levels 3 and 5, how long before a square shuts the next one starts (ticks). */
+const SQUARE_OVERLAP = 60;
 
 /**
  * An outline shows where costs will be contained, and coins burst out of its middle in rings of
  * different speeds, with a ring of notes that spiral out both ways. A moment later a huge square of lasers closes in from off the screen, turning
  * as it comes, until it shuts on the outline and vanishes, so you have to get in there first, through
  * what comes out. The outline is smaller at every level. Harder: more coins and notes, and lasers
- * that close in sooner. The twist at levels 3 and 5 is that the lasers turn twice as far.
+ * that close in sooner. The twist at levels 3 and 5 is that the next square starts before the last has shut.
  */
-const costContainment = (a: Arena, level: number): Pattern =>
-  function* (e) {
-    const half = byLevel(level, 80, 74, 68, 62, 56);
-    /** Coins come in rings, each with its own speed: how many in each. */
-    const coins = byLevel(level, 5, 5, 5, 7, 7);
-    const drifts = level === 1 ? [0.8, 1.5] : [0.7, 1.15, 1.7];
-    const notes = byLevel(level, 14, 20, 20, 26, 26);
-    const closing = byLevel(level, 270, 240, 240, 230, 230);
-    const turn = level === 3 || level >= 5 ? Math.PI : Math.PI / 2;
-    const minX = SQUARE_EDGE + half;
-    const minY = SQUARE_TOP + half;
-    const [maxX, maxY] = [W - minX, H - SQUARE_EDGE - half];
-    yield 60;
-    for (;;) {
-      // Not round you, or the burst would start on top of you.
-      const away = (p: Spot) => Math.max(Math.abs(p.x - a.player.x), Math.abs(p.y - a.player.y)) - half;
-      let at = { x: 0, y: 0 };
-      for (let i = 0, best = -Infinity; i < 40 && best < 80; i++) {
-        const p = { x: a.rng.range(minX, maxX), y: a.rng.range(minY, maxY) };
-        if (away(p) > best) [at, best] = [p, away(p)];
-      }
-      const outline = laserSquare(a, finance.third, false);
-      const way = a.rng.next() < 0.5 ? -1 : 1;
-      const from = a.rng.range(0, TAU);
-      // All at once, fast, then slowing to a drift. The slowest coins are still out of the square well before it shuts.
-      drifts.forEach((drift, i) => {
-        // Each ring in the gaps of the others.
-        const turned = from + (i / drifts.length / coins) * TAU;
-        ring(a, at, coins, drift * 3, turned, { radius: BIG, motion: 'brake', accel: 0.0125, maxSpeed: drift, look: 'coin', tint: finance.second });
-      });
-      // Every other note winds the other way, so they cross as they go.
-      for (const side of [0, 1]) {
-        ring(a, at, notes / 2, 3.25, from + (side / notes) * TAU, { radius: BIG, motion: 'swirl', accel: 0.0125, maxSpeed: 1.1, amp: side ? -0.7 : 0.7, look: 'longNote', tint: finance.third });
-      }
-      outline.place(at.x, at.y, half);
-      yield SQUARE_DELAY;
-      const lasers = laserSquare(a, finance.main, true);
-      // From where all four sides are off the screen, however they are turned. They stop with their inner edges on the outline.
-      const far = Math.hypot(Math.max(at.x, W - at.x), Math.max(at.y, H - at.y)) + 20;
-      const shut = half + LASER_RADIUS;
-      // Sooner, if the boss acts faster.
-      for (let t = 0; t < closing; t += e.pace) {
-        const left = 1 - t / closing;
-        lasers.place(at.x, at.y, shut + (far - shut) * left, way * turn * left);
-        yield 1;
-      }
-      lasers.place(at.x, at.y, shut);
-      outline.remove(1);
-      yield SQUARE_SHUT;
-      lasers.remove(LASER_FADE);
-      yield LASER_FADE + 10;
+const costContainment = (a: Arena, level: number): Pattern => {
+  const half = byLevel(level, 80, 74, 68, 62, 56);
+  /** Coins come in rings, each with its own speed: how many in each. */
+  const coins = byLevel(level, 5, 5, 5, 7, 7);
+  const drifts = level === 1 ? [0.8, 1.5] : [0.7, 1.15, 1.7];
+  const notes = byLevel(level, 14, 20, 20, 26, 26);
+  const closing = byLevel(level, 270, 240, 240, 230, 230);
+  const minX = SQUARE_EDGE + half;
+  const minY = SQUARE_TOP + half;
+  const [maxX, maxY] = [W - minX, H - SQUARE_EDGE - half];
+  const square: Pattern = function* (e) {
+    // Not round you, or the burst would start on top of you.
+    const away = (p: Spot) => Math.max(Math.abs(p.x - a.player.x), Math.abs(p.y - a.player.y)) - half;
+    let at = { x: 0, y: 0 };
+    for (let i = 0, best = -Infinity; i < 40 && best < 80; i++) {
+      const p = { x: a.rng.range(minX, maxX), y: a.rng.range(minY, maxY) };
+      if (away(p) > best) [at, best] = [p, away(p)];
     }
+    const outline = laserSquare(a, finance.third, false);
+    const way = a.rng.next() < 0.5 ? -1 : 1;
+    const from = a.rng.range(0, TAU);
+    // All at once, fast, then slowing to a drift. The slowest coins are still out of the square well before it shuts.
+    drifts.forEach((drift, i) => {
+      // Each ring in the gaps of the others.
+      const turned = from + (i / drifts.length / coins) * TAU;
+      ring(a, at, coins, drift * 3, turned, { radius: BIG, motion: 'brake', accel: 0.0125, maxSpeed: drift, look: 'coin', tint: finance.second });
+    });
+    // Every other note winds the other way, and those are faster.
+    [0.9, 1.4].forEach((drift, i) => {
+      ring(a, at, notes / 2, drift * 3, from + (i / notes) * TAU, { radius: BIG, motion: 'swirl', accel: 0.0125, maxSpeed: drift, amp: i ? -way * 0.7 : way * 0.7, look: 'longNote', tint: finance.third });
+    });
+    outline.place(at.x, at.y, half);
+    yield SQUARE_DELAY;
+    const lasers = laserSquare(a, finance.main, true);
+    // From where all four sides are off the screen, however they are turned. They stop with their inner edges on the outline.
+    const far = Math.hypot(Math.max(at.x, W - at.x), Math.max(at.y, H - at.y)) + 20;
+    const shut = half + LASER_RADIUS;
+    // Sooner, if the boss acts faster.
+    for (let t = 0; t < closing; t += e.pace) {
+      const left = 1 - t / closing;
+      lasers.place(at.x, at.y, shut + (far - shut) * left, way * Math.PI * left);
+      yield 1;
+    }
+    lasers.place(at.x, at.y, shut);
+    outline.remove(1);
+    yield SQUARE_SHUT;
+    lasers.remove(LASER_FADE);
+    yield LASER_FADE + 10;
   };
+  const lasts = SQUARE_DELAY + closing + SQUARE_SHUT + LASER_FADE + 10;
+  // One after another, or two in turn, so that each starts before the last has shut.
+  const every = level === 3 || level >= 5 ? SQUARE_DELAY + closing - SQUARE_OVERLAP : lasts;
+  const inTurns = (first: number, rest: number): Pattern =>
+    function* (e) {
+      yield first;
+      for (;;) {
+        yield* square(e);
+        if (rest) yield rest;
+      }
+    };
+  return every === lasts ? inTurns(60, 0) : together(inTurns(60, 2 * every - lasts), inTurns(60 + every, 2 * every - lasts));
+};
 
 // ------------------------------------------------------------------ Sustainability: bullets that go back where they came from
 
