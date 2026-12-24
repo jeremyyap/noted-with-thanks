@@ -218,7 +218,7 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     echo: SINGLE,
     look: 'letter',
     // Barely: enough for an enemy that sways, but not for one that dashes. Starts when it is sent.
-    homing: { turnRadius: 1600, dist: 400 },
+    homing: { turnRadius: 3200, dist: 400 },
     // Aimed tightly, the whole wave misses after one sidestep (playtest).
     echoSpread: 0.35,
   },
