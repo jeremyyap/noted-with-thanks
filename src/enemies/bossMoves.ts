@@ -391,15 +391,15 @@ const SQUARE_GAP = 60;
  * rings of different speeds, with rings of notes that spiral out both ways. Then a huge square of
  * lasers closes in from off the screen, turning as it comes, until it shuts on the outline and
  * vanishes, so you have to get in there first, through what comes out. The outline is smaller at
- * every level. Harder: more coins and notes, and lasers that close in sooner. The twist at levels 3
+ * every level. Harder: more rings, and lasers that close in sooner. The twist at levels 3
  * and 5 is that the next square starts before the last has shut.
  */
 const costContainment = (a: Arena, level: number): Pattern => {
   const half = byLevel(level, 80, 74, 68, 62, 56);
   /** Coins and notes come in rings: how many in each, and the speeds the rings slow down to. */
-  const coins = byLevel(level, 5, 7, 7, 9, 9);
+  const coins = 5;
   const coinDrifts = level === 1 ? [0.8, 1.5] : level <= 3 ? [0.7, 1.15, 1.7] : [0.45, 0.7, 1.15, 1.7];
-  const notes = byLevel(level, 7, 9, 9, 11, 11);
+  const notes = 7;
   const noteDrifts = level === 1 ? [1.1] : level <= 3 ? [0.9, 1.4] : [0.6, 0.9, 1.4];
   const closing = byLevel(level, 270, 240, 240, 230, 230);
   const minX = SQUARE_EDGE + half;
