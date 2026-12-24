@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applySpec } from '../src/bullets/bullet';
+import { applySpec, type Bullet } from '../src/bullets/bullet';
 import { stepEmitter } from '../src/bullets/emitter';
 import { bounceEdges, stepBullet, stepReturn } from '../src/bullets/motion';
 import { canHit } from '../src/bullets/laser';
@@ -232,12 +232,13 @@ describe('Carbon Footprint', () => {
 });
 
 describe('Reduce, Reuse, Recycle', () => {
-  it.each([1, 2])('level %i: splits, flies at a spot near you, and becomes a laser from the edge of the screen to the boss', (level) => {
+  it.each([1, 2])('level %i: splits, flies at you or a spot near you, and becomes a laser from the edge of the screen to the boss', (level) => {
     const { a } = arena();
     const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'reduce, reuse, recycle')!], 'plain', level);
     const { main, second, third } = SCHEMES.sustainability;
     const seen: number[] = [];
     let [aimed, back] = [0, 0];
+    const isLeaf = (b: Bullet) => b.look === 'leaf';
     for (let t = 0; t < 1500; t++) {
       e.t++;
       e.move(e);
@@ -262,7 +263,14 @@ describe('Reduce, Reuse, Recycle', () => {
         const before = a.pool.count;
         if (!stepEmitter(b, a.pool, a.player)) continue;
         const c = a.pool.active[before];
-        if (b.tint === main && c) {
+        // At level 1 the middle one of the three.
+        if (level === 1 && c) {
+          const middle = a.pool.active[before + 1];
+          expect(isLeaf(middle)).toBe(true);
+          expect(Math.atan2(middle.vy, middle.vx)).toBeCloseTo(Math.atan2(a.player.y - middle.y, a.player.x - middle.x));
+          aimed++;
+        } else if (b.tint === main && c) {
+          expect(isLeaf(c)).toBe(true);
           // How far from you its line passes.
           expect(Math.abs((a.player.x - c.x) * c.vy - (a.player.y - c.y) * c.vx) / Math.hypot(c.vx, c.vy)).toBeLessThanOrEqual(80);
           aimed++;
@@ -272,8 +280,8 @@ describe('Reduce, Reuse, Recycle', () => {
     }
     expect(seen).toEqual([second, main, third]);
     // All of them, those that burst out past the edge too.
-    expect(aimed).toBe(level === 1 ? 2 : 4);
-    expect(back).toBe(level === 1 ? 2 : 4);
+    expect(aimed).toBe(level === 1 ? 1 : 4);
+    expect(back).toBe(level === 1 ? 3 : 4);
     expect(a.pool.count).toBe(0);
   });
 });

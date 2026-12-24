@@ -76,7 +76,7 @@ export function spawnBoss(
       radius: 46,
       regenScale: HEALING_SPEED,
       score: id === 'boss' ? 10000 : 5000,
-      move: byPhase(moves.map((m) => m.path?.(a, level) ?? sway)),
+      move: byPhase(moves.map((m) => m.path?.(a) ?? sway)),
       phases: moves.map((m, i) => {
         const shield = barShield(id, i, departments, plain);
         return { shield, max: barSize(shield, id, i, at), pattern: m.pattern(a, level) };
