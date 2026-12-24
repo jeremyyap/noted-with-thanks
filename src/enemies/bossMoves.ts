@@ -626,7 +626,9 @@ const greenwashing = (a: Arena, level: number): Pattern =>
     /** The hoses' spray: the drops that dirt bursts into are blue, and don't paint. */
     const drops = () => a.pool.active.slice(0, a.pool.count).filter((b) => b.faction === 'enemy' && b.look === 'drop' && b.tint === main);
     yield 120;
-    for (let t = 0; ; t++) {
+    // Ticks of the boss's own time: on a secret seed it is faster, and now and then has two in one.
+    for (let t = 0, due = 1; ; t++, due--) {
+      for (; due < 0.999; due += e.pace) yield 1;
       if (t % DIRT_EVERY === 0) {
         const [turned, far] = [a.rng.range(0, TAU), a.rng.range(...DIRT_RING_STOPS)];
         for (let n = 0; n < DIRT_RING; n++) {
@@ -682,7 +684,6 @@ const greenwashing = (a: Arena, level: number): Pattern =>
         a.pool.release(b);
         return false;
       });
-      yield 1;
     }
   };
 
