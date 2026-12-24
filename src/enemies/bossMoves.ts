@@ -558,9 +558,8 @@ const HOSE_EVERY = 6;
 /** How far the two either side of you swing from straight down (radians), and how long that takes there and back (ticks). */
 const HOSE_REACH = 0.45;
 const HOSE_PERIOD = 540;
-/** At first, and once the screen has been cleared, they all point up, and come down either side of you for this long. Then the cone, with you in the middle, takes this long to swing on its own (ticks). */
-const HOSE_CLOSING = 150;
-const HOSE_CATCH = 180;
+/** The most the wheel of hoses turns in a tick (radians): slow enough to keep up with. */
+const HOSE_TURN = 0.007;
 
 /** At level 1 the dirt is a ring instead: of how many, and how far out it stops, from and to (px). */
 const DIRT_RING = 16;
@@ -579,7 +578,8 @@ const PAINT_FUSE = 60;
 
 /**
  * The boss shoots out golden dirt, in a ring or in lines, that slows down and stops, and hoses spray
- * green all round. You are in the cone between two of them, which swings from side to side. Whatever
+ * green all round. Whichever two you are between, they turn until you are
+ * under the boss, and swing from side to side. Whatever
  * dirt the spray touches turns green and swells, and a moment later it bursts into small green bullets.
  */
 const greenwashing = (a: Arena, level: number): Pattern =>
@@ -596,9 +596,8 @@ const greenwashing = (a: Arena, level: number): Pattern =>
       dirt = dirt.filter((d) => d.b !== b);
       dirt.push({ b, bursts: Infinity });
     };
-    let aside = 0;
-    /** When the hoses last started. */
-    let on = 0;
+    /** How far round from straight down the middle of your gap was, every tick since the hoses started. */
+    let wheel: number[] = [];
     const drops = () => a.pool.active.slice(0, a.pool.count).filter((b) => b.faction === 'enemy' && b.look === 'drop');
     yield 120;
     for (let t = 0; ; t++) {
@@ -614,16 +613,22 @@ const greenwashing = (a: Arena, level: number): Pattern =>
           }
         }
       }
-      // A bomb, or a lost life, has cleared the screen, and you may be anywhere: they close in on you again.
-      if (t > on && !drops().length) on = t;
-      if ((t - on) % HOSE_EVERY === 0) {
-        // How far you are from straight down, until they have closed in.
-        if (t - on <= HOSE_CLOSING) aside = Math.max(-1.4, Math.min(1.4, Math.atan2(e.x - a.player.x, a.player.y - e.y)));
-        const closed = ease(Math.min(1, (t - on) / HOSE_CLOSING));
-        const since = Math.max(0, t - on - HOSE_CLOSING);
-        const cone = DOWN + aside * Math.max(0, 1 - since / HOSE_CATCH) + swing * HOSE_REACH * Math.sin((since / HOSE_PERIOD) * TAU);
-        for (let i = 0; i < HOSES; i++) fire(a, e.x, e.y, cone + Math.PI + ((i + 0.5) / HOSES - 0.5) * TAU * closed, HOSE_SPEED, { radius: 8, look: 'drop', tint: main });
-      }
+      // How far round from straight down you are.
+      const you = Math.atan2(e.x - a.player.x, a.player.y - e.y);
+      // They have just started, or a bomb or a lost life has cleared the screen: either side of you.
+      if (!drops().length) wheel = [you];
+      const now = wheel.length - 1;
+      // The drops level with you were sprayed a while ago. If you are between two other hoses than
+      // before, those are the two that matter from now on: all the gaps are the same.
+      const ago = (distance(e, a.player) / (HOSE_SPEED * a.pool.enemyPace)) * e.pace;
+      const gap = TAU / HOSES;
+      const moved = Math.round((you - wheel[Math.max(0, now - Math.round(ago))]) / gap) * gap;
+      if (moved) wheel = wheel.map((w) => w + moved);
+      const at = wheel[now];
+      if (now % HOSE_EVERY === 0) for (let i = 0; i < HOSES; i++) fire(a, e.x, e.y, DOWN + at + (i + 0.5) * gap, HOSE_SPEED, { radius: 8, look: 'drop', tint: main });
+      // It turns until your gap is under the boss, and swings from side to side there.
+      const to = swing * HOSE_REACH * Math.sin((now / HOSE_PERIOD) * TAU);
+      wheel.push(at + Math.max(-HOSE_TURN, Math.min(HOSE_TURN, to - at)));
       const spray = drops();
       dirt = dirt.filter((d) => {
         const { b } = d;

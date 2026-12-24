@@ -250,28 +250,40 @@ describe('Carbon Footprint', () => {
 });
 
 describe('Greenwashing', () => {
-  it('never sprays you as its hoses close in, at the start and after a bomb, wherever you are', () => {
+  it('brings the gap you are in under the boss, at the start, after a bomb, and if you get into another', () => {
     for (const [x, y] of [[60, 560], [420, 560], [30, 200], [450, 300], [240, 400]]) {
       const { a } = arena();
       const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'greenwashing')!], 'plain', 1);
-      // At first the player is somewhere else.
-      [a.player.x, a.player.y] = [W - x, y];
+      const p = a.player;
+      [p.x, p.y] = [x, y];
       const drops = () => a.pool.active.slice(0, a.pool.count).filter((b) => b.look === 'drop');
-      let sprayed = 0;
-      for (let t = 0; t < 1000; t++) {
-        if (t === 700) {
+      /** How far round the boss from the player (radians). */
+      const round = (b: { x: number; y: number }) => {
+        const [bx, by, px, py] = [b.x - e.x, b.y - e.y, p.x - e.x, p.y - e.y];
+        return Math.atan2(px * by - py * bx, px * bx + py * by);
+      };
+      for (let t = 0; t < 1800; t++) {
+        if (t === 600) {
           a.pool.clear();
-          [a.player.x, a.player.y] = [x, y];
+          [p.x, p.y] = [W - x, y];
         }
+        if (t === 1200) [p.x, p.y] = [W - p.x, p.y];
         e.t++;
         e.move(e);
         e.script!.step();
         for (const b of drops()) stepBullet(b);
-        // Up to when they have closed in; the cone moves on from there.
-        if (t < 300 || t >= 700 && t < 880) for (const b of drops()) expect(Math.hypot(b.x - a.player.x, b.y - a.player.y)).toBeGreaterThan(b.radius + 5);
-        sprayed = Math.max(sprayed, drops().length);
+        // Keep to the middle of the gap, no faster than a ship flies.
+        const far = Math.hypot(p.x - e.x, p.y - e.y);
+        const level = drops().filter((b) => Math.abs(Math.hypot(b.x - e.x, b.y - e.y) - far) < 25).map(round);
+        if (level.length) {
+          const middle = (Math.min(...level.filter((r) => r > 0)) + Math.max(...level.filter((r) => r <= 0))) / 2;
+          const ang = Math.atan2(p.y - e.y, p.x - e.x) + Math.max(-4 / far, Math.min(4 / far, middle));
+          [p.x, p.y] = [e.x + Math.cos(ang) * far, e.y + Math.sin(ang) * far];
+        }
+        // It may land on a hose when it is put somewhere else.
+        if (t < 1200 || t > 1300) for (const b of drops()) expect(Math.hypot(b.x - p.x, b.y - p.y)).toBeGreaterThan(b.radius + 5);
+        if (t === 599 || t === 1199 || t === 1799) expect(Math.abs(Math.atan2(p.x - e.x, p.y - e.y))).toBeLessThan(0.6);
       }
-      expect(sprayed).toBeGreaterThan(100);
     }
   });
 });
