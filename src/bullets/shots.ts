@@ -175,10 +175,10 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     spec: { radius: 5, speed: 8.75, power: 0.9, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
   },
-  /** Hollow pellets, fired as a fan of 3. Each comes back as a single bullet like itself, sprayed wide: unlike Ping's, which come straight at you. */
+  /** Hollow pellets, 20% bigger than Ping's, fired as a fan of 3. Each comes back as a single bullet like itself, sprayed wide: unlike Ping's, which come straight at you. */
   broadcast: {
     id: 'broadcast',
-    spec: { radius: 5.5, speed: 6.25, power: 1.4, motion: 'straight', tint: PLAYER_SHOT },
+    spec: { radius: 6, speed: 6.25, power: 1.4, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     look: 'ring',
     // 35° either way.
