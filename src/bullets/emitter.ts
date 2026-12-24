@@ -49,6 +49,8 @@ export interface EmitterSpec {
   /** Aims this far beside the player instead (px), asked anew for each volley. */
   beside?: () => { x: number; y: number };
   child: ChildStyle;
+  /** Fires off the screen too, and the parent isn't removed for being out there. */
+  offScreen?: boolean;
   /** Remove the parent after its last volley, like a mine popping. */
   popAfter?: boolean;
 }
@@ -68,8 +70,8 @@ function onScreen(b: Bullet): boolean {
 
 /**
  * Advances a bullet's emitter by one tick, firing a volley when one is due.
- * A volley that falls due while the bullet is off screen is skipped but still
- * counts, so off-screen bullets never fire, yet mines still pop on schedule.
+ * A volley that falls due while the bullet is off screen is skipped (unless it is
+ * `offScreen`) but still counts, so off-screen bullets don't fire, yet mines still pop on schedule.
  * Returns true when the parent should be removed (it popped). New bullets are
  * appended to the pool, so they start moving next tick.
  */
@@ -77,7 +79,7 @@ export function stepEmitter(b: Bullet, pool: BulletPool, target: { x: number; y:
   const spec = b.emit;
   if (!spec) return false;
   if (--b.emitTimer > 0) return false;
-  if (onScreen(b)) volley(b, spec, pool, target);
+  if (spec.offScreen || onScreen(b)) volley(b, spec, pool, target);
   b.emitTimer = Math.round(spec.every / paceOf(b, pool));
   if (--b.emitLeft > 0) return false;
   b.emit = null;
@@ -134,5 +136,7 @@ function spawnChild(parent: Bullet, c: ChildStyle, angle: number, pool: BulletPo
   b.faction = parent.faction;
   if (parent.reflected) pool.markReflected(b);
   if (c.emit) armEmitter(b, c.emit);
+  // One with an anchor may go well off the screen.
+  if (c.emit?.offScreen) b.anchor = 'point';
   slowFlight(b, paceOf(parent, pool));
 }

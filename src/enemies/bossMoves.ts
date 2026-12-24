@@ -515,10 +515,10 @@ const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
           speed: thrown(180, REUSE_TICKS),
           radius: 9,
           tint: sustainability.second,
-          back,
           emit: {
             shape: 'aimed',
             beside: spot,
+            offScreen: true,
             count: 1,
             every: REUSE_TICKS,
             times: 1,
