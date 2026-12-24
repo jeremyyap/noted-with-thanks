@@ -73,14 +73,13 @@ export const SHAPES: Record<Silhouette, Shape> = {
     outline: mirrored([[0, 1.55], [0.5, 0.95], [0.62, 0.3], [0.62, -0.4], [1.1, -1.2], [0.4, -0.95]]),
     mark: (m) => dot(m, 0, 0.35, 0.28),
   },
-  /** Eight rays round a disc. */
+  /** Eight rays round a disc. It only turns as its flight does, like a leaf or a drop. */
   sun: {
     outline: Array.from({ length: 8 }, (_, i) => [[-0.24, 0.98], [0, 1.6], [0.24, 0.98]].map(([off, r]): Pt => {
       const a = (i / 8) * TAU + off;
       return [Math.cos(a) * r, Math.sin(a) * r];
     })).flat(),
     mark: (m) => path(m, arc(0, 0, 0.72, 0, TAU, 20), 0.13),
-    rolls: true,
   },
 };
 
