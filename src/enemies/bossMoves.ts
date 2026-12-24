@@ -382,17 +382,16 @@ const SQUARE_DELAY = 45;
 const SQUARE_SHUT = 8;
 
 /**
- * An outline shows where costs will be contained, and rings of coins burst slowly out of its
- * middle, with a ring of notes that spiral out. A moment later a huge square of lasers closes in from off the screen, turning
+ * An outline shows where costs will be contained, and coins burst out of its middle, each at
+ * its own speed, with a ring of notes that spiral out. A moment later a huge square of lasers closes in from off the screen, turning
  * as it comes, until it shuts on the outline and vanishes, so you have to get in there first, through
- * what comes out. The outline is smaller at every level. Harder: more rings and more notes, and lasers
+ * what comes out. The outline is smaller at every level. Harder: more coins and notes, and lasers
  * that close in sooner. The twist at levels 3 and 5 is that the lasers turn twice as far.
  */
 const costContainment = (a: Arena, level: number): Pattern =>
   function* () {
     const half = byLevel(level, 80, 74, 68, 62, 56);
-    const bursts = byLevel(level, 1, 2, 2, 3, 3);
-    const coins = byLevel(level, 14, 16, 16, 18, 18);
+    const coins = byLevel(level, 10, 16, 16, 22, 22);
     const notes = byLevel(level, 14, 20, 20, 26, 26);
     const closing = byLevel(level, 270, 240, 240, 230, 230);
     const turn = level === 3 || level >= 5 ? Math.PI : Math.PI / 2;
@@ -412,25 +411,17 @@ const costContainment = (a: Arena, level: number): Pattern =>
       // The notes and the lasers turn the same way.
       const way = a.rng.next() < 0.5 ? -1 : 1;
       const from = a.rng.range(0, TAU);
-      const show = (t: number) => {
-        outline.place(at.x, at.y, half);
-        const burst = t / 35;
-        if (Number.isInteger(burst) && burst < bursts) {
-          // Each ring in the gaps of the one before.
-          for (let i = 0; i < coins; i++) fire(a, at.x, at.y, from + ((i + (burst % 2) / 2) / coins) * TAU, 0.3, { radius: BIG, motion: 'accel', accel: 0.012, maxSpeed: 1.5, look: 'coin', tint: finance.second });
-        }
-        if (t === 0) {
-          // All at once, each along a spiral of its own: a tide so long that it never turns back on the screen.
-          for (let i = 0; i < notes; i++) {
-            const phase = from + (i / notes) * TAU;
-            const b = fire(a, at.x, at.y, phase, 1.1, { radius: BIG, motion: 'tide', phase, amp: 1100, freq: 0.001, accel: way * 0.0055, look: 'longNote', tint: finance.third });
-            // Gone once it is off the screen, like most, or it would swing back in from behind you.
-            if (b) b.anchor = null;
-          }
-        }
-      };
+      // All at once. The slowest coins are still out of the square well before it shuts.
+      for (let i = 0; i < coins; i++) fire(a, at.x, at.y, from + (i / coins) * TAU, a.rng.range(0.8, 2.2), { radius: BIG, look: 'coin', tint: finance.second });
+      for (let i = 0; i < notes; i++) {
+        // Along a spiral of its own: a tide so long that it never turns back on the screen.
+        const phase = from + (i / notes) * TAU;
+        const b = fire(a, at.x, at.y, phase, 1.1, { radius: BIG, motion: 'tide', phase, amp: 1100, freq: 0.001, accel: way * 0.0055, look: 'longNote', tint: finance.third });
+        // Gone once it is off the screen, like most, or it would swing back in from behind you.
+        if (b) b.anchor = null;
+      }
       for (let t = 0; t < SQUARE_DELAY; t++) {
-        show(t);
+        outline.place(at.x, at.y, half);
         yield 1;
       }
       const lasers = laserSquare(a, finance.main, true);
@@ -439,7 +430,7 @@ const costContainment = (a: Arena, level: number): Pattern =>
       const shut = half + LASER_RADIUS;
       for (let t = 0; t <= closing; t++) {
         const left = 1 - t / closing;
-        show(SQUARE_DELAY + t);
+        outline.place(at.x, at.y, half);
         lasers.place(at.x, at.y, shut + (far - shut) * left, way * turn * left);
         yield 1;
       }
