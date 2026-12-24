@@ -136,25 +136,29 @@ describe("a boss's movement", () => {
 });
 
 describe('Clawback Provision', () => {
-  it('closes in evenly on the boss as it circles, wherever that takes it', () => {
+  it('comes from off the screen and ends at the boss as it circles', () => {
     const { a } = arena();
     const e = spawnBoss(a, 'finance', ['finance'], 1, [BOSS_MOVES.finance.find((m) => m.name === 'clawback provision')!]);
-    const xs = new Set<number>();
-    for (let t = 0; t < 900; t++) {
+    let back = 0;
+    for (let t = 0; t < 1800; t++) {
       e.t++;
       e.move(e);
+      const before = a.pool.count;
       e.script!.step();
-      xs.add(Math.round(e.x));
-      const money = a.pool.active.slice(0, a.pool.count);
-      // Every bullet of a ring is as far from the boss as the rest of it.
-      const far = new Set(money.map((b) => Math.round(Math.hypot(b.x - e.x, b.y - e.y) * 10)));
-      expect(far.size).toBeLessThanOrEqual((money.length / 20) * 2);
-      for (const b of money) {
+      for (const b of a.pool.active.slice(before, a.pool.count)) expect(Math.min(b.x, W - b.x, b.y, H - b.y)).toBeLessThan(0);
+      for (const b of a.pool.active.slice(0, a.pool.count)) {
         stepReturn(b, b.anchorX, b.anchorY);
         stepBullet(b);
+        const far = Math.hypot(b.x - e.x, b.y - e.y);
+        expect(far).toBeGreaterThan(40);
+        if (b.life !== 1) continue;
+        expect(far).toBeLessThan(47);
+        back++;
+        a.pool.release(b);
       }
+      if (t > 120) expect(Math.hypot(e.x - W / 2, e.y - 130)).toBeCloseTo(20);
     }
-    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(70);
+    expect(back).toBeGreaterThan(100);
   });
 });
 
