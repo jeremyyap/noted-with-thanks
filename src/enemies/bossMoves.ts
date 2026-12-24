@@ -495,8 +495,8 @@ const thrown = (far: number, ticks: number) => (far * WASTE_BRAKE) / (1 - Math.e
  * bullets. Reuse: those stop as well, turn into leaves, and each flies in a straight line at a spot
  * near where you are just then. Recycle: at the edge of the screen it becomes a laser back to the
  * boss. At level 1 drops only go down, into leaves that fly straight on out, one of each ring at you.
- * Harder: more of them, in more pieces. The twist at levels 3 and 5: the boss
- * uses what it gets back once more, and fires six lasers all round, one of them at you.
+ * Harder: more of them, in more pieces. The twist at levels 3 and 5: the boss uses
+ * what it gets back once more, and fires six lasers all round, turned at random each time.
  */
 const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
   const spot = () => {
@@ -526,8 +526,9 @@ const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
   )(a, byLevel(level, 60, 60, 60, 50, 50), 130);
   if (level !== 3 && level < 5) return throwOut;
   return together(throwOut, repeat((_, e) => {
+    const from = a.rng.range(0, TAU);
     for (let i = 0; i < 6; i++) {
-      const ang = angleTo(a, e) + (i / 6) * TAU;
+      const ang = from + (i / 6) * TAU;
       fireLaser(a.pool, e.x + Math.cos(ang) * BOSS_EDGE, e.y + Math.sin(ang) * BOSS_EDGE, ang, sustainability.third, LASER_WARNING + LASER_FADE);
     }
   })(a, 150, 400));
