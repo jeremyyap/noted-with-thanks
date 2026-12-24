@@ -277,9 +277,9 @@ describe('Greenwashing', () => {
         blue += Number(a.pool.active.slice(0, a.pool.count).some((b) => b.tint === SCHEMES.sustainability.second));
         // Keep to the middle of the gap, no faster than a ship flies.
         const far = Math.hypot(p.x - e.x, p.y - e.y);
-        const level = drops().filter((b) => Math.abs(Math.hypot(b.x - e.x, b.y - e.y) - far) < 25).map(round);
-        if (level.length) {
-          const middle = (Math.min(...level.filter((r) => r > 0)) + Math.max(...level.filter((r) => r <= 0))) / 2;
+        const beside = drops().filter((b) => Math.abs(Math.hypot(b.x - e.x, b.y - e.y) - far) < 25).map(round);
+        if (beside.length) {
+          const middle = (Math.min(...beside.filter((r) => r > 0)) + Math.max(...beside.filter((r) => r <= 0))) / 2;
           const ang = Math.atan2(p.y - e.y, p.x - e.x) + Math.max(-4 / far, Math.min(4 / far, middle));
           [p.x, p.y] = [e.x + Math.cos(ang) * far, e.y + Math.sin(ang) * far];
         }
