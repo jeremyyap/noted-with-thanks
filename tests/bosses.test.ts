@@ -84,8 +84,9 @@ describe('boss moves', () => {
         // A bullet's own colour, and that of what it fires.
         colours.add(b.tint);
         for (let c = b.emit?.child; c; c = c.emit?.child) if (c.tint !== undefined) colours.add(c.tint);
-        // Lasers show a warning line first.
-        if (b.length > 0) expect(b.arming).toBeGreaterThan(55);
+        // Lasers show a warning line first, or are placed off the screen as they appear.
+        if (b.length > 0 && b.arming === 0) expect(Math.min(b.x, W - b.x, b.y, H - b.y)).toBeLessThan(0);
+        else if (b.length > 0) expect(b.arming).toBeGreaterThan(55);
         else expect(Math.hypot(b.x - a.player.x, b.y - a.player.y)).toBeGreaterThan(70);
       }
       // Some change colour later.
@@ -130,6 +131,58 @@ describe("a boss's movement", () => {
       const at = track(moves);
       for (let t = 690; t < 790; t++) expect(Math.hypot(at[t + 1].x - at[t].x, at[t + 1].y - at[t].y)).toBeLessThan(20);
     }
+  });
+});
+
+describe('Cost Containment', () => {
+  const containment = BOSS_MOVES.finance.find((m) => m.name === 'cost containment')!;
+  /** The lasers of one kind (an outline never arms), as the box they make: middle and half its width. */
+  const box = (a: Arena, outline: boolean) => {
+    const lasers = a.pool.active.slice(0, a.pool.count).filter((b) => b.length > 0 && (b.arming === Infinity) === outline && b.life === 0);
+    if (lasers.length < 4) return null;
+    const xs = lasers.map((b) => b.x);
+    const ys = lasers.map((b) => b.y);
+    return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2, half: (Math.max(...xs) - Math.min(...xs)) / 2 };
+  };
+
+  it('shuts its lasers on the outline, which is on the screen and smaller at every level', () => {
+    const halves: number[] = [];
+    for (let level = 1; level <= 5; level++) {
+      const { a } = arena(level);
+      const e = spawnBoss(a, 'finance', ['finance'], 1, [containment], 'plain', level);
+      let outline: ReturnType<typeof box> = null;
+      let shut = 0;
+      for (let t = 0; t < 1500; t++) {
+        e.t++;
+        e.move(e);
+        const before = box(a, true);
+        e.script!.step();
+        outline = box(a, true) ?? outline;
+        const lasers = box(a, false);
+        if (!before || box(a, true)) continue;
+        // The outline has just gone.
+        shut++;
+        expect(lasers!.x).toBeCloseTo(outline!.x);
+        expect(lasers!.y).toBeCloseTo(outline!.y);
+        expect(lasers!.half - 7).toBeCloseTo(outline!.half);
+        expect(outline!.x - outline!.half).toBeGreaterThan(0);
+        expect(outline!.x + outline!.half).toBeLessThan(W);
+        expect(outline!.y + outline!.half).toBeLessThan(H);
+      }
+      expect(shut).toBeGreaterThan(1);
+      halves.push(outline!.half);
+    }
+    for (let i = 1; i < 5; i++) expect(halves[i]).toBeLessThan(halves[i - 1]);
+  });
+
+  it('leaves alone whatever bullets take the place of lasers that a bomb cleared', () => {
+    const { a } = arena();
+    const e = spawnBoss(a, 'finance', ['finance'], 1, [containment], 'plain', 1);
+    for (let t = 0; t < 100; t++) e.script!.step();
+    a.pool.clear();
+    const others = Array.from({ length: 60 }, () => a.pool.alloc()!);
+    for (let t = 0; t < 100; t++) e.script!.step();
+    for (const b of others) expect([b.x, b.y, b.length]).toEqual([0, 0, 0]);
   });
 });
 

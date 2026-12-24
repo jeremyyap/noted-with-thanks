@@ -1,6 +1,6 @@
 import type { Bullet } from '../bullets/bullet';
 import type { ChildStyle, EmitterSpec } from '../bullets/emitter';
-import { fireLaser } from '../bullets/laser';
+import { fireLaser, LASER_FADE, LASER_RADIUS, movingLaser, placeLaser } from '../bullets/laser';
 import { Script, type ScriptGen } from '../core/script';
 import { ENEMY_PACE, H, W } from '../config';
 import type { LevelId } from '../run/run';
@@ -36,8 +36,8 @@ import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ri
  * them: most turn to point the way they fly, and those don't read sideways or upside down.
  *
  * A move has five levels: an easy pattern, a medium one, the medium one with a small twist, a
- * hard one, and the hard one with a small twist. Only Finance's Profit Margin, Compound Interest
- * and Clawback Provision have them so far: the others play the same at every level.
+ * hard one, and the hard one with a small twist. Only Finance's Profit Margin, Compound Interest,
+ * Clawback Provision and Cost Containment have them so far: the others play the same at every level.
  */
 
 type Pattern = (e: Enemy) => ScriptGen;
@@ -345,6 +345,93 @@ const clawbackProvision = (a: Arena, level: number): Pattern => {
   if (level !== 3 && level < 5) return collect;
   return together(collect, repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.5, 2.2, COIN))(a, 110, 200));
 };
+
+/** A square of moving lasers, `half` px from its middle to each side. A bomb or a wipe can take any of them away. */
+const laserSquare = (a: Arena, tint: number, lit: boolean) => {
+  const sides = [0, 1, 2, 3].map(() => ({ b: movingLaser(a.pool, tint, lit), length: 1 }));
+  // One that has gone may be some other bullet by now, which won't have this very length.
+  const left = () => sides.filter((s) => s.b?.alive && s.b.length === s.length);
+  return {
+    place(x: number, y: number, half: number) {
+      const corners = [[x - half, y - half], [x + half, y - half], [x + half, y + half], [x - half, y + half]];
+      for (const s of left()) {
+        const i = sides.indexOf(s);
+        const [from, to] = [corners[i], corners[(i + 1) % 4]];
+        placeLaser(s.b!, from[0], from[1], to[0], to[1]);
+        s.length = s.b!.length;
+      }
+    },
+    remove(ticks: number) {
+      for (const s of left()) s.b!.life = ticks;
+    },
+  };
+};
+
+/** How near the sides, the bottom and the boss a containment square comes (px). */
+const SQUARE_EDGE = 14;
+const SQUARE_TOP = 215;
+
+/**
+ * An outline shows where costs will be contained, and bullets burst slowly out of it in a square
+ * that spreads. Meanwhile a huge square of lasers closes in from off the screen until it shuts
+ * on the outline, so you have to get in there first, through what comes out. The outline is
+ * smaller at every level. Harder: more and denser bursts, and lasers that close in sooner. The twist at levels 3 and
+ * 5 is that the square then slides along with you in it.
+ */
+const costContainment = (a: Arena, level: number): Pattern =>
+  function* () {
+    const half = byLevel(level, 80, 74, 68, 62, 56);
+    const bursts = byLevel(level, 1, 2, 2, 3, 3);
+    const closing = byLevel(level, 270, 240, 240, 230, 230);
+    const slides = level === 3 || level >= 5;
+    const minX = SQUARE_EDGE + half;
+    const minY = SQUARE_TOP + half;
+    const [maxX, maxY] = [W - minX, H - SQUARE_EDGE - half];
+    yield 60;
+    for (;;) {
+      // Not round you, or the burst would start on top of you.
+      const away = (p: Spot) => Math.max(Math.abs(p.x - a.player.x), Math.abs(p.y - a.player.y)) - half;
+      let at = { x: 0, y: 0 };
+      for (let i = 0, best = -Infinity; i < 40 && best < 80; i++) {
+        const p = { x: a.rng.range(minX, maxX), y: a.rng.range(minY, maxY) };
+        if (away(p) > best) [at, best] = [p, away(p)];
+      }
+      const outline = laserSquare(a, finance.third, false);
+      const lasers = laserSquare(a, finance.main, true);
+      // From where all four sides are off the screen. They stop with their inner edges on the outline.
+      const far = Math.max(at.x, W - at.x, at.y, H - at.y) + 20;
+      const shut = half + LASER_RADIUS;
+      for (let t = 0; t < closing; t++) {
+        outline.place(at.x, at.y, half);
+        lasers.place(at.x, at.y, far + (shut - far) * (t / closing));
+        if (t % 35 === 0 && t / 35 < bursts) squareBurst(a, at, half, byLevel(level, 5, 6, 6, 6, 6), (t / 35) % 2);
+        yield 1;
+      }
+      outline.remove(1);
+      const dir = at.x < W / 2 ? 1 : -1;
+      const held = slides ? 150 : 90;
+      for (let t = 0; t < held; t++) {
+        if (slides && t > 20) at.x = Math.max(minX, Math.min(maxX, at.x + dir * 1.1));
+        lasers.place(at.x, at.y, shut);
+        yield 1;
+      }
+      lasers.remove(LASER_FADE);
+      yield 40;
+    }
+  };
+
+/** Bullets from a square's sides, `n` a side, that keep the shape of a square as they spread. Every other burst (`odd`) is in between. */
+function squareBurst(a: Arena, at: Spot, half: number, n: number, odd: number): void {
+  const st: ShotStyle = odd ? { look: 'square' } : { look: 'coin', tint: finance.second };
+  for (let side = 0; side < 4; side++) {
+    for (let i = 0; i < n; i++) {
+      const [u, v] = [1, ((i + (odd ? 0.5 : 0)) / n) * 2 - 1];
+      const [dx, dy] = [[u, v], [-v, u], [-u, -v], [v, -u]][side];
+      const far = Math.hypot(dx, dy);
+      fire(a, at.x + dx * half, at.y + dy * half, Math.atan2(dy, dx), 0.3 * far, { radius: BIG, motion: 'accel', accel: 0.012 * far, maxSpeed: 1.25 * far, ...st });
+    }
+  }
+}
 
 // ------------------------------------------------------------------ Sustainability: bullets that go back where they came from
 
@@ -778,6 +865,7 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
     ['profit margin', profitMargin, dashAndStop],
     ['compound interest', compoundInterest],
     ['clawback provision', clawbackProvision, keepStill],
+    ['cost containment', costContainment],
   ]),
   sustainability: pool('sustainability', [['carbon cycle', carbonCycle], ['rising tide', risingTide], ['return to sender', returnToSender]]),
   legal: pool('legal', [['fine print', finePrint], ['cross-examination', crossExamination], ['closing argument', closingArgument]]),

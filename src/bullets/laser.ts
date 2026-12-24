@@ -5,10 +5,10 @@ import type { BulletPool } from './pool';
 export const LASER_WARNING = 60;
 const LASER_TICKS = 24;
 /** It fades in over the last of the warning, and out again after: it can't hit you while it fades. */
-const LASER_FADE = 16;
+export const LASER_FADE = 16;
 /** Enough to cross the whole screen. */
 const LASER_LENGTH = 800;
-const LASER_RADIUS = 7;
+export const LASER_RADIUS = 7;
 
 /**
  * An enemy laser from (x, y): a thin line shows where it will be, then the whole length
@@ -40,4 +40,28 @@ export function laserStrength(b: Bullet): number {
 /** Whether a bullet can hit you: all can, but a laser only while it is at full strength. */
 export function canHit(b: Bullet): boolean {
   return b.length === 0 || laserStrength(b) === 1;
+}
+
+/**
+ * A laser whose ends its pattern moves, for as long as it likes: a thin line that does no harm, or a
+ * lit one. Start a lit one off the screen, since nothing warns of it. Null if there is no room for more.
+ */
+export function movingLaser(pool: BulletPool, tint: number, lit: boolean): Bullet | null {
+  const b = pool.alloc();
+  if (!b) return null;
+  b.radius = LASER_RADIUS;
+  b.tint = tint;
+  b.length = 1;
+  if (!lit) b.arming = Infinity;
+  return b;
+}
+
+/** Puts a moving laser between two points. */
+export function placeLaser(b: Bullet, x1: number, y1: number, x2: number, y2: number): void {
+  b.length = Math.max(1, Math.hypot(x2 - x1, y2 - y1));
+  b.x = x2;
+  b.y = y2;
+  // It hardly moves by itself, only enough to have a direction.
+  b.vx = ((x2 - x1) / b.length) * 1e-4;
+  b.vy = ((y2 - y1) / b.length) * 1e-4;
 }

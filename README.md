@@ -115,7 +115,7 @@ difficulty (1–7) and the special shields allowed (none = all Plain). Either ca
 
 To preview bosses, open `?boss=all` (every one in turn) or `?boss=legal` (a department, `intro` for Procurement or `boss` for the
 Director); add a move, `?boss=legal&move=fine-print`, to see only that one, and `&level=3` (1 to 5) to see it at that
-level. Only three of Finance's have levels so far, Profit Margin, Compound Interest and Clawback Provision: `?boss=finance&move=profit-margin&level=5`.
+level. Only four of Finance's have levels so far, Profit Margin, Compound Interest, Clawback Provision and Cost Containment: `?boss=finance&move=profit-margin&level=5`.
 
 To start a run at a later level, open `?level=4` (2 to 5, the Director): you get random cards for the levels before it, all but the
 last, which you choose, and a life for each boss. Add `&cards=multitasking,stronglyWorded` to be sure to have those upgrades (ids in `run.ts`).
