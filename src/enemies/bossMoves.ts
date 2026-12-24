@@ -36,7 +36,7 @@ import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ri
  *
  * A move has five levels: an easy pattern, a medium one, the medium one with a small twist, a
  * hard one, and the hard one with a small twist. Only Finance's, and Sustainability's Carbon
- * Footprint and Biophilic Design, have them so far: the others play the same at every level.
+ * Footprint, Biophilic Design and Greenwashing, have them so far: the others play the same at every level.
  */
 
 type Pattern = (e: Enemy) => ScriptGen;
@@ -555,7 +555,7 @@ const biophilicDesign = (a: Arena, level: number): Pattern => {
  * Hoses all round the boss, with you in the cone between two of them: how many, how fast they spray, and
  * how often (ticks: too close together to get through).
  */
-const HOSES = [8, 8, 8, 10, 10] as const;
+const HOSES = [8, 10, 10, 10, 10] as const;
 const HOSE_SPEED = 4.8;
 const HOSE_EVERY = 6;
 /** How far your cone swings from straight down (radians), and how long that takes there and back (ticks). */
@@ -564,29 +564,38 @@ const HOSE_PERIOD = 540;
 /** The most the wheel of hoses turns in a tick (radians): slow enough to keep up with. */
 const HOSE_TURN = 0.007;
 
-/** At levels 4 and 5, each time your cone has swung to one side, the hoses spin round fast one way, and back the other: how many times round each way, and how long that takes (ticks). */
+/**
+ * At levels 4 and 5, each time your cone has swung to one side, the hoses spin round fast one way, and
+ * back the other: how many times round each way, and how long that takes (ticks).
+ */
 const SPIN_TURNS = 2;
 const SPIN_TICKS = 80;
 
-/** Rings of dirt: how often they come (ticks), of how many, how far out they stop, from and to (px), and the share of its speed it loses in a tick. */
+/**
+ * Rings of dirt: how often they come (ticks), of how many, how far out they stop, from and to (px), and
+ * the share of their speed they lose in a tick.
+ */
 const DIRT_EVERY = 270;
 const DIRT_RING = 16;
 const DIRT_RING_STOPS = [220, 380] as const;
-/** How fast the ring goes that doesn't stop: it sets off faster than the others, so that it leads, and loses this share of its speed in a tick, to about a third of it at the bottom of the screen. */
+const DIRT_BRAKE = 0.02;
+/**
+ * The ring that leaves the screen: it sets off faster than the others, so that it leads, and loses this
+ * share of its speed in a tick, down to about a third at the bottom of the screen.
+ */
 const DIRT_FLIES = 8;
 const DIRT_SLOWS = 0.0108;
-const DIRT_BRAKE = 0.02;
-/** The spray doesn't stick until they have nearly stopped (ticks), so that you see the lines first. */
+/** The spray doesn't stick until they have nearly stopped (ticks), so that you see the rings first. */
 const DIRT_SETTLES = 110;
 /** Dirt that no paint has reached goes by itself after this long, and what has been painted explodes after this long (ticks). */
 const DIRT_LASTS = 900;
 const PAINT_FUSE = 60;
 
 /**
- * The boss shoots out golden dirt, in rings, that slows down and stops, and hoses spray
- * green all round. Whichever two you are between, they turn until you are under the boss, and swing
- * from side to side. Whatever dirt the spray touches turns green and swells, and a moment later it
- * bursts into small blue drops.
+ * The boss shoots out golden dirt, in rings, that slows down and stops, and hoses spray green all
+ * round. Whichever two you are between, they turn until you are under the boss, and swing from side to
+ * side. Whatever dirt the spray touches turns green and swells, and a moment later it bursts into small
+ * blue drops.
  */
 const greenwashing = (a: Arena, level: number): Pattern =>
   function* (e) {
@@ -624,7 +633,7 @@ const greenwashing = (a: Arena, level: number): Pattern =>
           shoot(turned + (n / DIRT_RING) * TAU, far);
           // From level 2 a second ring stops halfway there, in the gaps of the first.
           if (level > 1) shoot(turned + ((n + 0.5) / DIRT_RING) * TAU, far / 2);
-          // At levels 3 and 5 a third doesn't stop, through the gaps of the first: the spray doesn't stick to it.
+          // At levels 3 and 5 a third leaves the screen, through the gaps of the first. No spray sticks to it.
           if (level === 3 || level === 5) fly(turned + ((n + 0.5) / DIRT_RING) * TAU);
         }
       }

@@ -250,7 +250,7 @@ describe('Carbon Footprint', () => {
 });
 
 describe('Greenwashing', () => {
-  it.each([1, 4, 5])('level %i: brings the gap you are in under the boss, at the start, after a bomb, and if you get into another', (level) => {
+  it.each([1, 2, 3, 4, 5])('level %i: brings the gap you are in under the boss, at the start, after a bomb, and if you get into another', (level) => {
     for (const [x, y] of [[60, 560], [420, 560], [30, 200], [450, 300], [240, 400]]) {
       const { a } = arena();
       const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'greenwashing')!], 'plain', level);
