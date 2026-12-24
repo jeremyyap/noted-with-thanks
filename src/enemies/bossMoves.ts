@@ -504,7 +504,7 @@ const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
     return { x: Math.cos(ang) * far, y: Math.sin(ang) * far };
   };
   const slowing = { motion: 'brake', accel: WASTE_BRAKE } as const;
-  const leaf: ChildStyle = { speed: byLevel(level, 2.6, 3.3, 3.3, 3.5, 3.5), radius: 9, tint: sustainability.main, look: 'leaf', beam: { tint: sustainability.third, short: BOSS_EDGE } };
+  const leaf: ChildStyle = { speed: byLevel(level, 2.6, 2.6, 2.6, 2.86, 2.86), radius: 9, tint: sustainability.main, look: 'leaf', beam: { tint: sustainability.third, short: BOSS_EDGE } };
   const piece: ChildStyle = {
     ...slowing,
     speed: thrown(180, REUSE_TICKS),
