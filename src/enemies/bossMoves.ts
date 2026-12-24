@@ -466,9 +466,10 @@ const emissions = (a: Arena, every: number, forms: number, stay: number, pieces:
   })(a, every, 60);
 
 /**
- * You leave a trail of emissions behind you wherever you go, while the boss sends puffs of smoke at
- * you, and rings of leaves that spiral out, one ring clockwise and the next the other way. Go round in a small circle and you shut yourself in. Harder: they come
- * faster and stay longer, and there is more to dodge. The twist at levels 3 and 5: they burst.
+ * You leave a trail of emissions behind you wherever you go, while the boss sends drops of
+ * water at you, and rings of leaves that spiral out, one ring clockwise and the next the other way. Go
+ * round in a small circle and you shut yourself in. Harder: they come faster and stay longer, and there
+ * is more to dodge. The twist at levels 3 and 5: they burst.
  */
 const carbonFootprint = (a: Arena, level: number): Pattern => {
   const twist = level === 3 || level >= 5;
@@ -476,8 +477,8 @@ const carbonFootprint = (a: Arena, level: number): Pattern => {
   const way = inTurn(0.8, -0.8);
   return together(
     emissions(a, byLevel(level, 60, 45, 45, 36, 36), byLevel(level, 96, 60, 60, 60, 60), byLevel(level, 110, 140, 140, 160, 160), twist ? 4 : 1),
-    repeat((_, e) => fan(a, e, angleTo(a, e), byLevel(level, 1, 3, 3, 3, 3), 0.9, byLevel(level, 2.1, 2.2, 2.2, 2.5, 2.5), { radius: 20, tint: sustainability.second }))(a, byLevel(level, 90, 95, 95, 75, 75), 40),
-    repeat((_, e) => ring(a, e, byLevel(level, 14, 18, 18, 24, 24), 1.5, angleTo(a, e) + aside(), { radius: BIG, look: 'leaf', motion: 'swirl', maxSpeed: 1.5, amp: way() }))(a, byLevel(level, 150, 115, 115, 95, 95), 85),
+    repeat((_, e) => fan(a, e, angleTo(a, e), byLevel(level, 1, 3, 3, 3, 3), 0.9, 2.083, { radius: 20, tint: sustainability.second, look: 'drop' }))(a, byLevel(level, 90, 95, 95, 75, 75), 40),
+    repeat((_, e) => ring(a, e, byLevel(level, 12, 16, 16, 20, 20), 1.5, angleTo(a, e) + aside(), { radius: BIG, look: 'leaf', motion: 'swirl', maxSpeed: 1.5, amp: way() }))(a, byLevel(level, 150, 115, 115, 95, 95), 85),
   );
 };
 
