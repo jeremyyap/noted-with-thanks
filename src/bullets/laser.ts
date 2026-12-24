@@ -9,6 +9,8 @@ export const LASER_FADE = 16;
 /** Enough to cross the whole screen. */
 const LASER_LENGTH = 800;
 export const LASER_RADIUS = 7;
+/** How long one that a bullet turns into shows as a thin line, before it fades in (ticks). */
+export const SHORT_WARNING = 30;
 
 /**
  * An enemy laser from (x, y): a thin line shows where it will be, then the whole length
@@ -31,13 +33,13 @@ export function fireLaser(pool: BulletPool, x: number, y: number, angle: number,
   b.life = b.arming + Math.round(ticks / pool.laserPace) + LASER_FADE;
 }
 
-/** Turns a bullet into a laser from where it is to (x, y), at this pace. Its line stays thin for the whole of the usual warning, and only then fades in. */
+/** Turns a bullet into a laser from where it is to (x, y), at this pace. It shows as a thin line first, and only then fades in. */
 export function becomeLaser(b: Bullet, x: number, y: number, tint: number, pace: number): void {
   b.motion = 'straight';
   b.radius = LASER_RADIUS;
   b.tint = tint;
   placeLaser(b, b.x, b.y, x, y);
-  b.arming = Math.round(LASER_WARNING / pace) + LASER_FADE;
+  b.arming = Math.round(SHORT_WARNING / pace) + LASER_FADE;
   b.life = b.arming + Math.round(LASER_TICKS / pace) + LASER_FADE;
 }
 
