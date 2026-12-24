@@ -3,7 +3,7 @@ import { load, save } from '../core/storage';
 import type { Setup } from '../game';
 import { dailyDate, dailyMode, dailyRecord, dateLabel } from '../run/daily';
 import { isMode, MODE_IDS, MODES, type ModeId } from '../run/modes';
-import { BEGINNER_WEAPONS, levelFromUrl, MAX_WEAPONS } from '../run/run';
+import { STARTING_WEAPONS, levelFromUrl, MAX_WEAPONS } from '../run/run';
 import { chooseSkin, chosenSkin, SKINS, unlockedSkins, type SkinId } from '../run/skins';
 import { SHIELDS } from '../shields/shields';
 import { drillGroups, SHIELD_IDS, type Drill, type DrillKind, type DrillShield } from '../stage/drills';
@@ -51,7 +51,7 @@ export class MainMenu {
     this.shield = shield && SHIELD_IDS.includes(shield as never) ? shield : 'random';
     const saved = (load('practice.weapons') ?? '').split(',');
     this.weapons = WEAPONS.map((w) => w.id).filter((id) => saved.includes(id)).slice(0, MAX_WEAPONS);
-    if (!this.weapons.length) this.weapons = [...BEGINNER_WEAPONS];
+    if (!this.weapons.length) this.weapons = [...STARTING_WEAPONS];
 
     this.root.setAttribute('aria-label', 'Main menu');
     this.root.hidden = true;

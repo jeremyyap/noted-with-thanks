@@ -194,13 +194,12 @@ export function shieldsForWave(run: Run, section: number, wave: number): ShieldI
   return section === 1 ? [...earlier, featured] : [...earlier, featured, secondary];
 }
 
-/** Offered on a player's very first run: the easiest weapons to pick up. */
-export const BEGINNER_WEAPONS: readonly WeaponId[] = ['ping', 'broadcast', 'chaser'];
+/** The weapons every run starts with a choice of. The others only come as cards later on. */
+export const STARTING_WEAPONS: readonly WeaponId[] = ['ping', 'broadcast', 'payload'];
 
-/** The three weapons offered at the start of a run: the beginner set on a first run, else random. */
-export function startingOffer(rng: Rng, firstRun = false): Card[] {
-  const weapons = firstRun ? BEGINNER_WEAPONS : shuffled(ALL_WEAPONS, rng).slice(0, 3);
-  return weapons.map((weapon) => ({ kind: 'weapon', weapon }));
+/** The cards offered at the start of a run. */
+export function startingOffer(): Card[] {
+  return STARTING_WEAPONS.map((weapon) => ({ kind: 'weapon', weapon }));
 }
 
 /** Weapon cards you could be offered: any weapon while you carry fewer than 3, else your own below max level. */
@@ -291,7 +290,7 @@ export function cardsFromUrl(search: string): UpgradeId[] {
 export function skipTo(run: Run, level: number, rng: Rng, wanted: readonly UpgradeId[] = []): void {
   run.at = level - 1;
   if (run.secret?.waitOut) return;
-  const first = startingOffer(rng).slice(0, wanted.length ? 2 : 1);
+  const first = shuffled(startingOffer(), rng).slice(0, wanted.length ? 2 : 1);
   const sure = [...first, ...wanted.map((upgrade): Card => ({ kind: 'upgrade', upgrade }))];
   for (const card of sure) applyCard(run, card);
   for (let i = sure.length; i < run.at * CARDS_PER_LEVEL; i++) applyCard(run, offerCards(run, rng)[0]);
