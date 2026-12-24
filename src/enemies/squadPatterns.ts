@@ -57,7 +57,7 @@ export const squareBlocks = repeat((a, e) => {
 });
 
 /** Closer than this, a ring would go off in your face, so it waits. */
-const RING_CLEARANCE = 80;
+export const RING_CLEARANCE = 80;
 
 /** How far a returning ring goes, how long it is away (ticks), and how fast it turns (radians a tick). */
 const TIDE_REACH = 410;
@@ -65,10 +65,9 @@ const TIDE_TICKS = 540;
 const TIDE_TURN = 0.002;
 
 /** Sustainability: a slowly turning ring that swells out to the edges, eases to a stop, and shrinks back to where it came from. One of its bullets goes through where you are, so no corner is safe. */
-export function tideRing(a: Arena, e: Spot, reach = TIDE_REACH, ticks = TIDE_TICKS): void {
+export function tideRing(a: Arena, e: Spot, reach = TIDE_REACH, ticks = TIDE_TICKS, n = 20): void {
   const away = Math.hypot(a.player.x - e.x, a.player.y - e.y);
   if (away < RING_CLEARANCE) return;
-  const n = 20;
   // One on each side turns each way.
   const turn = e.x < W / 2 ? TIDE_TURN : -TIDE_TURN;
   // Allows for how far the ring turns before it gets to you.

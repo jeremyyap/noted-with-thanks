@@ -12,7 +12,7 @@ drains a shield, and the shield sends something back:
 | Leverage | double red ring | your shot, aimed back at you, 1.8× bigger and 20% faster |
 | Blitz | dashed blue ring | nothing, until it has stored its threshold (12 by default, set per enemy); then one ring of 12 per 4 damage of threshold (3 at 12), in quick succession, built from the shot that set it off. Its size is rounded up to a whole number of bursts, so the hit that empties it always sets off a final one |
 | Granularity | thick, slowly breathing yellow ring | 5 slow bullets fanned at you, for every shot |
-| Resilience | green ring; inner ring pulses while healing | your shot, like Plain; heals 15%/s after 1 s without being hit, and enemies within 110 px (joined to it by a green line) 5%/s after the same wait; a boss heals only itself, 2%/s after 2 s |
+| Resilience | green ring; inner ring pulses while healing | your shot, like Plain; heals 15%/s after 1 s without being hit, and enemies within 110 px (joined to it by a green line) 5%/s after the same wait; a boss heals only itself, 1%/s after 3 s |
 | Disruption | solid orange ring; the bottom of the screen glows orange while one is out | your shot carries on upward, 20% slower than other echoes, off the top, and comes back in from the bottom; before that, one that leaves by a side comes back in from the other, once |
 | Synergy | violet ring with a pulsing outer ring | your shot, like Plain; enemies within 110 px, tethered to it, take only 25% damage while it lives |
 
@@ -115,7 +115,7 @@ difficulty (1–7) and the special shields allowed (none = all Plain). Either ca
 
 To preview bosses, open `?boss=all` (every one in turn) or `?boss=legal` (a department, `intro` for Procurement or `boss` for the
 Director); add a move, `?boss=legal&move=fine-print`, to see only that one, and `&level=3` (1 to 5) to see it at that
-level. Only Finance's have levels so far, and Sustainability's Carbon Footprint and Biophilic Design: `?boss=finance&move=profit-margin&level=5`.
+level. Only Finance's have levels so far, and Sustainability's Carbon Footprint, Biophilic Design, Greenwashing and Circularity: `?boss=finance&move=profit-margin&level=5`.
 
 To start a run at a later level, open `?level=4` (2 to 5, the Director): you get random cards for the levels before it, all but the
 last, which you choose, and a life for each boss. Add `&cards=multitasking,stronglyWorded` to be sure to have those upgrades (ids in `run.ts`).

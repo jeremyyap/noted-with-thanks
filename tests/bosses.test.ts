@@ -70,7 +70,7 @@ describe('boss moves', () => {
     expect(orders.size).toBeGreaterThan(2);
   });
 
-  const LEVELLED = (id: LevelId, name: string) => id === 'finance' || ['carbon footprint', 'biophilic design'].includes(name);
+  const LEVELLED = (id: LevelId, name: string) => id === 'finance' || ['carbon footprint', 'biophilic design', 'greenwashing', 'circularity'].includes(name);
   const moves = LEVELS.flatMap((id) => BOSS_MOVES[id].flatMap((m) => (LEVELLED(id, m.name) ? [1, 2, 3, 4, 5] : [1]).map((level) => ({ id, m, level, name: `${m.name}, level ${level}` }))));
   it.each(moves)("$name: keeps firing, in all of its boss's colours and no others, and never on top of you", ({ id, m, level }) => {
     const { a, log } = arena();
@@ -81,6 +81,8 @@ describe('boss moves', () => {
       e.t++;
       e.move(e);
       const before = a.pool.count;
+      // Bullets that something may burst out of.
+      const shown = a.pool.active.slice(0, before).map((b) => ({ x: b.x, y: b.y }));
       e.script!.step();
       for (let i = before; i < a.pool.count; i++) {
         const b = a.pool.active[i];
@@ -96,7 +98,7 @@ describe('boss moves', () => {
         else if (b.length > 0) expect(b.arming).toBeGreaterThan(m.name === 'biophilic design' ? 45 : 55);
         // What appears on you is harmless at first.
         else if (b.arming > 0) expect(b.arming).toBeGreaterThan(55);
-        else expect(Math.hypot(b.x - a.player.x, b.y - a.player.y)).toBeGreaterThan(70);
+        else if (!shown.some((p) => p.x === b.x && p.y === b.y)) expect(Math.hypot(b.x - a.player.x, b.y - a.player.y)).toBeGreaterThan(70);
       }
       // Some change colour later.
       if (t % 30 === 0) for (const b of a.pool.active.slice(0, a.pool.count)) colours.add(b.tint);
@@ -105,7 +107,9 @@ describe('boss moves', () => {
     expect(last).toBeGreaterThan(800);
     // White is for its pushback, and cream is too close to it.
     expect([...colours].some(isPale)).toBe(false);
-    expect(colours).toEqual(new Set(Object.values(SCHEMES[id])));
+    // Greenwashing's blue drops only come once its bullets have met, and none move here: they have a test of their own.
+    const { second, ...rest } = SCHEMES[id];
+    expect(colours).toEqual(new Set(Object.values(m.name === 'greenwashing' ? rest : { second, ...rest })));
   });
 });
 
@@ -242,6 +246,166 @@ describe('Carbon Footprint', () => {
       expect(drops()).toHaveLength(twist ? first * 3 : first);
       for (const b of drops()) expect(b.radius < radius).toBe(twist);
     }
+  });
+});
+
+describe('Greenwashing', () => {
+  it.each([1, 2, 3, 4, 5])('level %i: brings the gap you are in under the boss, at the start, after a bomb, and if you get into another', (level) => {
+    for (const [x, y] of [[60, 560], [420, 560], [30, 200], [450, 300], [240, 400]]) {
+      const { a } = arena();
+      const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'greenwashing')!], 'plain', level);
+      const p = a.player;
+      [p.x, p.y] = [x, y];
+      let blue = 0;
+      let nearest = Infinity;
+      const drops = () => a.pool.active.slice(0, a.pool.count).filter((b) => b.look === 'drop' && b.tint === SCHEMES.sustainability.main);
+      /** How far round the boss from the player (radians). */
+      const round = (b: { x: number; y: number }) => {
+        const [bx, by, px, py] = [b.x - e.x, b.y - e.y, p.x - e.x, p.y - e.y];
+        return Math.atan2(px * by - py * bx, px * bx + py * by);
+      };
+      for (let t = 0; t < 1800; t++) {
+        if (t === 600) {
+          a.pool.clear();
+          [p.x, p.y] = [W - x, y];
+        }
+        if (t === 1200) [p.x, p.y] = [W - p.x, p.y];
+        e.t++;
+        e.move(e);
+        e.script!.step();
+        for (const b of [...a.pool.active.slice(0, a.pool.count)]) stepBullet(b);
+        blue += Number(a.pool.active.slice(0, a.pool.count).some((b) => b.tint === SCHEMES.sustainability.second));
+        // Keep to the middle of the gap, no faster than a ship flies.
+        const far = Math.hypot(p.x - e.x, p.y - e.y);
+        const beside = drops().filter((b) => Math.abs(Math.hypot(b.x - e.x, b.y - e.y) - far) < 25).map(round);
+        if (beside.length) {
+          const middle = (Math.min(...beside.filter((r) => r > 0)) + Math.max(...beside.filter((r) => r <= 0))) / 2;
+          const ang = Math.atan2(p.y - e.y, p.x - e.x) + Math.max(-4 / far, Math.min(4 / far, middle));
+          [p.x, p.y] = [e.x + Math.cos(ang) * far, e.y + Math.sin(ang) * far];
+        }
+        // It may land on a hose when it is put somewhere else.
+        if (t < 1200 || t > 1300) expect(Math.min(Infinity, ...drops().map((b) => Math.hypot(b.x - p.x, b.y - p.y) - b.radius))).toBeGreaterThan(5);
+        // Within 10 seconds of each: at levels 4 and 5 this player gets carried along as the hoses spin, and has to come back.
+        nearest = t % 600 ? Math.min(nearest, Math.abs(Math.atan2(p.x - e.x, p.y - e.y))) : Infinity;
+        if (t % 600 === 599) expect(level > 1 ? nearest : Math.abs(Math.atan2(p.x - e.x, p.y - e.y))).toBeLessThan(level > 1 ? 0.3 : 0.6);
+      }
+      // The dirt they painted has burst into blue drops.
+      expect(blue).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("Greenwashing's rings of dirt", () => {
+  it.each([[1, 1, 0], [2, 2, 0], [3, 2, 1], [4, 2, 0], [5, 2, 1]])('level %i: %i that stop, and %i that leave the screen', (level, stop, leave) => {
+    const { a } = arena();
+    const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'greenwashing')!], 'plain', level);
+    const gold = () => a.pool.active.slice(0, a.pool.count).filter((b) => b.tint === SCHEMES.sustainability.third);
+    while (!gold().length) {
+      e.t++;
+      e.move(e);
+      e.script!.step();
+    }
+    expect(gold().length).toBe(16 * (stop + leave));
+    // Six seconds on, just the ones that stopped are left.
+    const first = new Set(gold());
+    const kept = new Set<Bullet>();
+    for (let t = 0; t < 360; t++) for (const b of first) stepBullet(b);
+    for (const b of first) if (Math.hypot(b.x - e.x, b.y - e.y) < 400) kept.add(b);
+    expect(kept.size).toBe(16 * stop);
+    // Even the corners of the screen are nearer than where the others are by then.
+    for (const b of first) if (!kept.has(b)) expect(Math.hypot(b.x - e.x, b.y - e.y)).toBeGreaterThan(Math.hypot(W / 2, H - e.y) + b.radius);
+  });
+});
+
+describe('Greenwashing, levels 4 and 5', () => {
+  it.each([4, 5])('level %i: turns up to 26 degrees either way, with ten hoses', (level) => {
+    const { a } = arena();
+    const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'greenwashing')!], 'plain', level);
+    const counts = new Set<number>();
+    /** How far round from straight down the middle of your cone is, each time the hoses spray (radians). */
+    const middles: number[] = [];
+    const spins: number[] = [];
+    let started = 0;
+    [a.player.x, a.player.y] = [W / 2, 230];
+    for (let t = 0; t < 1500; t++) {
+      const before = a.pool.count;
+      e.t++;
+      e.move(e);
+      e.script!.step();
+      const fresh = a.pool.active.slice(before, a.pool.count).filter((b) => b.look === 'drop' && b.tint === SCHEMES.sustainability.main);
+      if (fresh.length) {
+        counts.add(fresh.length);
+        started ||= t;
+        const middle = Math.atan2(-fresh[0].vx, fresh[0].vy) - Math.PI / 10;
+        // Once it has swung to one side, it spins round both ways, and then swings to the other.
+        if ((t - started) % 430 > 135 && (t - started) % 430 <= 295) {
+          spins.push(middle);
+        } else middles.push(middle);
+        // Keep to the same cone, close to the boss.
+        const at = middles.at(-1)!;
+        [a.player.x, a.player.y] = [e.x - Math.sin(at) * 100, e.y + Math.cos(at) * 100];
+      }
+      for (const b of [...a.pool.active.slice(0, a.pool.count)]) stepBullet(b);
+    }
+    expect(counts).toEqual(new Set([10]));
+    expect(Math.max(...middles)).toBeCloseTo(0.45, 1);
+    expect(Math.min(...middles)).toBeCloseTo(-0.45, 1);
+    expect(Math.min(...spins)).toBeLessThan(-2.5);
+    expect(Math.max(...spins)).toBeGreaterThan(2.5);
+  });
+});
+
+describe('Circularity', () => {
+  it.each([[1, 7.5], [2, 3.75], [4, 2.5]])('level %i: the boss stops at one side and then the other to send out its leaves, every %f seconds', (level, seconds) => {
+    const { a } = arena();
+    const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'circularity')!], 'plain', level);
+    const from: number[] = [];
+    const at: number[] = [];
+    for (let t = 0; t < 4000; t++) {
+      const was = e.x;
+      e.t++;
+      e.move(e);
+      e.script!.step();
+      if (a.pool.active.slice(0, a.pool.count).some((b) => b.look === 'leaf')) {
+        // Standing still as they set off.
+        expect(e.x).toBeCloseTo(was);
+        from.push(Math.round(e.x));
+        at.push(t);
+      }
+      a.pool.clear();
+    }
+    expect(from.length).toBeGreaterThan(3);
+    from.forEach((x, i) => expect(x).toBe(i % 2 ? W - from[0] : from[0]));
+    expect(Math.abs(from[0] - W / 2)).toBe(110);
+    expect(new Set(at.slice(1).map((t, i) => t - at[i]))).toEqual(new Set([seconds * 60]));
+  });
+
+  it.each([[1, 0], [2, 0], [3, 1], [4, 0], [5, 1]])('level %i: %i extra large with each ring of leaves, which comes at you and leaves the screen', (level, large) => {
+    const { a } = arena();
+    const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'circularity')!], 'plain', level);
+    [a.player.x, a.player.y] = [150, 480];
+    let rings = 0;
+    for (let t = 0; t < 1500; t++) {
+      e.t++;
+      e.move(e);
+      e.script!.step();
+      const ring = a.pool.active.slice(0, a.pool.count);
+      a.pool.clear();
+      if (!ring.length) continue;
+      rings++;
+      const giants = ring.filter((b) => b.radius > 20);
+      expect(giants.length).toBe(ring[0].look === 'leaf' ? large : 0);
+      for (const b of giants) {
+        let nearest = Infinity;
+        for (let k = 0; k < 400; k++) {
+          stepBullet(b);
+          nearest = Math.min(nearest, Math.hypot(b.x - 150, b.y - 480));
+        }
+        expect(nearest).toBeLessThan(5);
+        expect(b.x < -b.radius || b.x > W + b.radius || b.y > H + b.radius).toBe(true);
+      }
+    }
+    expect(rings).toBeGreaterThan(3);
   });
 });
 
@@ -552,10 +716,10 @@ describe('how long a run lasts', () => {
     const { shield } = boss('sustainability', 1);
     shield.value = 100;
     const ctx = { pool: new BulletPool(10), player: { x: 0, y: 0 }, rng: new Rng(1) } as never;
-    for (let t = 0; t < 120; t++) tickShield(shield, 0, 0, ctx);
+    for (let t = 0; t < 180; t++) tickShield(shield, 0, 0, ctx);
     expect(shield.value).toBe(100);
     for (let t = 0; t < 60; t++) tickShield(shield, 0, 0, ctx);
-    expect(shield.value).toBeCloseTo(100 + 0.02 * shield.max);
+    expect(shield.value).toBeCloseTo(100 + 0.01 * shield.max);
   });
 });
 

@@ -18,6 +18,7 @@ import {
   repeat,
   SMALL,
   sparkingLasers,
+  RING_CLEARANCE,
   tideRing,
 } from './squadPatterns';
 import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ring, type ShotStyle, type Spot } from './patterns';
@@ -36,7 +37,8 @@ import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ri
  *
  * A move has five levels: an easy pattern, a medium one, the medium one with a small twist, a
  * hard one, and the hard one with a small twist. Only Finance's, and Sustainability's Carbon
- * Footprint and Biophilic Design, have them so far: the others play the same at every level.
+ * Footprint, Biophilic Design, Greenwashing and Circularity, have them so far: the others play the
+ * same at every level.
  */
 
 type Pattern = (e: Enemy) => ScriptGen;
@@ -248,6 +250,9 @@ const smallCircle = (): Path => (t) => [W / 2 + CIRCLE * Math.sin((t / CIRCLE_PE
 
 /** The boss stays put in the middle of the screen, or at level 1 halfway from there to its usual height. */
 const centred = (_: Arena, level = 1): Path => () => [W / 2, level === 1 ? 225 : H / 2];
+
+/** The boss stays put at the top, in the middle. */
+const stillAtTop = (): Path => () => [W / 2, 130];
 
 /** A ring of money from off the screen, `n` bullets, that closes in slowly and evenly on where the boss will be when it gets there. */
 const claw = (a: Arena, e: Enemy, n: number, speed: number, from: number, st: (i: number) => ShotStyle): void => {
@@ -548,73 +553,197 @@ const biophilicDesign = (a: Arena, level: number): Pattern => {
   })(a, 240, 400));
 };
 
-/** How far rings swell, to the bottom corners, and how long shots are away (ticks). */
-const SWELL_REACH = 540;
-const SWELL_TICKS = 660;
+/**
+ * Hoses all round the boss, with you in the cone between two of them: how many, how fast they spray, and
+ * how often (ticks: too close together to get through).
+ */
+const HOSES = [8, 10, 10, 10, 10] as const;
+const HOSE_SPEED = 4.8;
+const HOSE_EVERY = 6;
+/** How far your cone swings from straight down (radians), and how long that takes there and back (ticks). */
+const HOSE_REACH = 0.45;
+const HOSE_PERIOD = 540;
+/** The most the wheel of hoses turns in a tick (radians): slow enough to keep up with. */
+const HOSE_TURN = 0.007;
 
-/** Rings that swell and shrink back, from the boss and from either side in turn. */
-const carbonCycle = (a: Arena): Pattern =>
-  dressed(a, function* (e) {
-    yield 40;
-    for (let side = 0; ; side = 1 - side) {
-      tideRing(a, e, SWELL_REACH, SWELL_TICKS);
-      yield 135;
-      tideRing(a, { x: side * W, y: H * 0.35 }, SWELL_REACH, SWELL_TICKS);
-      yield 135;
-    }
-  }, (b) => {
-    // The boss's rings are leaves, the others plain and round.
-    const own = b.anchorX > 0 && b.anchorX < W;
-    b.look = own ? 'leaf' : null;
-    if (!own) b.tint = b.anchorX > 0 ? sustainability.third : sustainability.second;
-  });
+/**
+ * At levels 4 and 5, each time your cone has swung to one side, the hoses spin round fast one way, and
+ * back the other: how many times round each way, and how long that takes (ticks).
+ */
+const SPIN_TURNS = 2;
+const SPIN_TICKS = 80;
 
-const SWELL_STEP = 48;
+/**
+ * Rings of dirt: how often they come (ticks), of how many, how far out they stop, from and to (px), and
+ * the share of their speed they lose in a tick.
+ */
+const DIRT_EVERY = 270;
+const DIRT_RING = 16;
+const DIRT_RING_STOPS = [220, 380] as const;
+const DIRT_BRAKE = 0.02;
+/**
+ * The ring that leaves the screen: it sets off faster than the others, so that it leads, and loses this
+ * share of its speed in a tick, down to about a third at the bottom of the screen.
+ */
+const DIRT_FLIES = 8;
+const DIRT_SLOWS = 0.0108;
+/** The spray doesn't stick until they have nearly stopped (ticks), so that you see the rings first. */
+const DIRT_SETTLES = 110;
+/** Dirt that no paint has reached goes by itself after this long, and what has been painted explodes after this long (ticks). */
+const DIRT_LASTS = 900;
+const PAINT_FUSE = 60;
 
-/** The floor swells: shots rise out of it one after another, from one side to the other and back, and sink again. */
-const risingTide = (a: Arena): Pattern => {
-  const leaves = inTurn(sustainability.main, sustainability.main, sustainability.third);
-  return together(
-    function* () {
-      yield 30;
-      for (let n = 0; ; n++) {
-        const shift = n % 2 ? SWELL_STEP / 2 : 0;
-        for (let x = shift; x <= W; x += SWELL_STEP) {
-          fire(a, n % 2 ? W - x : x, H + 12, -DOWN, 1, {
-            radius: BIG,
-            motion: 'tide',
-            phase: -DOWN,
-            amp: a.rng.range(150, 320),
-            freq: Math.PI / SWELL_TICKS,
-            life: SWELL_TICKS,
-            look: 'drop',
-            tint: sustainability.second,
-          });
-          yield 13;
+/**
+ * The boss shoots out golden dirt, in rings, that slows down and stops, and hoses spray green all
+ * round. Whichever two you are between, they turn until you are under the boss, and swing from side to
+ * side. Whatever dirt the spray touches turns green and swells, and a moment later it bursts into small
+ * blue drops.
+ */
+const greenwashing = (a: Arena, level: number): Pattern =>
+  function* (e) {
+    const { main, second, third } = sustainability;
+    const swing = a.rng.next() < 0.5 ? -1 : 1;
+    const gap = TAU / byLevel(level, ...HOSES);
+    /** How long your cone has been swinging (ticks). */
+    let swung = 0;
+    /** How long ago the hoses last began to spin (ticks). */
+    let spun = Infinity;
+    /** The dirt on the screen, and when it bursts, once it has been painted. */
+    let dirt: { b: Bullet; bursts: number }[] = [];
+    /** One bullet of dirt, which stops this far out. */
+    const shoot = (ang: number, far: number) => {
+      const b = fire(a, e.x, e.y, ang, far * DIRT_BRAKE, { motion: 'brake', accel: DIRT_BRAKE, radius: BIG, look: 'plain', tint: third, life: DIRT_LASTS });
+      if (!b) return;
+      // A slot used before: that dirt is gone.
+      dirt = dirt.filter((d) => d.b !== b);
+      dirt.push({ b, bursts: Infinity });
+    };
+    /** One that leaves the screen. */
+    const fly = (ang: number) => {
+      const b = fire(a, e.x, e.y, ang, DIRT_FLIES, { motion: 'brake', accel: DIRT_SLOWS, radius: BIG, look: 'plain', tint: third });
+      dirt = dirt.filter((d) => d.b !== b);
+    };
+    /** How far round from straight down the middle of your cone was, every tick since the hoses started. */
+    let wheel = [0];
+    /** The hoses' spray: the drops that dirt bursts into are blue, and don't paint. */
+    const drops = () => a.pool.active.slice(0, a.pool.count).filter((b) => b.faction === 'enemy' && b.look === 'drop' && b.tint === main);
+    yield 120;
+    // Ticks of the boss's own time: on a secret seed it is faster, and now and then has two in one.
+    for (let t = 0, due = 1; ; t++, due--) {
+      for (; due < 0.999; due += e.pace) yield 1;
+      if (t % DIRT_EVERY === 0) {
+        const [turned, far] = [a.rng.range(0, TAU), a.rng.range(...DIRT_RING_STOPS)];
+        for (let n = 0; n < DIRT_RING; n++) {
+          shoot(turned + (n / DIRT_RING) * TAU, far);
+          // From level 2 a second ring stops halfway there, in the gaps of the first.
+          if (level > 1) shoot(turned + ((n + 0.5) / DIRT_RING) * TAU, far / 2);
+          // At levels 3 and 5 a third leaves the screen, through the gaps of the first. No spray sticks to it.
+          if (level === 3 || level === 5) fly(turned + ((n + 0.5) / DIRT_RING) * TAU);
         }
       }
-    },
-    repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.7, 1.8, { radius: BIG, look: 'leaf', tint: leaves() }))(a, 110, 90),
-  );
-};
-
-/** Wide fans that fly out past you, stop, and go back to where they were thrown from. */
-const returnToSender = (a: Arena): Pattern =>
-  function* (e) {
-    const letters = inTurn(sustainability.main, sustainability.second, sustainability.main, sustainability.third);
-    yield 40;
-    for (let n = 0; ; n++) {
-      fan(a, e, angleTo(a, e) + (n % 2 ? 0.15 : 0), 9, 2.4, 3.5, {
-        radius: BIG,
-        motion: 'return',
-        accel: 0.0098,
-        maxSpeed: 1.6,
-        look: 'slip',
-        tint: letters(),
+      // How far round from straight down you are.
+      const you = Math.atan2(e.x - a.player.x, a.player.y - e.y);
+      // They have just started, or a bomb or a lost life has cleared the screen: either side of you.
+      if ((wheel.length - 1) % HOSE_EVERY === 0 && !drops().length) wheel = [you];
+      if (wheel.length === 1) [swung, spun] = [0, Infinity];
+      const now = wheel.length - 1;
+      // The drops level with you were sprayed a while ago. If you are between two other hoses than
+      // before, those are the two that matter from now on: all the cones are the same.
+      const ago = (distance(e, a.player) / (HOSE_SPEED * a.pool.enemyPace)) * e.pace;
+      const moved = Math.round((you - wheel[Math.max(0, now - Math.round(ago))]) / gap) * gap;
+      if (moved) wheel = wheel.map((w) => w + moved);
+      const at = wheel[now];
+      // Each way it gets faster and then slower again.
+      const part = (spun % SPIN_TICKS) / SPIN_TICKS;
+      const spin = spun < 2 * SPIN_TICKS ? (spun < SPIN_TICKS ? 1 : -1) * SPIN_TURNS * TAU * part * part * (3 - 2 * part) : 0;
+      if (now % HOSE_EVERY === 0) {
+        for (let i = 0; i < byLevel(level, ...HOSES); i++) fire(a, e.x, e.y, DOWN + at + spin + (i + 0.5) * gap, HOSE_SPEED, { radius: 8, look: 'drop', tint: main });
+      }
+      // It turns until your cone is under the boss, and swings from side to side there.
+      // It waits while they spin.
+      let to = at;
+      if (spun < 2 * SPIN_TICKS) spun++;
+      else {
+        swung++;
+        to = swing * HOSE_REACH * Math.sin((swung / HOSE_PERIOD) * TAU);
+        if (level >= 4 && swung % (HOSE_PERIOD / 2) === HOSE_PERIOD / 4) spun = 0;
+      }
+      wheel.push(at + Math.max(-HOSE_TURN, Math.min(HOSE_TURN, to - at)));
+      const spray = drops();
+      dirt = dirt.filter((d) => {
+        const { b } = d;
+        // Gone, or swept away and its slot used for something else.
+        if (!b.alive || b.motion !== 'brake') return false;
+        if (d.bursts === Infinity && b.age > DIRT_SETTLES && spray.some((s) => Math.hypot(s.x - b.x, s.y - b.y) < s.radius + b.radius)) {
+          d.bursts = t + PAINT_FUSE;
+          b.tint = main;
+          b.life = 0;
+          b.grow = 0.007;
+          b.maxRadius = 1.5 * BIG;
+        }
+        if (t < d.bursts) return true;
+        ring(a, b, 4, 1.7, a.rng.range(0, TAU), { radius: 6.5, look: 'drop', tint: second });
+        a.pool.release(b);
+        return false;
       });
-      yield 95;
     }
   };
+
+/** How far rings swell, to the bottom corners, and how long they are away: 15 seconds (ticks, at the pace bullets fly). */
+const SWELL_REACH = 540;
+const SWELL_TICKS = 900 * ENEMY_PACE;
+
+/** How often the boss sends out its ring; one from the left or the right comes in between, each half as often (ticks). */
+const SWELL_EVERY = [450, 225, 225, 150, 150] as const;
+/** How many in a ring. */
+const SWELL_COUNT = [20, 20, 20, 16, 16] as const;
+/** At levels 3 and 5 an extra large leaf sets off with each of the boss's rings, straight at you, and leaves the screen: its radius and speed. */
+const SWELL_GIANT = 24;
+const SWELL_GIANT_SPEED = 3;
+
+/** How far to either side of the middle the boss goes (px), and how long it stops there for: its ring sets off halfway through (ticks). */
+const SWELL_ASIDE = 110;
+const SWELL_STOP = 60;
+/** How long it takes to get to its first stop (ticks). */
+const SWELL_START = 110;
+
+/** How long the boss takes to get there: from one side to the other, all the time between two stops. */
+const crossing = (level: number, from: number, to: number) => (Math.abs(to - from) < 2 * SWELL_ASIDE - 1 ? SWELL_START : byLevel(level, ...SWELL_EVERY) - SWELL_STOP);
+
+/** Goes over to where its attack sends it, gently, and stops. */
+const sideToSide = (_: Arena, level = 1): Path => (_t, e) => {
+  if (!e?.sent) return [W / 2, 130];
+  const { from, to, at } = e.sent;
+  const k = Math.min(1, (e.t - at) / crossing(level, from, to));
+  return [from + ((to - from) * (1 - Math.cos(k * Math.PI))) / 2, 130];
+};
+
+/** Rings that swell and shrink back, in turn: from the boss, at one side and then the other, and from either edge in between. */
+const circularity = (a: Arena, level: number): Pattern =>
+  dressed(a, function* (e) {
+    const every = byLevel(level, ...SWELL_EVERY);
+    const half = Math.floor(every / 2);
+    const n = byLevel(level, ...SWELL_COUNT);
+    let to = a.rng.next() < 0.5 ? W / 2 - SWELL_ASIDE : W / 2 + SWELL_ASIDE;
+    e.sent = { from: e.x, to, at: e.t };
+    // Once it has come in from the top, too.
+    yield SWELL_START + SWELL_STOP / 2;
+    for (let x = 0; ; x = W - x) {
+      tideRing(a, e, SWELL_REACH, SWELL_TICKS, n);
+      if ((level === 3 || level === 5) && distance(e, a.player) > RING_CLEARANCE) fire(a, e.x, e.y, angleTo(a, e), SWELL_GIANT_SPEED, { radius: SWELL_GIANT });
+      yield SWELL_STOP / 2;
+      to = W - to;
+      e.sent = { from: e.x, to, at: e.t };
+      yield half - SWELL_STOP / 2;
+      tideRing(a, { x, y: H * 0.35 }, SWELL_REACH, SWELL_TICKS, n);
+      yield every - half;
+    }
+  }, (b) => {
+    // The boss's rings are leaves; water comes from the left, and suns from the right.
+    const [left, right] = [b.x <= 0, b.x >= W];
+    b.look = left ? 'drop' : right ? 'sun' : 'leaf';
+    if (left || right) b.tint = left ? sustainability.second : sustainability.third;
+  });
 
 // ------------------------------------------------------------------ Legal: lasers
 
@@ -980,9 +1109,8 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
   sustainability: pool('sustainability', [
     ['carbon footprint', carbonFootprint, smallCircle],
     ['biophilic design', biophilicDesign, centred],
-    ['carbon cycle', carbonCycle],
-    ['rising tide', risingTide],
-    ['return to sender', returnToSender],
+    ['greenwashing', greenwashing, stillAtTop],
+    ['circularity', circularity, sideToSide],
   ]),
   legal: pool('legal', [['fine print', finePrint], ['cross-examination', crossExamination], ['closing argument', closingArgument]]),
   hr: pool('hr', [['wellness walk', wellnessWalk], ['bonding session', bondingSession], ['mood swings', moodSwings]]),
