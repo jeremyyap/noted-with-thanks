@@ -26,7 +26,6 @@ import {
   FEATURED,
   ITEMS,
   recipientOf,
-  BEGINNER_WEAPONS,
   levelFromUrl,
   skipTo,
 } from '../src/run/run';
@@ -57,11 +56,8 @@ describe('run route', () => {
 });
 
 describe('cards', () => {
-  it('a run starts with a choice of three different weapons', () => {
-    const offer = startingOffer(new Rng(4));
-    expect(offer).toHaveLength(3);
-    expect(offer.every((c) => c.kind === 'weapon')).toBe(true);
-    expect(new Set(offer.map(key)).size).toBe(3);
+  it('every run starts with a choice of Ping, Broadcast or Payload', () => {
+    expect(startingOffer()).toEqual(['ping', 'broadcast', 'payload'].map((weapon) => ({ kind: 'weapon', weapon })));
   });
 
   it('offers three different cards, with a weapon and an upgrade among them', () => {
@@ -80,7 +76,7 @@ describe('cards', () => {
     for (let seed = 1; seed <= 300; seed++) {
       const rng = new Rng(seed);
       const run = newRun(rng);
-      applyCard(run, startingOffer(rng)[rng.int(0, 2)]);
+      applyCard(run, startingOffer()[rng.int(0, 2)]);
       // Four levels with a choice after each of their four sections.
       for (let i = 0; i < 16; i++) {
         const cards = offerCards(run, rng);
@@ -317,25 +313,6 @@ describe('the run as an email chain', () => {
         expect(v.cons!.length).toBeGreaterThan(0);
       }
     }
-  });
-});
-
-describe('starting offer', () => {
-  it('a first run offers the beginner weapons', () => {
-    const offer = startingOffer(new Rng(5), true);
-    expect(offer.map((c) => (c.kind === 'weapon' ? c.weapon : null))).toEqual(['ping', 'broadcast', 'chaser']);
-  });
-
-  it('later runs offer random weapons that vary with the seed', () => {
-    const sets = new Set<string>();
-    for (let seed = 1; seed <= 20; seed++) {
-      sets.add(
-        startingOffer(new Rng(seed))
-          .map((c) => (c.kind === 'weapon' ? c.weapon : ''))
-          .join(','),
-      );
-    }
-    expect(sets.size).toBeGreaterThan(5);
   });
 });
 

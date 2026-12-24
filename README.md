@@ -64,7 +64,7 @@ The page opens on the **main menu** (arrows and Z, mouse or touch):
 
 - **New run**: three difficulties, *Office Hours*, *Overtime* and *Burnout*, each one raising every wave by 1 on the 1–7 scale
   (`src/run/modes.ts`; bosses are the same in all three for now). Type a **seed** to play a certain run: with the same
-  seed and difficulty, the departments, item, waves, bosses and starting weapons are the same, and so are the later cards if you take the same
+  seed and difficulty, the departments, item, waves and bosses are the same, and so are the later cards if you take the same
   ones. Pushback and the timing of enemies' shots still depend on how you play. Paused or at the end, the game shows the run's seed. Changing the
   waves, bosses or cards in the code changes what a seed gives.
 - **Secret seeds** (`src/run/secrets.ts`) also change the rules. Unlike other seeds, each gives a new random run every time. `UNSUBSCRIBE`: enemies send no
@@ -81,7 +81,7 @@ The page opens on the **main menu** (arrows and Z, mouse or touch):
 - **Practice**: any swarm, squad or boss pattern, over and over, with up to three weapons of your choice (level 1) and, for swarms and squads, a
   shield. Hits are only counted, and bombs don't run out (`src/stage/drills.ts`).
 
-In a **run**: choose 1 of 3 weapons (Ping, Broadcast and Chaser on your first run, random after), then play the intro, three
+In a **run**: choose Ping, Broadcast or Payload as your first weapon, then play the intro, three
 of the seven departments (random each run) and the final boss. Waves are random, mostly a swarm with or without a squad, and about 1 in 5 only squads, two of them or one with a random weapon's attack on top of its own (`src/enemies/weaponPatterns.ts`) (never with Synergy or Alignment as the main shield, which need a swarm): Procurement is
 difficulty 2 on the 1–7 scale and each department one more than the level before, but the first two waves of the run and each wave that introduces a shield are one easier (`WAVE_DIFFICULTY` in `src/run/run.ts`; the harder difficulties add to it), and a level's waves use only shields introduced so far. A run is paced for 20 to 25 minutes: every wave of a section has the same total shield, whatever enemies it draws (but Resilience and Synergy shields are 15% smaller, for the healing and the protection), and leftovers fly off after 30 to 45 seconds (`PACE` in `src/stage/levels.ts`; the bosses' bars are in `src/stage/bosses.ts`). Each level ends in a boss, on its own: a department's wears
 its featured shield, and each fight draws three of its signature moves at random, one for each shield bar. It can't be hurt for the first 5 seconds of each bar, while the move gets going. After each section (not in the boss), choose one
