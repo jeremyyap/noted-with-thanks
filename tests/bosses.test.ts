@@ -533,8 +533,8 @@ describe('how long a run lasts', () => {
   it('bosses have more shield the later they come, and Resilience ones less, which heals slower', () => {
     const boss = (id: LevelId, at?: number) => spawnBoss(arena().a, id, ['hr', 'comms', 'audit'], at);
     const totals = [boss('intro'), boss('legal', 1), boss('legal', 2), boss('legal', 3), boss('boss')].map(totalShield);
-    expect(totals).toEqual([270, 555, 660, 840, 1005]);
-    expect(totalShield(boss('sustainability', 1))).toBe(471);
+    expect(totals).toEqual([405, 840, 990, 1260, 1500]);
+    expect(totalShield(boss('sustainability', 1))).toBe(714);
     const { shield } = boss('sustainability', 1);
     shield.value = 100;
     const ctx = { pool: new BulletPool(10), player: { x: 0, y: 0 }, rng: new Rng(1) } as never;
