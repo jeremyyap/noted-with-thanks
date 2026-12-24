@@ -416,11 +416,11 @@ const costContainment = (a: Arena, level: number): Pattern =>
       drifts.forEach((drift, i) => {
         // Each ring in the gaps of the others.
         const turned = from + (i / drifts.length / coins) * TAU;
-        ring(a, at, coins, drift * 3, turned, { radius: BIG, motion: 'brake', accel: 0.025, maxSpeed: drift, look: 'coin', tint: finance.second });
+        ring(a, at, coins, drift * 3, turned, { radius: BIG, motion: 'brake', accel: 0.0125, maxSpeed: drift, look: 'coin', tint: finance.second });
       });
       // Every other note winds the other way, so they cross as they go.
       for (const side of [0, 1]) {
-        ring(a, at, notes / 2, 3.25, from + (side / notes) * TAU, { radius: BIG, motion: 'swirl', accel: 0.025, maxSpeed: 1.1, amp: side ? -0.7 : 0.7, look: 'longNote', tint: finance.third });
+        ring(a, at, notes / 2, 3.25, from + (side / notes) * TAU, { radius: BIG, motion: 'swirl', accel: 0.0125, maxSpeed: 1.1, amp: side ? -0.7 : 0.7, look: 'longNote', tint: finance.third });
       }
       outline.place(at.x, at.y, half);
       yield SQUARE_DELAY;
