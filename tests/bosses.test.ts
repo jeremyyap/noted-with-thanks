@@ -305,8 +305,15 @@ describe("Greenwashing's rings of dirt", () => {
       e.move(e);
       e.script!.step();
     }
-    expect(gold().filter((b) => b.motion === 'brake').length).toBe(16 * stop);
-    expect(gold().filter((b) => b.motion !== 'brake').length).toBe(16 * leave);
+    expect(gold().length).toBe(16 * (stop + leave));
+    // Six seconds on, just the ones that stopped are left.
+    const first = new Set(gold());
+    const kept = new Set<Bullet>();
+    for (let t = 0; t < 360; t++) for (const b of first) stepBullet(b);
+    for (const b of first) if (Math.hypot(b.x - e.x, b.y - e.y) < 400) kept.add(b);
+    expect(kept.size).toBe(16 * stop);
+    // Even the corners of the screen are nearer than where the others are by then.
+    for (const b of first) if (!kept.has(b)) expect(Math.hypot(b.x - e.x, b.y - e.y)).toBeGreaterThan(Math.hypot(W / 2, H - e.y) + b.radius);
   });
 });
 

@@ -572,8 +572,9 @@ const SPIN_TICKS = 80;
 const DIRT_EVERY = 270;
 const DIRT_RING = 16;
 const DIRT_RING_STOPS = [220, 380] as const;
-/** How fast the ring goes that doesn't stop: faster than the others set off, so that it leads. */
+/** How fast the ring goes that doesn't stop: it sets off faster than the others, so that it leads, and loses this share of its speed in a tick, to about a third of it at the bottom of the screen. */
 const DIRT_FLIES = 8;
+const DIRT_SLOWS = 0.0108;
 const DIRT_BRAKE = 0.02;
 /** The spray doesn't stick until they have nearly stopped (ticks), so that you see the lines first. */
 const DIRT_SETTLES = 110;
@@ -606,6 +607,11 @@ const greenwashing = (a: Arena, level: number): Pattern =>
       dirt = dirt.filter((d) => d.b !== b);
       dirt.push({ b, bursts: Infinity });
     };
+    /** One that leaves the screen. */
+    const fly = (ang: number) => {
+      const b = fire(a, e.x, e.y, ang, DIRT_FLIES, { motion: 'brake', accel: DIRT_SLOWS, radius: BIG, look: 'plain', tint: third });
+      dirt = dirt.filter((d) => d.b !== b);
+    };
     /** How far round from straight down the middle of your cone was, every tick since the hoses started. */
     let wheel: number[] = [];
     /** The hoses' spray: the drops that dirt bursts into are blue, and don't paint. */
@@ -619,7 +625,7 @@ const greenwashing = (a: Arena, level: number): Pattern =>
           // From level 2 a second ring stops halfway there, in the gaps of the first.
           if (level > 1) shoot(turned + ((n + 0.5) / DIRT_RING) * TAU, far / 2);
           // At levels 3 and 5 a third doesn't stop, through the gaps of the first: the spray doesn't stick to it.
-          if (level === 3 || level === 5) fire(a, e.x, e.y, turned + ((n + 0.5) / DIRT_RING) * TAU, DIRT_FLIES, { radius: BIG, look: 'plain', tint: third });
+          if (level === 3 || level === 5) fly(turned + ((n + 0.5) / DIRT_RING) * TAU);
         }
       }
       // How far round from straight down you are.
