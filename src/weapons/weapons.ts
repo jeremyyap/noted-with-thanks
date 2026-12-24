@@ -134,7 +134,6 @@ export const DRAFT: WeaponDef = {
     const b = shoot(ctx, this, ctx.x, UP);
     if (!b) return;
     b.hold = Infinity;
-    b.homeDist = 0;
     // Each at a different angle round the ship, so they don't pile up if it stays still.
     const a = n * 2.4;
     const r = 16 + n * 1.5;

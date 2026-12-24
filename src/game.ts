@@ -49,7 +49,7 @@ import { previewFromUrl } from './stage/preview';
 import { Sandbox, sandboxFromUrl } from './stage/sandbox';
 import { trialEchoScale, trialFromUrl } from './stage/trial';
 import { Beam } from './weapons/beam';
-import { draftHomesOn, MAX_DRAFTS, savedDrafts, sendDrafts } from './weapons/drafts';
+import { MAX_DRAFTS, savedDrafts, sendDrafts } from './weapons/drafts';
 import { SEND_COOLDOWN, WEAPONS, type WeaponId } from './weapons/weapons';
 import {
   applyCard,
@@ -953,10 +953,10 @@ export class Game implements Arena {
       const b = pool.active[i];
       // A Disruption echo holds its homing until it has wrapped, so it flies off the top first.
       if (b.homeDist > 0 && b.wraps === 0) {
-        // Player shots home on the nearest enemy, drafts on the one they fly at; enemy bullets on the player, plus
+        // Player shots home on the nearest enemy; enemy bullets on the player, plus
         // their own offset if they're in a fan.
         if (b.faction === 'player') {
-          const t = b.shot === 'draft' ? draftHomesOn(b, this.enemies.filter((e) => e.alive && !e.retreating)) : this.nearestEnemy(b.x, b.y);
+          const t = this.nearestEnemy(b.x, b.y);
           if (t) steerToward(b, t.x, t.y);
         } else {
           steerToward(b, p.x + b.homeDX, p.y + b.homeDY);
