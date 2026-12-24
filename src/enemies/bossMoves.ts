@@ -531,7 +531,7 @@ const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
       const ang = from + (i / 6) * TAU;
       fireLaser(a.pool, e.x + Math.cos(ang) * BOSS_EDGE, e.y + Math.sin(ang) * BOSS_EDGE, ang, sustainability.third, LASER_WARNING + LASER_FADE);
     }
-  })(a, 150, 400));
+  })(a, 240, 400));
 };
 
 /** How far rings swell, to the bottom corners, and how long shots are away (ticks). */
