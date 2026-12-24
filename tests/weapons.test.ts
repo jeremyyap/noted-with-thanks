@@ -274,7 +274,8 @@ describe('Draft', () => {
         stepBullet(b);
         closest = Math.min(closest, Math.hypot(b.x - t.x, b.y - t.y));
       }
-      return closest < 46;
+      // A boss's shield, and the draft's own size.
+      return closest < 46 + b.radius;
     };
     expect(hits(1.6)).toBe(true);
     expect(hits(6)).toBe(false);
