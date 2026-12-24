@@ -181,6 +181,22 @@ describe('echo fans', () => {
     expect(Math.max(...errors(PING))).toBeLessThanOrEqual(REFLECT_SPREAD + 1e-9);
   });
 
+  it("Broadcast's bullets are 20% bigger than Ping's, in a volley, as echoes and in Blitz rings", () => {
+    const sizes = (w: WeaponDef) => {
+      const fired = new BulletPool(8);
+      w.fire({ x: CX, y: CY, focus: false, pool: fired });
+      const plain = setup();
+      PLAIN.onHit(makeShield('plain', 40, 22), shot(plain.pool, w), CX, CY, plain.ctx);
+      const blitz = setup();
+      const s = makeShield('blitz', 100, 22);
+      s.charge = BLITZ_THRESHOLD - 0.01;
+      BLITZ.onHit(s, shot(blitz.pool, w), CX, CY, blitz.ctx);
+      return [fired, plain.pool, blitz.pool].map((p) => p.active[0].radius);
+    };
+    const ping = sizes(PING);
+    sizes(BROADCAST).forEach((r, i) => expect(r).toBeCloseTo(ping[i] * 1.2));
+  });
+
   it('Leverage amplifies it', () => {
     const { pool, ctx } = setup();
     LEVERAGE.onHit(makeShield('leverage', 40, 22), shot(pool, BROADCAST), CX, CY, ctx);
