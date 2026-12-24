@@ -73,15 +73,15 @@ export class BulletView {
     for (const b of order) {
       const own = b.faction === 'player';
       const fade = b.life > 0 && !b.emit ? Math.min(1, b.life / FADE) : 1;
-      // Your shots don't glow, nor does what can't hurt you yet.
-      if (!own && b.arming === 0) {
+      // Your shots don't glow, nor does what can't hurt you yet, unless with a warning.
+      const warning = b.arming > 0 && b.warnReach > 0;
+      if (!own && (b.arming === 0 || warning)) {
         const glow = glows.next();
-        const special = b.glowReach > 0;
-        glow.alpha = fade * (special ? 1 : isPale(b.tint) ? PALE_GLOW_ALPHA : GLOW_ALPHA);
+        glow.alpha = fade * (warning ? 1 : isPale(b.tint) ? PALE_GLOW_ALPHA : GLOW_ALPHA);
         glow.x = b.x;
         glow.y = b.y;
-        glow.scaleX = glow.scaleY = (b.radius * (special ? b.glowReach : GLOW_SCALE) + GLOW_PAD) / GLOW_R;
-        glow.tint = special ? b.glowTint : b.tint;
+        glow.scaleX = glow.scaleY = (b.radius * (warning ? b.warnReach : GLOW_SCALE) + GLOW_PAD) / GLOW_R;
+        glow.tint = warning ? b.warnTint : b.tint;
       }
       const look = lookOf(b);
       const stamp = look && ORB_LOOKS.has(look) ? (own ? ((b.hold > 0 && stamps.saved.get(look)) || stamps.own.get(look)) : stamps.enemy.get(look)) : undefined;
