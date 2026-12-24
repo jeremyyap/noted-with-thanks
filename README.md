@@ -12,7 +12,7 @@ drains a shield, and the shield sends something back:
 | Leverage | double red ring | your shot, aimed back at you, 1.8× bigger and 20% faster |
 | Blitz | dashed blue ring | nothing, until it has stored its threshold (12 by default, set per enemy); then one ring of 12 per 4 damage of threshold (3 at 12), in quick succession, built from the shot that set it off. Its size is rounded up to a whole number of bursts, so the hit that empties it always sets off a final one |
 | Granularity | thick, slowly breathing yellow ring | 5 slow bullets fanned at you, for every shot |
-| Resilience | green ring; inner ring pulses while healing | your shot, like Plain; heals 15%/s after 1 s without being hit, and enemies within 110 px (joined to it by a green line) 5%/s after the same wait; a boss heals only itself |
+| Resilience | green ring; inner ring pulses while healing | your shot, like Plain; heals 15%/s after 1 s without being hit, and enemies within 110 px (joined to it by a green line) 5%/s after the same wait; a boss heals only itself, 2%/s |
 | Disruption | solid orange ring; the bottom of the screen glows orange while one is out | your shot carries on upward, 20% slower than other echoes, off the top, and comes back in from the bottom; before that, one that leaves by a side comes back in from the other, once |
 | Synergy | violet ring with a pulsing outer ring | your shot, like Plain; enemies within 110 px, tethered to it, take only 25% damage while it lives |
 
