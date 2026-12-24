@@ -148,8 +148,8 @@ describe('Clawback Provision', () => {
         e.move(e);
         const before = a.pool.count;
         e.script!.step();
-        for (const b of a.pool.active.slice(before, a.pool.count)) expect(Math.min(b.x, W - b.x, b.y, H - b.y)).toBeLessThan(0);
-        for (const b of a.pool.active.slice(0, a.pool.count)) {
+        for (const b of a.pool.active.slice(before, a.pool.count).filter((b) => b.motion === 'return')) expect(Math.min(b.x, W - b.x, b.y, H - b.y)).toBeLessThan(0);
+        for (const b of a.pool.active.slice(0, a.pool.count).filter((b) => b.motion === 'return')) {
           stepReturn(b, b.anchorX, b.anchorY);
           stepBullet(b);
           if (--b.life > 0) continue;

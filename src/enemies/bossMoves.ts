@@ -312,14 +312,18 @@ const claw = (a: Arena, e: Enemy, n: number, speed: number, from: number, st: (i
   }
 };
 
+/** Clawback Provision's giant bullet (px). */
+const GIANT = 40;
+
 /**
  * What was paid out is taken back: money comes in from off the screen on every side, the bottom
  * too, and closes in on the boss, tighter and tighter. In rings at first; then in arms that wind
  * in, so that you have to slip through them; then in arms that wind both ways and cross. Each
- * ring shuts to the size of the boss just where it is by then in its circle. The twist at levels 3 and 5 is that the boss throws coins at you as well.
+ * ring shuts to the size of the boss just where it is by then in its circle. From level 2 the
+ * boss fires fans of red at you too, and the twist at levels 3 and 5 is one giant bullet instead.
  */
 const clawbackProvision = (a: Arena, level: number): Pattern => {
-  const money = [{ look: 'square' }, { look: 'coin', tint: finance.second }, { look: 'slip', tint: finance.third }] as const;
+  const money = [{ look: 'coin', tint: finance.second }, { look: 'slip', tint: finance.third }, { look: 'square' }] as const;
   const collect: Pattern = function* (e) {
     const from = a.rng.range(0, TAU);
     const turn = a.rng.next() < 0.5 ? -1 : 1;
@@ -330,17 +334,21 @@ const clawbackProvision = (a: Arena, level: number): Pattern => {
         claw(a, e, 20, 1.04, from + turn * n * (TAU / 20) * 0.38, () => money[n % 3]);
         yield 120;
       } else if (level <= 3) {
-        claw(a, e, 18, 1.12, from + turn * n * (TAU / 18 / 3.4), (i) => money[i % 3]);
+        claw(a, e, 18, 1.12, from + turn * n * (TAU / 18 / 3.4), (i) => money[i % 2]);
         yield 62;
       } else {
-        claw(a, e, 12, 1.2, from + n * (TAU / 12 / 4.4), (i) => money[i % 2]);
-        claw(a, e, 12, 1.2, from - (n + 0.5) * (TAU / 12 / 4.4), () => money[2]);
+        claw(a, e, 12, 1.2, from + n * (TAU / 12 / 4.4), () => money[0]);
+        claw(a, e, 12, 1.2, from - (n + 0.5) * (TAU / 12 / 4.4), () => money[1]);
         yield 60;
       }
     }
   };
-  if (level !== 3 && level < 5) return collect;
-  return together(collect, repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.5, 2.2, COIN))(a, 110, 200));
+  if (level === 1) return collect;
+  const twist = level === 3 || level >= 5;
+  const demand = twist
+    ? repeat((_, e) => fan(a, e, angleTo(a, e), 1, 0, 1.8, { radius: GIANT, look: 'square' }))(a, 140, 200)
+    : repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.5, 2.2, { radius: PART, look: 'square' }))(a, 110, 200);
+  return together(collect, demand);
 };
 
 /** A square of moving lasers, `half` px from its middle to each side. A bomb or a wipe can take any of them away. */
