@@ -257,6 +257,7 @@ describe('Greenwashing', () => {
       const p = a.player;
       [p.x, p.y] = [x, y];
       let blue = 0;
+      let nearest = Infinity;
       const drops = () => a.pool.active.slice(0, a.pool.count).filter((b) => b.look === 'drop' && b.tint === SCHEMES.sustainability.main);
       /** How far round the boss from the player (radians). */
       const round = (b: { x: number; y: number }) => {
@@ -284,7 +285,9 @@ describe('Greenwashing', () => {
         }
         // It may land on a hose when it is put somewhere else.
         if (t < 1200 || t > 1300) expect(Math.min(Infinity, ...drops().map((b) => Math.hypot(b.x - p.x, b.y - p.y) - b.radius))).toBeGreaterThan(5);
-        if (t === 599 || t === 1199 || t === 1799) expect(Math.abs(Math.atan2(p.x - e.x, p.y - e.y))).toBeLessThan(0.6);
+        // Within 10 seconds of each: at level 5 this player gets carried along as the hoses spin, and has to come back.
+        nearest = t % 600 ? Math.min(nearest, Math.abs(Math.atan2(p.x - e.x, p.y - e.y))) : Infinity;
+        if (t % 600 === 599) expect(level === 5 ? nearest : Math.abs(Math.atan2(p.x - e.x, p.y - e.y))).toBeLessThan(level === 5 ? 0.3 : 0.6);
       }
       // The dirt they painted has burst into blue drops.
       expect(blue).toBeGreaterThan(0);
