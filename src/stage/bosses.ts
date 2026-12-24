@@ -21,11 +21,11 @@ const PROCUREMENT_BARS = [120, 135, 150];
 const DEPARTMENT_BARS = [280, 330, 420];
 const DIRECTOR_BAR = 500;
 /**
- * A Resilience bar is smaller, waits longer to heal and heals 2% a second, not the usual 15%:
+ * A Resilience bar is smaller, waits longer to heal and heals 1% a second, not the usual 15%:
  * it heals by a share of its whole, which on a boss is more than some weapons can drain.
  */
 const HEALING_BAR = 0.85;
-const HEALING: Regen = { delay: 120, perSecond: 0.02 };
+const HEALING: Regen = { delay: 180, perSecond: 0.01 };
 
 /** Three different moves of this boss, in random order. */
 export function pickMoves(r: Rng, id: LevelId): BossMove[] {

@@ -641,10 +641,10 @@ describe('how long a run lasts', () => {
     const { shield } = boss('sustainability', 1);
     shield.value = 100;
     const ctx = { pool: new BulletPool(10), player: { x: 0, y: 0 }, rng: new Rng(1) } as never;
-    for (let t = 0; t < 120; t++) tickShield(shield, 0, 0, ctx);
+    for (let t = 0; t < 180; t++) tickShield(shield, 0, 0, ctx);
     expect(shield.value).toBe(100);
     for (let t = 0; t < 60; t++) tickShield(shield, 0, 0, ctx);
-    expect(shield.value).toBeCloseTo(100 + 0.02 * shield.max);
+    expect(shield.value).toBeCloseTo(100 + 0.01 * shield.max);
   });
 });
 
