@@ -312,7 +312,7 @@ const claw = (a: Arena, e: Enemy, n: number, speed: number, from: number, st: (i
   }
 };
 
-/** Clawback Provision's giant bullet (px). */
+/** Clawback Provision's giant bullets (px). */
 const GIANT = 40;
 
 /**
@@ -320,7 +320,7 @@ const GIANT = 40;
  * too, and closes in on the boss, tighter and tighter. In rings at first; then in arms that wind
  * in, so that you have to slip through them; then in arms that wind both ways and cross. Each
  * ring shuts to the size of the boss just where it is by then in its circle. From level 2 the
- * boss fires fans of red at you too, and the twist at levels 3 and 5 is one giant bullet instead.
+ * boss fires fans of red at you too, and the twist at levels 3 and 5 is that they are giant.
  */
 const clawbackProvision = (a: Arena, level: number): Pattern => {
   const money = [{ look: 'coin', tint: finance.second }, { look: 'slip', tint: finance.third }, { look: 'square' }] as const;
@@ -346,7 +346,7 @@ const clawbackProvision = (a: Arena, level: number): Pattern => {
   if (level === 1) return collect;
   const twist = level === 3 || level >= 5;
   const demand = twist
-    ? repeat((_, e) => fan(a, e, angleTo(a, e), 1, 0, 2.6, { radius: GIANT }))(a, 140, 200)
+    ? repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.9, 2.6, { radius: GIANT }))(a, 140, 200)
     : repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.5, 3.1, { radius: PART }))(a, 110, 200);
   return together(collect, demand);
 };
