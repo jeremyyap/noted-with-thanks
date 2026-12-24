@@ -294,7 +294,7 @@ const CLAW_FROM = 610;
 const CLAW_TO = 46;
 
 /** The boss goes round in a small circle, with this radius and this fast (px, ticks). */
-const CIRCLE = 20;
+const CIRCLE = 10;
 const CIRCLE_PERIOD = 360;
 const smallCircle = (): Path => (t) => [W / 2 + CIRCLE * Math.sin((t / CIRCLE_PERIOD) * TAU), 130 - CIRCLE * Math.cos((t / CIRCLE_PERIOD) * TAU)];
 
