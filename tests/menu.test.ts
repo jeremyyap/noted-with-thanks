@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanSeed, MAX_SEED, randomSeed, rngFor, seedText } from '../src/core/seed';
 import { dailyDate, dailyMode, dailyRecord, dailySeed, dateLabel, recordDaily } from '../src/run/daily';
 import { MODE_IDS, MODES } from '../src/run/modes';
-import { DEPARTMENTS_PER_RUN, FEATURED, newRun, offerCards, startingOffer, waveDifficulties, type Department } from '../src/run/run';
+import { DEPARTMENTS_PER_RUN, FEATURED, newRun, offerCards, waveDifficulties, type Department } from '../src/run/run';
 import { BulletPool } from '../src/bullets/pool';
 import { Rng } from '../src/core/rng';
 import { Script } from '../src/core/script';
@@ -33,7 +33,7 @@ describe('seeds', () => {
   it('give the same run every time, and different ones for different seeds', () => {
     const plan = (seed: string) => {
       const run = newRun(rngFor(seed, 'run'));
-      return JSON.stringify([run, startingOffer(rngFor(seed, 'start')), offerCards(run, rngFor(seed, 'cards', 0))]);
+      return JSON.stringify([run, offerCards(run, rngFor(seed, 'cards', 0))]);
     };
     expect(plan('TONER')).toBe(plan('TONER'));
     expect(new Set(Array.from({ length: 40 }, (_, i) => plan(`SEED${i}`))).size).toBe(40);

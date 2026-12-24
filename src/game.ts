@@ -12,7 +12,6 @@ import { FixedLoop } from './core/loop';
 import { randomRng, Rng } from './core/rng';
 import { rngFor } from './core/seed';
 import { Script } from './core/script';
-import { load, save } from './core/storage';
 import { DebugOverlay, stress } from './debug';
 import { advancePhase, healNearby, SYNERGY_DAMAGE, SYNERGY_RANGE, retreat, totalShield, touches, updateTethers, type Enemy } from './enemies/enemy';
 import { createPlayer, loseLife, movePlayer, spendBomb, type Player } from './player';
@@ -93,8 +92,6 @@ const RETURN_OFFSCREEN = 600;
 const SEED = 1234;
 /** Ticks the ship blinks after a hit in god mode, before the next one counts. */
 const GOD_HIT_TICKS = 30;
-/** Kept once a player has chosen their first weapon in a run, so later runs offer random weapons. */
-const PLAYED_KEY = 'played';
 /** Ticks a wave's bonuses stay on screen. */
 const BONUS_TICKS = 150;
 
@@ -406,7 +403,7 @@ export class Game implements Arena {
     this.stage = null;
     this.onEvent({ type: 'run', item: this.run.item, route: this.run.route });
     if (setup.kind === 'daily') {
-      this.offer(startingOffer(this.stream('start')));
+      this.offer(startingOffer());
       return;
     }
     const { search } = window.location;
@@ -420,8 +417,7 @@ export class Game implements Arena {
       this.offerNext();
       return;
     }
-    // A typed seed offers everyone the same weapons, even on their first run.
-    this.offer(startingOffer(this.stream('start'), !setup.seed && load(PLAYED_KEY) !== '1'));
+    this.offer(startingOffer());
   }
 
   /** Offers the run's next three cards. */
@@ -472,10 +468,7 @@ export class Game implements Arena {
     // Reorg may have taken the weapon in hand: its replacement takes over.
     const swap = card.kind === 'upgrade' ? card.swap : undefined;
     if (swap && this.player.weapon === weaponIndex(swap.from)) this.player.weapon = weaponIndex(swap.to);
-    if (first && card.kind === 'weapon') {
-      this.player.weapon = weaponIndex(card.weapon);
-      save(PLAYED_KEY, '1');
-    }
+    if (first && card.kind === 'weapon') this.player.weapon = weaponIndex(card.weapon);
     this.sfx.play('switch', this.tickCount);
     this.resume();
     if (swap) this.caption(`Reorg: ${weaponName(swap.from)} is now ${weaponName(swap.to)} Lv ${MAX_LEVEL}`);
