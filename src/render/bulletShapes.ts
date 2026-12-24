@@ -10,6 +10,8 @@ interface Shape {
   mark?: (m: Mark) => void;
   /** Turns as it flies, instead of pointing. */
   rolls?: boolean;
+  /** Turned a quarter from how its outline has it. */
+  sideways?: boolean;
 }
 
 const TAU = Math.PI * 2;
@@ -29,6 +31,16 @@ const rounded = (w: number, h: number, r: number): Pt[] =>
 const OVAL_SHADE = 0.25;
 
 const mirrored = (half: readonly Pt[]): Pt[] => [...half, ...half.map(([u, v]): Pt => [-u, v]).reverse()];
+
+/** A banknote: a thin border and an oval in the middle (Jeremy's drawing). */
+const NOTE: Shape = {
+  outline: rounded(1.4, 0.8, 0.14),
+  edge: rounded(1.58, 0.98, 0.3),
+  mark: (m) => {
+    path(m, [...rounded(1.2, 0.6, 0.06), [1.2, 0.54]], 0.07);
+    path(m, arc(0, 0, 1, 0, TAU, 24).map(([u, v]): Pt => [u * 0.32, v * 0.43]), 0.13, shade(m.tint, OVAL_SHADE));
+  },
+};
 
 /*
  * Each is about as big as its round hitbox, a little over at the points: grazing a tip
@@ -51,15 +63,9 @@ export const SHAPES: Record<Silhouette, Shape> = {
     rolls: true,
   },
   triangle: { outline: [[-0.16, -1.45], [0.16, -1.45], [1.38, 0.72], [1.22, 0.98], [-1.22, 0.98], [-1.38, 0.72]] },
-  /** A banknote: a thin border and an oval in the middle (Jeremy's drawing). */
-  note: {
-    outline: rounded(1.4, 0.8, 0.14),
-    edge: rounded(1.58, 0.98, 0.3),
-    mark: (m) => {
-      path(m, [...rounded(1.2, 0.6, 0.06), [1.2, 0.54]], 0.07);
-      path(m, arc(0, 0, 1, 0, TAU, 24).map(([u, v]): Pt => [u * 0.32, v * 0.43]), 0.13, shade(m.tint, OVAL_SHADE));
-    },
-  },
+  note: NOTE,
+  /** One that flies end first. */
+  longNote: { ...NOTE, sideways: true },
   /** A letter, a sheet of paper. */
   slip: { outline: [[-1.35, -0.78], [1.35, -0.78], [1.35, 0.78], [-1.35, 0.78]] },
   diamond: { outline: [[0, -1.4], [1, 0], [0, 1.4], [-1, 0]] },
@@ -71,8 +77,8 @@ export const SHAPES: Record<Silhouette, Shape> = {
 
 /** Draws it in the mark's tint, over a dark copy `edge` times the size if given. */
 export function drawShape(m: Mark, look: Silhouette, edge?: number, edgeColor = 0): void {
-  const { outline, edge: rim, mark, rolls } = SHAPES[look];
-  const at = rolls ? { ...m, turn: m.roll } : m;
+  const { outline, edge: rim, mark, rolls, sideways } = SHAPES[look];
+  const at = { ...m, turn: (rolls ? m.roll : m.turn) + (sideways ? Math.PI / 2 : 0) };
   if (edge && rim) poly(at, rim, edgeColor);
   else if (edge) poly({ ...at, r: m.r * edge }, outline, edgeColor);
   poly(at, outline, m.tint);

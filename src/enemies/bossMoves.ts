@@ -383,9 +383,9 @@ const SQUARE_SHUT = 8;
 
 /**
  * An outline shows where costs will be contained, and rings of coins burst slowly out of its
- * middle while notes spiral out. A moment later a huge square of lasers closes in from off the screen, turning
+ * middle, with a ring of notes that spiral out. A moment later a huge square of lasers closes in from off the screen, turning
  * as it comes, until it shuts on the outline and vanishes, so you have to get in there first, through
- * what comes out. The outline is smaller at every level. Harder: more rings and more arms to the spiral, and lasers
+ * what comes out. The outline is smaller at every level. Harder: more rings and more notes, and lasers
  * that close in sooner. The twist at levels 3 and 5 is that the lasers turn twice as far.
  */
 const costContainment = (a: Arena, level: number): Pattern =>
@@ -393,7 +393,7 @@ const costContainment = (a: Arena, level: number): Pattern =>
     const half = byLevel(level, 80, 74, 68, 62, 56);
     const bursts = byLevel(level, 1, 2, 2, 3, 3);
     const coins = byLevel(level, 14, 16, 16, 18, 18);
-    const arms = byLevel(level, 1, 2, 2, 3, 3);
+    const notes = byLevel(level, 14, 20, 20, 26, 26);
     const closing = byLevel(level, 270, 240, 240, 230, 230);
     const turn = level === 3 || level >= 5 ? Math.PI : Math.PI / 2;
     const minX = SQUARE_EDGE + half;
@@ -419,9 +419,14 @@ const costContainment = (a: Arena, level: number): Pattern =>
           // Each ring in the gaps of the one before.
           for (let i = 0; i < coins; i++) fire(a, at.x, at.y, from + ((i + (burst % 2) / 2) / coins) * TAU, 0.3, { radius: BIG, motion: 'accel', accel: 0.012, maxSpeed: 1.5, look: 'coin', tint: finance.second });
         }
-        const note = t / 7;
-        if (Number.isInteger(note) && note < 14) {
-          for (let i = 0; i < arms; i++) fire(a, at.x, at.y, from + way * note * 0.32 + (i / arms) * TAU, 1.1, { radius: BIG, look: 'note', tint: finance.third });
+        if (t === 0) {
+          // All at once, each along a spiral of its own: a tide so long that it never turns back on the screen.
+          for (let i = 0; i < notes; i++) {
+            const phase = from + (i / notes) * TAU;
+            const b = fire(a, at.x, at.y, phase, 1.1, { radius: BIG, motion: 'tide', phase, amp: 1100, freq: 0.001, accel: way * 0.0055, look: 'longNote', tint: finance.third });
+            // Gone once it is off the screen, like most, or it would swing back in from behind you.
+            if (b) b.anchor = null;
+          }
         }
       };
       for (let t = 0; t < SQUARE_DELAY; t++) {
