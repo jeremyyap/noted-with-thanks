@@ -1,18 +1,16 @@
-import { Container, Rectangle, type ParticleContainer, type Texture } from 'pixi.js';
+import { Rectangle, type ParticleContainer, type Renderer } from 'pixi.js';
+import type { Bullet } from '../bullets/bullet';
+import { drawOrder } from '../bullets/drawOrder';
 import type { BulletPool } from '../bullets/pool';
 import { isPale, lookOf, ORB_LOOKS } from '../bullets/shots';
 import { H, W } from '../config';
 import type { Skin } from '../run/skins';
 import { LiveParticles } from './liveParticles';
-import { GLOW_R, TEX_R, type Textures } from './textures';
+import { makeStamps, PLAYER_SHOT_ALPHA, STAMP_R, turnOf, type Stamps } from './lookStamps';
+import { GLOW_R, type Textures } from './textures';
 
 const BOUNDS = new Rectangle(-50, -50, W + 100, H + 100);
 
-/**
- * Your own shots are faint (playtest): they can't hurt you, so the eye should go to
- * the enemy shots and echoes, which are drawn at full strength.
- */
-export const PLAYER_SHOT_ALPHA = 0.28;
 /** Drain-only shots (Spam's fragments) are fainter still (playtest): there are many, and they never come back at you. */
 const DRAIN_ONLY_ALPHA = 0.14;
 
@@ -26,63 +24,82 @@ const FADE = 10;
 const PALE_GLOW_ALPHA = 0.42;
 
 /**
- * Draws the bullet pool as plain orbs in one batched particle layer, over a second one
- * of soft glows (every round bullet that can hurt you has one). Colour alone
- * says what a bullet is.
+ * Draws the bullet pool in one batched particle layer, over a second one of soft glows (every
+ * round bullet that can hurt you has one). Most bullets are plain orbs, and colour alone says
+ * what they are. Those with a look (see lookOf: weapons' shots, their echoes, and enemy bullets
+ * that behave like one) are drawn as that instead, a shape the size of the hitbox: Broadcast's
+ * pellets a hollow ring, Payload a thick dark rim, Spam a studded mine, Draft an envelope,
+ * bouncing bullets a spinning spot. Squads' and bosses' own looks are solid shapes. They are all
+ * painted beforehand (see lookStamps.ts), and look the same in every skin.
  */
 export class BulletView {
-  readonly view = new Container();
+  readonly view: ParticleContainer;
   /** Set by the game when one starts. */
   bullet: Skin['bullet'] = 'orb';
-  /** Goes behind every bullet, including those ShotLookView draws. */
+  /** Goes behind every bullet, and their tails. */
   readonly glowView: ParticleContainer;
-  /** What each skin's plain bullets are drawn with; only the one in use has any. */
-  private plain: Record<Skin['bullet'], LiveParticles>;
+  private stamps: Stamps;
+  private shown: LiveParticles;
   private glows: LiveParticles;
+  /** The live bullets, in the order they are drawn. */
+  private order: Bullet[] = [];
 
-  constructor(private pool: BulletPool, tex: Textures) {
-    const makeLayer = (texture: Texture) =>
-      new LiveParticles(texture, {
-        dynamicProperties: { position: true, vertex: true, color: true, rotation: false, uvs: false },
-        boundsArea: BOUNDS,
-      });
-    this.plain = { orb: makeLayer(tex.orb), bubble: makeLayer(tex.bubble), pie: makeLayer(tex.pie) };
-    this.glows = makeLayer(tex.glow);
-    this.view.addChild(...Object.values(this.plain).map((layer) => layer.view));
+  constructor(private pool: BulletPool, tex: Textures, renderer: Renderer) {
+    this.stamps = makeStamps(renderer);
+    this.shown = new LiveParticles(this.stamps.plain.orb, {
+      dynamicProperties: { position: true, vertex: true, color: true, rotation: true, uvs: true },
+      boundsArea: BOUNDS,
+    });
+    this.glows = new LiveParticles(tex.glow, {
+      dynamicProperties: { position: true, vertex: true, color: true, rotation: false, uvs: false },
+      boundsArea: BOUNDS,
+    });
+    this.view = this.shown.view;
     this.glowView = this.glows.view;
     this.glowView.blendMode = 'add';
   }
 
   sync(): void {
-    const { slots } = this.pool;
-    for (const layer of Object.values(this.plain)) layer.begin();
-    const orbs = this.plain[this.bullet];
-    this.glows.begin();
-    // In slot order, which stays put while a bullet lives, so overlapping bullets don't swap places.
-    for (const b of slots) {
-      if (!b.alive) continue;
+    const { order, stamps, shown, glows } = this;
+    const { active, count } = this.pool;
+    order.length = 0;
+    // Lances are drawn as lines, with halos of their own, by LanceView.
+    for (let i = 0; i < count; i++) if (active[i].length <= 0) order.push(active[i]);
+    order.sort(drawOrder);
+    shown.begin();
+    glows.begin();
+    for (const b of order) {
       const own = b.faction === 'player';
       const fade = b.life > 0 && !b.emit ? Math.min(1, b.life / FADE) : 1;
-      // Your shots don't glow; a lance has its own halo (LanceView).
-      if (!own && b.length <= 0) {
-        const glow = this.glows.next();
+      // Your shots don't glow.
+      if (!own) {
+        const glow = glows.next();
         glow.alpha = fade * (isPale(b.tint) ? PALE_GLOW_ALPHA : GLOW_ALPHA);
         glow.x = b.x;
         glow.y = b.y;
         glow.scaleX = glow.scaleY = (b.radius * GLOW_SCALE + GLOW_PAD) / GLOW_R;
         glow.tint = b.tint;
       }
-      // Lances are drawn as lines by LanceView; ring, rim and mine shots by ShotLookView.
       const look = lookOf(b);
-      if (b.length > 0 || (look && ORB_LOOKS.has(look))) continue;
-      const o = orbs.next();
-      o.x = b.x;
-      o.y = b.y;
-      o.scaleX = o.scaleY = b.radius / TEX_R;
-      o.tint = b.tint;
-      o.alpha = fade * (!own ? 1 : b.drainOnly ? DRAIN_ONLY_ALPHA : PLAYER_SHOT_ALPHA);
+      const stamp = look && ORB_LOOKS.has(look) ? (own ? ((b.hold > 0 && stamps.saved.get(look)) || stamps.own.get(look)) : stamps.enemy.get(look)) : undefined;
+      const p = shown.next();
+      p.x = b.x;
+      p.y = b.y;
+      p.scaleX = p.scaleY = b.radius / STAMP_R;
+      p.tint = b.tint;
+      if (stamp) {
+        const turn = turnOf(look!);
+        p.texture = stamp;
+        p.rotation = turn === 'facing' ? Math.atan2(b.vy, b.vx) - Math.PI / 2 : b.age * turn;
+        // The player's own are painted see-through.
+        p.alpha = 1;
+      } else {
+        p.texture = stamps.plain[this.bullet];
+        p.rotation = 0;
+        p.alpha = fade * (!own ? 1 : b.drainOnly ? DRAIN_ONLY_ALPHA : PLAYER_SHOT_ALPHA);
+      }
     }
-    for (const layer of Object.values(this.plain)) layer.end();
-    this.glows.end();
+    shown.end();
+    glows.end();
   }
 }

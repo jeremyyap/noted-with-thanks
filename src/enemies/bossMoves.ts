@@ -1,13 +1,13 @@
 import type { Bullet } from '../bullets/bullet';
 import type { ChildStyle, EmitterSpec } from '../bullets/emitter';
-import { fireLaser } from '../bullets/laser';
+import { fireLaser, LASER_FADE, LASER_RADIUS, movingLaser, placeLaser, warningPatch } from '../bullets/laser';
 import { Script, type ScriptGen } from '../core/script';
 import { ENEMY_PACE, H, W } from '../config';
 import type { LevelId } from '../run/run';
 import type { Arena } from '../stage/arena';
 import { SCHEMES } from './bossColours';
 import { crossfire, risers, wall } from './bossPatterns';
-import type { Enemy, Path } from './enemy';
+import { ease, type Enemy, type Path } from './enemy';
 import {
   BIG,
   braidFrom,
@@ -21,7 +21,7 @@ import {
   squareBlock,
   tideRing,
 } from './squadPatterns';
-import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ring, type Spot } from './patterns';
+import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ring, type ShotStyle, type Spot } from './patterns';
 
 /*
  * The bosses' signature moves: a pool for each boss, on its department's firing theme.
@@ -35,8 +35,9 @@ import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ri
  * or takes turns, never at random. The shapes are plain, with no letters, faces or signs on
  * them: most turn to point the way they fly, and those don't read sideways or upside down.
  *
- * A move has up to five levels, the same pattern but harder. Only Profit Margin and Compound
- * Interest have them so far: the others play the same at every level.
+ * A move has five levels: an easy pattern, a medium one, the medium one with a small twist, a
+ * hard one, and the hard one with a small twist. Only Finance's Profit Margin, Compound Interest,
+ * Clawback Provision and Cost Containment have them so far: the others play the same at every level.
  */
 
 type Pattern = (e: Enemy) => ScriptGen;
@@ -91,7 +92,7 @@ const spreadsheet = (a: Arena): Pattern =>
     for (let n = a.rng.int(0, 2); ; n++) {
       const shift = (n % 3) * (CELL / 3);
       for (let x = shift; x <= W; x += CELL) fire(a, x, -12, DOWN, 0.4, { ...FROM_EDGE, look: 'square' });
-      for (let y = 60 + shift; y <= H; y += CELL) fire(a, -12, y, 0, 0.4, { ...FROM_EDGE, ...(n % 2 ? { look: 'coin', tint: finance.second } : { look: 'slip', tint: finance.third }) });
+      for (let y = 60 + shift; y <= H; y += CELL) fire(a, -12, y, 0, 0.4, { ...FROM_EDGE, ...(n % 2 ? { look: 'coin', tint: finance.second } : { look: 'note', tint: finance.third }) });
       yield 84;
     }
   };
@@ -111,7 +112,7 @@ const ARM_PERIOD = 620;
 
 /** Four unbroken arms split the screen into quarters and swing to and fro, while blocks are thrown into yours. */
 const fourQuarters = (a: Arena): Pattern => {
-  const money = inTurn({ look: 'coin', tint: finance.second } as const, { look: 'slip', tint: finance.third } as const);
+  const money = inTurn({ look: 'coin', tint: finance.second } as const, { look: 'note', tint: finance.third } as const);
   let block = money();
   return together(
     function* (e) {
@@ -172,12 +173,12 @@ const WALL_REACH = 1.35;
 const coinWalls = (a: Arena, level: number): Pattern =>
   function* () {
     const from = { x: W / 2, y: -BIG };
-    const gap = level >= 5 ? 130 : 156;
+    const gap = 156;
     let x = a.player.x;
     yield 120;
     for (;;) {
       // Far enough that you mostly have to move, on whichever side has room.
-      const shift = level >= 5 ? a.rng.range(80, 150) : a.rng.range(70, 130);
+      const shift = a.rng.range(70, 130);
       const left = x - shift < 70 || (x + shift <= W - 70 && a.rng.next() < 0.5);
       x = Math.max(70, Math.min(W - 70, left ? x + shift : x - shift));
       const to = { x, y: Math.max(a.player.y, 280) };
@@ -186,24 +187,26 @@ const coinWalls = (a: Arena, level: number): Pattern =>
       for (const side of [-1, 1]) {
         for (let t = ang + side * edge; Math.abs(t - DOWN) < WALL_REACH; t += side * WALL_STEP) fire(a, from.x, from.y, t, 1.53, { ...COIN, radius: BIG });
       }
-      yield level >= 5 ? 120 : 140;
+      yield level >= 5 ? 140 : 160;
     }
   };
 
 /**
  * A market with no room but the margin: green above, red below, and a way between them that
  * goes up and down like a price as it all comes in from the right. The boss fires coins into
- * it: fans at first, then a spiral, then walls with a gap to get to. Harder: also a narrower
- * margin that moves more, and at the top level the price sometimes crashes.
+ * it: fans at first, then a spiral, then walls with a gap to get to, and the margin is narrower
+ * and moves more. The twist at levels 3 and 5 is that the price sometimes crashes or soars; the
+ * margin is a little narrower too, level 3's spiral denser and level
+ * 5's walls closer together.
  */
 const profitMargin = (a: Arena, level: number): Pattern =>
   together(
     byLevel(level, coinFans, coinSpiral, coinSpiral, coinWalls, coinWalls)(a, level),
     function* () {
       const margin = byLevel(level, 160, 146, 132, 120, 110);
-      const every = byLevel(level, 42, 38, 35, 32, 31);
+      const every = byLevel(level, 42, 38, 38, 32, 32);
       /** The most the price moves from one column to the next. */
-      const swing = byLevel(level, 18, 23, 28, 32, 35);
+      const swing = byLevel(level, 18, 23, 23, 32, 32);
       // A column is MARKET_GAP behind the one before by the time it comes, however fast bullets fly.
       const speed = MARKET_GAP / (every * ENEMY_PACE);
       const lowest = H - MARGIN_FLOOR - margin / 2;
@@ -214,9 +217,10 @@ const profitMargin = (a: Arena, level: number): Pattern =>
       yield 30;
       for (let n = 1; ; n++) {
         if (Math.abs(target - price) < 1) {
-          const crash = level >= 5 && price < lowest - 110 && a.rng.next() < 0.6;
-          target = crash ? lowest : inside(price + a.rng.range(60, 170) * (a.rng.next() < 0.5 ? -1 : 1));
-          pace = crash ? 49 : a.rng.range(swing * 0.4, swing);
+          const steep = (level === 3 || level >= 5) && a.rng.next() < 0.4;
+          const high = price < lowest - PRICE_RANGE / 2;
+          target = steep ? (high ? lowest : lowest - PRICE_RANGE) : inside(price + a.rng.range(60, 170) * (a.rng.next() < 0.5 ? -1 : 1));
+          pace = steep ? 49 : a.rng.range(swing * 0.4, swing);
         }
         price += Math.max(-pace, Math.min(pace, target - price));
         const x = W + 12;
@@ -261,7 +265,7 @@ const DEBT_GROWTH = (2 ** (1 / 150) - 1) / ENEMY_PACE;
  * and 5, which are otherwise the ones before them, the small change comes out in full rings.
  */
 const compoundInterest = (a: Arena, level: number): Pattern => {
-  const change = inTurn({ look: 'coin', tint: finance.second } as const, { look: 'slip', tint: finance.third } as const);
+  const change = inTurn({ look: 'coin', tint: finance.second } as const, { look: 'note', tint: finance.third } as const);
   /** At you, but always mostly down, so that no debt rolls about near the top for long. */
   const roll = (e: Spot) => Math.max(DOWN - 0.35, Math.min(DOWN + 0.35, angleTo(a, e)));
   const fullRing = level === 3 || level >= 5;
@@ -282,6 +286,207 @@ const compoundInterest = (a: Arena, level: number): Pattern => {
       else for (let i = 0; i < 4; i++) fan(a, e, from + (i / 4) * TAU, 3, 0.5, 1.9, st);
     })(a, byLevel(level, 150, 110, 110, 135, 135), 110),
   );
+};
+
+/** From how far round the boss money is clawed back: past the bottom corners of the screen, wherever it is in its circle. */
+const CLAW_FROM = 610;
+/** The boss's shield, where the money it gets back is gone. */
+const CLAW_TO = 46;
+
+/** The boss goes round in a small circle, with this radius and this fast (px, ticks). */
+const CIRCLE = 10;
+const CIRCLE_PERIOD = 360;
+const smallCircle = (): Path => (t) => [W / 2 + CIRCLE * Math.sin((t / CIRCLE_PERIOD) * TAU), 130 - CIRCLE * Math.cos((t / CIRCLE_PERIOD) * TAU)];
+
+/** A ring of money from off the screen, `n` bullets, that closes in slowly and evenly on where the boss will be when it gets there. */
+const claw = (a: Arena, e: Enemy, n: number, speed: number, from: number, st: (i: number) => ShotStyle): void => {
+  const life = (CLAW_FROM - CLAW_TO) / speed;
+  const [x, y] = e.ahead((life / a.pool.enemyPace) * e.pace);
+  for (let i = 0; i < n; i++) {
+    const ang = from + (i / n) * TAU;
+    const b = fire(a, x + Math.cos(ang) * CLAW_FROM, y + Math.sin(ang) * CLAW_FROM, ang + Math.PI, speed, { radius: BIG, motion: 'return', maxSpeed: speed, life, ...st(i) });
+    if (!b) continue;
+    b.returning = true;
+    b.anchorX = x;
+    b.anchorY = y;
+  }
+};
+
+/** Clawback Provision's giant bullets (px). */
+const GIANT = 40;
+
+/**
+ * What was paid out is taken back: money comes in from off the screen on every side, the bottom
+ * too, and closes in on the boss, tighter and tighter. In rings at first; then in arms that wind
+ * in, so that you have to slip through them; then in arms that wind both ways and cross. Each
+ * ring shuts to the size of the boss just where it is by then in its circle. From level 2 the
+ * boss fires fans of red at you too, and the twist at levels 3 and 5 is that they are giant.
+ */
+const clawbackProvision = (a: Arena, level: number): Pattern => {
+  const money = [{ look: 'coin', tint: finance.second }, { look: 'note', tint: finance.third }, { look: 'square' }] as const;
+  const collect: Pattern = function* (e) {
+    const from = a.rng.range(0, TAU);
+    const turn = a.rng.next() < 0.5 ? -1 : 1;
+    yield 20;
+    for (let n = 0; ; n++) {
+      if (level === 1) {
+        // Turned a little each time, so that no way in stays clear.
+        claw(a, e, 20, 1.04, from + turn * n * (TAU / 20) * 0.38, () => money[n % 3]);
+        yield 120;
+      } else if (level <= 3) {
+        claw(a, e, 18, 1.12, from + turn * n * (TAU / 18 / 3.4), (i) => money[i % 2]);
+        yield 62;
+      } else {
+        claw(a, e, 12, 1.2, from + n * (TAU / 12 / 4.4), () => money[0]);
+        claw(a, e, 12, 1.2, from - (n + 0.5) * (TAU / 12 / 4.4), () => money[1]);
+        yield 60;
+      }
+    }
+  };
+  if (level === 1) return collect;
+  const twist = level === 3 || level >= 5;
+  const demand = twist
+    ? repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.9, 2.6, { radius: GIANT }))(a, 140, 200)
+    : repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.5, 3.1, { radius: PART }))(a, 110, 200);
+  return together(collect, demand);
+};
+
+/** A square of moving lasers, `half` px from its middle to each side, turned by `angle`. A bomb or a wipe can take any of them away. */
+const laserSquare = (a: Arena, tint: number, lit: boolean) => {
+  const sides = [0, 1, 2, 3].map(() => ({ b: movingLaser(a.pool, tint, lit), length: 1 }));
+  // One that has gone may be some other bullet by now, which won't have this very length.
+  const left = () => sides.filter((s) => s.b?.alive && s.b.length === s.length);
+  return {
+    place(x: number, y: number, half: number, angle = 0) {
+      const [c, s] = [Math.cos(angle) * half, Math.sin(angle) * half];
+      const corners = [[x - c + s, y - s - c], [x + c + s, y + s - c], [x + c - s, y + s + c], [x - c - s, y - s + c]];
+      for (const s of left()) {
+        const i = sides.indexOf(s);
+        const [from, to] = [corners[i], corners[(i + 1) % 4]];
+        placeLaser(s.b!, from[0], from[1], to[0], to[1]);
+        s.length = s.b!.length;
+      }
+    },
+    remove(ticks: number) {
+      for (const s of left()) s.b!.life = ticks;
+    },
+  };
+};
+
+/** How near the sides, the bottom and the boss a containment square comes (px). */
+const SQUARE_EDGE = 14;
+const SQUARE_TOP = 215;
+
+/** The boss goes over to above each square as its outline shows, in this many ticks. */
+const FOLLOW_TICKS = 60;
+const aboveSquares = (): Path => (_, e) => {
+  if (!e?.sent) return [W / 2, 130];
+  const { from, to, at } = e.sent;
+  return [from + (to - from) * ease(Math.min(1, (e.t - at) / FOLLOW_TICKS)), 130];
+};
+
+/** How long a square is red before the burst, how long after that its lasers set off, and how long they stay shut (ticks). */
+const SQUARE_WARNING = 30;
+const SQUARE_DELAY = 45;
+const SQUARE_SHUT = 8;
+/** At levels 3 and 5, how long before a square shuts the next one starts (ticks): long enough to see both squares of lasers at once. */
+const SQUARE_OVERLAP = 135;
+/** And how far apart the two are at least (px). */
+const SQUARE_GAP = 60;
+
+/**
+ * A red patch warns you off where costs will be contained. A moment later its outline shows, and
+ * coins burst out of its middle in rings of different speeds, with rings of notes that spiral out
+ * both ways. Then a huge square of lasers closes in from off the screen, turning as it comes, until
+ * it shuts on the outline and vanishes, so you have to get in there first, through what comes out.
+ * The outline is smaller at every level. Harder: more rings, and lasers that close in sooner. The
+ * twist at levels 3 and 5 is that the next square starts before the last has shut.
+ */
+const costContainment = (a: Arena, level: number): Pattern => {
+  const half = byLevel(level, 80, 74, 68, 62, 56);
+  /** Coins and notes come in rings: how many in each, and the speeds the rings slow down to. */
+  const coins = 5;
+  const coinDrifts = level === 1 ? [0.8, 1.5] : level <= 3 ? [0.7, 1.15, 1.7] : [0.45, 0.7, 1.15, 1.7];
+  const notes = 7;
+  const noteDrifts = level === 1 ? [1.1] : level <= 3 ? [0.9, 1.4] : [0.6, 0.9, 1.4];
+  const closing = byLevel(level, 330, 310, 310, 300, 300);
+  const minX = SQUARE_EDGE + half;
+  const minY = SQUARE_TOP + half;
+  const [maxX, maxY] = [W - minX, H - SQUARE_EDGE - half];
+  const overlap = level === 3 || level >= 5;
+  const apart = (p: Spot, q: Spot) => Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y));
+  let last: Spot | null = null;
+  const shut = half + LASER_RADIUS;
+  /** How far the lasers still have to go, and turn, after `t` ticks: twice as fast at first as on average, down to three quarters as they shut. */
+  const left = (t: number) => {
+    const u = 1 - t / closing;
+    return 0.75 * u + 0.25 * u ** 5;
+  };
+  /** How far they are from the middle of a square at `p` by then: all off the screen at first, however they are turned, and in the end just round the outline. */
+  const size = (p: Spot, t: number) => shut + (Math.hypot(Math.max(p.x, W - p.x), Math.max(p.y, H - p.y)) + 20 - shut) * left(t);
+  /** How long a square's lasers have been closing in by the time the last one's are gone. */
+  const meanwhile = SQUARE_OVERLAP + SQUARE_SHUT - SQUARE_WARNING - SQUARE_DELAY;
+  const square: Pattern = function* (e) {
+    // Not round you, or the burst would start on top of you; nor near one that is still there, and leaving room for the one after.
+    const clear = (p: Spot) => {
+      const you = apart(p, a.player) - half - 80;
+      if (!overlap) return you;
+      const room = Math.max(p.x - minX, maxX - p.x, p.y - minY, maxY - p.y);
+      if (!last) return Math.min(you, room - 2 * half - SQUARE_GAP);
+      // Its lasers must not reach into the last square while you can't get out of there.
+      const inside = size(p, meanwhile) - Math.hypot(Math.abs(p.x - last.x) + half, Math.abs(p.y - last.y) + half) - 20;
+      return Math.min(you, room - 2 * half - SQUARE_GAP, apart(p, last) - 2 * half - SQUARE_GAP, inside);
+    };
+    let at = { x: 0, y: 0 };
+    for (let i = 0, best = -Infinity; i < 100 && best < 0; i++) {
+      const p = { x: a.rng.range(minX, maxX), y: a.rng.range(minY, maxY) };
+      if (clear(p) > best) [at, best] = [p, clear(p)];
+    }
+    last = at;
+    // Red until the burst, as that is no place to be yet.
+    warningPatch(a.pool, at.x, at.y, half, finance.main, Math.round(SQUARE_WARNING / e.pace) + 1);
+    yield SQUARE_WARNING;
+    const outline = laserSquare(a, finance.third, false);
+    outline.place(at.x, at.y, half);
+    e.sent = { from: e.x, to: at.x, at: e.t };
+    const way = a.rng.next() < 0.5 ? -1 : 1;
+    const from = a.rng.range(0, TAU);
+    // All at once, fast, then slowing to a drift. The slowest coins are still out of the square well before it shuts.
+    coinDrifts.forEach((drift, i) => {
+      // Each ring in the gaps of the others.
+      const turned = from + (i / coinDrifts.length / coins) * TAU;
+      ring(a, at, coins, drift * 3, turned, { radius: BIG, motion: 'brake', accel: 0.0125, maxSpeed: drift, look: 'coin', tint: finance.second });
+    });
+    // Every other ring of notes winds the other way.
+    noteDrifts.forEach((drift, i) => {
+      const turned = from + (i / noteDrifts.length / notes) * TAU;
+      ring(a, at, notes, drift * 3, turned, { radius: BIG, motion: 'swirl', accel: 0.0125, maxSpeed: drift, amp: i % 2 ? -way * 0.7 : way * 0.7, look: 'longNote', tint: finance.third });
+    });
+    yield SQUARE_DELAY;
+    const lasers = laserSquare(a, finance.main, true);
+    // Sooner, if the boss acts faster.
+    for (let t = 0; t < closing; t += e.pace) {
+      lasers.place(at.x, at.y, size(at, t), way * Math.PI * left(t));
+      yield 1;
+    }
+    lasers.place(at.x, at.y, shut);
+    outline.remove(1);
+    yield SQUARE_SHUT;
+    lasers.remove(LASER_FADE);
+    yield LASER_FADE + 10;
+  };
+  const lasts = SQUARE_WARNING + SQUARE_DELAY + closing + SQUARE_SHUT + LASER_FADE + 10;
+  // One after another, or two in turn, so that each starts before the last has shut.
+  const every = overlap ? SQUARE_WARNING + SQUARE_DELAY + closing - SQUARE_OVERLAP : lasts;
+  const inTurns = (first: number, rest: number): Pattern =>
+    function* (e) {
+      yield first;
+      for (;;) {
+        yield* square(e);
+        if (rest) yield rest;
+      }
+    };
+  return !overlap ? inTurns(60, 0) : together(inTurns(60, 2 * every - lasts), inTurns(60 + every, 2 * every - lasts));
 };
 
 // ------------------------------------------------------------------ Sustainability: bullets that go back where they came from
@@ -715,6 +920,8 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
     ['four quarters', fourQuarters],
     ['profit margin', profitMargin, dashAndStop],
     ['compound interest', compoundInterest],
+    ['clawback provision', clawbackProvision, smallCircle],
+    ['cost containment', costContainment, aboveSquares],
   ]),
   sustainability: pool('sustainability', [['carbon cycle', carbonCycle], ['rising tide', risingTide], ['return to sender', returnToSender]]),
   legal: pool('legal', [['fine print', finePrint], ['cross-examination', crossExamination], ['closing argument', closingArgument]]),

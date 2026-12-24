@@ -1,67 +1,26 @@
-import { Container, Graphics, Rectangle, type Renderer } from 'pixi.js';
+import { Graphics } from 'pixi.js';
 import { TRAIL_LEN, type Bullet } from '../bullets/bullet';
 import type { BulletPool } from '../bullets/pool';
 import { hasTail, lookOf } from '../bullets/shots';
-import { H, W } from '../config';
-import { PLAYER_SHOT_ALPHA } from './bulletView';
-import { LiveParticles } from './liveParticles';
-import { makeStamps, STAMP_R, turnOf, type Stamps } from './lookStamps';
+import { PLAYER_SHOT_ALPHA } from './lookStamps';
 
 /** Length of a comet tail, in multiples of the bullet's radius. */
 const COMET_LENGTH = 2.5;
 
-const BOUNDS = new Rectangle(-50, -50, W + 100, H + 100);
+/** Comet tails, for Chaser's shots and whatever homes: along the path the bullet really flew, so you can see it turn. Goes behind every bullet. */
+export class CometView {
+  readonly view = new Graphics();
 
-/**
- * Drawing for bullets with a look (see lookOf: weapons' shots, their echoes, and enemy
- * bullets that behave like one). Behind the orb: Chaser's comet tail (along
- * the path it really flew, so you can see it turn). In place of the orb, each a
- * circle the size of the hitbox: Broadcast's pellets a hollow ring, Payload a
- * thick dark rim, Spam a studded mine, Draft an envelope, bouncing bullets a spinning spot. The squads' own looks are
- * solid shapes of the same size with marks on them (see bulletMarks.ts). All but the
- * tails are painted beforehand (see lookStamps.ts). They look the same in every skin.
- */
-export class ShotLookView {
-  readonly view = new Container();
-  private tails = new Graphics();
-  private stamps: Stamps;
-  private shown: LiveParticles;
-
-  constructor(private pool: BulletPool, renderer: Renderer) {
-    this.stamps = makeStamps(renderer);
-    // Any of them will do to start with: they are all pieces of one picture.
-    this.shown = new LiveParticles([...this.stamps.enemy.values()][0], {
-      dynamicProperties: { position: true, vertex: true, color: true, rotation: true, uvs: true },
-      boundsArea: BOUNDS,
-    });
-    this.view.addChild(this.tails, this.shown.view);
-  }
+  constructor(private pool: BulletPool) {}
 
   sync(): void {
-    const g = this.tails.clear();
-    const { stamps, shown } = this;
+    const g = this.view.clear();
     const { active, count } = this.pool;
-    shown.begin();
     for (let i = 0; i < count; i++) {
       const b = active[i];
-      const look = lookOf(b);
-      if (!look || b.length > 0) continue;
-      const own = b.faction === 'player';
-      if (hasTail(b)) this.comet(g, b, own ? PLAYER_SHOT_ALPHA * 0.8 : 0.85);
-      // Comets are an orb and a tail.
-      if (look === 'comet') continue;
-      const stamp = own ? ((b.hold > 0 && stamps.saved.get(look)) || stamps.own.get(look)) : stamps.enemy.get(look);
-      if (!stamp) continue;
-      const turn = turnOf(look);
-      const p = shown.next();
-      p.texture = stamp;
-      p.x = b.x;
-      p.y = b.y;
-      p.scaleX = p.scaleY = b.radius / STAMP_R;
-      p.rotation = turn === 'facing' ? Math.atan2(b.vy, b.vx) - Math.PI / 2 : b.age * turn;
-      p.tint = b.tint;
+      if (!lookOf(b) || b.length > 0 || !hasTail(b)) continue;
+      this.comet(g, b, b.faction === 'player' ? PLAYER_SHOT_ALPHA * 0.8 : 0.85);
     }
-    shown.end();
   }
 
   /**

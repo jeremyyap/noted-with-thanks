@@ -1,21 +1,14 @@
 import { FillGradient, Graphics, Renderer, Texture } from 'pixi.js';
-import { BULLET_SKINS } from './bulletSkins';
 
-/** Texture radius in px. Bullets scale these by radius / TEX_R. */
+/** Radius of the disc, in px. */
 export const TEX_R = 16;
-/** Width of the dark edge round each bullet, outside its hitbox (at texture size). */
-const EDGE = 3.5;
 /** Radius of the glow texture. */
 export const GLOW_R = 32;
 /** Length of the grid line texture. */
 export const LINE_LENGTH = 16;
 
 export interface Textures {
-  orb: Texture;
-  /** What other skins have in place of the orb. */
-  bubble: Texture;
-  pie: Texture;
-  /** A plain disc, without the orb's dark edge. */
+  /** A plain disc. */
   dot: Texture;
   /** A soft round glow, drawn behind bullets. */
   glow: Texture;
@@ -25,18 +18,6 @@ export interface Textures {
 
 /** Builds every texture once from code; there are no image assets. */
 export function makeTextures(renderer: Renderer): Textures {
-  // A plain orb: a white disc (tinted per bullet) the size of the hitbox, on a dark edge
-  // that keeps it clear of the glow behind.
-  const orb = new Graphics()
-    .circle(0, 0, TEX_R + EDGE)
-    .fill(0x05060c)
-    .circle(0, 0, TEX_R)
-    .fill(0xffffff);
-  const skinned = (skin: keyof typeof BULLET_SKINS) => {
-    const g = new Graphics();
-    BULLET_SKINS[skin](g, 0, 0, TEX_R);
-    return g;
-  };
   const dot = new Graphics().circle(0, 0, TEX_R).fill(0xffffff);
   const fade = new FillGradient({
     type: 'radial',
@@ -59,5 +40,5 @@ export function makeTextures(renderer: Renderer): Textures {
     g.destroy();
     return t;
   };
-  return { orb: make(orb), bubble: make(skinned('bubble')), pie: make(skinned('pie')), dot: make(dot), glow: make(glow), line: make(line) };
+  return { dot: make(dot), glow: make(glow), line: make(line) };
 }

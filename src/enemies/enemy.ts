@@ -29,6 +29,10 @@ export interface Enemy {
   phases: Phase[];
   phase: number;
   move: Mover;
+  /** Where it will be this many ticks from now, by its own pace, once it is on its path: only bosses know. Others say where they are. */
+  ahead: (ticks: number) => readonly [number, number];
+  /** Where its attack has sent it, for paths that go by that: from here to there (x), setting off when its `t` was `at`. */
+  sent: { from: number; to: number; at: number } | null;
   script: Script | null;
   score: number;
   /** Ticks of hit flash left, for the view. */
@@ -118,6 +122,8 @@ export function createEnemy(o: EnemyOptions): Enemy {
     phases,
     phase: 0,
     move: o.move,
+    ahead: () => [e.x, e.y],
+    sent: null,
     script: null,
     score: o.score ?? 500,
     flash: 0,
@@ -198,7 +204,7 @@ export function advancePhase(e: Enemy, lockTicks = 75): boolean {
   return true;
 }
 
-const ease = (t: number) => 1 - (1 - t) * (1 - t);
+export const ease = (t: number) => 1 - (1 - t) * (1 - t);
 
 /** Glide in from above to (x, y), then sway side to side. */
 export function enterHover(x: number, y: number, swayAmp = 0, swayPeriod = 240, enterTicks = 60): Mover {
@@ -215,8 +221,8 @@ export function enterHover(x: number, y: number, swayAmp = 0, swayPeriod = 240, 
   };
 }
 
-/** How far from its place an enemy is, `t` ticks after it got there. */
-export type Path = (t: number) => readonly [number, number];
+/** How far from its place an enemy is, `t` ticks after it got there. Bosses' can go by the boss itself too, once it is there. */
+export type Path = (t: number, e?: Enemy) => readonly [number, number];
 
 /** Come in from above to the start of a path round (x, y), then follow it. */
 export function roam(x: number, y: number, path: Path, enterTicks = 60): Mover {
@@ -289,6 +295,8 @@ export function byPhase(paths: readonly Path[], enterTicks = 120, glideTicks = 7
   let from = [path(0)[0], -40];
   let since = 0;
   let ticks = enterTicks;
+  let now = 0;
+  const ahead = (n: number) => path(Math.max(0, now + n - ticks));
   return (e) => {
     const next = paths[e.phase];
     if (next !== path) {
@@ -296,10 +304,12 @@ export function byPhase(paths: readonly Path[], enterTicks = 120, glideTicks = 7
       from = [e.x, e.y];
       since = e.t;
       ticks = glideTicks;
+      e.sent = null;
     }
-    const t = e.t - since;
+    const t = (now = e.t - since);
+    e.ahead = ahead;
     const k = ease(Math.min(1, t / ticks));
-    const [x, y] = path(Math.max(0, t - ticks));
+    const [x, y] = path(Math.max(0, t - ticks), e);
     e.x = from[0] + (x - from[0]) * k;
     e.y = from[1] + (y - from[1]) * k;
   };

@@ -2,7 +2,8 @@ import { Graphics, Rectangle, Texture, type Renderer } from 'pixi.js';
 import { ORB_LOOKS, SHOTS, type ShotLook, type Silhouette, type SquareMark } from '../bullets/shots';
 import { ROUND_MARKS, SQUARE_MARKS, type Mark } from './bulletMarks';
 import { drawShape, SHAPES } from './bulletShapes';
-import { PLAYER_SHOT_ALPHA } from './bulletView';
+import { BULLET_SKINS } from './bulletSkins';
+import type { Skin } from '../run/skins';
 import { shade } from './shapes';
 
 /** Width of Broadcast's hollow ring, and of Payload's dark rim, in radii. */
@@ -23,6 +24,11 @@ const SPOT_ALPHA = 0.8;
 const EDGE = 0x05060c;
 const EDGE_WIDTH = 0.2;
 
+/**
+ * Your own shots are faint (playtest): they can't hurt you, so the eye should go to
+ * the enemy shots and echoes, which are drawn at full strength.
+ */
+export const PLAYER_SHOT_ALPHA = 0.28;
 /** How bright a saved draft is: fainter than a shot in flight (playtest), as up to 18 sit around the ship. */
 const SAVED_ALPHA = 0.14;
 
@@ -51,8 +57,8 @@ const TINT = 0xffffff;
 export type Owner = 'enemy' | 'own' | 'saved';
 const ALPHA: Record<Owner, number> = { enemy: 1, own: PLAYER_SHOT_ALPHA, saved: SAVED_ALPHA };
 
-/** Every look's picture, for each owner. */
-export type Stamps = Record<Owner, Map<ShotLook, Texture>>;
+/** Every look's picture, for each owner, and what each skin draws plain bullets with. */
+export type Stamps = Record<Owner, Map<ShotLook, Texture>> & { plain: Record<Skin['bullet'], Texture> };
 
 /** How a look turns: it points its foot (+y) the way the bullet flies, it rolls (radians a tick), or neither (0). */
 export type Turn = 'facing' | number;
@@ -133,33 +139,50 @@ const LOOKS: Record<Owner, readonly ShotLook[]> = {
 };
 
 /**
- * Paints every look a bullet can have into one picture, once. Drawing a bullet is then
+ * Paints every look a bullet can have, and the plain ones, into one picture, once, so that all
+ * bullets can be drawn in one layer, in any order. Drawing a bullet is then
  * only placing a piece of it: painting each bullet again for every frame made the game lag.
  */
 export function makeStamps(renderer: Renderer): Stamps {
   const all = new Graphics();
   const cell = 2 * CELL * STAMP_R;
-  /** Which part of the picture shows each look. */
+  let n = 0;
+  /** Paints one more, and says which part of the picture shows it. */
+  const add = (reach: number, draw: (x: number, y: number) => void): Rectangle => {
+    const [x, y] = [((n % COLUMNS) + 0.5) * cell, (Math.floor(n / COLUMNS) + 0.5) * cell];
+    n++;
+    draw(x, y);
+    const half = reach * STAMP_R;
+    return new Rectangle(x - half, y - half, 2 * half, 2 * half);
+  };
+  const plain = {
+    // A disc the size of the hitbox, on a dark edge that keeps it clear of the glow behind.
+    orb: add(ROUND_REACH, (x, y) => all.circle(x, y, R * (1 + EDGE_WIDTH)).fill(EDGE).circle(x, y, R).fill(TINT)),
+    bubble: add(ROUND_REACH, (x, y) => BULLET_SKINS.bubble(all, x, y, R)),
+    pie: add(ROUND_REACH, (x, y) => BULLET_SKINS.pie(all, x, y, R)),
+  };
   const pieces: { owner: Owner; look: ShotLook; frame: Rectangle }[] = [];
   for (const owner of Object.keys(LOOKS) as Owner[]) {
     for (const look of LOOKS[owner]) {
-      const n = pieces.length;
-      const [x, y] = [((n % COLUMNS) + 0.5) * cell, (Math.floor(n / COLUMNS) + 0.5) * cell];
-      paint(all, x, y, look, owner);
-      const half = (isSilhouette(look) ? SILHOUETTE_REACH : ROUND_REACH) * STAMP_R;
-      pieces.push({ owner, look, frame: new Rectangle(x - half, y - half, 2 * half, 2 * half) });
+      pieces.push({ owner, look, frame: add(isSilhouette(look) ? SILHOUETTE_REACH : ROUND_REACH, (x, y) => paint(all, x, y, look, owner)) });
     }
   }
   const { source } = renderer.generateTexture({
     target: all,
-    frame: new Rectangle(0, 0, COLUMNS * cell, Math.ceil(pieces.length / COLUMNS) * cell),
+    frame: new Rectangle(0, 0, COLUMNS * cell, Math.ceil(n / COLUMNS) * cell),
     resolution: 1,
     antialias: true,
     // Most bullets are a good deal smaller than their picture; without these their marks would shimmer.
     textureSourceOptions: { autoGenerateMipmaps: true },
   });
   all.destroy();
-  const stamps: Stamps = { enemy: new Map(), own: new Map(), saved: new Map() };
-  for (const { owner, look, frame } of pieces) stamps[owner].set(look, new Texture({ source, frame }));
+  const piece = (frame: Rectangle) => new Texture({ source, frame });
+  const stamps: Stamps = {
+    enemy: new Map(),
+    own: new Map(),
+    saved: new Map(),
+    plain: { orb: piece(plain.orb), bubble: piece(plain.bubble), pie: piece(plain.pie) },
+  };
+  for (const { owner, look, frame } of pieces) stamps[owner].set(look, piece(frame));
   return stamps;
 }

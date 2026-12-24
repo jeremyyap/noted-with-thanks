@@ -42,6 +42,8 @@ describe('slower enemy bullets', () => {
     ['speeding up', { motion: 'accel', accel: 0.012, maxSpeed: 1.8 }, 0.4],
     ['falling and bouncing', { motion: 'boomerang', accel: 0.025, bounciness: 0.6, bounces: 3, radius: 10 }],
     ['gliding to a stop', { motion: 'brake', accel: 0.02 }, 6],
+    ['bursting out, then drifting', { motion: 'brake', accel: 0.06, maxSpeed: 1.1 }, 6.5],
+    ['swirling out', { motion: 'swirl', accel: 0.06, maxSpeed: 1.1, amp: 0.7 }, 6.5],
     ['swelling out and back', { motion: 'tide', phase: 1, amp: 410, freq: Math.PI / 540, accel: 0.002 }],
     ['returning', { motion: 'return', accel: 0.0098, maxSpeed: 1.6 }, 3.5],
     ['homing', { turnRadius: 158.3, homeDist: 400 }],

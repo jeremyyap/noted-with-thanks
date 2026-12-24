@@ -27,7 +27,7 @@ import { EnemyView } from './render/enemyView';
 import type { Pull } from './render/gridField';
 import { GridView } from './render/gridView';
 import { LanceView } from './render/lanceView';
-import { ShotLookView } from './render/shotLookView';
+import { CometView } from './render/cometView';
 import { BOMB_COLOR, HEART, Hud } from './render/hud';
 import { drawHitbox, drawPlayerShip, neon } from './render/shapes';
 import { makeTextures } from './render/textures';
@@ -223,7 +223,7 @@ export class Game implements Arena {
   /** Lines from each Synergy enemy to the enemies it protects. */
   private tetherView = new Graphics();
   private lanceView: LanceView;
-  private shotLookView: ShotLookView;
+  private cometView: CometView;
   private bulletView: BulletView;
   private enemyView = new EnemyView();
   private hud = new Hud(WEAPONS);
@@ -241,9 +241,9 @@ export class Game implements Arena {
     private onEvent: (e: GameEvent) => void = () => {},
   ) {
     const tex = makeTextures(app.renderer);
-    this.bulletView = new BulletView(this.pool, tex);
+    this.bulletView = new BulletView(this.pool, tex, app.renderer);
     this.lanceView = new LanceView(this.pool);
-    this.shotLookView = new ShotLookView(this.pool, app.renderer);
+    this.cometView = new CometView(this.pool);
     this.grid = new GridView(tex);
     this.trails = new Trails(app.renderer, this.pool, tex);
     drawPlayerShip(this.playerShip);
@@ -262,8 +262,9 @@ export class Game implements Arena {
       this.trails.view,
       this.bloom.view,
       glowing,
+      this.lanceView.patchView,
       this.bulletView.glowView,
-      this.shotLookView.view,
+      this.cometView.view,
       this.bulletView.view,
       this.lanceView.view,
       this.playerHitbox,
@@ -1244,7 +1245,7 @@ export class Game implements Arena {
     this.playerHitbox.visible = playing && (p.focus || this.debug.enabled);
     this.bulletView.sync();
     this.lanceView.sync();
-    this.shotLookView.sync();
+    this.cometView.sync();
     this.drawBeam();
     this.drawTethers();
     this.enemyView.sync(this.enemies, this.tickCount);

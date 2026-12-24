@@ -246,3 +246,22 @@ describe('wrapping a returning bullet', () => {
     expect(b.anchorY).toBe(150 + 655);
   });
 });
+
+describe('bursting out', () => {
+  it('slows down to a drift, straight or winding out in a spiral, and never comes back', () => {
+    for (const motion of ['brake', 'swirl'] as const) {
+      const b = bullet({ vx: 6, vy: 0, motion, accel: 0.06, maxSpeed: 1, amp: 0.7 });
+      let far = 0;
+      for (let t = 0; t < 300; t++) {
+        stepBullet(b);
+        const now = Math.hypot(b.x, b.y);
+        expect(now).toBeGreaterThan(far);
+        far = now;
+      }
+      expect(b.speed()).toBeCloseTo(1);
+      if (motion === 'brake') expect(b.y).toBeCloseTo(0);
+      // Its course stays the same angle off from straight away.
+      else expect((b.x * b.vx + b.y * b.vy) / (far * b.speed())).toBeCloseTo(Math.cos(0.7), 1);
+    }
+  });
+});

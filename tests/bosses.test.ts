@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applySpec } from '../src/bullets/bullet';
+import { stepBullet, stepReturn } from '../src/bullets/motion';
+import { canHit } from '../src/bullets/laser';
 import { BulletPool } from '../src/bullets/pool';
 import { hasTail, isPale, launchShot, lookOf, SHOTS, WHITE, type ShotType } from '../src/bullets/shots';
 import { H, W } from '../src/config';
@@ -84,8 +86,9 @@ describe('boss moves', () => {
         // A bullet's own colour, and that of what it fires.
         colours.add(b.tint);
         for (let c = b.emit?.child; c; c = c.emit?.child) if (c.tint !== undefined) colours.add(c.tint);
-        // Lasers show a warning line first.
-        if (b.length > 0) expect(b.arming).toBeGreaterThan(55);
+        // Lasers show a warning line first, or are placed off the screen as they appear.
+        if (b.length > 0 && b.arming === 0) expect(Math.min(b.x, W - b.x, b.y, H - b.y)).toBeLessThan(0);
+        else if (b.length > 0) expect(b.arming).toBeGreaterThan(55);
         else expect(Math.hypot(b.x - a.player.x, b.y - a.player.y)).toBeGreaterThan(70);
       }
       // Some change colour later.
@@ -130,6 +133,168 @@ describe("a boss's movement", () => {
       const at = track(moves);
       for (let t = 690; t < 790; t++) expect(Math.hypot(at[t + 1].x - at[t].x, at[t + 1].y - at[t].y)).toBeLessThan(20);
     }
+  });
+});
+
+describe('Clawback Provision', () => {
+  it('closes in from off the screen in even circles that land on the boss as it moves', () => {
+    for (const level of [1, 2, 4]) {
+      const { a } = arena();
+      a.pool.enemyPace = 0.8;
+      const e = spawnBoss(a, 'finance', ['finance'], 1, [BOSS_MOVES.finance.find((m) => m.name === 'clawback provision')!], 'plain', level);
+      const where = new Set<number>();
+      let landed = 0;
+      for (let t = 0; t < 1800; t++) {
+        e.t++;
+        e.move(e);
+        const before = a.pool.count;
+        e.script!.step();
+        for (const b of a.pool.active.slice(before, a.pool.count).filter((b) => b.motion === 'return')) expect(Math.min(b.x, W - b.x, b.y, H - b.y)).toBeLessThan(0);
+        for (const b of a.pool.active.slice(0, a.pool.count).filter((b) => b.motion === 'return')) {
+          stepReturn(b, b.anchorX, b.anchorY);
+          stepBullet(b);
+          if (--b.life > 0) continue;
+          // All at the edge of its shield, whichever side they came from.
+          expect(Math.abs(Math.hypot(b.x - e.x, b.y - e.y) - 46)).toBeLessThan(2);
+          where.add(Math.round(e.x));
+          landed++;
+          a.pool.release(b);
+        }
+      }
+      expect(landed).toBeGreaterThan(100);
+      expect(where.size).toBeGreaterThan(2);
+    }
+  });
+});
+
+describe('Cost Containment', () => {
+  const containment = BOSS_MOVES.finance.find((m) => m.name === 'cost containment')!;
+  /** The squares that lasers of one kind (an outline never arms) make: middle and half their width. */
+  const boxes = (a: Arena, outline: boolean) => {
+    const lasers = a.pool.active.slice(0, a.pool.count).filter((b) => b.length > 1 && (b.arming === Infinity) === outline && b.life === 0);
+    const squares: { x: number; y: number; half: number }[] = [];
+    while (lasers.length) {
+      // Each side starts where the one before ends.
+      const sides = [lasers.pop()!];
+      for (;;) {
+        const { x, y } = sides[sides.length - 1];
+        const next = lasers.findIndex((b) => {
+          const v = b.speed();
+          return Math.hypot(b.x - (b.vx / v) * b.length - x, b.y - (b.vy / v) * b.length - y) < 0.01;
+        });
+        if (next < 0) break;
+        sides.push(...lasers.splice(next, 1));
+      }
+      const mean = (k: 'x' | 'y') => sides.reduce((sum, b) => sum + b[k], 0) / 4;
+      if (sides.length === 4) squares.push({ x: mean('x'), y: mean('y'), half: sides[0].length / 2 });
+    }
+    return squares;
+  };
+
+  it('shuts its lasers on the outline, which is on the screen and smaller at every level', () => {
+    const halves: number[] = [];
+    for (let level = 1; level <= 5; level++) {
+      const { a } = arena(level);
+      const e = spawnBoss(a, 'finance', ['finance'], 1, [containment], 'plain', level);
+      let shut = 0;
+      for (let t = 0; t < 1500; t++) {
+        e.t++;
+        e.move(e);
+        const before = boxes(a, true);
+        e.script!.step();
+        const after = boxes(a, true);
+        // An outline goes as its lasers shut on it.
+        const gone = before.length > after.length ? before.filter((o) => !after.some((p) => p.x === o.x && p.y === o.y)) : [];
+        for (const outline of gone) {
+          shut++;
+          expect(boxes(a, false).some((l) => Math.hypot(l.x - outline.x, l.y - outline.y) < 0.1 && Math.abs(l.half - 7 - outline.half) < 0.1)).toBe(true);
+          expect(outline.x - outline.half).toBeGreaterThan(0);
+          expect(outline.x + outline.half).toBeLessThan(W);
+          expect(outline.y + outline.half).toBeLessThan(H);
+          halves[level - 1] = outline.half;
+        }
+      }
+      expect(shut).toBeGreaterThan(1);
+    }
+    for (let i = 1; i < 5; i++) expect(halves[i]).toBeLessThan(halves[i - 1]);
+  });
+
+  it('has the boss go over to above each square, without a jump', () => {
+    const { a } = arena(5);
+    const e = spawnBoss(a, 'finance', ['finance'], 1, [containment], 'plain', 5);
+    let [x, since, above] = [e.x, 0, 0];
+    let newest = { x: -1, y: -1 };
+    for (let t = 0; t < 2400; t++) {
+      e.t++;
+      e.move(e);
+      e.script!.step();
+      expect(Math.abs(e.x - x)).toBeLessThan(13);
+      x = e.x;
+      const fresh = boxes(a, true).find((s) => e.sent && Math.abs(s.x - e.sent.to) < 0.01);
+      if (fresh && fresh.x !== newest.x) [newest, since] = [fresh, t];
+      if (t > 200 && t === since + 70) {
+        expect(e.x).toBeCloseTo(newest.x);
+        above++;
+      }
+    }
+    expect(above).toBeGreaterThan(3);
+  });
+
+  it('starts as a harmless red patch, with the outline only when the burst comes', () => {
+    const { a } = arena(1);
+    const e = spawnBoss(a, 'finance', ['finance'], 1, [containment], 'plain', 1);
+    const all = () => a.pool.active.slice(0, a.pool.count);
+    while (!a.pool.count) e.script!.step();
+    expect(all()).toHaveLength(1);
+    const [patch] = all();
+    const { x, y, length, radius, life } = patch;
+    expect(canHit(patch)).toBe(false);
+    // It is there until the very tick of the burst, as bullets age on the tick they appear too.
+    for (let t = 1; t < life - 1; t++) e.script!.step();
+    expect(all()).toHaveLength(1);
+    e.script!.step();
+    expect(all().some((b) => b.look === 'coin')).toBe(true);
+    const [square] = boxes(a, true);
+    expect([square.x, square.y, square.half]).toEqual([x - length / 2, y, radius]);
+  });
+
+  it('keeps a square clear of the one before that is still there', () => {
+    for (const level of [3, 5]) {
+      const { a } = arena(level);
+      const e = spawnBoss(a, 'finance', ['finance'], 1, [containment], 'plain', level);
+      let both = 0;
+      let red = 0;
+      let nearest = Infinity;
+      for (let t = 0; t < 12000; t++) {
+        e.script!.step();
+        const [one, two] = boxes(a, true);
+        // Shut in one square, you can see the lasers of the next, but they don't reach you.
+        const lit = boxes(a, false).sort((p, q) => p.half - q.half);
+        if (lit.length > 1 && lit[0].half < 100) {
+          red++;
+          const [inner, outer] = lit;
+          expect(Math.hypot(Math.abs(inner.x - outer.x) + inner.half, Math.abs(inner.y - outer.y) + inner.half)).toBeLessThan(outer.half);
+        }
+        // You are in the square that shuts, as you must be.
+        if (one && !two) Object.assign(a.player, { x: one.x, y: one.y });
+        if (!two) continue;
+        both++;
+        nearest = Math.min(nearest, Math.max(Math.abs(one.x - two.x), Math.abs(one.y - two.y)) - one.half - two.half);
+      }
+      expect(both).toBeGreaterThan(1000);
+      expect(red).toBeGreaterThan(500);
+      expect(nearest).toBeGreaterThan(55);
+    }
+  });
+
+  it('leaves alone whatever bullets take the place of lasers that a bomb cleared', () => {
+    const { a } = arena();
+    const e = spawnBoss(a, 'finance', ['finance'], 1, [containment], 'plain', 1);
+    for (let t = 0; t < 100; t++) e.script!.step();
+    a.pool.clear();
+    const others = Array.from({ length: 60 }, () => a.pool.alloc()!);
+    for (let t = 0; t < 100; t++) e.script!.step();
+    for (const b of others) expect([b.x, b.y, b.length]).toEqual([0, 0, 0]);
   });
 });
 
