@@ -1,5 +1,14 @@
 import { TRAIL_LEN, type Bullet } from './bullet';
 
+/** A swirling bullet sets off straight, and winds round fully only this far from its anchor (px). */
+const SWIRL_CORE = 20;
+
+/** The speed of a bullet that brakes, a tick on. */
+function braked(b: Bullet): number {
+  const s = Math.hypot(b.vx, b.vy);
+  return s - (s - b.maxSpeed) * b.accel;
+}
+
 /** Advances one bullet by one tick, by its motion pattern. */
 export function stepBullet(b: Bullet): void {
   b.age++;
@@ -30,15 +39,24 @@ export function stepBullet(b: Bullet): void {
       my = b.vy;
       break;
     }
-    case 'brake':
+    case 'brake': {
+      const f = braked(b) / (Math.hypot(b.vx, b.vy) || 1);
+      mx = b.vx *= f;
+      my = b.vy *= f;
+      break;
+    }
     case 'swirl': {
-      const s = Math.hypot(b.vx, b.vy);
-      const next = s - (s - b.maxSpeed) * b.accel;
+      const s = braked(b);
       const [dx, dy] = [b.x - b.anchorX, b.y - b.anchorY];
-      // Straight on until it is away from its anchor.
-      const a = b.motion === 'swirl' && (dx || dy) ? Math.atan2(dy, dx) + b.amp : Math.atan2(b.vy, b.vx);
-      mx = b.vx = Math.cos(a) * next;
-      my = b.vy = Math.sin(a) * next;
+      const far = Math.hypot(dx, dy);
+      // How far round it is depends only on how far out it is, so a slower one flies the same path.
+      const next = far + s * Math.cos(b.amp);
+      const a = (far > 0 ? Math.atan2(dy, dx) : Math.atan2(b.vy, b.vx)) + Math.tan(b.amp) * Math.log((next + SWIRL_CORE) / (far + SWIRL_CORE));
+      mx = b.anchorX + Math.cos(a) * next - b.x;
+      my = b.anchorY + Math.sin(a) * next - b.y;
+      const step = Math.hypot(mx, my) || 1;
+      b.vx = (mx / step) * s;
+      b.vy = (my / step) * s;
       break;
     }
     case 'boomerang':

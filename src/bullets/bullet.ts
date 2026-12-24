@@ -45,7 +45,7 @@ export class Bullet {
   /**
    * accel: speed gained per tick, up to maxSpeed. boomerang: vy gained per tick.
    * brake: fraction of speed lost per tick, so the bullet glides to a stop, or down to maxSpeed.
-   * swirl: brakes too, and winds out from its anchor in a spiral, always `amp` radians off from straight away from it.
+   * swirl: brakes too, and winds out from its anchor in a spiral, in the end `amp` radians off from straight away from it.
    * return: speed lost per tick on the way out, then gained on the way back (up to maxSpeed).
    * tide: how far it turns about its anchor per tick (radians). It goes `amp` px out and back, `freq` radians of
    * half a turn per tick, setting off at angle `phase`, and eases to a stop in between.

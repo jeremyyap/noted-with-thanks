@@ -59,9 +59,8 @@ describe('slower enemy bullets', () => {
       // A bullet let go on the very tick we look may differ by one tick; look at those there in both.
       expect(Math.abs(was.length - now.length)).toBeLessThanOrEqual(6);
       // One that returns turns round at a set speed, so a slower one does so a few px sooner.
-      // One that swirls winds fastest at the very start, where a few shorter steps come out a little further round.
       for (let i = 0; i < Math.min(was.length, now.length); i++) {
-        expect(Math.hypot(was[i].x - now[i].x, was[i].y - now[i].y)).toBeLessThan(name === 'returning' || name === 'swirling out' ? 18 : 7);
+        expect(Math.hypot(was[i].x - now[i].x, was[i].y - now[i].y)).toBeLessThan(name === 'returning' ? 18 : 7);
       }
     }
   });

@@ -389,7 +389,7 @@ const SQUARE_SHUT = 8;
  * that close in sooner. The twist at levels 3 and 5 is that the lasers turn twice as far.
  */
 const costContainment = (a: Arena, level: number): Pattern =>
-  function* () {
+  function* (e) {
     const half = byLevel(level, 80, 74, 68, 62, 56);
     const coins = byLevel(level, 10, 16, 16, 22, 22);
     const notes = byLevel(level, 14, 20, 20, 26, 26);
@@ -417,20 +417,19 @@ const costContainment = (a: Arena, level: number): Pattern =>
         fire(a, at.x, at.y, from + (i / coins) * TAU, drift * 6, { radius: BIG, motion: 'brake', accel: 0.06, maxSpeed: drift, look: 'coin', tint: finance.second });
       }
       ring(a, at, notes, 6.5, from, { radius: BIG, motion: 'swirl', accel: 0.06, maxSpeed: 1.1, amp: way * 0.7, look: 'longNote', tint: finance.third });
-      for (let t = 0; t < SQUARE_DELAY; t++) {
-        outline.place(at.x, at.y, half);
-        yield 1;
-      }
+      outline.place(at.x, at.y, half);
+      yield SQUARE_DELAY;
       const lasers = laserSquare(a, finance.main, true);
       // From where all four sides are off the screen, however they are turned. They stop with their inner edges on the outline.
       const far = Math.hypot(Math.max(at.x, W - at.x), Math.max(at.y, H - at.y)) + 20;
       const shut = half + LASER_RADIUS;
-      for (let t = 0; t <= closing; t++) {
+      // Sooner, if the boss acts faster.
+      for (let t = 0; t < closing; t += e.pace) {
         const left = 1 - t / closing;
-        outline.place(at.x, at.y, half);
         lasers.place(at.x, at.y, shut + (far - shut) * left, way * turn * left);
         yield 1;
       }
+      lasers.place(at.x, at.y, shut);
       outline.remove(1);
       yield SQUARE_SHUT;
       lasers.remove(LASER_FADE);
