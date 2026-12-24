@@ -513,7 +513,7 @@ const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
     look: 'plain',
     emit: { shape: 'aimed', beside: spot, offScreen: true, count: 1, every: REUSE_TICKS, times: 1, popAfter: true, child: leaf },
   };
-  const pieces = byLevel(level, 3, 4, 4, 5, 5);
+  const pieces = byLevel(level, 3, 3, 3, 4, 4);
   const throwOut = repeat((_, e) =>
     void fire(a, e.x, e.y, level === 1 ? DOWN + a.rng.range(-1, 1) : a.rng.range(0, TAU), thrown(170, REDUCE_TICKS), {
       ...slowing,
@@ -523,7 +523,7 @@ const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
       emit: { shape: level === 1 ? 'aimed' : 'forward', count: pieces, spread: (TAU * (pieces - 1)) / pieces, every: REDUCE_TICKS, times: 1, popAfter: true, child: level === 1 ? leaf : piece },
     }),
     // Not before the boss is in its place, as the lasers go there.
-  )(a, byLevel(level, 57, 50, 50, 32, 32), 130);
+  )(a, byLevel(level, 60, 60, 60, 32, 32), 130);
   if (level !== 3 && level < 5) return throwOut;
   return together(throwOut, repeat((_, e) => {
     const aim = angleTo(a, e);

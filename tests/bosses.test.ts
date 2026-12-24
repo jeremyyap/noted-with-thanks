@@ -280,8 +280,8 @@ describe('Reduce, Reuse, Recycle', () => {
     }
     expect(seen).toEqual([second, main, third]);
     // All of them, those that burst out past the edge too.
-    expect(aimed).toBe(level === 1 ? 1 : 4);
-    expect(back).toBe(level === 1 ? 3 : 4);
+    expect(aimed).toBe(level === 1 ? 1 : 3);
+    expect(back).toBe(3);
     expect(a.pool.count).toBe(0);
   });
 });
