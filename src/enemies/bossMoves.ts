@@ -381,8 +381,8 @@ const SQUARE_TOP = 215;
 const SQUARE_WARNING = 30;
 const SQUARE_DELAY = 45;
 const SQUARE_SHUT = 8;
-/** At levels 3 and 5, how long before a square shuts the next one starts (ticks). */
-const SQUARE_OVERLAP = 90;
+/** At levels 3 and 5, how long before a square shuts the next one starts (ticks): long enough to see both squares of lasers at once. */
+const SQUARE_OVERLAP = 135;
 /** And how far apart the two are at least (px). */
 const SQUARE_GAP = 60;
 
@@ -401,20 +401,33 @@ const costContainment = (a: Arena, level: number): Pattern => {
   const coinDrifts = level === 1 ? [0.8, 1.5] : level <= 3 ? [0.7, 1.15, 1.7] : [0.45, 0.7, 1.15, 1.7];
   const notes = 7;
   const noteDrifts = level === 1 ? [1.1] : level <= 3 ? [0.9, 1.4] : [0.6, 0.9, 1.4];
-  const closing = byLevel(level, 270, 240, 240, 230, 230);
+  const closing = byLevel(level, 330, 310, 310, 300, 300);
   const minX = SQUARE_EDGE + half;
   const minY = SQUARE_TOP + half;
   const [maxX, maxY] = [W - minX, H - SQUARE_EDGE - half];
   const overlap = level === 3 || level >= 5;
   const apart = (p: Spot, q: Spot) => Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y));
   let last: Spot | null = null;
+  const shut = half + LASER_RADIUS;
+  /** How far the lasers still have to go, and turn, after `t` ticks: 2.6 times as fast at first as on average, down to 0.6 times as they shut. */
+  const left = (t: number) => {
+    const u = 1 - t / closing;
+    return 0.6 * u + 0.4 * u ** 5;
+  };
+  /** How far they are from the middle of a square at `p` by then: all off the screen at first, however they are turned, and in the end just round the outline. */
+  const size = (p: Spot, t: number) => shut + (Math.hypot(Math.max(p.x, W - p.x), Math.max(p.y, H - p.y)) + 20 - shut) * left(t);
+  /** How long a square's lasers have been closing in by the time the last one's are gone. */
+  const meanwhile = SQUARE_OVERLAP + SQUARE_SHUT - SQUARE_WARNING - SQUARE_DELAY;
   const square: Pattern = function* (e) {
     // Not round you, or the burst would start on top of you; nor near one that is still there, and leaving room for the one after.
     const clear = (p: Spot) => {
       const you = apart(p, a.player) - half - 80;
       if (!overlap) return you;
       const room = Math.max(p.x - minX, maxX - p.x, p.y - minY, maxY - p.y);
-      return Math.min(you, room - 2 * half - SQUARE_GAP, last ? apart(p, last) - 2 * half - SQUARE_GAP : 0);
+      if (!last) return Math.min(you, room - 2 * half - SQUARE_GAP);
+      // Its lasers must not reach into the last square while you can't get out of there.
+      const inside = size(p, meanwhile) - Math.hypot(Math.abs(p.x - last.x) + half, Math.abs(p.y - last.y) + half) - 20;
+      return Math.min(you, room - 2 * half - SQUARE_GAP, apart(p, last) - 2 * half - SQUARE_GAP, inside);
     };
     let at = { x: 0, y: 0 };
     for (let i = 0, best = -Infinity; i < 100 && best < 0; i++) {
@@ -440,14 +453,9 @@ const costContainment = (a: Arena, level: number): Pattern => {
     });
     yield SQUARE_DELAY;
     const lasers = laserSquare(a, finance.main, true);
-    // From where all four sides are off the screen, however they are turned. They stop with their inner edges on the outline.
-    const far = Math.hypot(Math.max(at.x, W - at.x), Math.max(at.y, H - at.y)) + 20;
-    const shut = half + LASER_RADIUS;
-    // Three times as fast at first as on average, down to half as fast as they shut. Sooner, if the boss acts faster.
+    // Sooner, if the boss acts faster.
     for (let t = 0; t < closing; t += e.pace) {
-      const u = 1 - t / closing;
-      const left = (u + u ** 5) / 2;
-      lasers.place(at.x, at.y, shut + (far - shut) * left, way * Math.PI * left);
+      lasers.place(at.x, at.y, size(at, t), way * Math.PI * left(t));
       yield 1;
     }
     lasers.place(at.x, at.y, shut);

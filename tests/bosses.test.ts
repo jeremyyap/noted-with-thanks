@@ -223,10 +223,18 @@ describe('Cost Containment', () => {
       const { a } = arena(level);
       const e = spawnBoss(a, 'finance', ['finance'], 1, [containment], 'plain', level);
       let both = 0;
+      let red = 0;
       let nearest = Infinity;
       for (let t = 0; t < 12000; t++) {
         e.script!.step();
         const [one, two] = boxes(a, true);
+        // Shut in one square, you can see the lasers of the next, but they don't reach you.
+        const lit = boxes(a, false).sort((p, q) => p.half - q.half);
+        if (lit.length > 1 && lit[0].half < 100) {
+          red++;
+          const [inner, outer] = lit;
+          expect(Math.hypot(Math.abs(inner.x - outer.x) + inner.half, Math.abs(inner.y - outer.y) + inner.half)).toBeLessThan(outer.half);
+        }
         // You are in the square that shuts, as you must be.
         if (one && !two) Object.assign(a.player, { x: one.x, y: one.y });
         if (!two) continue;
@@ -234,6 +242,7 @@ describe('Cost Containment', () => {
         nearest = Math.min(nearest, Math.max(Math.abs(one.x - two.x), Math.abs(one.y - two.y)) - one.half - two.half);
       }
       expect(both).toBeGreaterThan(1000);
+      expect(red).toBeGreaterThan(500);
       expect(nearest).toBeGreaterThan(55);
     }
   });
