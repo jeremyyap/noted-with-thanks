@@ -21,7 +21,7 @@ import {
   squareBlock,
   tideRing,
 } from './squadPatterns';
-import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ring, type Spot } from './patterns';
+import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ring, type ShotStyle, type Spot } from './patterns';
 
 /*
  * The bosses' signature moves: a pool for each boss, on its department's firing theme.
@@ -35,8 +35,9 @@ import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ri
  * or takes turns, never at random. The shapes are plain, with no letters, faces or signs on
  * them: most turn to point the way they fly, and those don't read sideways or upside down.
  *
- * A move has up to five levels, the same pattern but harder. Only Profit Margin and Compound
- * Interest have them so far: the others play the same at every level.
+ * A move has five levels: an easy pattern, a medium one, the medium one with a small twist, a
+ * hard one, and the hard one with a small twist. Only Finance's Profit Margin, Compound Interest
+ * and Clawback Provision have them so far: the others play the same at every level.
  */
 
 type Pattern = (e: Enemy) => ScriptGen;
@@ -147,9 +148,9 @@ const coinFans = (a: Arena): Pattern => {
 };
 
 /** Rings of coins, each turned a little further than the last, so that they curl past you. Now and then they turn back. */
-const coinSpiral = (a: Arena, level: number): Pattern =>
+const coinSpiral = (a: Arena): Pattern =>
   function* (e) {
-    const coins = level >= 3 ? 15 : 12;
+    const coins = 12;
     let ang = a.rng.range(0, TAU);
     let turn = a.rng.next() < 0.5 ? -1 : 1;
     yield 120;
@@ -157,7 +158,7 @@ const coinSpiral = (a: Arena, level: number): Pattern =>
       for (let i = a.rng.int(8, 12); i > 0; i--) {
         ring(a, e, coins, 2.2, ang, COIN);
         ang += (turn * TAU) / coins / 3.4;
-        yield level >= 3 ? 22 : 28;
+        yield 28;
       }
       turn = -turn;
     }
@@ -169,15 +170,15 @@ const WALL_STEP = 0.04;
 const WALL_REACH = 1.35;
 
 /** Walls of coins right across the screen, from the top middle, with one gap, which is somewhere else each time. */
-const coinWalls = (a: Arena, level: number): Pattern =>
+const coinWalls = (a: Arena): Pattern =>
   function* () {
     const from = { x: W / 2, y: -BIG };
-    const gap = level >= 5 ? 130 : 156;
+    const gap = 156;
     let x = a.player.x;
     yield 120;
     for (;;) {
       // Far enough that you mostly have to move, on whichever side has room.
-      const shift = level >= 5 ? a.rng.range(80, 150) : a.rng.range(70, 130);
+      const shift = a.rng.range(70, 130);
       const left = x - shift < 70 || (x + shift <= W - 70 && a.rng.next() < 0.5);
       x = Math.max(70, Math.min(W - 70, left ? x + shift : x - shift));
       const to = { x, y: Math.max(a.player.y, 280) };
@@ -186,24 +187,24 @@ const coinWalls = (a: Arena, level: number): Pattern =>
       for (const side of [-1, 1]) {
         for (let t = ang + side * edge; Math.abs(t - DOWN) < WALL_REACH; t += side * WALL_STEP) fire(a, from.x, from.y, t, 1.53, { ...COIN, radius: BIG });
       }
-      yield level >= 5 ? 120 : 140;
+      yield 140;
     }
   };
 
 /**
  * A market with no room but the margin: green above, red below, and a way between them that
  * goes up and down like a price as it all comes in from the right. The boss fires coins into
- * it: fans at first, then a spiral, then walls with a gap to get to. Harder: also a narrower
- * margin that moves more, and at the top level the price sometimes crashes.
+ * it: fans at first, then a spiral, then walls with a gap to get to, and the margin is narrower
+ * and moves more. The twist at levels 3 and 5 is that the price sometimes crashes or soars.
  */
 const profitMargin = (a: Arena, level: number): Pattern =>
   together(
-    byLevel(level, coinFans, coinSpiral, coinSpiral, coinWalls, coinWalls)(a, level),
+    byLevel(level, coinFans, coinSpiral, coinSpiral, coinWalls, coinWalls)(a),
     function* () {
-      const margin = byLevel(level, 160, 146, 132, 120, 110);
-      const every = byLevel(level, 42, 38, 35, 32, 31);
+      const margin = byLevel(level, 160, 146, 146, 120, 120);
+      const every = byLevel(level, 42, 38, 38, 32, 32);
       /** The most the price moves from one column to the next. */
-      const swing = byLevel(level, 18, 23, 28, 32, 35);
+      const swing = byLevel(level, 18, 23, 23, 32, 32);
       // A column is MARKET_GAP behind the one before by the time it comes, however fast bullets fly.
       const speed = MARKET_GAP / (every * ENEMY_PACE);
       const lowest = H - MARGIN_FLOOR - margin / 2;
@@ -214,9 +215,10 @@ const profitMargin = (a: Arena, level: number): Pattern =>
       yield 30;
       for (let n = 1; ; n++) {
         if (Math.abs(target - price) < 1) {
-          const crash = level >= 5 && price < lowest - 110 && a.rng.next() < 0.6;
-          target = crash ? lowest : inside(price + a.rng.range(60, 170) * (a.rng.next() < 0.5 ? -1 : 1));
-          pace = crash ? 49 : a.rng.range(swing * 0.4, swing);
+          const steep = (level === 3 || level >= 5) && a.rng.next() < 0.4;
+          const high = price < lowest - PRICE_RANGE / 2;
+          target = steep ? (high ? lowest : lowest - PRICE_RANGE) : inside(price + a.rng.range(60, 170) * (a.rng.next() < 0.5 ? -1 : 1));
+          pace = steep ? 49 : a.rng.range(swing * 0.4, swing);
         }
         price += Math.max(-pace, Math.min(pace, target - price));
         const x = W + 12;
@@ -282,6 +284,64 @@ const compoundInterest = (a: Arena, level: number): Pattern => {
       else for (let i = 0; i < 4; i++) fan(a, e, from + (i / 4) * TAU, 3, 0.5, 1.9, st);
     })(a, byLevel(level, 150, 110, 110, 135, 135), 110),
   );
+};
+
+/** From how far round the boss money is clawed back: past the bottom corners of the screen. */
+const CLAW_FROM = 590;
+/** The boss's shield, where the money it gets back is gone. */
+const CLAW_TO = 46;
+
+/** The boss keeps still, so that all of it ends up in the same place. */
+const keepStill = (): Path => () => [W / 2, 130];
+
+/** Money from off the screen all round, one bullet every `1 / n` of a turn, that flies slowly to the boss. */
+const claw = (a: Arena, e: Spot, n: number, speed: number, from: number, st: (i: number) => ShotStyle): void => {
+  for (let i = 0; i < n; i++) {
+    const ang = from + (i / n) * TAU;
+    const b = fire(a, e.x + Math.cos(ang) * CLAW_FROM, e.y + Math.sin(ang) * CLAW_FROM, ang + Math.PI, speed, {
+      radius: BIG,
+      motion: 'return',
+      maxSpeed: speed,
+      life: (CLAW_FROM - CLAW_TO) / speed,
+      ...st(i),
+    });
+    if (!b) continue;
+    b.returning = true;
+    b.anchorX = e.x;
+    b.anchorY = e.y;
+  }
+};
+
+/**
+ * What was paid out is taken back: money comes in from off the screen on every side, the bottom
+ * too, and closes in on the boss, tighter and tighter. In rings at first; then in arms that wind
+ * in, so that you have to slip through them; then in arms that wind both ways and cross. The
+ * twist at levels 3 and 5 is that the boss throws coins at you as well.
+ */
+const clawbackProvision = (a: Arena, level: number): Pattern => {
+  const money = [{ look: 'square' }, { look: 'coin', tint: finance.second }, { look: 'slip', tint: finance.third }] as const;
+  const collect: Pattern = function* (e) {
+    const from = a.rng.range(0, TAU);
+    const turn = a.rng.next() < 0.5 ? -1 : 1;
+    // Until the boss has come to a stop.
+    yield 80;
+    for (let n = 0; ; n++) {
+      if (level === 1) {
+        // Turned a little each time, so that no way in stays clear.
+        claw(a, e, 24, 1.3, from + turn * n * (TAU / 24) * 0.38, () => money[n % 3]);
+        yield 80;
+      } else if (level <= 3) {
+        claw(a, e, 21, 1.4, from + turn * n * (TAU / 21 / 3.4), (i) => money[i % 3]);
+        yield 42;
+      } else {
+        claw(a, e, 15, 1.5, from + n * (TAU / 15 / 4.4), (i) => money[i % 2]);
+        claw(a, e, 15, 1.5, from - (n + 0.5) * (TAU / 15 / 4.4), () => money[2]);
+        yield 40;
+      }
+    }
+  };
+  if (level !== 3 && level < 5) return collect;
+  return together(collect, repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.5, 2.2, COIN))(a, 110, 200));
 };
 
 // ------------------------------------------------------------------ Sustainability: bullets that go back where they came from
@@ -715,6 +775,7 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
     ['four quarters', fourQuarters],
     ['profit margin', profitMargin, dashAndStop],
     ['compound interest', compoundInterest],
+    ['clawback provision', clawbackProvision, keepStill],
   ]),
   sustainability: pool('sustainability', [['carbon cycle', carbonCycle], ['rising tide', risingTide], ['return to sender', returnToSender]]),
   legal: pool('legal', [['fine print', finePrint], ['cross-examination', crossExamination], ['closing argument', closingArgument]]),
