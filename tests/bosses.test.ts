@@ -70,7 +70,7 @@ describe('boss moves', () => {
     expect(orders.size).toBeGreaterThan(2);
   });
 
-  const LEVELLED = (id: LevelId, name: string) => id === 'finance' || ['carbon footprint', 'reduce, reuse, recycle'].includes(name);
+  const LEVELLED = (id: LevelId, name: string) => id === 'finance' || ['carbon footprint', 'biophilic design'].includes(name);
   const moves = LEVELS.flatMap((id) => BOSS_MOVES[id].flatMap((m) => (LEVELLED(id, m.name) ? [1, 2, 3, 4, 5] : [1]).map((level) => ({ id, m, level, name: `${m.name}, level ${level}` }))));
   it.each(moves)("$name: keeps firing, in all of its boss's colours and no others, and never on top of you", ({ id, m, level }) => {
     const { a, log } = arena();
@@ -93,7 +93,7 @@ describe('boss moves', () => {
         }
         // Lasers show a warning line first, or are placed off the screen as they appear.
         if (b.length > 0 && b.arming === 0) expect(Math.min(b.x, W - b.x, b.y, H - b.y)).toBeLessThan(0);
-        else if (b.length > 0) expect(b.arming).toBeGreaterThan(m.name === 'reduce, reuse, recycle' ? 45 : 55);
+        else if (b.length > 0) expect(b.arming).toBeGreaterThan(m.name === 'biophilic design' ? 45 : 55);
         // What appears on you is harmless at first.
         else if (b.arming > 0) expect(b.arming).toBeGreaterThan(55);
         else expect(Math.hypot(b.x - a.player.x, b.y - a.player.y)).toBeGreaterThan(70);
@@ -231,10 +231,10 @@ describe('Carbon Footprint', () => {
   });
 });
 
-describe('Reduce, Reuse, Recycle', () => {
+describe('Biophilic Design', () => {
   it.each([1, 2])('level %i: splits, flies at you or a spot near you, and becomes a laser from the edge of the screen to the boss', (level) => {
     const { a } = arena();
-    const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'reduce, reuse, recycle')!], 'plain', level);
+    const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'biophilic design')!], 'plain', level);
     const { main, second, third } = SCHEMES.sustainability;
     const seen: number[] = [];
     let [aimed, back] = [0, 0];

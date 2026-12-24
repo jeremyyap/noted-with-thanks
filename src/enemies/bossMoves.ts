@@ -36,7 +36,7 @@ import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ri
  *
  * A move has five levels: an easy pattern, a medium one, the medium one with a small twist, a
  * hard one, and the hard one with a small twist. Only Finance's, and Sustainability's Carbon
- * Footprint and Reduce, Reuse, Recycle, have them so far: the others play the same at every level.
+ * Footprint and Biophilic Design, have them so far: the others play the same at every level.
  */
 
 type Pattern = (e: Enemy) => ScriptGen;
@@ -480,49 +480,50 @@ const carbonFootprint = (a: Arena, level: number): Pattern => {
 };
 
 /** How long a drop flies before it bursts, and then its pieces before they turn into leaves (ticks), and the share of its speed each loses in one. */
-const REDUCE_TICKS = 85;
-const REDUCE_BRAKE = 0.03;
-const REUSE_TICKS = 93;
-const REUSE_BRAKE = 0.0194;
+const DROP_TICKS = 85;
+const DROP_BRAKE = 0.03;
+const PIECE_TICKS = 93;
+const PIECE_BRAKE = 0.0194;
 /** Where lasers to and from the boss end: at its shield plus their own width (px from its middle). */
 const BOSS_EDGE = 54;
 /** How far from you they may aim (px). */
-const REUSE_NEAR = 80;
+const LEAF_NEAR = 80;
 /** The speed with which it goes this far (px) in so long. */
 const thrown = (far: number, ticks: number, brake: number) => (far * brake) / (1 - Math.exp(-brake * ticks));
 
 /**
- * Reduce: big drops of water are thrown out one by one, stop, and split into rings of smaller
- * bullets. Reuse: those stop as well, turn into leaves, and each flies in a straight line at a spot
- * near where you are just then (those already off the screen are gone). Recycle: at the edge of the screen it becomes a laser back to the
- * boss. At level 1 drops only go down, into leaves that fly straight on out, one of each ring at you.
- * Harder: more of them, in more pieces. The twist at levels 3 and 5: the boss uses
- * what it gets back once more, and fires six lasers all round, turned at random each time.
+ * Biophilic design brings water, plants and daylight into the office. Water: big drops are thrown
+ * out one by one, stop, and split into rings of smaller bullets. Plants: those stop as well, turn
+ * into leaves, and each flies in a straight line at a spot near where you are just then (those
+ * already off the screen are gone). Sunlight: at the edge of the screen a leaf becomes a laser back
+ * to the boss. At level 1 drops only go down, into leaves that fly straight on out, one of each ring
+ * at you. Harder: more drops, in more pieces. The twist at levels 3 and 5: the boss shines too,
+ * six lasers all round, turned at random each time.
  */
-const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
+const biophilicDesign = (a: Arena, level: number): Pattern => {
   const spot = () => {
-    const [ang, far] = [a.rng.range(0, TAU), REUSE_NEAR * Math.sqrt(a.rng.next())];
+    const [ang, far] = [a.rng.range(0, TAU), LEAF_NEAR * Math.sqrt(a.rng.next())];
     return { x: Math.cos(ang) * far, y: Math.sin(ang) * far };
   };
   const leaf: ChildStyle = { speed: byLevel(level, 2.6, 2.6, 2.6, 2.86, 2.86), radius: 9, tint: sustainability.main, look: 'leaf', beam: { tint: sustainability.third, short: BOSS_EDGE } };
   const piece: ChildStyle = {
     motion: 'brake',
-    accel: REUSE_BRAKE,
-    speed: thrown(180, REUSE_TICKS, REUSE_BRAKE),
+    accel: PIECE_BRAKE,
+    speed: thrown(180, PIECE_TICKS, PIECE_BRAKE),
     radius: 9,
     tint: sustainability.main,
     look: 'plain',
-    emit: { shape: 'aimed', beside: spot, count: 1, every: REUSE_TICKS, times: 1, popAfter: true, child: leaf },
+    emit: { shape: 'aimed', beside: spot, count: 1, every: PIECE_TICKS, times: 1, popAfter: true, child: leaf },
   };
   const pieces = byLevel(level, 3, 3, 3, 4, 4);
   const throwOut = repeat((_, e) =>
-    void fire(a, e.x, e.y, level === 1 ? DOWN + a.rng.range(-1, 1) : a.rng.range(0, TAU), thrown(byLevel(level, 170, 136, 136, 136, 136), REDUCE_TICKS, REDUCE_BRAKE), {
+    void fire(a, e.x, e.y, level === 1 ? DOWN + a.rng.range(-1, 1) : a.rng.range(0, TAU), thrown(byLevel(level, 170, 136, 136, 136, 136), DROP_TICKS, DROP_BRAKE), {
       motion: 'brake',
-      accel: REDUCE_BRAKE,
+      accel: DROP_BRAKE,
       radius: 20,
       tint: sustainability.second,
       look: 'drop',
-      emit: { shape: level === 1 ? 'aimed' : 'forward', count: pieces, spread: (TAU * (pieces - 1)) / pieces, every: REDUCE_TICKS, times: 1, popAfter: true, child: level === 1 ? leaf : piece },
+      emit: { shape: level === 1 ? 'aimed' : 'forward', count: pieces, spread: (TAU * (pieces - 1)) / pieces, every: DROP_TICKS, times: 1, popAfter: true, child: level === 1 ? leaf : piece },
     }),
     // Not before the boss is in its place, as the lasers go there.
   )(a, byLevel(level, 60, 60, 60, 50, 50), 130);
@@ -967,7 +968,7 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
   ]),
   sustainability: pool('sustainability', [
     ['carbon footprint', carbonFootprint, smallCircle],
-    ['reduce, reuse, recycle', reduceReuseRecycle, centred],
+    ['biophilic design', biophilicDesign, centred],
     ['carbon cycle', carbonCycle],
     ['rising tide', risingTide],
     ['return to sender', returnToSender],
