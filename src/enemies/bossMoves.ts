@@ -409,10 +409,10 @@ const costContainment = (a: Arena, level: number): Pattern => {
   const apart = (p: Spot, q: Spot) => Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y));
   let last: Spot | null = null;
   const shut = half + LASER_RADIUS;
-  /** How far the lasers still have to go, and turn, after `t` ticks: 2.6 times as fast at first as on average, down to 0.6 times as they shut. */
+  /** How far the lasers still have to go, and turn, after `t` ticks: twice as fast at first as on average, down to three quarters as they shut. */
   const left = (t: number) => {
     const u = 1 - t / closing;
-    return 0.6 * u + 0.4 * u ** 5;
+    return 0.75 * u + 0.25 * u ** 5;
   };
   /** How far they are from the middle of a square at `p` by then: all off the screen at first, however they are turned, and in the end just round the outline. */
   const size = (p: Spot, t: number) => shut + (Math.hypot(Math.max(p.x, W - p.x), Math.max(p.y, H - p.y)) + 20 - shut) * left(t);
