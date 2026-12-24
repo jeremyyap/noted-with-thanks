@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applySpec } from '../src/bullets/bullet';
+import { stepBullet, stepReturn } from '../src/bullets/motion';
 import { BulletPool } from '../src/bullets/pool';
 import { hasTail, isPale, launchShot, lookOf, SHOTS, WHITE, type ShotType } from '../src/bullets/shots';
 import { H, W } from '../src/config';
@@ -131,6 +132,29 @@ describe("a boss's movement", () => {
       const at = track(moves);
       for (let t = 690; t < 790; t++) expect(Math.hypot(at[t + 1].x - at[t].x, at[t + 1].y - at[t].y)).toBeLessThan(20);
     }
+  });
+});
+
+describe('Clawback Provision', () => {
+  it('closes in evenly on the boss as it circles, wherever that takes it', () => {
+    const { a } = arena();
+    const e = spawnBoss(a, 'finance', ['finance'], 1, [BOSS_MOVES.finance.find((m) => m.name === 'clawback provision')!]);
+    const xs = new Set<number>();
+    for (let t = 0; t < 900; t++) {
+      e.t++;
+      e.move(e);
+      e.script!.step();
+      xs.add(Math.round(e.x));
+      const money = a.pool.active.slice(0, a.pool.count);
+      // Every bullet of a ring is as far from the boss as the rest of it.
+      const far = new Set(money.map((b) => Math.round(Math.hypot(b.x - e.x, b.y - e.y) * 10)));
+      expect(far.size).toBeLessThanOrEqual((money.length / 20) * 2);
+      for (const b of money) {
+        stepReturn(b, b.anchorX, b.anchorY);
+        stepBullet(b);
+      }
+    }
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(70);
   });
 });
 

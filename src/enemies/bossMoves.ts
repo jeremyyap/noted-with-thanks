@@ -288,13 +288,32 @@ const compoundInterest = (a: Arena, level: number): Pattern => {
   );
 };
 
-/** From how far round the boss money is clawed back: past the bottom corners of the screen. */
-const CLAW_FROM = 590;
+/** From how far round the boss money is clawed back: past the bottom corners of the screen, wherever it is in its circle. */
+const CLAW_FROM = 640;
 /** The boss's shield, where the money it gets back is gone. */
 const CLAW_TO = 46;
 
-/** The boss keeps still, so that all of it ends up in the same place. */
-const keepStill = (): Path => () => [W / 2, 130];
+/** The boss goes round in a small circle, this big and this fast (px, ticks), and the money with it. */
+const CIRCLE = 40;
+const CIRCLE_PERIOD = 360;
+const smallCircle = (): Path => (t) => [W / 2 + CIRCLE * Math.sin((t / CIRCLE_PERIOD) * TAU), 130 - CIRCLE * Math.cos((t / CIRCLE_PERIOD) * TAU)];
+
+/** Moves all the money on its way to the boss as the boss moves, so that it closes in on it in the same shape as if it stood still. */
+const carryAlong = (a: Arena): Pattern =>
+  function* (e) {
+    let { x, y } = e;
+    for (;;) {
+      yield 1;
+      for (const b of a.pool.active.slice(0, a.pool.count)) {
+        if (b.faction !== 'enemy' || b.motion !== 'return') continue;
+        b.x += e.x - x;
+        b.y += e.y - y;
+        b.anchorX = e.x;
+        b.anchorY = e.y;
+      }
+      ({ x, y } = e);
+    }
+  };
 
 /** Money from off the screen all round, one bullet every `1 / n` of a turn, that flies slowly to the boss. */
 const claw = (a: Arena, e: Spot, n: number, speed: number, from: number, st: (i: number) => ShotStyle): void => {
@@ -317,16 +336,15 @@ const claw = (a: Arena, e: Spot, n: number, speed: number, from: number, st: (i:
 /**
  * What was paid out is taken back: money comes in from off the screen on every side, the bottom
  * too, and closes in on the boss, tighter and tighter. In rings at first; then in arms that wind
- * in, so that you have to slip through them; then in arms that wind both ways and cross. The
- * twist at levels 3 and 5 is that the boss throws coins at you as well.
+ * in, so that you have to slip through them; then in arms that wind both ways and cross. All of it
+ * goes round with the boss. The twist at levels 3 and 5 is that the boss throws coins at you as well.
  */
 const clawbackProvision = (a: Arena, level: number): Pattern => {
   const money = [{ look: 'square' }, { look: 'coin', tint: finance.second }, { look: 'slip', tint: finance.third }] as const;
   const collect: Pattern = function* (e) {
     const from = a.rng.range(0, TAU);
     const turn = a.rng.next() < 0.5 ? -1 : 1;
-    // Until the boss has come to a stop.
-    yield 80;
+    yield 20;
     for (let n = 0; ; n++) {
       if (level === 1) {
         // Turned a little each time, so that no way in stays clear.
@@ -342,8 +360,8 @@ const clawbackProvision = (a: Arena, level: number): Pattern => {
       }
     }
   };
-  if (level !== 3 && level < 5) return collect;
-  return together(collect, repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.5, 2.2, COIN))(a, 110, 200));
+  if (level !== 3 && level < 5) return together(carryAlong(a), collect);
+  return together(carryAlong(a), collect, repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.5, 2.2, COIN))(a, 110, 200));
 };
 
 /** A square of moving lasers, `half` px from its middle to each side. A bomb or a wipe can take any of them away. */
@@ -864,7 +882,7 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
     ['four quarters', fourQuarters],
     ['profit margin', profitMargin, dashAndStop],
     ['compound interest', compoundInterest],
-    ['clawback provision', clawbackProvision, keepStill],
+    ['clawback provision', clawbackProvision, smallCircle],
     ['cost containment', costContainment],
   ]),
   sustainability: pool('sustainability', [['carbon cycle', carbonCycle], ['rising tide', risingTide], ['return to sender', returnToSender]]),
