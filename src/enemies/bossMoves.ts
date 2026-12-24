@@ -610,7 +610,8 @@ const greenwashing = (a: Arena, level: number): Pattern =>
           }
         }
       }
-      const cone = DOWN + aside * Math.max(0, 1 - t / HOSE_CATCH) + swing * HOSE_REACH * Math.sin((t / HOSE_PERIOD) * TAU);
+      if (t % HOSE_EVERY === 0) {
+        const cone = DOWN + aside * Math.max(0, 1 - t / HOSE_CATCH) + swing * HOSE_REACH * Math.sin((t / HOSE_PERIOD) * TAU);
         for (let i = 0; i < HOSES; i++) fire(a, e.x, e.y, cone + ((i + 0.5) / HOSES) * TAU, HOSE_SPEED, { radius: 8, look: 'drop', tint: main });
       }
       const spray = a.pool.active.slice(0, a.pool.count).filter((b) => b.faction === 'enemy' && b.look === 'drop');
