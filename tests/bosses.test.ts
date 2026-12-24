@@ -250,10 +250,10 @@ describe('Carbon Footprint', () => {
 });
 
 describe('Greenwashing', () => {
-  it('brings the gap you are in under the boss, at the start, after a bomb, and if you get into another', () => {
+  it.each([1, 4, 5])('level %i: brings the gap you are in under the boss, at the start, after a bomb, and if you get into another', (level) => {
     for (const [x, y] of [[60, 560], [420, 560], [30, 200], [450, 300], [240, 400]]) {
       const { a } = arena();
-      const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'greenwashing')!], 'plain', 1);
+      const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'greenwashing')!], 'plain', level);
       const p = a.player;
       [p.x, p.y] = [x, y];
       let blue = 0;
@@ -283,8 +283,8 @@ describe('Greenwashing', () => {
           [p.x, p.y] = [e.x + Math.cos(ang) * far, e.y + Math.sin(ang) * far];
         }
         // It may land on a hose when it is put somewhere else.
-        if (t < 1200 || t > 1300) for (const b of drops()) expect(Math.hypot(b.x - p.x, b.y - p.y)).toBeGreaterThan(b.radius + 5);
-        if (t === 599 || t === 1199 || t === 1799) expect(Math.abs(Math.atan2(p.x - e.x, p.y - e.y))).toBeLessThan(0.6);
+        if (t < 1200 || t > 1300) expect(Math.min(Infinity, ...drops().map((b) => Math.hypot(b.x - p.x, b.y - p.y) - b.radius))).toBeGreaterThan(5);
+        if (t === 599 || t === 1199 || t === 1799) expect(Math.abs(Math.atan2(p.x - e.x, p.y - e.y))).toBeLessThan(level === 1 ? 0.6 : 1.1);
       }
       // The dirt they painted has burst into blue drops.
       expect(blue).toBeGreaterThan(0);
@@ -293,7 +293,7 @@ describe('Greenwashing', () => {
 });
 
 describe('Greenwashing, levels 4 and 5', () => {
-  it.each([4, 5])('level %i: turns up to 45 degrees either way, with a hose down the middle that has gaps', (level) => {
+  it.each([4, 5])('level %i: turns up to 45 degrees either way, with twelve hoses', (level) => {
     const { a } = arena();
     const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'greenwashing')!], 'plain', level);
     const counts = new Set<number>();
@@ -308,15 +308,14 @@ describe('Greenwashing, levels 4 and 5', () => {
       const fresh = a.pool.active.slice(before, a.pool.count).filter((b) => b.look === 'drop' && b.tint === SCHEMES.sustainability.main);
       if (fresh.length) {
         counts.add(fresh.length);
-        middles.push(Math.atan2(-fresh[0].vx, fresh[0].vy) - Math.PI / 6);
+        middles.push(Math.atan2(-fresh[0].vx, fresh[0].vy) - Math.PI / 12);
         // Keep to the same cone, close to the boss.
         const at = middles.at(-1)!;
         [a.player.x, a.player.y] = [e.x - Math.sin(at) * 100, e.y + Math.cos(at) * 100];
       }
       for (const b of [...a.pool.active.slice(0, a.pool.count)]) stepBullet(b);
     }
-    // Six on their own, and twelve between the gaps.
-    expect(counts).toEqual(new Set([6, 12]));
+    expect(counts).toEqual(new Set([12]));
     if (level === 4) {
       expect(Math.max(...middles)).toBeCloseTo(Math.PI / 4, 1);
       expect(Math.min(...middles)).toBeCloseTo(-Math.PI / 4, 1);

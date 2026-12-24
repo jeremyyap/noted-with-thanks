@@ -552,15 +552,12 @@ const biophilicDesign = (a: Arena, level: number): Pattern => {
 };
 
 /**
- * Hoses all round the boss, with you in the cone between two of them: how many cones, how fast they
- * spray, and how often (ticks: too close together to get through). At levels 4 and 5 every cone has one
- * more hose down its middle, with gaps to cross it by: this many drops and then a gap of this many.
+ * Hoses all round the boss, with you in the cone between two of them: how many, how fast they spray, and
+ * how often (ticks: too close together to get through).
  */
-const HOSE_CONES = [8, 8, 8, 6, 6] as const;
+const HOSES = [8, 8, 8, 12, 12] as const;
 const HOSE_SPEED = 4.8;
 const HOSE_EVERY = 6;
-const HOSE_DROPS = 8;
-const HOSE_GAP = 5;
 /** How far your cone swings from straight down (radians), and how long that takes there and back (ticks). */
 const HOSE_REACH = [0.45, 0.45, 0.45, Math.PI / 4, Math.PI / 4] as const;
 const HOSE_PERIOD = [540, 540, 540, 720, 720] as const;
@@ -595,8 +592,7 @@ const greenwashing = (a: Arena, level: number): Pattern =>
   function* (e) {
     const { main, second, third } = sustainability;
     const swing = a.rng.next() < 0.5 ? -1 : 1;
-    const gap = TAU / byLevel(level, ...HOSE_CONES);
-    const split = level >= 4;
+    const gap = TAU / byLevel(level, ...HOSES);
     const reach = byLevel(level, ...HOSE_REACH);
     /** Which way the wind blows your cone, since when, and which way it blew before. */
     let wind = { from: 0, to: 0, since: 0 };
@@ -623,8 +619,7 @@ const greenwashing = (a: Arena, level: number): Pattern =>
       // How far round from straight down you are.
       const you = Math.atan2(e.x - a.player.x, a.player.y - e.y);
       // They have just started, or a bomb or a lost life has cleared the screen: either side of you.
-      // With a hose down the middle, you are in the half further out.
-      if (!drops().length) wheel = [split ? you - (Math.sign(you) || swing) * (gap / 4) : you];
+      if (!drops().length) wheel = [you];
       if (wheel.length === 1) wind = { from: 0, to: 0, since: 0 };
       const now = wheel.length - 1;
       // The drops level with you were sprayed a while ago. If you are between two other hoses than
@@ -634,11 +629,7 @@ const greenwashing = (a: Arena, level: number): Pattern =>
       if (moved) wheel = wheel.map((w) => w + moved);
       const at = wheel[now];
       if (now % HOSE_EVERY === 0) {
-        const spray = (ang: number) => {
-          for (let i = 0; i < TAU / gap - 0.5; i++) fire(a, e.x, e.y, DOWN + at + ang + i * gap, HOSE_SPEED, { radius: 8, look: 'drop', tint: main });
-        };
-        spray(gap / 2);
-        if (split && (now / HOSE_EVERY) % (HOSE_DROPS + HOSE_GAP) < HOSE_DROPS) spray(0);
+        for (let i = 0; i < byLevel(level, ...HOSES); i++) fire(a, e.x, e.y, DOWN + at + (i + 0.5) * gap, HOSE_SPEED, { radius: 8, look: 'drop', tint: main });
       }
       // It turns until your cone is under the boss, and swings from side to side there, or goes with the wind.
       let to = swing * reach * Math.sin((now / byLevel(level, ...HOSE_PERIOD)) * TAU);
