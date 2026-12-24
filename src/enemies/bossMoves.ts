@@ -382,8 +382,8 @@ const SQUARE_DELAY = 45;
 const SQUARE_SHUT = 8;
 
 /**
- * An outline shows where costs will be contained, and coins burst out of its middle, each at
- * its own speed, with a ring of notes that spiral out. A moment later a huge square of lasers closes in from off the screen, turning
+ * An outline shows where costs will be contained, and coins burst out of its middle in rings of
+ * different speeds, with a ring of notes that spiral out. A moment later a huge square of lasers closes in from off the screen, turning
  * as it comes, until it shuts on the outline and vanishes, so you have to get in there first, through
  * what comes out. The outline is smaller at every level. Harder: more coins and notes, and lasers
  * that close in sooner. The twist at levels 3 and 5 is that the lasers turn twice as far.
@@ -391,7 +391,9 @@ const SQUARE_SHUT = 8;
 const costContainment = (a: Arena, level: number): Pattern =>
   function* (e) {
     const half = byLevel(level, 80, 74, 68, 62, 56);
-    const coins = byLevel(level, 10, 16, 16, 22, 22);
+    /** Coins come in rings, each with its own speed: how many in each. */
+    const coins = byLevel(level, 5, 5, 5, 7, 7);
+    const drifts = level === 1 ? [0.8, 1.5] : [0.7, 1.15, 1.7];
     const notes = byLevel(level, 14, 20, 20, 26, 26);
     const closing = byLevel(level, 270, 240, 240, 230, 230);
     const turn = level === 3 || level >= 5 ? Math.PI : Math.PI / 2;
@@ -412,11 +414,12 @@ const costContainment = (a: Arena, level: number): Pattern =>
       const way = a.rng.next() < 0.5 ? -1 : 1;
       const from = a.rng.range(0, TAU);
       // All at once, fast, then slowing to a drift. The slowest coins are still out of the square well before it shuts.
-      for (let i = 0; i < coins; i++) {
-        const drift = a.rng.range(0.7, 1.7);
-        fire(a, at.x, at.y, from + (i / coins) * TAU, drift * 6, { radius: BIG, motion: 'brake', accel: 0.06, maxSpeed: drift, look: 'coin', tint: finance.second });
-      }
-      ring(a, at, notes, 6.5, from, { radius: BIG, motion: 'swirl', accel: 0.06, maxSpeed: 1.1, amp: way * 0.7, look: 'longNote', tint: finance.third });
+      drifts.forEach((drift, i) => {
+        // Each ring in the gaps of the others.
+        const turned = from + (i / drifts.length / coins) * TAU;
+        ring(a, at, coins, drift * 3, turned, { radius: BIG, motion: 'brake', accel: 0.025, maxSpeed: drift, look: 'coin', tint: finance.second });
+      });
+      ring(a, at, notes, 3.25, from, { radius: BIG, motion: 'swirl', accel: 0.025, maxSpeed: 1.1, amp: way * 0.7, look: 'longNote', tint: finance.third });
       outline.place(at.x, at.y, half);
       yield SQUARE_DELAY;
       const lasers = laserSquare(a, finance.main, true);
