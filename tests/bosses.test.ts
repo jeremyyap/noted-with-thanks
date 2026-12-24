@@ -285,9 +285,9 @@ describe('Greenwashing', () => {
         }
         // It may land on a hose when it is put somewhere else.
         if (t < 1200 || t > 1300) expect(Math.min(Infinity, ...drops().map((b) => Math.hypot(b.x - p.x, b.y - p.y) - b.radius))).toBeGreaterThan(5);
-        // Within 10 seconds of each: at level 5 this player gets carried along as the hoses spin, and has to come back.
+        // Within 10 seconds of each: at levels 4 and 5 this player gets carried along as the hoses spin, and has to come back.
         nearest = t % 600 ? Math.min(nearest, Math.abs(Math.atan2(p.x - e.x, p.y - e.y))) : Infinity;
-        if (t % 600 === 599) expect(level === 5 ? nearest : Math.abs(Math.atan2(p.x - e.x, p.y - e.y))).toBeLessThan(level === 5 ? 0.3 : 0.6);
+        if (t % 600 === 599) expect(level > 1 ? nearest : Math.abs(Math.atan2(p.x - e.x, p.y - e.y))).toBeLessThan(level > 1 ? 0.3 : 0.6);
       }
       // The dirt they painted has burst into blue drops.
       expect(blue).toBeGreaterThan(0);
@@ -315,8 +315,8 @@ describe('Greenwashing, levels 4 and 5', () => {
         counts.add(fresh.length);
         started ||= t;
         const middle = Math.atan2(-fresh[0].vx, fresh[0].vy) - Math.PI / 10;
-        // At level 5, once it has swung to one side, it spins round both ways, and then swings to the other.
-        if (level === 5 && (t - started) % 430 > 135 && (t - started) % 430 <= 295) {
+        // Once it has swung to one side, it spins round both ways, and then swings to the other.
+        if ((t - started) % 430 > 135 && (t - started) % 430 <= 295) {
           spins.push(middle);
         } else middles.push(middle);
         // Keep to the same cone, close to the boss.
@@ -328,7 +328,6 @@ describe('Greenwashing, levels 4 and 5', () => {
     expect(counts).toEqual(new Set([10]));
     expect(Math.max(...middles)).toBeCloseTo(0.45, 1);
     expect(Math.min(...middles)).toBeCloseTo(-0.45, 1);
-    if (level === 4) return;
     expect(Math.min(...spins)).toBeLessThan(-2.5);
     expect(Math.max(...spins)).toBeGreaterThan(2.5);
   });

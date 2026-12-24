@@ -564,7 +564,7 @@ const HOSE_PERIOD = 540;
 /** The most the wheel of hoses turns in a tick (radians): slow enough to keep up with. */
 const HOSE_TURN = 0.007;
 
-/** At level 5, each time your cone has swung to one side, the hoses spin round fast one way, and back the other: how many times round each way, and how long that takes (ticks). */
+/** At levels 4 and 5, each time your cone has swung to one side, the hoses spin round fast one way, and back the other: how many times round each way, and how long that takes (ticks). */
 const SPIN_TURNS = 2;
 const SPIN_TICKS = 80;
 
@@ -612,7 +612,11 @@ const greenwashing = (a: Arena, level: number): Pattern =>
     for (let t = 0; ; t++) {
       if (t % DIRT_EVERY === 0) {
         const [turned, far] = [a.rng.range(0, TAU), a.rng.range(...DIRT_RING_STOPS)];
-        for (let n = 0; n < DIRT_RING; n++) shoot(turned + (n / DIRT_RING) * TAU, far);
+        for (let n = 0; n < DIRT_RING; n++) {
+          shoot(turned + (n / DIRT_RING) * TAU, far);
+          // From level 2 a second ring stops halfway there, in the gaps of the first.
+          if (level > 1) shoot(turned + ((n + 0.5) / DIRT_RING) * TAU, far / 2);
+        }
       }
       // How far round from straight down you are.
       const you = Math.atan2(e.x - a.player.x, a.player.y - e.y);
@@ -639,7 +643,7 @@ const greenwashing = (a: Arena, level: number): Pattern =>
       else {
         swung++;
         to = swing * HOSE_REACH * Math.sin((swung / HOSE_PERIOD) * TAU);
-        if (level === 5 && swung % (HOSE_PERIOD / 2) === HOSE_PERIOD / 4) spun = 0;
+        if (level >= 4 && swung % (HOSE_PERIOD / 2) === HOSE_PERIOD / 4) spun = 0;
       }
       wheel.push(at + Math.max(-HOSE_TURN, Math.min(HOSE_TURN, to - at)));
       const spray = drops();
