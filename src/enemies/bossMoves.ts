@@ -569,8 +569,8 @@ const PAINT_FUSE = 60;
 
 /**
  * The boss shoots out lines of golden dirt that slow down and stop, and a hose sprays green from side
- * to side. Whatever dirt green touches turns green too and swells, and a moment later it bursts into
- * small green bullets, which can set off the dirt around it.
+ * to side. Whatever dirt the spray touches turns green and swells, and a moment later it bursts into
+ * small green bullets.
  */
 const greenwashing = (a: Arena): Pattern =>
   function* (e) {
@@ -595,7 +595,7 @@ const greenwashing = (a: Arena): Pattern =>
       const ang = DOWN + swing * HOSE_REACH * Math.sin((t / HOSE_PERIOD) * TAU);
       const on = t % (HOSE_ON + HOSE_OFF);
       if (on < HOSE_ON && on % 8 === 0) fire(a, e.x, e.y, ang + a.rng.range(-0.03, 0.03), HOSE_SPEED, { radius: a.rng.range(7, 9), look: 'drop', tint: main });
-      const spray = a.pool.active.slice(0, a.pool.count).filter((b) => b.faction === 'enemy' && b.motion === 'straight' && b.tint === main);
+      const spray = a.pool.active.slice(0, a.pool.count).filter((b) => b.faction === 'enemy' && b.look === 'drop');
       dirt = dirt.filter((d) => {
         const { b } = d;
         // Gone, or swept away and its slot used for something else.
