@@ -687,44 +687,48 @@ const greenwashing = (a: Arena, level: number): Pattern =>
     }
   };
 
-/** How far rings swell, to the bottom corners, and how long shots are away (ticks). */
+/** How far rings swell, to the bottom corners, and how long they are away: 15 seconds (ticks, at the pace bullets fly). */
 const SWELL_REACH = 540;
-const SWELL_TICKS = 660;
+const SWELL_TICKS = 900 * ENEMY_PACE;
 
-/** How often a ring sets off (ticks). */
-const SWELL_EVERY = [180, 135, 135, 100, 100] as const;
+/** How often each of the three rings comes, one after another: with one, two or three of each out at a time (ticks). */
+const SWELL_EVERY = [900, 450, 450, 300, 300] as const;
 
 /** How far to either side of the middle the boss goes (px), and how long it stops there for: its ring sets off halfway through (ticks). */
 const SWELL_ASIDE = 110;
 const SWELL_STOP = 60;
+/** How long it takes to get to its first stop (ticks). */
+const SWELL_START = 110;
 
 /** How long the boss takes to get there: from one side to the other, all the time between two stops. */
-const crossing = (level: number, from: number, to: number) => ((2 * byLevel(level, ...SWELL_EVERY) - SWELL_STOP) * Math.abs(to - from)) / (2 * SWELL_ASIDE);
+const crossing = (level: number, from: number, to: number) => (Math.abs(to - from) < 2 * SWELL_ASIDE - 1 ? SWELL_START : byLevel(level, ...SWELL_EVERY) - SWELL_STOP);
 
 /** Goes over to where its attack sends it, gently, and stops. */
 const sideToSide = (_: Arena, level = 1): Path => (_t, e) => {
   if (!e?.sent) return [W / 2, 130];
   const { from, to, at } = e.sent;
-  const k = Math.min(1, (e.t - at) / Math.max(1, crossing(level, from, to)));
+  const k = Math.min(1, (e.t - at) / crossing(level, from, to));
   return [from + ((to - from) * (1 - Math.cos(k * Math.PI))) / 2, 130];
 };
 
-/** Rings that swell and shrink back, from the boss at one side and then the other, and from either edge in turn. */
+/** Rings that swell and shrink back, in turn: from the boss, at one side and then the other, and from the left and right edges. */
 const carbonCycle = (a: Arena, level: number): Pattern =>
   dressed(a, function* (e) {
-    const every = byLevel(level, ...SWELL_EVERY);
+    const third = byLevel(level, ...SWELL_EVERY) / 3;
     let to = a.rng.next() < 0.5 ? W / 2 - SWELL_ASIDE : W / 2 + SWELL_ASIDE;
     e.sent = { from: e.x, to, at: e.t };
     // Once it has come in from the top, too.
-    yield Math.max(140, Math.round(crossing(level, e.x, to)) + SWELL_STOP / 2);
-    for (let side = 0; ; side = 1 - side) {
+    yield SWELL_START + SWELL_STOP / 2;
+    for (;;) {
       tideRing(a, e, SWELL_REACH, SWELL_TICKS);
       yield SWELL_STOP / 2;
       to = W - to;
       e.sent = { from: e.x, to, at: e.t };
-      yield every - SWELL_STOP / 2;
-      tideRing(a, { x: side * W, y: H * 0.35 }, SWELL_REACH, SWELL_TICKS);
-      yield every;
+      yield third - SWELL_STOP / 2;
+      for (const x of [0, W]) {
+        tideRing(a, { x, y: H * 0.35 }, SWELL_REACH, SWELL_TICKS);
+        yield third;
+      }
     }
   }, (b) => {
     // The boss's rings are leaves; water comes from the left, and suns from the right.

@@ -356,12 +356,12 @@ describe('Greenwashing, levels 4 and 5', () => {
 });
 
 describe('Carbon Cycle', () => {
-  it.each([1, 2, 4])('level %i: the boss stops at one side and then the other to send out its leaves', (level) => {
+  it.each([[1, 15], [2, 7.5], [4, 5]])('level %i: the boss stops at one side and then the other to send out its leaves, every %f seconds', (level, seconds) => {
     const { a } = arena();
     const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'carbon cycle')!], 'plain', level);
     const from: number[] = [];
     const at: number[] = [];
-    for (let t = 0; t < 2400; t++) {
+    for (let t = 0; t < 4000; t++) {
       const was = e.x;
       e.t++;
       e.move(e);
@@ -374,10 +374,10 @@ describe('Carbon Cycle', () => {
       }
       a.pool.clear();
     }
-    expect(from.length).toBeGreaterThan(5);
+    expect(from.length).toBeGreaterThan(3);
     from.forEach((x, i) => expect(x).toBe(i % 2 ? W - from[0] : from[0]));
     expect(Math.abs(from[0] - W / 2)).toBe(110);
-    expect(new Set(at.slice(1).map((t, i) => t - at[i])).size).toBe(1);
+    expect(new Set(at.slice(1).map((t, i) => t - at[i]))).toEqual(new Set([seconds * 60]));
   });
 });
 
