@@ -558,7 +558,8 @@ const HOSE_EVERY = 6;
 /** How far the two either side of you swing from straight down (radians), and how long that takes there and back (ticks). */
 const HOSE_REACH = 0.45;
 const HOSE_PERIOD = 540;
-/** The cone starts with you in the middle, and takes this long to swing on its own (ticks). */
+/** At first they all point up, and come down either side of you for this long. Then the cone, with you in the middle, takes this long to swing on its own (ticks). */
+const HOSE_CLOSING = 150;
 const HOSE_CATCH = 180;
 
 /** At level 1 the dirt is a ring instead: of how many, and how far out it stops, from and to (px). */
@@ -595,8 +596,8 @@ const greenwashing = (a: Arena, level: number): Pattern =>
       dirt = dirt.filter((d) => d.b !== b);
       dirt.push({ b, bursts: Infinity });
     };
-    yield 90;
-    const aside = Math.max(-1, Math.min(1, angleTo(a, e) - DOWN));
+    let aside = 0;
+    yield 120;
     for (let t = 0; ; t++) {
       if (t % DIRT_EVERY === 0) {
         // At level 1 a ring, and otherwise lines.
@@ -611,8 +612,12 @@ const greenwashing = (a: Arena, level: number): Pattern =>
         }
       }
       if (t % HOSE_EVERY === 0) {
-        const cone = DOWN + aside * Math.max(0, 1 - t / HOSE_CATCH) + swing * HOSE_REACH * Math.sin((t / HOSE_PERIOD) * TAU);
-        for (let i = 0; i < HOSES; i++) fire(a, e.x, e.y, cone + ((i + 0.5) / HOSES) * TAU, HOSE_SPEED, { radius: 8, look: 'drop', tint: main });
+        // How far you are from straight down, until they have closed in.
+        if (t <= HOSE_CLOSING) aside = Math.max(-1.4, Math.min(1.4, Math.atan2(e.x - a.player.x, a.player.y - e.y)));
+        const closed = ease(Math.min(1, t / HOSE_CLOSING));
+        const since = Math.max(0, t - HOSE_CLOSING);
+        const cone = DOWN + aside * Math.max(0, 1 - since / HOSE_CATCH) + swing * HOSE_REACH * Math.sin((since / HOSE_PERIOD) * TAU);
+        for (let i = 0; i < HOSES; i++) fire(a, e.x, e.y, cone + Math.PI + ((i + 0.5) / HOSES - 0.5) * TAU * closed, HOSE_SPEED, { radius: 8, look: 'drop', tint: main });
       }
       const spray = a.pool.active.slice(0, a.pool.count).filter((b) => b.faction === 'enemy' && b.look === 'drop');
       dirt = dirt.filter((d) => {
