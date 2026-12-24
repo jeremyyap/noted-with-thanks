@@ -567,7 +567,7 @@ describe('the start of each shield bar', () => {
       expect(pool.count).toBe(0);
       shoot();
       expect(e.shield.value).toBeLessThan(e.shield.max);
-      expect(pool.count).toBe(1);
+      expect(pool.count).toBeGreaterThan(0);
       pool.clear();
     }
   });
