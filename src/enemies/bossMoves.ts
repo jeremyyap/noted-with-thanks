@@ -46,7 +46,7 @@ export interface BossMove {
   /** `level` is from 1 to MAX_LEVEL. */
   pattern: (a: Arena, level?: number) => Pattern;
   /** Where the boss is during it, if it doesn't just sway from side to side as usual. */
-  path?: (a: Arena) => Path;
+  path?: (a: Arena, level?: number) => Path;
 }
 
 export const MAX_LEVEL = 5;
@@ -246,8 +246,8 @@ const CIRCLE = 10;
 const CIRCLE_PERIOD = 360;
 const smallCircle = (): Path => (t) => [W / 2 + CIRCLE * Math.sin((t / CIRCLE_PERIOD) * TAU), 130 - CIRCLE * Math.cos((t / CIRCLE_PERIOD) * TAU)];
 
-/** The boss stays in the middle of the screen. */
-const centred = (): Path => () => [W / 2, H / 2];
+/** The boss stays put in the middle of the screen, or at level 1 halfway from there to its usual height. */
+const centred = (_: Arena, level = 1): Path => () => [W / 2, level === 1 ? 225 : H / 2];
 
 /** A ring of money from off the screen, `n` bullets, that closes in slowly and evenly on where the boss will be when it gets there. */
 const claw = (a: Arena, e: Enemy, n: number, speed: number, from: number, st: (i: number) => ShotStyle): void => {
