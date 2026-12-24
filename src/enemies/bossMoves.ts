@@ -468,17 +468,17 @@ const emissions = (a: Arena, every: number, forms: number, stay: number, pieces:
 /**
  * You leave a trail of emissions behind you wherever you go, while the boss sends drops of
  * water at you, and rings of leaves that spiral out, one ring clockwise and the next the other way. Go
- * round in a small circle and you shut yourself in. Harder: they come faster and stay longer, and there
- * is more to dodge. The twist at levels 3 and 5: they burst.
+ * round in a small circle and you shut yourself in. From level 2 they come faster
+ * and stay longer, and there is more to dodge. At levels 4 and 5 they burst too.
  */
 const carbonFootprint = (a: Arena, level: number): Pattern => {
-  const twist = level === 3 || level >= 5;
+  const easy = level === 1;
   const aside = inTurn(0, 0.13);
   const way = inTurn(0.8, -0.8);
   return together(
-    emissions(a, byLevel(level, 60, 45, 45, 36, 36), byLevel(level, 96, 60, 60, 60, 60), byLevel(level, 110, 140, 140, 160, 160), twist ? 4 : 1),
-    repeat((_, e) => fan(a, e, angleTo(a, e), byLevel(level, 1, 3, 3, 3, 3), 0.9, 2.083, { radius: 20, tint: sustainability.second, look: 'drop' }))(a, byLevel(level, 90, 95, 95, 75, 75), 40),
-    repeat((_, e) => ring(a, e, byLevel(level, 12, 16, 16, 20, 20), 1.5, angleTo(a, e) + aside(), { radius: BIG, look: 'leaf', motion: 'swirl', maxSpeed: 1.5, amp: way() }))(a, byLevel(level, 150, 115, 115, 95, 95), 85),
+    emissions(a, easy ? 60 : 45, easy ? 96 : 60, easy ? 110 : 140, level >= 4 ? 4 : 1),
+    repeat((_, e) => fan(a, e, angleTo(a, e), easy ? 1 : 3, 0.9, 2.083, { radius: 20, tint: sustainability.second, look: 'drop' }))(a, easy ? 90 : 95, 40),
+    repeat((_, e) => ring(a, e, easy ? 12 : 16, 1.5, angleTo(a, e) + aside(), { radius: BIG, look: 'leaf', motion: 'swirl', maxSpeed: 1.5, amp: way() }))(a, easy ? 150 : 115, 85),
   );
 };
 

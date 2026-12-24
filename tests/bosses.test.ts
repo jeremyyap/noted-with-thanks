@@ -213,7 +213,7 @@ describe('Carbon Footprint', () => {
     expect(emissions().some(canHit)).toBe(true);
   });
 
-  it('sends every one of them off the screen in the end, in pieces at levels 3 and 5', () => {
+  it('sends every one of them off the screen in the end, in pieces at levels 4 and 5', () => {
     for (const level of [1, 2, 3, 4, 5]) {
       const { a, emissions, tick } = start(level);
       for (let t = 0; t < 200 && !emissions().length; t++) tick();
@@ -224,7 +224,7 @@ describe('Carbon Footprint', () => {
         tick(false);
         most = Math.max(most, emissions().length);
       }
-      expect(most).toBe(level === 3 || level === 5 ? 4 : 1);
+      expect(most).toBe(level >= 4 ? 4 : 1);
       for (const b of emissions()) expect(Math.hypot(b.x - x, b.y - y)).toBeGreaterThan(800);
       expect(a.pool.count).toBeGreaterThan(0);
     }
