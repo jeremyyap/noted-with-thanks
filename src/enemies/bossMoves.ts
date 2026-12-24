@@ -437,88 +437,87 @@ const costContainment = (a: Arena, level: number): Pattern => {
   return !overlap ? inTurns(60, 0) : together(inTurns(60, 2 * every - lasts), inTurns(60 + every, 2 * every - lasts));
 };
 
-// ------------------------------------------------------------------ Sustainability: bullets that go back where they came from, and what you leave behind
+// ------------------------------------------------------------------ Sustainability: bullets that go back where they came from, and what you leave behind you
 
-/** You leave a footprint each time you have gone this far (px), a little to the left and right of your path in turn. */
-const STRIDE = 42;
-const FOOT_ASIDE = 7;
-/** How long a footprint is faint and harmless (ticks, at the usual speed of 1). */
-const FOOTPRINT_DRIES = 60;
+/** How long an emission is faint and harmless (ticks, at the usual speed of 1). */
+const EMISSION_FORMS = 60;
 
 /**
- * Your own footprints, where you were a stride ago: faint at first, then as deadly as any bullet,
- * for `stay` ticks. Then they fade, or with `walk` set off themselves, slowly, the way you were going.
+ * Your own emissions: every so often one appears right where you are, faint at first, then as deadly
+ * as any bullet, so you can't stay put. After `stay` more ticks it drifts away, whole or in `pieces`.
  */
-const footprints = (a: Arena, stay: number, walk: boolean): Pattern =>
-  function* () {
-    let { x, y } = a.player;
-    for (let side = 1; ; ) {
-      const way = Math.atan2(a.player.y - y, a.player.x - x);
-      if (Math.hypot(a.player.x - x, a.player.y - y) >= STRIDE) {
-        const lasts = FOOTPRINT_DRIES + stay;
-        const b = fire(a, x - Math.sin(way) * side * FOOT_ASIDE, y + Math.cos(way) * side * FOOT_ASIDE, way, walk ? 0.2 : 1, {
-          radius: 9,
-          look: 'footprint',
-          tint: sustainability.third,
-          ...(walk ? { hold: lasts, motion: 'accel', accel: 0.012, maxSpeed: 1.1 } : { hold: lasts + 1, life: lasts }),
-        });
-        if (b) b.arming = Math.round(FOOTPRINT_DRIES / a.pool.enemyPace);
-        side = -side;
-        ({ x, y } = a.player);
-      }
-      yield 1;
-    }
-  };
+const emissions = (a: Arena, every: number, stay: number, pieces: number): Pattern =>
+  repeat(() => {
+    const drift = { motion: 'accel', accel: 0.012, maxSpeed: 1.2 } as const;
+    const lasts = EMISSION_FORMS + stay;
+    const b = fire(a, a.player.x, a.player.y, a.rng.range(0, TAU), 0.2, {
+      ...drift,
+      radius: 11,
+      look: 'plain',
+      tint: sustainability.third,
+      hold: lasts,
+      ...(pieces > 1 && { hold: lasts * 2, emit: { shape: 'forward', count: pieces, spread: (TAU * (pieces - 1)) / pieces, every: lasts, times: 1, popAfter: true, child: { ...drift, speed: 0.4, radius: 6.5 } } }),
+    });
+    if (b) b.arming = Math.round(EMISSION_FORMS / a.pool.enemyPace);
+  })(a, every, 60);
 
 /**
- * You leave footprints that light up behind you, while the boss keeps you moving: puffs of smoke at
- * you, and rings of leaves. The less you run about, the more room you keep. Harder: footprints last
- * longer, and there is more to dodge. The twist at levels 3 and 5: they walk on when their time is up.
+ * You leave a trail of emissions behind you wherever you go, while the boss sends puffs of smoke at
+ * you, and rings of leaves. Go round in a small circle and you shut yourself in. Harder: they come
+ * faster and stay longer, and there is more to dodge. The twist at levels 3 and 5: they burst.
  */
 const carbonFootprint = (a: Arena, level: number): Pattern => {
   const twist = level === 3 || level >= 5;
   const aside = inTurn(0, 0.13);
   return together(
-    footprints(a, byLevel(level, 150, 230, 230, 300, 300), twist),
+    emissions(a, byLevel(level, 32, 25, 25, 19, 19), byLevel(level, 110, 140, 140, 160, 160), twist ? 4 : 1),
     repeat((_, e) => fan(a, e, angleTo(a, e), byLevel(level, 1, 3, 3, 3, 3), 0.9, byLevel(level, 2.1, 2.2, 2.2, 2.5, 2.5), { radius: 20, tint: sustainability.second }))(a, byLevel(level, 90, 95, 95, 75, 75), 40),
     repeat((_, e) => ring(a, e, byLevel(level, 14, 18, 18, 24, 24), 1.5, angleTo(a, e) + aside(), { radius: BIG, look: 'leaf' }))(a, byLevel(level, 150, 115, 115, 95, 95), 85),
   );
 };
 
-/** How long a sheet takes to come to a stop, and then its pieces (ticks), and the share of its speed each loses in one. */
-const SHEET_TICKS = 100;
-const SHEET_BRAKE = 0.025;
-/** The speed with which one goes this far (px) in that time. */
-const thrown = (far: number) => (far * SHEET_BRAKE) / (1 - Math.exp(-SHEET_BRAKE * SHEET_TICKS));
+/** The share of its speed that waste loses each tick, and how long until it is a sorted heap, and then the pieces of that fly (ticks). */
+const WASTE_BRAKE = 0.03;
+const REDUCE_TICKS = 85;
+const REUSE_TICKS = 60;
+/** The speed with which it goes this far (px) in so long. */
+const thrown = (far: number, ticks: number) => (far * WASTE_BRAKE) / (1 - Math.exp(-WASTE_BRAKE * ticks));
 
 /**
- * Every sheet of paper is used three times: a big one is thrown out and stops; it breaks into smaller
- * ones, which fly out in a ring and stop as well; and those, smaller still, all go back to the boss,
- * past you from behind. Harder: more sheets, in more pieces. The twist at levels 3 and 5: the boss
- * uses what it gets back once more, and throws it at you.
+ * Reduce: big bullets are thrown out, stop, and split into rings of smaller ones. Reuse: each of
+ * those flies in a straight line at where you are just then. Recycle: at the edge of the screen it
+ * turns back to the boss, slowly, past you from behind. Harder: more of them, in more pieces. The
+ * twist at levels 3 and 5: the boss uses what it gets back once more, and throws it at you.
  */
 const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
-  const pieces = byLevel(level, 7, 11, 11, 11, 11);
-  const every = byLevel(level, 200, 160, 160, 145, 145);
-  const aside = inTurn(0, 0.2, -0.2);
-  const still = { motion: 'brake', accel: SHEET_BRAKE, look: 'slip' } as const;
+  const pieces = byLevel(level, 5, 7, 7, 8, 8);
+  const every = byLevel(level, 170, 150, 150, 125, 125);
+  const aside = inTurn(0, 0.25, -0.25);
+  const still = { motion: 'brake', accel: WASTE_BRAKE, look: 'plain' } as const;
   const throwOut = repeat((_, e) =>
-    fan(a, e, angleTo(a, e) + aside(), byLevel(level, 3, 3, 3, 5, 5), 1.3, thrown(Math.max(180, Math.min(340, distance(e, a.player) * 0.6))), {
+    fan(a, e, DOWN + aside(), byLevel(level, 3, 3, 3, 4, 4), byLevel(level, 1.7, 1.9, 1.9, 2.3, 2.3), thrown(170, REDUCE_TICKS), {
       ...still,
-      radius: 18,
+      radius: 20,
       emit: {
         shape: 'forward',
         count: pieces,
         spread: (TAU * (pieces - 1)) / pieces,
-        every: SHEET_TICKS,
+        every: REDUCE_TICKS,
         times: 1,
         popAfter: true,
         child: {
           ...still,
-          speed: thrown(230),
-          radius: 10,
+          speed: thrown(60, REUSE_TICKS),
+          radius: 9,
           tint: sustainability.second,
-          emit: { shape: 'forward', count: 1, every: SHEET_TICKS, times: 1, popAfter: true, child: { speed: 0.3, motion: 'return', back: true, accel: 0.02, maxSpeed: 1.4, radius: 7, look: 'slip', tint: sustainability.third } },
+          emit: {
+            shape: 'aimed',
+            count: 1,
+            every: REUSE_TICKS,
+            times: 1,
+            popAfter: true,
+            child: { speed: byLevel(level, 2.3, 2.9, 2.9, 3.1, 3.1), radius: 8, look: 'plain', back: { speed: byLevel(level, 1.2, 1.5, 1.5, 1.6, 1.6), tint: sustainability.third } },
+          },
         },
       },
     }),
@@ -526,7 +525,7 @@ const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
   )(a, every, 90);
   if (level !== 3 && level < 5) return throwOut;
   // From about when the first of them are back.
-  return together(throwOut, repeat((_, e) => fan(a, e, angleTo(a, e), 5, 1, 2.3, { radius: PART, look: 'slip', tint: sustainability.third }))(a, every / 2, 500));
+  return together(throwOut, repeat((_, e) => fan(a, e, angleTo(a, e), 5, 1, 2.3, { radius: PART, look: 'plain', tint: sustainability.third }))(a, every / 2, 500));
 };
 
 /** How far rings swell, to the bottom corners, and how long shots are away (ticks). */

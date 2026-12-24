@@ -113,6 +113,7 @@ export function slowFlight(b: Bullet, k: number): void {
   b.vx *= k;
   b.vy *= k;
   b.maxSpeed *= k;
+  b.backSpeed *= k;
   b.freq *= k;
   // As big at each point of its path, near enough.
   b.grow *= k;
@@ -191,11 +192,26 @@ export function wrapSides(b: Bullet, width: number): boolean {
   return true;
 }
 
+/** Sends a bullet that turns back at the edge of the screen home from there. Returns true if it turned. */
+function turnBack(b: Bullet, width: number, height: number): boolean {
+  const r = b.radius;
+  if (!((b.x < r && b.vx < 0) || (b.x > width - r && b.vx > 0) || (b.y < r && b.vy < 0) || (b.y > height - r && b.vy > 0))) return false;
+  b.motion = 'return';
+  b.anchor = 'point';
+  b.returning = true;
+  b.maxSpeed = b.backSpeed;
+  b.tint = b.backTint;
+  b.backSpeed = 0;
+  return true;
+}
+
 /**
  * Bounces a bouncing bullet off the left and right edges, and off the bottom while it
- * has bounces left; then it falls off. Returns true if it bounced.
+ * has bounces left; then it falls off. One that turns back there does so instead.
+ * Returns true if it bounced or turned.
  */
 export function bounceEdges(b: Bullet, width: number, height: number): boolean {
+  if (b.backSpeed > 0) return turnBack(b, width, height);
   if (b.bounciness <= 0) return false;
   const r = b.radius;
   let hit = false;

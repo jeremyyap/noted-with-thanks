@@ -73,11 +73,6 @@ export const SHAPES: Record<Silhouette, Shape> = {
     outline: mirrored([[0, 1.55], [0.5, 0.95], [0.62, 0.3], [0.62, -0.4], [1.1, -1.2], [0.4, -0.95]]),
     mark: (m) => dot(m, 0, 0.35, 0.28),
   },
-  /** A shoe's: the sole first, then the heel. */
-  footprint: {
-    outline: mirrored([[0, 1.6], [0.45, 1.45], [0.76, 0.95], [0.74, 0.35], [0.46, -0.25], [0.5, -0.9], [0.4, -1.3], [0, -1.45]]),
-    mark: (m) => path(m, [[-0.6, -0.42], [0.6, -0.42]], 0.3),
-  },
 };
 
 /** Draws it in the mark's tint, over a dark copy `edge` times the size if given. */

@@ -94,11 +94,11 @@ export class BulletView {
         p.texture = stamp;
         p.rotation = turn === 'facing' ? Math.atan2(b.vy, b.vx) - Math.PI / 2 : b.age * turn;
         // The player's own are painted see-through.
-        p.alpha = b.arming > 0 ? UNLIT : b.hold > 0 ? fade : 1;
+        p.alpha = b.arming > 0 ? UNLIT : 1;
       } else {
         p.texture = stamps.plain[this.bullet];
         p.rotation = 0;
-        p.alpha = fade * (!own ? 1 : b.drainOnly ? DRAIN_ONLY_ALPHA : PLAYER_SHOT_ALPHA);
+        p.alpha = fade * (b.arming > 0 ? UNLIT : !own ? 1 : b.drainOnly ? DRAIN_ONLY_ALPHA : PLAYER_SHOT_ALPHA);
       }
     }
     shown.end();

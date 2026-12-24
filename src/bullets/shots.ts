@@ -98,6 +98,8 @@ export interface ShotDef {
 }
 
 export type ShotLook =
+  // A plain orb, whatever it does.
+  | 'plain'
   | 'comet' | 'ring' | 'rim' | 'mine' | 'spin'
   // Squads' and bosses' own (see squadPatterns.ts and bossMoves.ts).
   | 'square' | 'hexagon' | RoundMark | SquareMark | Silhouette;
@@ -106,14 +108,14 @@ export type ShotLook =
 export type RoundMark = 'pie' | 'screw' | 'recycle' | 'biscuit' | 'bubble' | 'target' | 'ball' | 'arrow' | 'coin';
 export type SquareMark = 'letter' | 'parcel' | 'dollar' | 'brick';
 /** Bosses' bullets that are neither round nor square (see bulletShapes.ts). Their hitbox is still a circle. */
-export type Silhouette = 'leaf' | 'drop' | 'heart' | 'star' | 'triangle' | 'slip' | 'note' | 'longNote' | 'diamond' | 'rocket' | 'footprint';
+export type Silhouette = 'leaf' | 'drop' | 'heart' | 'star' | 'triangle' | 'slip' | 'note' | 'longNote' | 'diamond' | 'rocket';
 
 /** Looks drawn instead of the orb (the rest are drawn behind it). */
 export const ORB_LOOKS: ReadonlySet<ShotLook> = new Set<ShotLook>([
   'ring', 'rim', 'mine', 'spin', 'square', 'hexagon',
   'pie', 'screw', 'recycle', 'biscuit', 'bubble', 'target', 'ball', 'arrow', 'coin',
   'letter', 'parcel', 'dollar', 'brick',
-  'leaf', 'drop', 'heart', 'star', 'triangle', 'slip', 'note', 'longNote', 'diamond', 'rocket', 'footprint',
+  'leaf', 'drop', 'heart', 'star', 'triangle', 'slip', 'note', 'longNote', 'diamond', 'rocket',
 ]);
 
 /** Mines smaller than this are drawn as plain orbs (studs would be invisible). */
@@ -123,11 +125,12 @@ export const MINE_MIN_RADIUS = 5;
  * How an enemy's own bullet is drawn: like the weapon that behaves the same way.
  * Exploding or splitting = Spam's mine, bouncing = a spinning spot, homing = Chaser's
  * comet, wobbling = Payload's rim. One that has finished homing is plain, and one waiting to
- * move is hollow, unless it is a footprint. A bullet's own look comes first.
+ * move is hollow. A bullet's own look comes first.
  */
 function behaviourLook(b: Bullet): ShotLook | undefined {
   if (b.faction !== 'enemy') return undefined;
-  if (b.hold > 0 && b.look !== 'footprint') return 'ring';
+  if (b.look === 'plain') return undefined;
+  if (b.hold > 0) return 'ring';
   if (b.look) return b.look;
   if (b.emit?.popAfter) return 'mine';
   if (b.bounciness > 0) return 'spin';
