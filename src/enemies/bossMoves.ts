@@ -382,6 +382,8 @@ const SQUARE_DELAY = 45;
 const SQUARE_SHUT = 8;
 /** At levels 3 and 5, how long before a square shuts the next one starts (ticks). */
 const SQUARE_OVERLAP = 60;
+/** And how far apart the two are at least (px). */
+const SQUARE_GAP = 60;
 
 /**
  * An outline shows where costs will be contained, and coins burst out of its middle in rings of
@@ -400,14 +402,23 @@ const costContainment = (a: Arena, level: number): Pattern => {
   const minX = SQUARE_EDGE + half;
   const minY = SQUARE_TOP + half;
   const [maxX, maxY] = [W - minX, H - SQUARE_EDGE - half];
+  const overlap = level === 3 || level >= 5;
+  const apart = (p: Spot, q: Spot) => Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y));
+  let last: Spot | null = null;
   const square: Pattern = function* (e) {
-    // Not round you, or the burst would start on top of you.
-    const away = (p: Spot) => Math.max(Math.abs(p.x - a.player.x), Math.abs(p.y - a.player.y)) - half;
+    // Not round you, or the burst would start on top of you; nor near one that is still there, and leaving room for the one after.
+    const clear = (p: Spot) => {
+      const you = apart(p, a.player) - half - 80;
+      if (!overlap) return you;
+      const room = Math.max(p.x - minX, maxX - p.x, p.y - minY, maxY - p.y);
+      return Math.min(you, room - 2 * half - SQUARE_GAP, last ? apart(p, last) - 2 * half - SQUARE_GAP : 0);
+    };
     let at = { x: 0, y: 0 };
-    for (let i = 0, best = -Infinity; i < 40 && best < 80; i++) {
+    for (let i = 0, best = -Infinity; i < 100 && best < 0; i++) {
       const p = { x: a.rng.range(minX, maxX), y: a.rng.range(minY, maxY) };
-      if (away(p) > best) [at, best] = [p, away(p)];
+      if (clear(p) > best) [at, best] = [p, clear(p)];
     }
+    last = at;
     const outline = laserSquare(a, finance.third, false);
     const way = a.rng.next() < 0.5 ? -1 : 1;
     const from = a.rng.range(0, TAU);
@@ -441,7 +452,7 @@ const costContainment = (a: Arena, level: number): Pattern => {
   };
   const lasts = SQUARE_DELAY + closing + SQUARE_SHUT + LASER_FADE + 10;
   // One after another, or two in turn, so that each starts before the last has shut.
-  const every = level === 3 || level >= 5 ? SQUARE_DELAY + closing - SQUARE_OVERLAP : lasts;
+  const every = overlap ? SQUARE_DELAY + closing - SQUARE_OVERLAP : lasts;
   const inTurns = (first: number, rest: number): Pattern =>
     function* (e) {
       yield first;
@@ -450,7 +461,7 @@ const costContainment = (a: Arena, level: number): Pattern => {
         if (rest) yield rest;
       }
     };
-  return every === lasts ? inTurns(60, 0) : together(inTurns(60, 2 * every - lasts), inTurns(60 + every, 2 * every - lasts));
+  return !overlap ? inTurns(60, 0) : together(inTurns(60, 2 * every - lasts), inTurns(60 + every, 2 * every - lasts));
 };
 
 // ------------------------------------------------------------------ Sustainability: bullets that go back where they came from

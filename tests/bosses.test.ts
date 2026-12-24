@@ -218,6 +218,26 @@ describe('Cost Containment', () => {
     for (let i = 1; i < 5; i++) expect(halves[i]).toBeLessThan(halves[i - 1]);
   });
 
+  it('keeps a square clear of the one before that is still there', () => {
+    for (const level of [3, 5]) {
+      const { a } = arena(level);
+      const e = spawnBoss(a, 'finance', ['finance'], 1, [containment], 'plain', level);
+      let both = 0;
+      let nearest = Infinity;
+      for (let t = 0; t < 12000; t++) {
+        e.script!.step();
+        const [one, two] = boxes(a, true);
+        // You are in the square that shuts, as you must be.
+        if (one && !two) Object.assign(a.player, { x: one.x, y: one.y });
+        if (!two) continue;
+        both++;
+        nearest = Math.min(nearest, Math.max(Math.abs(one.x - two.x), Math.abs(one.y - two.y)) - one.half - two.half);
+      }
+      expect(both).toBeGreaterThan(1000);
+      expect(nearest).toBeGreaterThan(55);
+    }
+  });
+
   it('leaves alone whatever bullets take the place of lasers that a bomb cleared', () => {
     const { a } = arena();
     const e = spawnBoss(a, 'finance', ['finance'], 1, [containment], 'plain', 1);
