@@ -246,8 +246,8 @@ const CIRCLE = 10;
 const CIRCLE_PERIOD = 360;
 const smallCircle = (): Path => (t) => [W / 2 + CIRCLE * Math.sin((t / CIRCLE_PERIOD) * TAU), 130 - CIRCLE * Math.cos((t / CIRCLE_PERIOD) * TAU)];
 
-/** The boss stays where it is. */
-const still = (): Path => () => [W / 2, 130];
+/** The boss stays in the middle of the screen. */
+const centred = (): Path => () => [W / 2, H / 2];
 
 /** A ring of money from off the screen, `n` bullets, that closes in slowly and evenly on where the boss will be when it gets there. */
 const claw = (a: Arena, e: Enemy, n: number, speed: number, from: number, st: (i: number) => ShotStyle): void => {
@@ -491,7 +491,7 @@ const REUSE_NEAR = 80;
 const thrown = (far: number, ticks: number) => (far * WASTE_BRAKE) / (1 - Math.exp(-WASTE_BRAKE * ticks));
 
 /**
- * Reduce: big drops of water are thrown out one by one, stop, and split into rings of smaller
+ * Reduce: big drops of water are thrown out one by one, any way, stop, and split into rings of smaller
  * bullets. Reuse: those stop as well, turn into leaves, and each flies in a straight line at a spot
  * near where you are just then. Recycle: at the edge of the screen it becomes a laser back to the
  * boss. At level 1 they are leaves at once, and fly straight on out. Harder: more of them, in more
@@ -515,7 +515,7 @@ const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
   };
   const pieces = byLevel(level, 3, 4, 4, 5, 5);
   const throwOut = repeat((_, e) =>
-    void fire(a, e.x, e.y, DOWN + a.rng.range(-1, 1), thrown(170, REDUCE_TICKS), {
+    void fire(a, e.x, e.y, a.rng.range(0, TAU), thrown(170, REDUCE_TICKS), {
       ...slowing,
       radius: 20,
       tint: sustainability.second,
@@ -962,7 +962,7 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
   ]),
   sustainability: pool('sustainability', [
     ['carbon footprint', carbonFootprint, smallCircle],
-    ['reduce, reuse, recycle', reduceReuseRecycle, still],
+    ['reduce, reuse, recycle', reduceReuseRecycle, centred],
     ['carbon cycle', carbonCycle],
     ['rising tide', risingTide],
     ['return to sender', returnToSender],
