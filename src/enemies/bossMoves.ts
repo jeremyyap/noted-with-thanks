@@ -705,10 +705,10 @@ const carbonCycle = (a: Arena, level: number): Pattern =>
       yield byLevel(level, ...SWELL_EVERY);
     }
   }, (b) => {
-    // The boss's rings are leaves, the others plain and round.
-    const own = b.anchorX > 0 && b.anchorX < W;
-    b.look = own ? 'leaf' : null;
-    if (!own) b.tint = b.anchorX > 0 ? sustainability.third : sustainability.second;
+    // The boss's rings are leaves; water comes from the left, and suns from the right.
+    const [left, right] = [b.anchorX <= 0, b.anchorX >= W];
+    b.look = left ? 'drop' : right ? 'sun' : 'leaf';
+    if (left || right) b.tint = left ? sustainability.second : sustainability.third;
   });
 
 // ------------------------------------------------------------------ Legal: lasers
