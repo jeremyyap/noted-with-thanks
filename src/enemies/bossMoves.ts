@@ -442,19 +442,17 @@ const costContainment = (a: Arena, level: number): Pattern => {
 
 // ------------------------------------------------------------------ Sustainability: bullets that go back where they came from, and what you leave behind you
 
-/** How long an emission is faint and harmless (ticks, at the usual speed of 1). */
-const EMISSION_FORMS = 60;
-/** Until then it glows red, to warn you. */
+/** Until an emission can hurt you it glows red, to warn you. */
 const EMISSION_WARNING = { tint: 0xff2020, reach: 4 };
 
 /**
  * Your own emissions: every so often one appears right where you are, faint at first, then as deadly
- * as any bullet, so you can't stay put. After `stay` more ticks it drifts away, whole or in `pieces`.
+ * as any bullet after `forms` ticks, so you can't stay put. After `stay` more ticks it drifts away, whole or in `pieces`.
  */
-const emissions = (a: Arena, every: number, stay: number, pieces: number): Pattern =>
+const emissions = (a: Arena, every: number, forms: number, stay: number, pieces: number): Pattern =>
   repeat(() => {
     const drift = { motion: 'accel', accel: 0.012, maxSpeed: 1.2 } as const;
-    const lasts = EMISSION_FORMS + stay;
+    const lasts = forms + stay;
     const b = fire(a, a.player.x, a.player.y, a.rng.range(0, TAU), 0.2, {
       ...drift,
       radius: 11,
@@ -464,7 +462,7 @@ const emissions = (a: Arena, every: number, stay: number, pieces: number): Patte
       hold: lasts,
       ...(pieces > 1 && { hold: lasts * 2, emit: { shape: 'forward', count: pieces, spread: (TAU * (pieces - 1)) / pieces, every: lasts, times: 1, popAfter: true, child: { ...drift, speed: 0.4, radius: 6.5 } } }),
     });
-    if (b) b.arming = Math.round(EMISSION_FORMS / a.pool.enemyPace);
+    if (b) b.arming = Math.round(forms / a.pool.enemyPace);
   })(a, every, 60);
 
 /**
@@ -476,7 +474,7 @@ const carbonFootprint = (a: Arena, level: number): Pattern => {
   const twist = level === 3 || level >= 5;
   const aside = inTurn(0, 0.13);
   return together(
-    emissions(a, byLevel(level, 60, 25, 25, 19, 19), byLevel(level, 110, 140, 140, 160, 160), twist ? 4 : 1),
+    emissions(a, byLevel(level, 60, 45, 45, 36, 36), byLevel(level, 96, 60, 60, 60, 60), byLevel(level, 110, 140, 140, 160, 160), twist ? 4 : 1),
     repeat((_, e) => fan(a, e, angleTo(a, e), byLevel(level, 1, 3, 3, 3, 3), 0.9, byLevel(level, 2.1, 2.2, 2.2, 2.5, 2.5), { radius: 20, tint: sustainability.second }))(a, byLevel(level, 90, 95, 95, 75, 75), 40),
     repeat((_, e) => ring(a, e, byLevel(level, 14, 18, 18, 24, 24), 1.5, angleTo(a, e) + aside(), { radius: BIG, look: 'leaf' }))(a, byLevel(level, 150, 115, 115, 95, 95), 85),
   );
