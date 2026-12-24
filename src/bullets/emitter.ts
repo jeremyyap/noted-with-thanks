@@ -20,8 +20,8 @@ export interface ChildStyle {
   freq?: number;
   /** Ticks it stays put first. */
   hold?: number;
-  /** At the edge of the screen it turns back to where the first of its parents was fired from, at this speed and in this colour. */
-  back?: { speed: number; tint: number };
+  /** At the edge of the screen it becomes a laser to where the first of its parents was fired from, in this colour. */
+  beam?: number;
   look?: ShotLook;
   /** Children can fire bullets of their own (keep nesting shallow: counts multiply). */
   emit?: EmitterSpec;
@@ -128,9 +128,9 @@ function spawnChild(parent: Bullet, c: ChildStyle, angle: number, pool: BulletPo
   b.look = c.look ?? null;
   b.anchorX = parent.anchorX;
   b.anchorY = parent.anchorY;
-  if (c.back) {
-    b.backSpeed = c.back.speed;
-    b.backTint = c.back.tint;
+  if (c.beam !== undefined) {
+    b.beamPace = pool.laserPace;
+    b.beamTint = c.beam;
   }
   b.power = c.power ?? parent.power;
   b.faction = parent.faction;

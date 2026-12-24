@@ -81,9 +81,9 @@ export class Bullet {
   anchorX = 0;
   anchorY = 0;
   returning = false;
-  /** Turns back at the edge of the screen, and flies to its anchor at this speed, in this colour (0 = doesn't). */
-  backSpeed = 0;
-  backTint = 0;
+  /** Becomes a laser from the edge of the screen to its anchor when it gets there, in this colour, `beamPace` times as quick as usual (0 = doesn't). */
+  beamPace = 0;
+  beamTint = 0;
 
   /** Times it can still leave the top of the screen and come back in from the bottom. */
   wraps = 0;
@@ -158,7 +158,7 @@ export class Bullet {
     this.anchor = null;
     this.anchorX = this.anchorY = 0;
     this.returning = false;
-    this.backSpeed = this.backTint = 0;
+    this.beamPace = this.beamTint = 0;
     this.wraps = this.sideWraps = 0;
     this.bounciness = this.bounces = this.sideBounces = 0;
     this.fuse = 0;

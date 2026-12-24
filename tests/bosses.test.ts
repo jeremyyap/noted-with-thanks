@@ -89,7 +89,7 @@ describe('boss moves', () => {
         colours.add(b.tint);
         for (let c = b.emit?.child; c; c = c.emit?.child) {
           if (c.tint !== undefined) colours.add(c.tint);
-          if (c.back) colours.add(c.back.tint);
+          if (c.beam !== undefined) colours.add(c.beam);
         }
         // Lasers show a warning line first, or are placed off the screen as they appear.
         if (b.length > 0 && b.arming === 0) expect(Math.min(b.x, W - b.x, b.y, H - b.y)).toBeLessThan(0);
@@ -232,7 +232,7 @@ describe('Carbon Footprint', () => {
 });
 
 describe('Reduce, Reuse, Recycle', () => {
-  it('splits, flies at a spot near you, turns back at the edges of the screen, and ends up back at the boss', () => {
+  it('splits, flies at a spot near you, and becomes a laser from the edge of the screen to the boss', () => {
     const { a } = arena();
     const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'reduce, reuse, recycle')!], 'plain', 1);
     const { main, second, third } = SCHEMES.sustainability;
@@ -246,14 +246,19 @@ describe('Reduce, Reuse, Recycle', () => {
       for (let i = a.pool.count - 1; i >= 0; i--) {
         const b = a.pool.active[i];
         if (!seen.includes(b.tint)) seen.push(b.tint);
-        if (b.returning && stepReturn(b, b.anchorX, b.anchorY)) {
+        stepBullet(b);
+        if (bounceEdges(b, W, H)) {
+          expect(b.tint).toBe(third);
+          expect(canHit(b)).toBe(false);
+          expect(b.arming).toBeGreaterThan(55);
           expect(Math.hypot(b.x - e.x, b.y - e.y)).toBeLessThan(45);
           back++;
+        }
+        if (b.arming > 0) b.arming--;
+        if (b.life > 0 && --b.life === 0) {
           a.pool.release(b);
           continue;
         }
-        stepBullet(b);
-        if (bounceEdges(b, W, H)) expect(b.tint).toBe(third);
         const before = a.pool.count;
         if (!stepEmitter(b, a.pool, a.player)) continue;
         const c = a.pool.active[before];

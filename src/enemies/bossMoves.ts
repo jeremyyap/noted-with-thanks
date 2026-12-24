@@ -488,12 +488,11 @@ const thrown = (far: number, ticks: number) => (far * WASTE_BRAKE) / (1 - Math.e
 /**
  * Reduce: big bullets are thrown out one by one, stop, and split into rings of smaller ones. Reuse:
  * each of those flies in a straight line at a spot near where you are just then. Recycle: at the edge
- * of the screen it turns back to the boss, slowly, past you from behind. Harder: more of them, in more
- * pieces. The twist at levels 3 and 5: the boss uses what it gets back once more, and throws it at you.
+ * of the screen it becomes a laser back to the boss. Harder: more of them, in more pieces. The twist at
+ * levels 3 and 5: the boss uses what it gets back once more, and fires three lasers at you.
  */
 const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
   const pieces = byLevel(level, 3, 4, 4, 5, 5);
-  const back = { speed: byLevel(level, 1.2, 1.5, 1.5, 1.6, 1.6), tint: sustainability.third };
   const spot = () => {
     const [ang, far] = [a.rng.range(0, TAU), REUSE_NEAR * Math.sqrt(a.rng.next())];
     return { x: Math.cos(ang) * far, y: Math.sin(ang) * far };
@@ -523,16 +522,18 @@ const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
             every: REUSE_TICKS,
             times: 1,
             popAfter: true,
-            child: { speed: byLevel(level, 2.6, 3.3, 3.3, 3.5, 3.5), radius: 8, look: 'plain', back },
+            child: { speed: byLevel(level, 2.6, 3.3, 3.3, 3.5, 3.5), radius: 8, look: 'plain', beam: sustainability.third },
           },
         },
       },
     }),
-    // Not before the boss is in its place, as it all comes back there.
+    // Not before the boss is in its place, as the lasers go there.
   )(a, byLevel(level, 57, 50, 50, 32, 32), 90);
   if (level !== 3 && level < 5) return throwOut;
-  // From about when the first of them are back.
-  return together(throwOut, repeat((_, e) => fan(a, e, angleTo(a, e), 5, 1, 2.3, { radius: PART, look: 'plain', tint: sustainability.third }))(a, byLevel(level, 75, 75, 75, 63, 63), 500));
+  return together(throwOut, repeat((_, e) => {
+    const aim = angleTo(a, e);
+    for (const off of [-0.35, 0, 0.35]) fireLaser(a.pool, e.x, e.y, aim + off, sustainability.third);
+  })(a, byLevel(level, 150, 150, 150, 125, 125), 400));
 };
 
 /** How far rings swell, to the bottom corners, and how long shots are away (ticks). */

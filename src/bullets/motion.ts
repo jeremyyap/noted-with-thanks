@@ -1,4 +1,5 @@
 import { TRAIL_LEN, type Bullet } from './bullet';
+import { becomeLaser } from './laser';
 
 /** A swirling bullet sets off straight, and winds round fully only this far from its anchor (px). */
 const SWIRL_CORE = 20;
@@ -113,7 +114,6 @@ export function slowFlight(b: Bullet, k: number): void {
   b.vx *= k;
   b.vy *= k;
   b.maxSpeed *= k;
-  b.backSpeed *= k;
   b.freq *= k;
   // As big at each point of its path, near enough.
   b.grow *= k;
@@ -192,26 +192,22 @@ export function wrapSides(b: Bullet, width: number): boolean {
   return true;
 }
 
-/** Sends a bullet that turns back at the edge of the screen home from there. Returns true if it turned. */
-function turnBack(b: Bullet, width: number, height: number): boolean {
+/** Turns a bullet that does so at the edge of the screen into a laser from there. Returns true if it did. */
+function beamBack(b: Bullet, width: number, height: number): boolean {
   const r = b.radius;
   if (!((b.x < r && b.vx < 0) || (b.x > width - r && b.vx > 0) || (b.y < r && b.vy < 0) || (b.y > height - r && b.vy > 0))) return false;
-  b.motion = 'return';
-  b.anchor = 'point';
-  b.returning = true;
-  b.maxSpeed = b.backSpeed;
-  b.tint = b.backTint;
-  b.backSpeed = 0;
+  becomeLaser(b, b.anchorX, b.anchorY, b.beamTint, b.beamPace);
+  b.beamPace = 0;
   return true;
 }
 
 /**
  * Bounces a bouncing bullet off the left and right edges, and off the bottom while it
- * has bounces left; then it falls off. One that turns back there does so instead.
- * Returns true if it bounced or turned.
+ * has bounces left; then it falls off. One that becomes a laser there does so instead.
+ * Returns true if it did either.
  */
 export function bounceEdges(b: Bullet, width: number, height: number): boolean {
-  if (b.backSpeed > 0) return turnBack(b, width, height);
+  if (b.beamPace > 0) return beamBack(b, width, height);
   if (b.bounciness <= 0) return false;
   const r = b.radius;
   let hit = false;
