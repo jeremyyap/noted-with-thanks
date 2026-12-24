@@ -21,9 +21,6 @@ export interface Enemy {
   alive: boolean;
   x: number;
   y: number;
-  /** How far it moved in the last tick (Draft aims ahead of it). */
-  vx: number;
-  vy: number;
   /** Ticks since spawn, counted at its own pace. */
   t: number;
   /** How many times as fast as usual it moves and fires. */
@@ -115,8 +112,6 @@ export function createEnemy(o: EnemyOptions): Enemy {
     alive: true,
     x: -100,
     y: -100,
-    vx: 0,
-    vy: 0,
     t: 0,
     pace: 1,
     shield: makeShield(first.shield, first.max, o.radius ?? 22, first.burstThreshold, o.regenScale),
@@ -281,6 +276,32 @@ export function dash(spots: readonly (readonly [number, number])[], rest: number
     const k = ease(Math.min(1, (t % (ticks + rest)) / ticks));
     e.x = x + (tx - x) * k;
     e.y = y + (ty - y) * k;
+  };
+}
+
+/**
+ * A boss's movement: it comes in from above to the start of its first shield bar's path, then
+ * follows that. When a bar with another path comes up, it glides from wherever it is to the
+ * start of it. Paths are places on the screen here. Bars that share one carry on along it.
+ */
+export function byPhase(paths: readonly Path[], enterTicks = 120, glideTicks = 75): Mover {
+  let path = paths[0];
+  let from = [path(0)[0], -40];
+  let since = 0;
+  let ticks = enterTicks;
+  return (e) => {
+    const next = paths[e.phase];
+    if (next !== path) {
+      path = next;
+      from = [e.x, e.y];
+      since = e.t;
+      ticks = glideTicks;
+    }
+    const t = e.t - since;
+    const k = ease(Math.min(1, t / ticks));
+    const [x, y] = path(Math.max(0, t - ticks));
+    e.x = from[0] + (x - from[0]) * k;
+    e.y = from[1] + (y - from[1]) * k;
   };
 }
 

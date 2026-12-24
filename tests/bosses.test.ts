@@ -99,6 +99,40 @@ describe('boss moves', () => {
   });
 });
 
+describe("a boss's movement", () => {
+  const move = (name: string) => BOSS_MOVES.finance.find((m) => m.name === name)!;
+  /** Where it is every tick. If there is a second attack, the first shield bar breaks at tick 700. */
+  const track = (moves: string[], seed = 1) => {
+    const e = spawnBoss(arena(seed).a, 'finance', ['finance', 'legal', 'audit'], 1, moves.map(move));
+    return Array.from({ length: 2000 }, (_, t) => {
+      if (t === 700) advancePhase(e);
+      e.t++;
+      e.move(e);
+      return { x: e.x, y: e.y };
+    });
+  };
+
+  it('in Profit Margin is a dash sideways, then a stop, on the screen and at one height', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const at = track(['profit margin'], seed).slice(120);
+      const still = at.filter((p, i) => i > 0 && p.x === at[i - 1].x).length / at.length;
+      expect(still).toBeGreaterThan(0.75);
+      expect(new Set(at.map((p) => Math.round(p.x))).size).toBeGreaterThan(50);
+      for (const p of at) {
+        expect(p.y).toBe(130);
+        expect(Math.abs(p.x - W / 2)).toBeLessThanOrEqual(W / 2 - 80);
+      }
+    }
+  });
+
+  it('glides into that of the next attack, without a jump', () => {
+    for (const moves of [['spreadsheet', 'profit margin'], ['profit margin', 'spreadsheet'], ['spreadsheet', 'dividends']]) {
+      const at = track(moves);
+      for (let t = 690; t < 790; t++) expect(Math.hypot(at[t + 1].x - at[t].x, at[t + 1].y - at[t].y)).toBeLessThan(20);
+    }
+  });
+});
+
 describe('boss levels', () => {
   it('rise with the place in the run and the difficulty, except for Procurement and the Director', () => {
     const levels = (mode: 'office' | 'overtime' | 'burnout') => {

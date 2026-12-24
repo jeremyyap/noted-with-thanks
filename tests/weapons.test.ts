@@ -214,7 +214,7 @@ describe('weapon levels', () => {
 });
 
 describe('Draft', () => {
-  const at = (x: number, y: number, more: Partial<DraftTarget> = {}): DraftTarget => ({ x, y, vx: 0, vy: 0, left: 100, ...more });
+  const at = (x: number, y: number, more: Partial<DraftTarget> = {}): DraftTarget => ({ x, y, left: 100, ...more });
 
   /** Saves `n` drafts with the ship at (240, 400). */
   function save(n: number, power = 1) {
@@ -252,19 +252,12 @@ describe('Draft', () => {
     expect(down).toHaveLength(2);
   });
 
-  it('aims ahead of a moving enemy, so it hits', () => {
+  it('aims at where the enemy is when sent, not ahead of it', () => {
     const pool = save(1);
-    const t = at(100, 100, { vx: 1.5, vy: 0.5 });
-    sendDrafts(pool, [t]);
     const b = pool.active[0];
-    let closest = Infinity;
-    for (let i = 0; i < 80; i++) {
-      stepBullet(b);
-      t.x += t.vx;
-      t.y += t.vy;
-      closest = Math.min(closest, Math.hypot(b.x - t.x, b.y - t.y));
-    }
-    expect(closest).toBeLessThan(10);
+    const ang = Math.atan2(100 - b.y, 100 - b.x);
+    sendDrafts(pool, [at(100, 100)]);
+    expect(Math.atan2(b.vy, b.vx)).toBeCloseTo(ang);
   });
 
   it('flies straight up when there is nobody to send to', () => {

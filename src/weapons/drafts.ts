@@ -9,9 +9,6 @@ export const MAX_DRAFTS = 18;
 export interface DraftTarget {
   x: number;
   y: number;
-  /** How far it moved in the last tick. */
-  vx: number;
-  vy: number;
   /** Damage it can still take. */
   left: number;
 }
@@ -24,19 +21,11 @@ export function savedDrafts(pool: BulletPool): Bullet[] {
     .sort((a, b) => b.age - a.age);
 }
 
-/** The heading that meets a target moving steadily from where it is now, for a shot from (x, y). */
-function lead(x: number, y: number, speed: number, t: DraftTarget): number {
-  let ticks = 0;
-  // Each pass aims at where the target will be after the last pass's flight time.
-  for (let i = 0; i < 4; i++) ticks = Math.hypot(t.x + t.vx * ticks - x, t.y + t.vy * ticks - y) / speed;
-  return Math.atan2(t.y + t.vy * ticks - y, t.x + t.vx * ticks - x);
-}
-
 /**
- * Sends every saved draft at once, each straight at the enemy nearest to it. An enemy
- * that the drafts already sent will finish off is passed over for the next nearest, so a
- * full batch isn't wasted on one small enemy. With no enemies they fly straight up.
- * Returns how many were sent.
+ * Sends every saved draft at once, each straight at where the enemy nearest to it is now: one
+ * that moves away in time is missed, which is Draft's weakness. An enemy that the drafts
+ * already sent will finish off is passed over for the next nearest, so a full batch isn't
+ * wasted on one small enemy. With no enemies they fly straight up. Returns how many were sent.
  */
 export function sendDrafts(pool: BulletPool, targets: readonly DraftTarget[]): number {
   const drafts = savedDrafts(pool);
@@ -56,7 +45,7 @@ export function sendDrafts(pool: BulletPool, targets: readonly DraftTarget[]): n
     }
     if (best < 0) continue;
     left[best] -= b.power;
-    const a = lead(b.x, b.y, speed, targets[best]);
+    const a = Math.atan2(targets[best].y - b.y, targets[best].x - b.x);
     b.vx = Math.cos(a) * speed;
     b.vy = Math.sin(a) * speed;
   }
