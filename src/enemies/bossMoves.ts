@@ -578,13 +578,13 @@ const PAINT_FUSE = 60;
 
 /**
  * The boss shoots out golden dirt, in a ring or in lines, that slows down and stops, and hoses spray
- * green all round. Whichever two you are between, they turn until you are
- * under the boss, and swing from side to side. Whatever
- * dirt the spray touches turns green and swells, and a moment later it bursts into small green bullets.
+ * green all round. Whichever two you are between, they turn until you are under the boss, and swing
+ * from side to side. Whatever dirt the spray touches turns green and swells, and a moment later it
+ * bursts into small blue drops.
  */
 const greenwashing = (a: Arena, level: number): Pattern =>
   function* (e) {
-    const { main, third } = sustainability;
+    const { main, second, third } = sustainability;
     const swing = a.rng.next() < 0.5 ? -1 : 1;
     /** The dirt on the screen, and when it bursts, once it has been painted. */
     let dirt: { b: Bullet; bursts: number }[] = [];
@@ -598,7 +598,8 @@ const greenwashing = (a: Arena, level: number): Pattern =>
     };
     /** How far round from straight down the middle of your gap was, every tick since the hoses started. */
     let wheel: number[] = [];
-    const drops = () => a.pool.active.slice(0, a.pool.count).filter((b) => b.faction === 'enemy' && b.look === 'drop');
+    /** The hoses' spray: the drops that dirt bursts into are blue, and don't paint. */
+    const drops = () => a.pool.active.slice(0, a.pool.count).filter((b) => b.faction === 'enemy' && b.look === 'drop' && b.tint === main);
     yield 120;
     for (let t = 0; ; t++) {
       if (t % DIRT_EVERY === 0) {
@@ -642,7 +643,7 @@ const greenwashing = (a: Arena, level: number): Pattern =>
           b.maxRadius = 1.5 * BIG;
         }
         if (t < d.bursts) return true;
-        ring(a, b, 4, 1.7, a.rng.range(0, TAU), { radius: 6.5, look: 'plain', tint: main });
+        ring(a, b, 4, 1.7, a.rng.range(0, TAU), { radius: 6.5, look: 'drop', tint: second });
         a.pool.release(b);
         return false;
       });

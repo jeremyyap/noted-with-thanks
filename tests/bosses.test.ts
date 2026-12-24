@@ -107,7 +107,7 @@ describe('boss moves', () => {
     expect(last).toBeGreaterThan(800);
     // White is for its pushback, and cream is too close to it.
     expect([...colours].some(isPale)).toBe(false);
-    // Greenwashing is all green and gold.
+    // Greenwashing's blue drops only come once its bullets have met, and none move here: they have a test of their own.
     const { second, ...rest } = SCHEMES[id];
     expect(colours).toEqual(new Set(Object.values(m.name === 'greenwashing' ? rest : { second, ...rest })));
   });
@@ -256,7 +256,8 @@ describe('Greenwashing', () => {
       const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'greenwashing')!], 'plain', 1);
       const p = a.player;
       [p.x, p.y] = [x, y];
-      const drops = () => a.pool.active.slice(0, a.pool.count).filter((b) => b.look === 'drop');
+      let blue = 0;
+      const drops = () => a.pool.active.slice(0, a.pool.count).filter((b) => b.look === 'drop' && b.tint === SCHEMES.sustainability.main);
       /** How far round the boss from the player (radians). */
       const round = (b: { x: number; y: number }) => {
         const [bx, by, px, py] = [b.x - e.x, b.y - e.y, p.x - e.x, p.y - e.y];
@@ -271,7 +272,8 @@ describe('Greenwashing', () => {
         e.t++;
         e.move(e);
         e.script!.step();
-        for (const b of drops()) stepBullet(b);
+        for (const b of [...a.pool.active.slice(0, a.pool.count)]) stepBullet(b);
+        blue += Number(a.pool.active.slice(0, a.pool.count).some((b) => b.tint === SCHEMES.sustainability.second));
         // Keep to the middle of the gap, no faster than a ship flies.
         const far = Math.hypot(p.x - e.x, p.y - e.y);
         const level = drops().filter((b) => Math.abs(Math.hypot(b.x - e.x, b.y - e.y) - far) < 25).map(round);
@@ -284,6 +286,8 @@ describe('Greenwashing', () => {
         if (t < 1200 || t > 1300) for (const b of drops()) expect(Math.hypot(b.x - p.x, b.y - p.y)).toBeGreaterThan(b.radius + 5);
         if (t === 599 || t === 1199 || t === 1799) expect(Math.abs(Math.atan2(p.x - e.x, p.y - e.y))).toBeLessThan(0.6);
       }
+      // The dirt they painted has burst into blue drops.
+      expect(blue).toBeGreaterThan(0);
     }
   });
 });
