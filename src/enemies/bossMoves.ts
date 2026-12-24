@@ -564,13 +564,6 @@ const HOSE_PERIOD = 540;
 /** The most the wheel of hoses turns in a tick (radians): slow enough to keep up with. */
 const HOSE_TURN = 0.007;
 
-/**
- * At level 5 the wind changes instead: your cone waits, then goes over to anywhere else it could swing
- * to. How long it waits (ticks), and how far it goes at least (radians).
- */
-const WIND_WAITS = 50;
-const WIND_TURNS = Math.PI / 12;
-
 /** At level 5 the hoses also spin round fast every so often, and end up where they were: how often and for how long (ticks), and how many times round. */
 const SPIN_EVERY = 300;
 const SPIN_TICKS = 120;
@@ -598,8 +591,8 @@ const greenwashing = (a: Arena, level: number): Pattern =>
     const { main, second, third } = sustainability;
     const swing = a.rng.next() < 0.5 ? -1 : 1;
     const gap = TAU / byLevel(level, ...HOSES);
-    /** Which way the wind blows your cone, since when, and which way it blew before. */
-    let wind = { from: 0, to: 0, since: 0 };
+    /** How long your cone has been swinging (ticks). */
+    let swung = 0;
     /** The dirt on the screen, and when it bursts, once it has been painted. */
     let dirt: { b: Bullet; bursts: number }[] = [];
     /** One bullet of dirt, which stops this far out. */
@@ -624,7 +617,7 @@ const greenwashing = (a: Arena, level: number): Pattern =>
       const you = Math.atan2(e.x - a.player.x, a.player.y - e.y);
       // They have just started, or a bomb or a lost life has cleared the screen: either side of you.
       if (!drops().length) wheel = [you];
-      if (wheel.length === 1) wind = { from: 0, to: 0, since: 0 };
+      if (wheel.length === 1) swung = 0;
       const now = wheel.length - 1;
       // The drops level with you were sprayed a while ago. If you are between two other hoses than
       // before, those are the two that matter from now on: all the cones are the same.
@@ -638,22 +631,10 @@ const greenwashing = (a: Arena, level: number): Pattern =>
       if (now % HOSE_EVERY === 0) {
         for (let i = 0; i < byLevel(level, ...HOSES); i++) fire(a, e.x, e.y, DOWN + at + spin + (i + 0.5) * gap, HOSE_SPEED, { radius: 8, look: 'drop', tint: main });
       }
-      // It turns until your cone is under the boss, and swings from side to side there, or goes with the wind.
-      let to = swing * HOSE_REACH * Math.sin((now / HOSE_PERIOD) * TAU);
-      if (spun < 1) {
-        // The wind waits.
-        to = at;
-        wind.since++;
-      } else if (level === 5) {
-        // It starts off as fast as it may turn, and slows down as it gets there.
-        const takes = Math.max(1, (1.5 * Math.abs(wind.to - wind.from)) / HOSE_TURN);
-        to = wind.from + (wind.to - wind.from) * ease(Math.min(1, (now - wind.since) / takes));
-        if (now - wind.since > takes + WIND_WAITS && Math.abs(at - wind.to) < 0.01) {
-          let next = wind.to;
-          while (Math.abs(next - wind.to) < WIND_TURNS) next = a.rng.range(-HOSE_REACH, HOSE_REACH);
-          wind = { from: wind.to, to: next, since: now };
-        }
-      }
+      // It turns until your cone is under the boss, and swings from side to side there.
+      // It waits while they spin.
+      if (spun >= 1) swung++;
+      const to = spun < 1 ? at : swing * HOSE_REACH * Math.sin((swung / HOSE_PERIOD) * TAU);
       wheel.push(at + Math.max(-HOSE_TURN, Math.min(HOSE_TURN, to - at)));
       const spray = drops();
       dirt = dirt.filter((d) => {

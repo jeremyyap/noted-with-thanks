@@ -323,15 +323,9 @@ describe('Greenwashing, levels 4 and 5', () => {
       for (const b of [...a.pool.active.slice(0, a.pool.count)]) stepBullet(b);
     }
     expect(counts).toEqual(new Set([12]));
-    if (level === 4) {
-      expect(Math.max(...middles)).toBeCloseTo(0.45, 1);
-      expect(Math.min(...middles)).toBeCloseTo(-0.45, 1);
-      return;
-    }
-    // Level 5 waits in one place after another, all in the same reach.
-    expect(Math.max(...middles.map(Math.abs))).toBeLessThan(0.46);
-    const waits = new Set(middles.filter((m, i) => i > 3 && Math.abs(m - middles[i - 3]) < 0.001).map((m) => m.toFixed(2)));
-    expect(waits.size).toBeGreaterThan(2);
+    expect(Math.max(...middles)).toBeCloseTo(0.45, 1);
+    expect(Math.min(...middles)).toBeCloseTo(-0.45, 1);
+    if (level === 4) return;
     expect(Math.min(...spins)).toBeLessThan(-2.5);
     expect(Math.max(...spins)).toBeGreaterThan(2.5);
   });
