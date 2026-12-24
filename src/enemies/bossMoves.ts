@@ -330,15 +330,15 @@ const clawbackProvision = (a: Arena, level: number): Pattern => {
     for (let n = 0; ; n++) {
       if (level === 1) {
         // Turned a little each time, so that no way in stays clear.
-        claw(a, e, 24, 1.3, from + turn * n * (TAU / 24) * 0.38, () => money[n % 3]);
-        yield 80;
+        claw(a, e, 24, 1.04, from + turn * n * (TAU / 24) * 0.38, () => money[n % 3]);
+        yield 100;
       } else if (level <= 3) {
-        claw(a, e, 21, 1.4, from + turn * n * (TAU / 21 / 3.4), (i) => money[i % 3]);
-        yield 42;
+        claw(a, e, 21, 1.12, from + turn * n * (TAU / 21 / 3.4), (i) => money[i % 3]);
+        yield 52;
       } else {
-        claw(a, e, 15, 1.5, from + n * (TAU / 15 / 4.4), (i) => money[i % 2]);
-        claw(a, e, 15, 1.5, from - (n + 0.5) * (TAU / 15 / 4.4), () => money[2]);
-        yield 40;
+        claw(a, e, 15, 1.2, from + n * (TAU / 15 / 4.4), (i) => money[i % 2]);
+        claw(a, e, 15, 1.2, from - (n + 0.5) * (TAU / 15 / 4.4), () => money[2]);
+        yield 50;
       }
     }
   };
