@@ -80,6 +80,11 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
     b.anchorX = x;
     b.anchorY = y;
   }
+  // One that swirls goes round it, and never comes back.
+  if (b.motion === 'swirl') {
+    b.anchorX = x;
+    b.anchorY = y;
+  }
   if (st.emit) armEmitter(b, st.emit);
   slowFlight(b, a.pool.enemyPace);
   return b;

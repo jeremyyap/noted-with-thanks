@@ -411,15 +411,12 @@ const costContainment = (a: Arena, level: number): Pattern =>
       // The notes and the lasers turn the same way.
       const way = a.rng.next() < 0.5 ? -1 : 1;
       const from = a.rng.range(0, TAU);
-      // All at once. The slowest coins are still out of the square well before it shuts.
-      for (let i = 0; i < coins; i++) fire(a, at.x, at.y, from + (i / coins) * TAU, a.rng.range(0.8, 2.2), { radius: BIG, look: 'coin', tint: finance.second });
-      for (let i = 0; i < notes; i++) {
-        // Along a spiral of its own: a tide so long that it never turns back on the screen.
-        const phase = from + (i / notes) * TAU;
-        const b = fire(a, at.x, at.y, phase, 1.1, { radius: BIG, motion: 'tide', phase, amp: 1100, freq: 0.001, accel: way * 0.0055, look: 'longNote', tint: finance.third });
-        // Gone once it is off the screen, like most, or it would swing back in from behind you.
-        if (b) b.anchor = null;
+      // All at once, fast, then slowing to a drift. The slowest coins are still out of the square well before it shuts.
+      for (let i = 0; i < coins; i++) {
+        const drift = a.rng.range(0.7, 1.7);
+        fire(a, at.x, at.y, from + (i / coins) * TAU, drift * 6, { radius: BIG, motion: 'brake', accel: 0.06, maxSpeed: drift, look: 'coin', tint: finance.second });
       }
+      ring(a, at, notes, 6.5, from, { radius: BIG, motion: 'swirl', accel: 0.06, maxSpeed: 1.1, amp: way * 0.7, look: 'longNote', tint: finance.third });
       for (let t = 0; t < SQUARE_DELAY; t++) {
         outline.place(at.x, at.y, half);
         yield 1;

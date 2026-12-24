@@ -8,7 +8,7 @@ export type Faction = 'player' | 'enemy';
  * even on a big, slow echo. The view draws only as much of it as it needs.
  */
 export const TRAIL_LEN = 16;
-export type Motion = 'straight' | 'sine' | 'accel' | 'boomerang' | 'brake' | 'return' | 'tide';
+export type Motion = 'straight' | 'sine' | 'accel' | 'boomerang' | 'brake' | 'return' | 'tide' | 'swirl';
 /** Kinds of player shot; each carries its own stats and reflection rules (see shots.ts). */
 export type ShotType = 'ping' | 'broadcast' | 'payload' | 'chaser' | 'draft' | 'spam' | 'stream';
 
@@ -44,7 +44,8 @@ export class Bullet {
   phase = 0;
   /**
    * accel: speed gained per tick, up to maxSpeed. boomerang: vy gained per tick.
-   * brake: fraction of speed lost per tick, so the bullet glides to a stop.
+   * brake: fraction of speed lost per tick, so the bullet glides to a stop, or down to maxSpeed.
+   * swirl: brakes too, and winds out from its anchor in a spiral, always `amp` radians off from straight away from it.
    * return: speed lost per tick on the way out, then gained on the way back (up to maxSpeed).
    * tide: how far it turns about its anchor per tick (radians). It goes `amp` px out and back, `freq` radians of
    * half a turn per tick, setting off at angle `phase`, and eases to a stop in between.

@@ -31,11 +31,16 @@ export function stepBullet(b: Bullet): void {
       break;
     }
     case 'brake':
-      b.vx *= 1 - b.accel;
-      b.vy *= 1 - b.accel;
-      mx = b.vx;
-      my = b.vy;
+    case 'swirl': {
+      const s = Math.hypot(b.vx, b.vy);
+      const next = s - (s - b.maxSpeed) * b.accel;
+      const [dx, dy] = [b.x - b.anchorX, b.y - b.anchorY];
+      // Straight on until it is away from its anchor.
+      const a = b.motion === 'swirl' && (dx || dy) ? Math.atan2(dy, dx) + b.amp : Math.atan2(b.vy, b.vx);
+      mx = b.vx = Math.cos(a) * next;
+      my = b.vy = Math.sin(a) * next;
       break;
+    }
     case 'boomerang':
       b.vy += b.accel;
       my = b.vy;
@@ -93,10 +98,10 @@ export function slowFlight(b: Bullet, k: number): void {
   b.freq *= k;
   // As big at each point of its path, near enough.
   b.grow *= k;
-  // A tide's amp is how far it goes, which stays; a sine's is a speed.
-  if (b.motion !== 'tide') b.amp *= k;
-  // A tide's accel is how fast it turns, and a brake's the share of speed it loses; the rest gain speed.
-  b.accel *= b.motion === 'tide' || b.motion === 'brake' ? k : k * k;
+  // A tide's amp is how far it goes, and a swirl's an angle, which stay; a sine's is a speed.
+  if (b.motion !== 'tide' && b.motion !== 'swirl') b.amp *= k;
+  // A tide's accel is how fast it turns, and a brake's or a swirl's the share of speed it loses; the rest gain speed.
+  b.accel *= b.motion === 'tide' || b.motion === 'brake' || b.motion === 'swirl' ? k : k * k;
   // Homing needs nothing: it goes by the distance flown.
   const later = (ticks: number) => Math.round(ticks / k);
   b.hold = later(b.hold);
