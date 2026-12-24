@@ -293,7 +293,7 @@ describe('Greenwashing', () => {
 });
 
 describe('Greenwashing, levels 4 and 5', () => {
-  it.each([4, 5])('level %i: turns up to 26 degrees either way, with twelve hoses', (level) => {
+  it.each([4, 5])('level %i: turns up to 26 degrees either way, with ten hoses', (level) => {
     const { a } = arena();
     const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'greenwashing')!], 'plain', level);
     const counts = new Set<number>();
@@ -311,7 +311,7 @@ describe('Greenwashing, levels 4 and 5', () => {
       if (fresh.length) {
         counts.add(fresh.length);
         started ||= t;
-        const middle = Math.atan2(-fresh[0].vx, fresh[0].vy) - Math.PI / 12;
+        const middle = Math.atan2(-fresh[0].vx, fresh[0].vy) - Math.PI / 10;
         // At level 5, once it has swung to one side, it spins round both ways, and then swings to the other.
         if (level === 5 && (t - started) % 430 > 135 && (t - started) % 430 <= 295) {
           spins.push(middle);
@@ -322,7 +322,7 @@ describe('Greenwashing, levels 4 and 5', () => {
       }
       for (const b of [...a.pool.active.slice(0, a.pool.count)]) stepBullet(b);
     }
-    expect(counts).toEqual(new Set([12]));
+    expect(counts).toEqual(new Set([10]));
     expect(Math.max(...middles)).toBeCloseTo(0.45, 1);
     expect(Math.min(...middles)).toBeCloseTo(-0.45, 1);
     if (level === 4) return;

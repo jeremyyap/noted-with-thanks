@@ -555,7 +555,7 @@ const biophilicDesign = (a: Arena, level: number): Pattern => {
  * Hoses all round the boss, with you in the cone between two of them: how many, how fast they spray, and
  * how often (ticks: too close together to get through).
  */
-const HOSES = [8, 8, 8, 12, 12] as const;
+const HOSES = [8, 8, 8, 10, 10] as const;
 const HOSE_SPEED = 4.8;
 const HOSE_EVERY = 6;
 /** How far your cone swings from straight down (radians), and how long that takes there and back (ticks). */
