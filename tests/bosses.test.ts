@@ -249,6 +249,33 @@ describe('Carbon Footprint', () => {
   });
 });
 
+describe('Greenwashing', () => {
+  it('never sprays you as its hoses close in, at the start and after a bomb, wherever you are', () => {
+    for (const [x, y] of [[60, 560], [420, 560], [30, 200], [450, 300], [240, 400]]) {
+      const { a } = arena();
+      const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'greenwashing')!], 'plain', 1);
+      // At first the player is somewhere else.
+      [a.player.x, a.player.y] = [W - x, y];
+      const drops = () => a.pool.active.slice(0, a.pool.count).filter((b) => b.look === 'drop');
+      let sprayed = 0;
+      for (let t = 0; t < 1000; t++) {
+        if (t === 700) {
+          a.pool.clear();
+          [a.player.x, a.player.y] = [x, y];
+        }
+        e.t++;
+        e.move(e);
+        e.script!.step();
+        for (const b of drops()) stepBullet(b);
+        // Up to when they have closed in; the cone moves on from there.
+        if (t < 300 || t >= 700 && t < 880) for (const b of drops()) expect(Math.hypot(b.x - a.player.x, b.y - a.player.y)).toBeGreaterThan(b.radius + 5);
+        sprayed = Math.max(sprayed, drops().length);
+      }
+      expect(sprayed).toBeGreaterThan(100);
+    }
+  });
+});
+
 describe('Biophilic Design', () => {
   it.each([1, 2])('level %i: splits, flies at you or a spot near you, and becomes a laser from the edge of the screen to the boss', (level) => {
     const { a } = arena();
