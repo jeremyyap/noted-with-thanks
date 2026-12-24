@@ -81,8 +81,8 @@ describe('boss moves', () => {
       e.t++;
       e.move(e);
       const before = a.pool.count;
-      // Patches that have shown for a while where something will burst out.
-      const shown = a.pool.active.slice(0, before).filter((b) => b.length === 0 && b.arming === Infinity).map((b) => ({ x: b.x, y: b.y }));
+      // Bullets that something may burst out of.
+      const shown = a.pool.active.slice(0, before).map((b) => ({ x: b.x, y: b.y }));
       e.script!.step();
       for (let i = before; i < a.pool.count; i++) {
         const b = a.pool.active[i];

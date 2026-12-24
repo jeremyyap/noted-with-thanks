@@ -555,46 +555,59 @@ const HOSE_PERIOD = 420;
 /** It splutters: so long on, then so long off (ticks), which leaves gaps to get through. */
 const HOSE_ON = 44;
 const HOSE_OFF = 18;
-/** How long a patch of paint lasts, and for how much of that the gold shows through (ticks). */
-const PAINT_LASTS = 120;
-const PAINT_WORN = 40;
+/** Lines of dirt: how often they come (ticks), how many, how far apart (radians), how far out their bullets stop (px), and the share of their speed those lose in a tick. */
+const DIRT_EVERY = 210;
+const DIRT_LINES = 3;
+const DIRT_SPREAD = 0.62;
+const DIRT_STOPS = [130, 195, 260, 325, 390, 455];
+const DIRT_BRAKE = 0.015;
+/** Dirt that no paint has reached goes by itself after this long, and what has been painted explodes after this long (ticks). */
+const DIRT_LASTS = 900;
+const PAINT_FUSE = 60;
 
 /**
- * A hose sprays green from side to side, and leaves see-through patches of paint where it hits. The
- * paint does no harm, but it only covers up what is under it: a while later the gold shows through,
- * and then bursts out in a ring.
+ * The boss shoots out lines of golden dirt that slow down and stop, and a hose sprays green from side
+ * to side. Whatever dirt the spray touches turns green and swells, and a moment later it bursts.
  */
 const greenwashing = (a: Arena): Pattern =>
   function* (e) {
+    const { main, second, third } = sustainability;
     const swing = a.rng.next() < 0.5 ? -1 : 1;
-    let splashes: { x: number; y: number; at: number }[] = [];
-    let patches: { b: Bullet; at: number }[] = [];
+    /** The dirt on the screen, and when it bursts, once it has been painted. */
+    let dirt: { b: Bullet; bursts: number }[] = [];
     yield 90;
     for (let t = 0; ; t++) {
+      if (t % DIRT_EVERY === 0) {
+        const middle = DOWN + a.rng.range(-0.25, 0.25);
+        for (let line = 0; line < DIRT_LINES; line++) {
+          for (const far of DIRT_STOPS) {
+            const b = fire(a, e.x, e.y, middle + (line - (DIRT_LINES - 1) / 2) * DIRT_SPREAD, far * DIRT_BRAKE, { motion: 'brake', accel: DIRT_BRAKE, radius: BIG, look: 'plain', tint: third, life: DIRT_LASTS });
+            if (!b) continue;
+            // A slot used before: that dirt is gone.
+            dirt = dirt.filter((d) => d.b !== b);
+            dirt.push({ b, bursts: Infinity });
+          }
+        }
+      }
       const ang = DOWN + swing * HOSE_REACH * Math.sin((t / HOSE_PERIOD) * TAU);
       const on = t % (HOSE_ON + HOSE_OFF);
       // Each squirt starts with a drop of clean water.
-      if (on === 0) fire(a, e.x, e.y, ang, HOSE_SPEED, { radius: BIG, look: 'drop', tint: sustainability.second });
-      else if (on < HOSE_ON && on % 4 === 0) fire(a, e.x, e.y, ang + a.rng.range(-0.03, 0.03), HOSE_SPEED, { radius: a.rng.range(6, 9), look: 'plain', tint: sustainability.main });
-      if (on === 20) {
-        const far = a.rng.range(170, 440);
-        const [x, y] = [e.x + Math.cos(ang) * far, e.y + Math.sin(ang) * far];
-        // It gets there with the spray.
-        if (x > 30 && x < W - 30 && y < H - 40) splashes.push({ x, y, at: t + far / (HOSE_SPEED * a.pool.enemyPace) });
-      }
-      splashes = splashes.filter((s) => {
-        if (t < s.at) return true;
-        const b = fire(a, s.x, s.y, DOWN, 0, { radius: 38, look: 'plain', tint: sustainability.main });
-        if (b) {
-          b.arming = Infinity;
-          patches.push({ b, at: t + PAINT_LASTS });
+      if (on === 0) fire(a, e.x, e.y, ang, HOSE_SPEED, { radius: BIG, look: 'drop', tint: second });
+      else if (on < HOSE_ON && on % 4 === 0) fire(a, e.x, e.y, ang + a.rng.range(-0.03, 0.03), HOSE_SPEED, { radius: a.rng.range(6, 9), look: 'plain', tint: main });
+      const spray = a.pool.active.slice(0, a.pool.count).filter((b) => b.faction === 'enemy' && b.motion === 'straight' && b.tint === main);
+      dirt = dirt.filter((d) => {
+        const { b } = d;
+        // Gone, or swept away and its slot used for something else.
+        if (!b.alive || b.motion !== 'brake') return false;
+        if (d.bursts === Infinity && spray.some((s) => Math.hypot(s.x - b.x, s.y - b.y) < s.radius + b.radius)) {
+          d.bursts = t + PAINT_FUSE;
+          b.tint = main;
+          b.life = 0;
+          b.grow = 0.007;
+          b.maxRadius = 1.5 * BIG;
         }
-        return false;
-      });
-      patches = patches.filter(({ b, at }) => {
-        if (t === at - PAINT_WORN) b.tint = sustainability.third;
-        if (t < at) return true;
-        ring(a, b, 8, 1.6, a.rng.range(0, TAU), { radius: BIG, look: 'plain', tint: sustainability.third });
+        if (t < d.bursts) return true;
+        ring(a, b, 4, 1.7, a.rng.range(0, TAU), { radius: 6.5, look: 'plain', tint: third });
         a.pool.release(b);
         return false;
       });
