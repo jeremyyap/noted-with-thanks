@@ -564,10 +564,9 @@ const HOSE_PERIOD = 540;
 /** The most the wheel of hoses turns in a tick (radians): slow enough to keep up with. */
 const HOSE_TURN = 0.007;
 
-/** At level 5 the hoses also spin round fast every so often, and end up where they were: how often and for how long (ticks), and how many times round. */
-const SPIN_EVERY = 300;
-const SPIN_TICKS = 120;
-const SPIN_TURNS = 3;
+/** At level 5, each time your cone has swung to one side, the hoses spin round fast one way, and back the other: how many times round each way, and how long that takes (ticks). */
+const SPIN_TURNS = 2;
+const SPIN_TICKS = 80;
 
 /** Rings of dirt: how often they come (ticks), of how many, how far out they stop, from and to (px), and the share of its speed it loses in a tick. */
 const DIRT_EVERY = 270;
@@ -593,6 +592,8 @@ const greenwashing = (a: Arena, level: number): Pattern =>
     const gap = TAU / byLevel(level, ...HOSES);
     /** How long your cone has been swinging (ticks). */
     let swung = 0;
+    /** How long ago the hoses last began to spin (ticks). */
+    let spun = Infinity;
     /** The dirt on the screen, and when it bursts, once it has been painted. */
     let dirt: { b: Bullet; bursts: number }[] = [];
     /** One bullet of dirt, which stops this far out. */
@@ -617,7 +618,7 @@ const greenwashing = (a: Arena, level: number): Pattern =>
       const you = Math.atan2(e.x - a.player.x, a.player.y - e.y);
       // They have just started, or a bomb or a lost life has cleared the screen: either side of you.
       if (!drops().length) wheel = [you];
-      if (wheel.length === 1) swung = 0;
+      if (wheel.length === 1) [swung, spun] = [0, Infinity];
       const now = wheel.length - 1;
       // The drops level with you were sprayed a while ago. If you are between two other hoses than
       // before, those are the two that matter from now on: all the cones are the same.
@@ -625,16 +626,21 @@ const greenwashing = (a: Arena, level: number): Pattern =>
       const moved = Math.round((you - wheel[Math.max(0, now - Math.round(ago))]) / gap) * gap;
       if (moved) wheel = wheel.map((w) => w + moved);
       const at = wheel[now];
-      const spun = level === 5 && now >= SPIN_EVERY ? (now % SPIN_EVERY) / SPIN_TICKS : 1;
-      // It gets faster and then slower again.
-      const spin = spun < 1 ? swing * SPIN_TURNS * TAU * spun * spun * (3 - 2 * spun) : 0;
+      // Each way it gets faster and then slower again.
+      const part = (spun % SPIN_TICKS) / SPIN_TICKS;
+      const spin = spun < 2 * SPIN_TICKS ? (spun < SPIN_TICKS ? 1 : -1) * SPIN_TURNS * TAU * part * part * (3 - 2 * part) : 0;
       if (now % HOSE_EVERY === 0) {
         for (let i = 0; i < byLevel(level, ...HOSES); i++) fire(a, e.x, e.y, DOWN + at + spin + (i + 0.5) * gap, HOSE_SPEED, { radius: 8, look: 'drop', tint: main });
       }
       // It turns until your cone is under the boss, and swings from side to side there.
       // It waits while they spin.
-      if (spun >= 1) swung++;
-      const to = spun < 1 ? at : swing * HOSE_REACH * Math.sin((swung / HOSE_PERIOD) * TAU);
+      let to = at;
+      if (spun < 2 * SPIN_TICKS) spun++;
+      else {
+        swung++;
+        to = swing * HOSE_REACH * Math.sin((swung / HOSE_PERIOD) * TAU);
+        if (level === 5 && swung % (HOSE_PERIOD / 2) === HOSE_PERIOD / 4) spun = 0;
+      }
       wheel.push(at + Math.max(-HOSE_TURN, Math.min(HOSE_TURN, to - at)));
       const spray = drops();
       dirt = dirt.filter((d) => {

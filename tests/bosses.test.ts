@@ -312,8 +312,8 @@ describe('Greenwashing, levels 4 and 5', () => {
         counts.add(fresh.length);
         started ||= t;
         const middle = Math.atan2(-fresh[0].vx, fresh[0].vy) - Math.PI / 12;
-        // Level 5 spins round for 2 seconds in every 5, and then goes on from where it was.
-        if (level === 5 && t - started >= 300 && (t - started) % 300 < 120) {
+        // At level 5, once it has swung to one side, it spins round both ways, and then swings to the other.
+        if (level === 5 && (t - started) % 430 > 135 && (t - started) % 430 <= 295) {
           spins.push(middle);
         } else middles.push(middle);
         // Keep to the same cone, close to the boss.
