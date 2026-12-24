@@ -695,6 +695,8 @@ const SWELL_TICKS = 900 * ENEMY_PACE;
 const SWELL_EVERY = [450, 225, 225, 150, 150] as const;
 /** How many in a ring. */
 const SWELL_COUNT = [20, 20, 20, 16, 16] as const;
+/** The radius of the one that comes at you: at levels 3 and 5 it is extra large. */
+const SWELL_AIMED = [BIG, BIG, 24, BIG, 24] as const;
 
 /** How far to either side of the middle the boss goes (px), and how long it stops there for: its ring sets off halfway through (ticks). */
 const SWELL_ASIDE = 110;
@@ -719,17 +721,18 @@ const carbonCycle = (a: Arena, level: number): Pattern =>
     const every = byLevel(level, ...SWELL_EVERY);
     const half = Math.floor(every / 2);
     const n = byLevel(level, ...SWELL_COUNT);
+    const aimed = byLevel(level, ...SWELL_AIMED);
     let to = a.rng.next() < 0.5 ? W / 2 - SWELL_ASIDE : W / 2 + SWELL_ASIDE;
     e.sent = { from: e.x, to, at: e.t };
     // Once it has come in from the top, too.
     yield SWELL_START + SWELL_STOP / 2;
     for (let x = 0; ; x = W - x) {
-      tideRing(a, e, SWELL_REACH, SWELL_TICKS, n);
+      tideRing(a, e, SWELL_REACH, SWELL_TICKS, n, aimed);
       yield SWELL_STOP / 2;
       to = W - to;
       e.sent = { from: e.x, to, at: e.t };
       yield half - SWELL_STOP / 2;
-      tideRing(a, { x, y: H * 0.35 }, SWELL_REACH, SWELL_TICKS, n);
+      tideRing(a, { x, y: H * 0.35 }, SWELL_REACH, SWELL_TICKS, n, aimed);
       yield every - half;
     }
   }, (b) => {
