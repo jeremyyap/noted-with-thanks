@@ -293,7 +293,7 @@ describe('Greenwashing', () => {
 });
 
 describe('Greenwashing, levels 4 and 5', () => {
-  it.each([4, 5])('level %i: swings 45 degrees either way, with a hose down the middle that has gaps', (level) => {
+  it.each([4, 5])('level %i: turns up to 45 degrees either way, with a hose down the middle that has gaps', (level) => {
     const { a } = arena();
     const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'greenwashing')!], 'plain', level);
     const counts = new Set<number>();
@@ -317,8 +317,15 @@ describe('Greenwashing, levels 4 and 5', () => {
     }
     // Six on their own, and twelve between the gaps.
     expect(counts).toEqual(new Set([6, 12]));
-    expect(Math.max(...middles)).toBeCloseTo(Math.PI / 4, 1);
-    expect(Math.min(...middles)).toBeCloseTo(-Math.PI / 4, 1);
+    if (level === 4) {
+      expect(Math.max(...middles)).toBeCloseTo(Math.PI / 4, 1);
+      expect(Math.min(...middles)).toBeCloseTo(-Math.PI / 4, 1);
+      return;
+    }
+    // Level 5 waits in one place after another, all in the same reach.
+    expect(Math.max(...middles.map(Math.abs))).toBeLessThan(Math.PI / 4 + 0.01);
+    const waits = new Set(middles.filter((m, i) => i > 3 && Math.abs(m - middles[i - 3]) < 0.001).map((m) => m.toFixed(2)));
+    expect(waits.size).toBeGreaterThan(4);
   });
 });
 
