@@ -1,6 +1,6 @@
 import type { Bullet } from '../bullets/bullet';
 import type { ChildStyle, EmitterSpec } from '../bullets/emitter';
-import { fireLaser, LASER_FADE, LASER_RADIUS, movingLaser, placeLaser, warningPatch } from '../bullets/laser';
+import { fireLaser, LASER_FADE, LASER_RADIUS, LASER_WARNING, movingLaser, placeLaser, warningPatch } from '../bullets/laser';
 import { Script, type ScriptGen } from '../core/script';
 import { ENEMY_PACE, H, W } from '../config';
 import type { LevelId } from '../run/run';
@@ -522,7 +522,7 @@ const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
   if (level !== 3 && level < 5) return throwOut;
   return together(throwOut, repeat((_, e) => {
     const aim = angleTo(a, e);
-    for (const off of [-0.35, 0, 0.35]) fireLaser(a.pool, e.x, e.y, aim + off, sustainability.third);
+    for (const off of [-0.35, 0, 0.35]) fireLaser(a.pool, e.x, e.y, aim + off, sustainability.third, LASER_WARNING + LASER_FADE);
   })(a, byLevel(level, 150, 150, 150, 125, 125), 400));
 };
 

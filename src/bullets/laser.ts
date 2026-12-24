@@ -31,13 +31,13 @@ export function fireLaser(pool: BulletPool, x: number, y: number, angle: number,
   b.life = b.arming + Math.round(ticks / pool.laserPace) + LASER_FADE;
 }
 
-/** Turns a bullet into a laser from where it is to (x, y), after the usual warning, at this pace. */
+/** Turns a bullet into a laser from where it is to (x, y), at this pace. Its line stays thin for the whole of the usual warning, and only then fades in. */
 export function becomeLaser(b: Bullet, x: number, y: number, tint: number, pace: number): void {
   b.motion = 'straight';
   b.radius = LASER_RADIUS;
   b.tint = tint;
   placeLaser(b, b.x, b.y, x, y);
-  b.arming = Math.round(LASER_WARNING / pace);
+  b.arming = Math.round(LASER_WARNING / pace) + LASER_FADE;
   b.life = b.arming + Math.round(LASER_TICKS / pace) + LASER_FADE;
 }
 
