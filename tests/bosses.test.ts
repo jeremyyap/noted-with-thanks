@@ -129,7 +129,7 @@ describe("a boss's movement", () => {
   });
 
   it('glides into that of the next attack, without a jump', () => {
-    for (const moves of [['spreadsheet', 'profit margin'], ['profit margin', 'spreadsheet'], ['spreadsheet', 'dividends']]) {
+    for (const moves of [['compound interest', 'profit margin'], ['profit margin', 'compound interest'], ['clawback provision', 'cost containment']]) {
       const at = track(moves);
       for (let t = 690; t < 790; t++) expect(Math.hypot(at[t + 1].x - at[t].x, at[t + 1].y - at[t].y)).toBeLessThan(20);
     }
