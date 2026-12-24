@@ -480,22 +480,26 @@ const carbonFootprint = (a: Arena, level: number): Pattern => {
 const WASTE_BRAKE = 0.03;
 const REDUCE_TICKS = 85;
 const REUSE_TICKS = 60;
+/** How far from you they may aim (px). */
+const REUSE_NEAR = 80;
 /** The speed with which it goes this far (px) in so long. */
 const thrown = (far: number, ticks: number) => (far * WASTE_BRAKE) / (1 - Math.exp(-WASTE_BRAKE * ticks));
 
 /**
- * Reduce: big bullets are thrown out, stop, and split into rings of smaller ones. Reuse: each of
- * those flies in a straight line at where you are just then. Recycle: at the edge of the screen it
- * turns back to the boss, slowly, past you from behind. Harder: more of them, in more pieces. The
- * twist at levels 3 and 5: the boss uses what it gets back once more, and throws it at you.
+ * Reduce: big bullets are thrown out one by one, stop, and split into rings of smaller ones. Reuse:
+ * each of those flies in a straight line at a spot near where you are just then. Recycle: at the edge
+ * of the screen it turns back to the boss, slowly, past you from behind. Harder: more of them, in more
+ * pieces. The twist at levels 3 and 5: the boss uses what it gets back once more, and throws it at you.
  */
 const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
   const pieces = byLevel(level, 5, 7, 7, 8, 8);
-  const every = byLevel(level, 170, 150, 150, 125, 125);
-  const aside = inTurn(0, 0.25, -0.25);
+  const spot = () => {
+    const [ang, far] = [a.rng.range(0, TAU), REUSE_NEAR * Math.sqrt(a.rng.next())];
+    return { x: Math.cos(ang) * far, y: Math.sin(ang) * far };
+  };
   const still = { motion: 'brake', accel: WASTE_BRAKE, look: 'plain' } as const;
   const throwOut = repeat((_, e) =>
-    fan(a, e, DOWN + aside(), byLevel(level, 3, 3, 3, 4, 4), byLevel(level, 1.7, 1.9, 1.9, 2.3, 2.3), thrown(170, REDUCE_TICKS), {
+    void fire(a, e.x, e.y, DOWN + a.rng.range(-1, 1), thrown(170, REDUCE_TICKS), {
       ...still,
       radius: 20,
       emit: {
@@ -512,20 +516,21 @@ const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
           tint: sustainability.second,
           emit: {
             shape: 'aimed',
+            beside: spot,
             count: 1,
             every: REUSE_TICKS,
             times: 1,
             popAfter: true,
-            child: { speed: byLevel(level, 2.3, 2.9, 2.9, 3.1, 3.1), radius: 8, look: 'plain', back: { speed: byLevel(level, 1.2, 1.5, 1.5, 1.6, 1.6), tint: sustainability.third } },
+            child: { speed: byLevel(level, 2.6, 3.3, 3.3, 3.5, 3.5), radius: 8, look: 'plain', back: { speed: byLevel(level, 1.2, 1.5, 1.5, 1.6, 1.6), tint: sustainability.third } },
           },
         },
       },
     }),
     // Not before the boss is in its place, as it all comes back there.
-  )(a, every, 90);
+  )(a, byLevel(level, 57, 50, 50, 32, 32), 90);
   if (level !== 3 && level < 5) return throwOut;
   // From about when the first of them are back.
-  return together(throwOut, repeat((_, e) => fan(a, e, angleTo(a, e), 5, 1, 2.3, { radius: PART, look: 'plain', tint: sustainability.third }))(a, every / 2, 500));
+  return together(throwOut, repeat((_, e) => fan(a, e, angleTo(a, e), 5, 1, 2.3, { radius: PART, look: 'plain', tint: sustainability.third }))(a, byLevel(level, 75, 75, 75, 63, 63), 500));
 };
 
 /** How far rings swell, to the bottom corners, and how long shots are away (ticks). */

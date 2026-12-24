@@ -232,7 +232,7 @@ describe('Carbon Footprint', () => {
 });
 
 describe('Reduce, Reuse, Recycle', () => {
-  it('splits, flies at you, turns back at the edges of the screen, and ends up back at the boss', () => {
+  it('splits, flies at a spot near you, turns back at the edges of the screen, and ends up back at the boss', () => {
     const { a } = arena();
     const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'reduce, reuse, recycle')!], 'plain', 1);
     const { main, second, third } = SCHEMES.sustainability;
@@ -241,7 +241,7 @@ describe('Reduce, Reuse, Recycle', () => {
     for (let t = 0; t < 1500; t++) {
       e.t++;
       e.move(e);
-      // One throw of three.
+      // One throw.
       if (!seen.length) e.script!.step();
       for (let i = a.pool.count - 1; i >= 0; i--) {
         const b = a.pool.active[i];
@@ -258,14 +258,15 @@ describe('Reduce, Reuse, Recycle', () => {
         if (!stepEmitter(b, a.pool, a.player)) continue;
         const c = a.pool.active[before];
         if (b.tint === second && c) {
-          expect(Math.atan2(c.vy, c.vx)).toBeCloseTo(Math.atan2(a.player.y - c.y, a.player.x - c.x));
+          // How far from you its line passes.
+          expect(Math.abs((a.player.x - c.x) * c.vy - (a.player.y - c.y) * c.vx) / Math.hypot(c.vx, c.vy)).toBeLessThanOrEqual(80);
           aimed++;
         }
         a.pool.release(b);
       }
     }
     expect(seen).toEqual([main, second, third]);
-    expect(aimed).toBeGreaterThan(10);
+    expect(aimed).toBe(5);
     expect(back).toBe(aimed);
     expect(a.pool.count).toBe(0);
   });
