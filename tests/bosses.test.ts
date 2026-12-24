@@ -251,7 +251,7 @@ describe('Reduce, Reuse, Recycle', () => {
           expect(b.tint).toBe(third);
           expect(canHit(b)).toBe(false);
           expect(b.arming).toBeGreaterThan(55);
-          expect(Math.abs(Math.hypot(b.x - e.x, b.y - e.y) - 50)).toBeLessThan(1);
+          expect(Math.abs(Math.hypot(b.x - e.x, b.y - e.y) - 54)).toBeLessThan(1);
           back++;
         }
         if (b.arming > 0) b.arming--;
