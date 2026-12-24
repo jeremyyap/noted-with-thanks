@@ -691,15 +691,18 @@ const greenwashing = (a: Arena, level: number): Pattern =>
 const SWELL_REACH = 540;
 const SWELL_TICKS = 660;
 
+/** How often a ring sets off (ticks). */
+const SWELL_EVERY = [180, 135, 135, 100, 100] as const;
+
 /** Rings that swell and shrink back, from the boss and from either side in turn. */
-const carbonCycle = (a: Arena): Pattern =>
+const carbonCycle = (a: Arena, level: number): Pattern =>
   dressed(a, function* (e) {
     yield 40;
     for (let side = 0; ; side = 1 - side) {
       tideRing(a, e, SWELL_REACH, SWELL_TICKS);
-      yield 135;
+      yield byLevel(level, ...SWELL_EVERY);
       tideRing(a, { x: side * W, y: H * 0.35 }, SWELL_REACH, SWELL_TICKS);
-      yield 135;
+      yield byLevel(level, ...SWELL_EVERY);
     }
   }, (b) => {
     // The boss's rings are leaves, the others plain and round.
