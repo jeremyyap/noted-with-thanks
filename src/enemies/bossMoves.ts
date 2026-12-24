@@ -571,6 +571,11 @@ const HOSE_TURN = 0.007;
 const WIND_WAITS = 50;
 const WIND_TURNS = Math.PI / 6;
 
+/** At level 5 the hoses also spin round fast every so often, and end up where they were: how often and for how long (ticks), and how many times round. */
+const SPIN_EVERY = 300;
+const SPIN_TICKS = 120;
+const SPIN_TURNS = 3;
+
 /** Rings of dirt: how often they come (ticks), of how many, how far out they stop, from and to (px), and the share of its speed it loses in a tick. */
 const DIRT_EVERY = 270;
 const DIRT_RING = 16;
@@ -628,12 +633,19 @@ const greenwashing = (a: Arena, level: number): Pattern =>
       const moved = Math.round((you - wheel[Math.max(0, now - Math.round(ago))]) / gap) * gap;
       if (moved) wheel = wheel.map((w) => w + moved);
       const at = wheel[now];
+      const spun = level === 5 && now >= SPIN_EVERY ? (now % SPIN_EVERY) / SPIN_TICKS : 1;
+      // It gets faster and then slower again.
+      const spin = spun < 1 ? swing * SPIN_TURNS * TAU * spun * spun * (3 - 2 * spun) : 0;
       if (now % HOSE_EVERY === 0) {
-        for (let i = 0; i < byLevel(level, ...HOSES); i++) fire(a, e.x, e.y, DOWN + at + (i + 0.5) * gap, HOSE_SPEED, { radius: 8, look: 'drop', tint: main });
+        for (let i = 0; i < byLevel(level, ...HOSES); i++) fire(a, e.x, e.y, DOWN + at + spin + (i + 0.5) * gap, HOSE_SPEED, { radius: 8, look: 'drop', tint: main });
       }
       // It turns until your cone is under the boss, and swings from side to side there, or goes with the wind.
       let to = swing * reach * Math.sin((now / byLevel(level, ...HOSE_PERIOD)) * TAU);
-      if (level === 5) {
+      if (spun < 1) {
+        // The wind waits.
+        to = at;
+        wind.since++;
+      } else if (level === 5) {
         // It starts off as fast as it may turn, and slows down as it gets there.
         const takes = Math.max(1, (1.5 * Math.abs(wind.to - wind.from)) / HOSE_TURN);
         to = wind.from + (wind.to - wind.from) * ease(Math.min(1, (now - wind.since) / takes));

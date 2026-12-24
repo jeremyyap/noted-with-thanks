@@ -299,6 +299,8 @@ describe('Greenwashing, levels 4 and 5', () => {
     const counts = new Set<number>();
     /** How far round from straight down the middle of your cone is, each time the hoses spray (radians). */
     const middles: number[] = [];
+    const spins: number[] = [];
+    let started = 0;
     [a.player.x, a.player.y] = [W / 2, 230];
     for (let t = 0; t < 1500; t++) {
       const before = a.pool.count;
@@ -308,7 +310,12 @@ describe('Greenwashing, levels 4 and 5', () => {
       const fresh = a.pool.active.slice(before, a.pool.count).filter((b) => b.look === 'drop' && b.tint === SCHEMES.sustainability.main);
       if (fresh.length) {
         counts.add(fresh.length);
-        middles.push(Math.atan2(-fresh[0].vx, fresh[0].vy) - Math.PI / 12);
+        started ||= t;
+        const middle = Math.atan2(-fresh[0].vx, fresh[0].vy) - Math.PI / 12;
+        // Level 5 spins round for 2 seconds in every 5, and then goes on from where it was.
+        if (level === 5 && t - started >= 300 && (t - started) % 300 < 120) {
+          spins.push(middle);
+        } else middles.push(middle);
         // Keep to the same cone, close to the boss.
         const at = middles.at(-1)!;
         [a.player.x, a.player.y] = [e.x - Math.sin(at) * 100, e.y + Math.cos(at) * 100];
@@ -324,7 +331,9 @@ describe('Greenwashing, levels 4 and 5', () => {
     // Level 5 waits in one place after another, all in the same reach.
     expect(Math.max(...middles.map(Math.abs))).toBeLessThan(Math.PI / 4 + 0.01);
     const waits = new Set(middles.filter((m, i) => i > 3 && Math.abs(m - middles[i - 3]) < 0.001).map((m) => m.toFixed(2)));
-    expect(waits.size).toBeGreaterThan(4);
+    expect(waits.size).toBeGreaterThan(2);
+    expect(Math.min(...spins)).toBeLessThan(-2.5);
+    expect(Math.max(...spins)).toBeGreaterThan(2.5);
   });
 });
 
