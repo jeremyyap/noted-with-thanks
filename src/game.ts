@@ -887,7 +887,7 @@ export class Game implements Arena {
   private sendDrafts(): void {
     const targets = this.enemies
       .filter((e) => e.alive && !e.retreating)
-      .map((e) => ({ x: e.x, y: e.y, vx: e.vx, vy: e.vy, stop: e.stop, left: e.shield.value / (e.tethered ? SYNERGY_DAMAGE : 1) }));
+      .map((e) => ({ x: e.x, y: e.y, left: e.shield.value / (e.tethered ? SYNERGY_DAMAGE : 1) }));
     sendDrafts(this.pool, targets);
     this.sfx.play('switch', this.tickCount);
   }
@@ -918,10 +918,7 @@ export class Game implements Arena {
     if (this.enemies.length) this.scoring.tick();
     for (const e of this.enemies) {
       e.t += e.pace;
-      const { x, y } = e;
       e.move(e);
-      e.vx = e.x - x;
-      e.vy = e.y - y;
       e.script?.step(e.pace);
       tickShield(e.shield, e.x, e.y, this.shieldCtx);
       if (e.flash > 0) e.flash--;
