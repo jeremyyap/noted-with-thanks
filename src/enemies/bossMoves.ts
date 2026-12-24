@@ -486,46 +486,36 @@ const REUSE_NEAR = 80;
 const thrown = (far: number, ticks: number) => (far * WASTE_BRAKE) / (1 - Math.exp(-WASTE_BRAKE * ticks));
 
 /**
- * Reduce: big bullets are thrown out one by one, stop, and split into rings of smaller ones. Reuse:
- * each of those flies in a straight line at a spot near where you are just then. Recycle: at the edge
- * of the screen it becomes a laser back to the boss. Harder: more of them, in more pieces. The twist at
- * levels 3 and 5: the boss uses what it gets back once more, and fires three lasers at you.
+ * Reduce: big drops of water are thrown out one by one, stop, and split into rings of smaller
+ * bullets. Reuse: those stop as well, turn into leaves, and each flies in a straight line at a spot
+ * near where you are just then. Recycle: at the edge of the screen it becomes a laser back to the
+ * boss. At level 1 they are leaves at once, and fly straight on out. Harder: more of them, in more
+ * pieces. The twist at levels 3 and 5: the boss uses what it gets back once more, and fires three
+ * lasers at you.
  */
 const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
-  const pieces = byLevel(level, 3, 4, 4, 5, 5);
   const spot = () => {
     const [ang, far] = [a.rng.range(0, TAU), REUSE_NEAR * Math.sqrt(a.rng.next())];
     return { x: Math.cos(ang) * far, y: Math.sin(ang) * far };
   };
-  const still = { motion: 'brake', accel: WASTE_BRAKE, look: 'plain' } as const;
+  const still = { motion: 'brake', accel: WASTE_BRAKE } as const;
+  const leaf: ChildStyle = { speed: byLevel(level, 2.6, 3.3, 3.3, 3.5, 3.5), radius: 9, tint: sustainability.main, look: 'leaf', beam: sustainability.third };
+  const piece: ChildStyle = {
+    ...still,
+    speed: thrown(180, REUSE_TICKS),
+    radius: 9,
+    tint: sustainability.main,
+    look: 'plain',
+    emit: { shape: 'aimed', beside: spot, offScreen: true, count: 1, every: REUSE_TICKS, times: 1, popAfter: true, child: leaf },
+  };
+  const pieces = byLevel(level, 3, 4, 4, 5, 5);
   const throwOut = repeat((_, e) =>
     void fire(a, e.x, e.y, DOWN + a.rng.range(-1, 1), thrown(170, REDUCE_TICKS), {
       ...still,
       radius: 20,
-      emit: {
-        shape: 'forward',
-        count: pieces,
-        spread: (TAU * (pieces - 1)) / pieces,
-        every: REDUCE_TICKS,
-        times: 1,
-        popAfter: true,
-        child: {
-          ...still,
-          speed: thrown(180, REUSE_TICKS),
-          radius: 9,
-          tint: sustainability.second,
-          emit: {
-            shape: 'aimed',
-            beside: spot,
-            offScreen: true,
-            count: 1,
-            every: REUSE_TICKS,
-            times: 1,
-            popAfter: true,
-            child: { speed: byLevel(level, 2.6, 3.3, 3.3, 3.5, 3.5), radius: 8, look: 'plain', beam: sustainability.third },
-          },
-        },
-      },
+      tint: sustainability.second,
+      look: 'drop',
+      emit: { shape: 'forward', count: pieces, spread: (TAU * (pieces - 1)) / pieces, every: REDUCE_TICKS, times: 1, popAfter: true, child: level === 1 ? leaf : piece },
     }),
     // Not before the boss is in its place, as the lasers go there.
   )(a, byLevel(level, 57, 50, 50, 32, 32), 90);

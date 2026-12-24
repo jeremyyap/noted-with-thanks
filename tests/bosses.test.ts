@@ -232,9 +232,9 @@ describe('Carbon Footprint', () => {
 });
 
 describe('Reduce, Reuse, Recycle', () => {
-  it('splits, flies at a spot near you, and becomes a laser from the edge of the screen to the boss', () => {
+  it.each([1, 2])('level %i: splits, flies on (from level 2, at a spot near you), and becomes a laser from the edge of the screen to the boss', (level) => {
     const { a } = arena();
-    const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'reduce, reuse, recycle')!], 'plain', 1);
+    const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'reduce, reuse, recycle')!], 'plain', level);
     const { main, second, third } = SCHEMES.sustainability;
     const seen: number[] = [];
     let [aimed, back] = [0, 0];
@@ -262,7 +262,7 @@ describe('Reduce, Reuse, Recycle', () => {
         const before = a.pool.count;
         if (!stepEmitter(b, a.pool, a.player)) continue;
         const c = a.pool.active[before];
-        if (b.tint === second && c) {
+        if (b.tint === main && c) {
           // How far from you its line passes.
           expect(Math.abs((a.player.x - c.x) * c.vy - (a.player.y - c.y) * c.vx) / Math.hypot(c.vx, c.vy)).toBeLessThanOrEqual(80);
           aimed++;
@@ -270,10 +270,10 @@ describe('Reduce, Reuse, Recycle', () => {
         a.pool.release(b);
       }
     }
-    expect(seen).toEqual([main, second, third]);
+    expect(seen).toEqual([second, main, third]);
     // All of them, those that burst out past the edge too.
-    expect(aimed).toBe(3);
-    expect(back).toBe(3);
+    expect(aimed).toBe(level === 1 ? 0 : 4);
+    expect(back).toBe(level === 1 ? 3 : 4);
     expect(a.pool.count).toBe(0);
   });
 });
