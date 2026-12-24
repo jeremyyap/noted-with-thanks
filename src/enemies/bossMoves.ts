@@ -351,14 +351,15 @@ const clawbackProvision = (a: Arena, level: number): Pattern => {
   return together(collect, demand);
 };
 
-/** A square of moving lasers, `half` px from its middle to each side. A bomb or a wipe can take any of them away. */
+/** A square of moving lasers, `half` px from its middle to each side, turned by `angle`. A bomb or a wipe can take any of them away. */
 const laserSquare = (a: Arena, tint: number, lit: boolean) => {
   const sides = [0, 1, 2, 3].map(() => ({ b: movingLaser(a.pool, tint, lit), length: 1 }));
   // One that has gone may be some other bullet by now, which won't have this very length.
   const left = () => sides.filter((s) => s.b?.alive && s.b.length === s.length);
   return {
-    place(x: number, y: number, half: number) {
-      const corners = [[x - half, y - half], [x + half, y - half], [x + half, y + half], [x - half, y + half]];
+    place(x: number, y: number, half: number, angle = 0) {
+      const [c, s] = [Math.cos(angle) * half, Math.sin(angle) * half];
+      const corners = [[x - c + s, y - s - c], [x + c + s, y + s - c], [x + c - s, y + s + c], [x - c - s, y - s + c]];
       for (const s of left()) {
         const i = sides.indexOf(s);
         const [from, to] = [corners[i], corners[(i + 1) % 4]];
@@ -376,19 +377,23 @@ const laserSquare = (a: Arena, tint: number, lit: boolean) => {
 const SQUARE_EDGE = 14;
 const SQUARE_TOP = 215;
 
+/** How long you have to see the outline before its lasers set off, and how long they stay shut (ticks). */
+const SQUARE_DELAY = 45;
+const SQUARE_SHUT = 8;
+
 /**
- * An outline shows where costs will be contained, and bullets burst slowly out of it in a square
- * that spreads. Meanwhile a huge square of lasers closes in from off the screen until it shuts
- * on the outline, so you have to get in there first, through what comes out. The outline is
- * smaller at every level. Harder: more and denser bursts, and lasers that close in sooner. The twist at levels 3 and
- * 5 is that the square then slides along with you in it.
+ * An outline shows where costs will be contained, and bullets burst slowly out of its middle in a
+ * square that spreads. A moment later a huge square of lasers closes in from off the screen, turning
+ * as it comes, until it shuts on the outline and vanishes, so you have to get in there first, through
+ * what comes out. The outline is smaller at every level. Harder: more and denser bursts, and lasers
+ * that close in sooner. The twist at levels 3 and 5 is that the lasers turn twice as far.
  */
 const costContainment = (a: Arena, level: number): Pattern =>
   function* () {
     const half = byLevel(level, 80, 74, 68, 62, 56);
     const bursts = byLevel(level, 1, 2, 2, 3, 3);
     const closing = byLevel(level, 270, 240, 240, 230, 230);
-    const slides = level === 3 || level >= 5;
+    const turn = level === 3 || level >= 5 ? Math.PI : Math.PI / 2;
     const minX = SQUARE_EDGE + half;
     const minY = SQUARE_TOP + half;
     const [maxX, maxY] = [W - minX, H - SQUARE_EDGE - half];
@@ -402,38 +407,41 @@ const costContainment = (a: Arena, level: number): Pattern =>
         if (away(p) > best) [at, best] = [p, away(p)];
       }
       const outline = laserSquare(a, finance.third, false);
-      const lasers = laserSquare(a, finance.main, true);
-      // From where all four sides are off the screen. They stop with their inner edges on the outline.
-      const far = Math.max(at.x, W - at.x, at.y, H - at.y) + 20;
-      const shut = half + LASER_RADIUS;
-      for (let t = 0; t < closing; t++) {
+      const show = (t: number) => {
         outline.place(at.x, at.y, half);
-        lasers.place(at.x, at.y, far + (shut - far) * (t / closing));
-        if (t % 35 === 0 && t / 35 < bursts) squareBurst(a, at, half, byLevel(level, 5, 6, 6, 6, 6), (t / 35) % 2);
+        if (t % 35 === 0 && t / 35 < bursts) squareBurst(a, at, byLevel(level, 5, 6, 6, 6, 6), (t / 35) % 2);
+      };
+      for (let t = 0; t < SQUARE_DELAY; t++) {
+        show(t);
+        yield 1;
+      }
+      const lasers = laserSquare(a, finance.main, true);
+      // From where all four sides are off the screen, however they are turned. They stop with their inner edges on the outline.
+      const far = Math.hypot(Math.max(at.x, W - at.x), Math.max(at.y, H - at.y)) + 20;
+      const shut = half + LASER_RADIUS;
+      const way = a.rng.next() < 0.5 ? -1 : 1;
+      for (let t = 0; t <= closing; t++) {
+        const left = 1 - t / closing;
+        show(SQUARE_DELAY + t);
+        lasers.place(at.x, at.y, shut + (far - shut) * left, way * turn * left);
         yield 1;
       }
       outline.remove(1);
-      const dir = at.x < W / 2 ? 1 : -1;
-      const held = slides ? 150 : 90;
-      for (let t = 0; t < held; t++) {
-        if (slides && t > 20) at.x = Math.max(minX, Math.min(maxX, at.x + dir * 1.1));
-        lasers.place(at.x, at.y, shut);
-        yield 1;
-      }
+      yield SQUARE_SHUT;
       lasers.remove(LASER_FADE);
-      yield 40;
+      yield LASER_FADE + 10;
     }
   };
 
-/** Bullets from a square's sides, `n` a side, that keep the shape of a square as they spread. Every other burst (`odd`) is in between. */
-function squareBurst(a: Arena, at: Spot, half: number, n: number, odd: number): void {
+/** Bullets from one point, `n` to each side of a square, that keep its shape as they spread. Every other burst (`odd`) is in between. */
+function squareBurst(a: Arena, at: Spot, n: number, odd: number): void {
   const st: ShotStyle = odd ? { look: 'square' } : { look: 'coin', tint: finance.second };
   for (let side = 0; side < 4; side++) {
     for (let i = 0; i < n; i++) {
       const [u, v] = [1, ((i + (odd ? 0.5 : 0)) / n) * 2 - 1];
       const [dx, dy] = [[u, v], [-v, u], [-u, -v], [v, -u]][side];
       const far = Math.hypot(dx, dy);
-      fire(a, at.x + dx * half, at.y + dy * half, Math.atan2(dy, dx), 0.3 * far, { radius: BIG, motion: 'accel', accel: 0.012 * far, maxSpeed: 1.25 * far, ...st });
+      fire(a, at.x, at.y, Math.atan2(dy, dx), 0.3 * far, { radius: BIG, motion: 'accel', accel: 0.012 * far, maxSpeed: 1.25 * far, ...st });
     }
   }
 }
