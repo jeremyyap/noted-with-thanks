@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applySpec } from '../src/bullets/bullet';
+import { stepEmitter } from '../src/bullets/emitter';
 import { stepBullet, stepReturn } from '../src/bullets/motion';
 import { canHit } from '../src/bullets/laser';
 import { BulletPool } from '../src/bullets/pool';
@@ -69,7 +70,8 @@ describe('boss moves', () => {
     expect(orders.size).toBeGreaterThan(2);
   });
 
-  const moves = LEVELS.flatMap((id) => BOSS_MOVES[id].flatMap((m) => (id === 'finance' ? [1, 2, 3, 4, 5] : [1]).map((level) => ({ id, m, level, name: `${m.name}, level ${level}` }))));
+  const LEVELLED = (id: LevelId, name: string) => id === 'finance' || ['carbon footprint', 'reduce, reuse, recycle'].includes(name);
+  const moves = LEVELS.flatMap((id) => BOSS_MOVES[id].flatMap((m) => (LEVELLED(id, m.name) ? [1, 2, 3, 4, 5] : [1]).map((level) => ({ id, m, level, name: `${m.name}, level ${level}` }))));
   it.each(moves)("$name: keeps firing, in all of its boss's colours and no others, and never on top of you", ({ id, m, level }) => {
     const { a, log } = arena();
     const e = spawnBoss(a, id, ['finance', 'legal', 'audit'], 1, [m], 'plain', level);
@@ -78,6 +80,8 @@ describe('boss moves', () => {
     for (let t = 0; t < 1200; t++) {
       e.t++;
       e.move(e);
+      // Slowly to and fro, to leave footprints.
+      a.player.x = W / 2 + 60 * Math.sin(t / 40);
       const before = a.pool.count;
       e.script!.step();
       for (let i = before; i < a.pool.count; i++) {
@@ -89,6 +93,8 @@ describe('boss moves', () => {
         // Lasers show a warning line first, or are placed off the screen as they appear.
         if (b.length > 0 && b.arming === 0) expect(Math.min(b.x, W - b.x, b.y, H - b.y)).toBeLessThan(0);
         else if (b.length > 0) expect(b.arming).toBeGreaterThan(55);
+        // Your own footprints are harmless at first.
+        else if (b.look === 'footprint') expect(b.arming).toBeGreaterThan(55);
         else expect(Math.hypot(b.x - a.player.x, b.y - a.player.y)).toBeGreaterThan(70);
       }
       // Some change colour later.
@@ -164,6 +170,85 @@ describe('Clawback Provision', () => {
       expect(landed).toBeGreaterThan(100);
       expect(where.size).toBeGreaterThan(2);
     }
+  });
+});
+
+describe('Carbon Footprint', () => {
+  const start = (level: number) => {
+    const { a } = arena();
+    const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'carbon footprint')!], 'plain', level);
+    const prints = () => a.pool.active.slice(0, a.pool.count).filter((b) => b.look === 'footprint');
+    const tick = () => {
+      e.script!.step();
+      for (let i = a.pool.count - 1; i >= 0; i--) {
+        const b = a.pool.active[i];
+        stepBullet(b);
+        if (b.arming > 0) b.arming--;
+        if (b.life > 0 && --b.life === 0) a.pool.release(b);
+      }
+    };
+    return { a, prints, tick };
+  };
+
+  it('leaves footprints only behind you as you move, and none while you stay put', () => {
+    const { a, prints, tick } = start(1);
+    for (let t = 0; t < 100; t++) tick();
+    expect(prints().length).toBe(0);
+    for (let t = 0; t < 50; t++) {
+      a.player.x -= 4;
+      tick();
+      for (const b of prints()) expect(b.x).toBeGreaterThan(a.player.x + 25);
+    }
+    expect(prints().length).toBe(4);
+    expect(prints().some(canHit)).toBe(false);
+    for (let t = 0; t < 75; t++) tick();
+    expect(prints().every(canHit)).toBe(true);
+  });
+
+  it('lets them fade in the end, or at levels 3 and 5 sends them on the way you went', () => {
+    for (const level of [1, 2, 3, 4, 5]) {
+      const { a, prints, tick } = start(level);
+      for (let t = 0; t < 50; t++) {
+        a.player.x -= 4;
+        tick();
+      }
+      const from = prints().map((b) => b.x);
+      for (let t = 0; t < 600; t++) tick();
+      if (level === 3 || level === 5) prints().forEach((b, i) => expect(b.x).toBeLessThan(from[i] - 50));
+      else expect(prints().length).toBe(0);
+    }
+  });
+});
+
+describe('Reduce, Reuse, Recycle', () => {
+  it('breaks sheets into pieces that all end up back where they came from', () => {
+    const { a } = arena();
+    const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'reduce, reuse, recycle')!], 'plain', 1);
+    const { main, second, third } = SCHEMES.sustainability;
+    const seen: number[] = [];
+    let back = 0;
+    for (let t = 0; t < 1500; t++) {
+      e.t++;
+      e.move(e);
+      // One throw of three.
+      if (!seen.length) e.script!.step();
+      for (let i = a.pool.count - 1; i >= 0; i--) {
+        const b = a.pool.active[i];
+        if (!seen.includes(b.tint)) seen.push(b.tint);
+        if (b.returning && stepReturn(b, b.anchorX, b.anchorY)) {
+          expect(Math.hypot(b.x - e.x, b.y - e.y)).toBeLessThan(45);
+          back++;
+          a.pool.release(b);
+          continue;
+        }
+        stepBullet(b);
+        if (stepEmitter(b, a.pool, a.player)) a.pool.release(b);
+      }
+    }
+    expect(seen).toEqual([main, second, third]);
+    expect(back).toBeGreaterThan(12);
+    expect(back).toBeLessThanOrEqual(21);
+    expect(a.pool.count).toBe(0);
   });
 });
 

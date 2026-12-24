@@ -20,6 +20,8 @@ export interface ChildStyle {
   freq?: number;
   /** Ticks it stays put first. */
   hold?: number;
+  /** Flies back to where the first of its parents was fired from (with motion 'return'). */
+  back?: boolean;
   look?: ShotLook;
   /** Children can fire bullets of their own (keep nesting shallow: counts multiply). */
   emit?: EmitterSpec;
@@ -119,6 +121,12 @@ function spawnChild(parent: Bullet, c: ChildStyle, angle: number, pool: BulletPo
   b.freq = c.freq ?? 0;
   b.hold = c.hold ?? 0;
   b.look = c.look ?? null;
+  b.anchorX = parent.anchorX;
+  b.anchorY = parent.anchorY;
+  if (c.back) {
+    b.anchor = 'point';
+    b.returning = true;
+  }
   b.power = c.power ?? parent.power;
   b.faction = parent.faction;
   if (parent.reflected) pool.markReflected(b);

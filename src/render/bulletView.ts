@@ -20,6 +20,8 @@ const GLOW_PAD = 3;
 const GLOW_ALPHA = 0.7;
 /** Ticks over which a bullet that is about to vanish fades out. */
 const FADE = 10;
+/** How bright a bullet is that can't hurt you yet. */
+const UNLIT = 0.4;
 /** White and cream bullets glow less: such pale light would spread furthest and hide the shapes. */
 const PALE_GLOW_ALPHA = 0.42;
 
@@ -71,8 +73,8 @@ export class BulletView {
     for (const b of order) {
       const own = b.faction === 'player';
       const fade = b.life > 0 && !b.emit ? Math.min(1, b.life / FADE) : 1;
-      // Your shots don't glow.
-      if (!own) {
+      // Your shots don't glow, nor does what can't hurt you yet.
+      if (!own && b.arming === 0) {
         const glow = glows.next();
         glow.alpha = fade * (isPale(b.tint) ? PALE_GLOW_ALPHA : GLOW_ALPHA);
         glow.x = b.x;
@@ -92,7 +94,7 @@ export class BulletView {
         p.texture = stamp;
         p.rotation = turn === 'facing' ? Math.atan2(b.vy, b.vx) - Math.PI / 2 : b.age * turn;
         // The player's own are painted see-through.
-        p.alpha = 1;
+        p.alpha = b.arming > 0 ? UNLIT : b.hold > 0 ? fade : 1;
       } else {
         p.texture = stamps.plain[this.bullet];
         p.rotation = 0;

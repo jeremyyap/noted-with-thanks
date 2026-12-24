@@ -108,7 +108,7 @@ export class Bullet {
    */
   length = 0;
 
-  /** An enemy laser (see laser.ts): ticks left as a thin warning line that can't hurt you. */
+  /** Ticks left as a warning that can't hurt you: a thin line for an enemy laser (see laser.ts), and faint for any other. */
   arming = 0;
 
   /** Ticks it stays where it is before it starts to move; Infinity for a saved draft (Draft), until it is sent. */

@@ -95,7 +95,7 @@ export interface BossGallery {
   level?: number;
 }
 
-const slug = (name: string) => name.replaceAll(' ', '-');
+const slug = (name: string) => name.replaceAll(/[ ,]+/g, '-');
 
 /**
  * Reads `?boss=legal` from the page URL (a department, `intro` or `boss`), or `?boss=all`.

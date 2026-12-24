@@ -35,8 +35,8 @@ import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ri
  * them: most turn to point the way they fly, and those don't read sideways or upside down.
  *
  * A move has five levels: an easy pattern, a medium one, the medium one with a small twist, a
- * hard one, and the hard one with a small twist. Only Finance's have them so far: the others play
- * the same at every level.
+ * hard one, and the hard one with a small twist. Only Finance's, and Sustainability's Carbon
+ * Footprint and Reduce, Reuse, Recycle, have them so far: the others play the same at every level.
  */
 
 type Pattern = (e: Enemy) => ScriptGen;
@@ -437,7 +437,97 @@ const costContainment = (a: Arena, level: number): Pattern => {
   return !overlap ? inTurns(60, 0) : together(inTurns(60, 2 * every - lasts), inTurns(60 + every, 2 * every - lasts));
 };
 
-// ------------------------------------------------------------------ Sustainability: bullets that go back where they came from
+// ------------------------------------------------------------------ Sustainability: bullets that go back where they came from, and what you leave behind
+
+/** You leave a footprint each time you have gone this far (px), a little to the left and right of your path in turn. */
+const STRIDE = 42;
+const FOOT_ASIDE = 7;
+/** How long a footprint is faint and harmless (ticks, at the usual speed of 1). */
+const FOOTPRINT_DRIES = 60;
+
+/**
+ * Your own footprints, where you were a stride ago: faint at first, then as deadly as any bullet,
+ * for `stay` ticks. Then they fade, or with `walk` set off themselves, slowly, the way you were going.
+ */
+const footprints = (a: Arena, stay: number, walk: boolean): Pattern =>
+  function* () {
+    let { x, y } = a.player;
+    for (let side = 1; ; ) {
+      const way = Math.atan2(a.player.y - y, a.player.x - x);
+      if (Math.hypot(a.player.x - x, a.player.y - y) >= STRIDE) {
+        const lasts = FOOTPRINT_DRIES + stay;
+        const b = fire(a, x - Math.sin(way) * side * FOOT_ASIDE, y + Math.cos(way) * side * FOOT_ASIDE, way, walk ? 0.2 : 1, {
+          radius: 9,
+          look: 'footprint',
+          tint: sustainability.third,
+          ...(walk ? { hold: lasts, motion: 'accel', accel: 0.012, maxSpeed: 1.1 } : { hold: lasts + 1, life: lasts }),
+        });
+        if (b) b.arming = Math.round(FOOTPRINT_DRIES / a.pool.enemyPace);
+        side = -side;
+        ({ x, y } = a.player);
+      }
+      yield 1;
+    }
+  };
+
+/**
+ * You leave footprints that light up behind you, while the boss keeps you moving: puffs of smoke at
+ * you, and rings of leaves. The less you run about, the more room you keep. Harder: footprints last
+ * longer, and there is more to dodge. The twist at levels 3 and 5: they walk on when their time is up.
+ */
+const carbonFootprint = (a: Arena, level: number): Pattern => {
+  const twist = level === 3 || level >= 5;
+  const aside = inTurn(0, 0.13);
+  return together(
+    footprints(a, byLevel(level, 150, 230, 230, 300, 300), twist),
+    repeat((_, e) => fan(a, e, angleTo(a, e), byLevel(level, 1, 3, 3, 3, 3), 0.9, byLevel(level, 2.1, 2.2, 2.2, 2.5, 2.5), { radius: 20, tint: sustainability.second }))(a, byLevel(level, 90, 95, 95, 75, 75), 40),
+    repeat((_, e) => ring(a, e, byLevel(level, 14, 18, 18, 24, 24), 1.5, angleTo(a, e) + aside(), { radius: BIG, look: 'leaf' }))(a, byLevel(level, 150, 115, 115, 95, 95), 85),
+  );
+};
+
+/** How long a sheet takes to come to a stop, and then its pieces (ticks), and the share of its speed each loses in one. */
+const SHEET_TICKS = 100;
+const SHEET_BRAKE = 0.025;
+/** The speed with which one goes this far (px) in that time. */
+const thrown = (far: number) => (far * SHEET_BRAKE) / (1 - Math.exp(-SHEET_BRAKE * SHEET_TICKS));
+
+/**
+ * Every sheet of paper is used three times: a big one is thrown out and stops; it breaks into smaller
+ * ones, which fly out in a ring and stop as well; and those, smaller still, all go back to the boss,
+ * past you from behind. Harder: more sheets, in more pieces. The twist at levels 3 and 5: the boss
+ * uses what it gets back once more, and throws it at you.
+ */
+const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
+  const pieces = byLevel(level, 7, 11, 11, 11, 11);
+  const every = byLevel(level, 200, 160, 160, 145, 145);
+  const aside = inTurn(0, 0.2, -0.2);
+  const still = { motion: 'brake', accel: SHEET_BRAKE, look: 'slip' } as const;
+  const throwOut = repeat((_, e) =>
+    fan(a, e, angleTo(a, e) + aside(), byLevel(level, 3, 3, 3, 5, 5), 1.3, thrown(Math.max(180, Math.min(340, distance(e, a.player) * 0.6))), {
+      ...still,
+      radius: 18,
+      emit: {
+        shape: 'forward',
+        count: pieces,
+        spread: (TAU * (pieces - 1)) / pieces,
+        every: SHEET_TICKS,
+        times: 1,
+        popAfter: true,
+        child: {
+          ...still,
+          speed: thrown(230),
+          radius: 10,
+          tint: sustainability.second,
+          emit: { shape: 'forward', count: 1, every: SHEET_TICKS, times: 1, popAfter: true, child: { speed: 0.3, motion: 'return', back: true, accel: 0.02, maxSpeed: 1.4, radius: 7, look: 'slip', tint: sustainability.third } },
+        },
+      },
+    }),
+    // Not before the boss is in its place, as it all comes back there.
+  )(a, every, 90);
+  if (level !== 3 && level < 5) return throwOut;
+  // From about when the first of them are back.
+  return together(throwOut, repeat((_, e) => fan(a, e, angleTo(a, e), 5, 1, 2.3, { radius: PART, look: 'slip', tint: sustainability.third }))(a, every / 2, 500));
+};
 
 /** How far rings swell, to the bottom corners, and how long shots are away (ticks). */
 const SWELL_REACH = 540;
@@ -868,7 +958,13 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
     ['clawback provision', clawbackProvision, smallCircle],
     ['cost containment', costContainment, aboveSquares],
   ]),
-  sustainability: pool('sustainability', [['carbon cycle', carbonCycle], ['rising tide', risingTide], ['return to sender', returnToSender]]),
+  sustainability: pool('sustainability', [
+    ['carbon footprint', carbonFootprint, smallCircle],
+    ['reduce, reuse, recycle', reduceReuseRecycle, smallCircle],
+    ['carbon cycle', carbonCycle],
+    ['rising tide', risingTide],
+    ['return to sender', returnToSender],
+  ]),
   legal: pool('legal', [['fine print', finePrint], ['cross-examination', crossExamination], ['closing argument', closingArgument]]),
   hr: pool('hr', [['wellness walk', wellnessWalk], ['bonding session', bondingSession], ['mood swings', moodSwings]]),
   comms: pool('comms', [

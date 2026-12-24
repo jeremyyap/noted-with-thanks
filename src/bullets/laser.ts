@@ -37,9 +37,9 @@ export function laserStrength(b: Bullet): number {
   return b.life > 0 ? Math.min(1, b.life / LASER_FADE) : 1;
 }
 
-/** Whether a bullet can hit you: all can, but a laser only while it is at full strength. */
+/** Whether a bullet can hit you: a laser only while it is at full strength, and any other once it is lit. */
 export function canHit(b: Bullet): boolean {
-  return b.length === 0 || laserStrength(b) === 1;
+  return b.length === 0 ? b.arming === 0 : laserStrength(b) === 1;
 }
 
 /**

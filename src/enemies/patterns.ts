@@ -85,7 +85,12 @@ export function fire(a: Arena, x: number, y: number, angle: number, speed: numbe
     b.anchorX = x;
     b.anchorY = y;
   }
-  if (st.emit) armEmitter(b, st.emit);
+  if (st.emit) {
+    armEmitter(b, st.emit);
+    // What it fires may fly back here.
+    b.anchorX = x;
+    b.anchorY = y;
+  }
   slowFlight(b, a.pool.enemyPace);
   return b;
 }
