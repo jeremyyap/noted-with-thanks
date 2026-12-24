@@ -46,7 +46,7 @@ export interface BossMove {
   /** `level` is from 1 to MAX_LEVEL. */
   pattern: (a: Arena, level?: number) => Pattern;
   /** Where the boss is during it, if it doesn't just sway from side to side as usual. */
-  path?: (a: Arena) => Path;
+  path?: (a: Arena, level?: number) => Path;
 }
 
 export const MAX_LEVEL = 5;
@@ -246,8 +246,8 @@ const CIRCLE = 10;
 const CIRCLE_PERIOD = 360;
 const smallCircle = (): Path => (t) => [W / 2 + CIRCLE * Math.sin((t / CIRCLE_PERIOD) * TAU), 130 - CIRCLE * Math.cos((t / CIRCLE_PERIOD) * TAU)];
 
-/** The boss stays in the middle of the screen. */
-const centred = (): Path => () => [W / 2, H / 2];
+/** The boss stays put: in the middle of the screen, or at level 1 at the top. */
+const centred = (_: Arena, level = 1): Path => () => [W / 2, level === 1 ? 130 : H / 2];
 
 /** A ring of money from off the screen, `n` bullets, that closes in slowly and evenly on where the boss will be when it gets there. */
 const claw = (a: Arena, e: Enemy, n: number, speed: number, from: number, st: (i: number) => ShotStyle): void => {
@@ -491,10 +491,10 @@ const REUSE_NEAR = 80;
 const thrown = (far: number, ticks: number) => (far * WASTE_BRAKE) / (1 - Math.exp(-WASTE_BRAKE * ticks));
 
 /**
- * Reduce: big drops of water are thrown out one by one, any way, stop, and split into rings of smaller
+ * Reduce: big drops of water are thrown out one by one, stop, and split into rings of smaller
  * bullets. Reuse: those stop as well, turn into leaves, and each flies in a straight line at a spot
  * near where you are just then. Recycle: at the edge of the screen it becomes a laser back to the
- * boss. Harder: more of them, in more pieces. The twist at levels 3 and 5: the boss uses what it gets back once more, and fires three
+ * boss. Harder: from the middle of the screen, any way, and more of them, in more pieces. The twist at levels 3 and 5: the boss uses what it gets back once more, and fires three
  * lasers at you.
  */
 const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
@@ -514,7 +514,7 @@ const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
   };
   const pieces = byLevel(level, 3, 4, 4, 5, 5);
   const throwOut = repeat((_, e) =>
-    void fire(a, e.x, e.y, a.rng.range(0, TAU), thrown(170, REDUCE_TICKS), {
+    void fire(a, e.x, e.y, level === 1 ? DOWN + a.rng.range(-1, 1) : a.rng.range(0, TAU), thrown(170, REDUCE_TICKS), {
       ...slowing,
       radius: 20,
       tint: sustainability.second,
