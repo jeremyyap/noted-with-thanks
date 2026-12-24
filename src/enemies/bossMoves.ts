@@ -387,17 +387,18 @@ const SQUARE_GAP = 60;
 
 /**
  * An outline shows where costs will be contained, and coins burst out of its middle in rings of
- * different speeds, with a ring of notes that spiral out both ways. A moment later a huge square of lasers closes in from off the screen, turning
+ * different speeds, and rings of notes that spiral out both ways. A moment later a huge square of lasers closes in from off the screen, turning
  * as it comes, until it shuts on the outline and vanishes, so you have to get in there first, through
  * what comes out. The outline is smaller at every level. Harder: more coins and notes, and lasers
  * that close in sooner. The twist at levels 3 and 5 is that the next square starts before the last has shut.
  */
 const costContainment = (a: Arena, level: number): Pattern => {
   const half = byLevel(level, 80, 74, 68, 62, 56);
-  /** Coins come in rings, each with its own speed: how many in each. */
-  const coins = byLevel(level, 5, 5, 5, 7, 7);
-  const drifts = level === 1 ? [0.8, 1.5] : [0.7, 1.15, 1.7];
-  const notes = byLevel(level, 14, 20, 20, 26, 26);
+  /** Coins and notes come in rings: how many in each, and the speeds the rings slow down to. */
+  const coins = byLevel(level, 5, 7, 7, 9, 9);
+  const coinDrifts = level === 1 ? [0.8, 1.5] : level <= 3 ? [0.7, 1.15, 1.7] : [0.45, 0.7, 1.15, 1.7];
+  const notes = byLevel(level, 7, 9, 9, 11, 11);
+  const noteDrifts = level === 1 ? [1.1] : level <= 3 ? [0.9, 1.4] : [0.6, 0.9, 1.4];
   const closing = byLevel(level, 270, 240, 240, 230, 230);
   const minX = SQUARE_EDGE + half;
   const minY = SQUARE_TOP + half;
@@ -423,14 +424,15 @@ const costContainment = (a: Arena, level: number): Pattern => {
     const way = a.rng.next() < 0.5 ? -1 : 1;
     const from = a.rng.range(0, TAU);
     // All at once, fast, then slowing to a drift. The slowest coins are still out of the square well before it shuts.
-    drifts.forEach((drift, i) => {
+    coinDrifts.forEach((drift, i) => {
       // Each ring in the gaps of the others.
-      const turned = from + (i / drifts.length / coins) * TAU;
+      const turned = from + (i / coinDrifts.length / coins) * TAU;
       ring(a, at, coins, drift * 3, turned, { radius: BIG, motion: 'brake', accel: 0.0125, maxSpeed: drift, look: 'coin', tint: finance.second });
     });
-    // Every other note winds the other way, and those are faster.
-    [0.9, 1.4].forEach((drift, i) => {
-      ring(a, at, notes / 2, drift * 3, from + (i / notes) * TAU, { radius: BIG, motion: 'swirl', accel: 0.0125, maxSpeed: drift, amp: i ? -way * 0.7 : way * 0.7, look: 'longNote', tint: finance.third });
+    // Every other ring of notes winds the other way.
+    noteDrifts.forEach((drift, i) => {
+      const turned = from + (i / noteDrifts.length / notes) * TAU;
+      ring(a, at, notes, drift * 3, turned, { radius: BIG, motion: 'swirl', accel: 0.0125, maxSpeed: drift, amp: i % 2 ? -way * 0.7 : way * 0.7, look: 'longNote', tint: finance.third });
     });
     outline.place(at.x, at.y, half);
     yield SQUARE_DELAY;
