@@ -346,8 +346,8 @@ const clawbackProvision = (a: Arena, level: number): Pattern => {
   if (level === 1) return collect;
   const twist = level === 3 || level >= 5;
   const demand = twist
-    ? repeat((_, e) => fan(a, e, angleTo(a, e), 1, 0, 1.8, { radius: GIANT, look: 'square' }))(a, 140, 200)
-    : repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.5, 2.2, { radius: PART, look: 'square' }))(a, 110, 200);
+    ? repeat((_, e) => fan(a, e, angleTo(a, e), 1, 0, 2.6, { radius: GIANT }))(a, 140, 200)
+    : repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.5, 3.1, { radius: PART }))(a, 110, 200);
   return together(collect, demand);
 };
 
