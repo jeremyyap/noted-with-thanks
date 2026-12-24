@@ -23,16 +23,17 @@ export function savedDrafts(pool: BulletPool): Bullet[] {
 
 /**
  * Sends every saved draft at once, each straight at where the enemy nearest to it is now: one
- * that moves away in time is missed, which is Draft's weakness. An enemy that the drafts
+ * that moves away quickly is missed, which is Draft's weakness. An enemy that the drafts
  * already sent will finish off is passed over for the next nearest, so a full batch isn't
  * wasted on one small enemy. With no enemies they fly straight up. Returns how many were sent.
  */
 export function sendDrafts(pool: BulletPool, targets: readonly DraftTarget[]): number {
   const drafts = savedDrafts(pool);
   const left = targets.map((t) => t.left);
-  const { speed } = SHOTS.draft.spec;
+  const { spec: { speed }, homing } = SHOTS.draft;
   for (const b of drafts) {
     b.hold = 0;
+    b.homeDist = homing!.dist;
     let best = -1;
     let bestD = Infinity;
     for (let i = 0; i < targets.length; i++) {
@@ -50,4 +51,23 @@ export function sendDrafts(pool: BulletPool, targets: readonly DraftTarget[]): n
     b.vy = Math.sin(a) * speed;
   }
   return drafts.length;
+}
+
+/** How far off its heading a draft still homes on an enemy (radians). */
+const HOMING_ARC = Math.PI / 4;
+
+/** Which of these a sent draft homes on: the one most nearly straight ahead of it, so that it isn't pulled off course by others on the way. */
+export function draftHomesOn<T extends { x: number; y: number }>(b: Bullet, enemies: readonly T[]): T | null {
+  const heading = Math.atan2(b.vy, b.vx);
+  let best: T | null = null;
+  let bestOff = HOMING_ARC;
+  for (const e of enemies) {
+    const d = Math.atan2(e.y - b.y, e.x - b.x) - heading;
+    const off = Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
+    if (off < bestOff) {
+      bestOff = off;
+      best = e;
+    }
+  }
+  return best;
 }

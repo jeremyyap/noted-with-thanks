@@ -66,7 +66,7 @@ export interface ShotDef {
   id: ShotType;
   spec: BulletSpec;
   echo: EchoFan;
-  /** Homes on the nearest enemy after launch. */
+  /** Homes after launch: on the nearest enemy, or for Draft on the one it flies at. */
   homing?: Homing;
   /** Its echo homes on the player, or on a random point up to `scatter` px from them that moves with them. */
   echoHoming?: Homing & { scatter: number };
@@ -217,6 +217,8 @@ export const SHOTS: Record<ShotType, ShotDef> = {
     spec: { radius: 6.5, speed: 8.4, power: 1.5, motion: 'straight', tint: PLAYER_SHOT },
     echo: SINGLE,
     look: 'letter',
+    // Barely: enough for an enemy that sways, but not for one that dashes. Starts when it is sent.
+    homing: { turnRadius: 800, dist: 400 },
     // Aimed tightly, the whole wave misses after one sidestep (playtest).
     echoSpread: 0.35,
   },

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { BulletPool } from '../src/bullets/pool';
 import { lookOf, MINE_MIN_RADIUS, SHOTS, spawnImpact, tickEdgeBurst } from '../src/bullets/shots';
-import { stepBullet } from '../src/bullets/motion';
+import { stepBullet, steerToward } from '../src/bullets/motion';
 import { Rng } from '../src/core/rng';
-import { MAX_DRAFTS, savedDrafts, sendDrafts, type DraftTarget } from '../src/weapons/drafts';
+import { draftHomesOn, MAX_DRAFTS, savedDrafts, sendDrafts, type DraftTarget } from '../src/weapons/drafts';
 import { DRAFT, SPAM, STREAM, PING, PAYLOAD, CHASER, BROADCAST, WEAPONS } from '../src/weapons/weapons';
 
 function fire(w: typeof PING, focus = false) {
@@ -258,6 +258,38 @@ describe('Draft', () => {
     const ang = Math.atan2(100 - b.y, 100 - b.x);
     sendDrafts(pool, [at(100, 100)]);
     expect(Math.atan2(b.vy, b.vx)).toBeCloseTo(ang);
+  });
+
+  it('curves after an enemy that sways, but not enough for one that dashes, and far less than Chaser', () => {
+    const hits = (vx: number) => {
+      const pool = save(1);
+      const t = at(240, 60);
+      sendDrafts(pool, [t]);
+      const b = pool.active[0];
+      let closest = Infinity;
+      for (let i = 0; i < 80; i++) {
+        t.x += vx;
+        const e = draftHomesOn(b, [t]);
+        if (e) steerToward(b, e.x, e.y);
+        stepBullet(b);
+        closest = Math.min(closest, Math.hypot(b.x - t.x, b.y - t.y));
+      }
+      return closest < 46;
+    };
+    expect(hits(1.6)).toBe(true);
+    expect(hits(6)).toBe(false);
+    expect(SHOTS.draft.homing!.turnRadius).toBeGreaterThan(SHOTS.chaser.homing!.turnRadius * 10);
+  });
+
+  it('homes only on what it flies at, and not while it is saved', () => {
+    const pool = save(1);
+    const b = pool.active[0];
+    expect(b.homeDist).toBe(0);
+    sendDrafts(pool, [at(240, 60)]);
+    expect(b.homeDist).toBeGreaterThan(0);
+    const [ahead, beside] = [at(260, 60), at(400, 380)];
+    expect(draftHomesOn(b, [beside, ahead])).toBe(ahead);
+    expect(draftHomesOn(b, [beside])).toBeNull();
   });
 
   it('flies straight up when there is nobody to send to', () => {
