@@ -284,6 +284,32 @@ export function dash(spots: readonly (readonly [number, number])[], rest: number
   };
 }
 
+/**
+ * A boss's movement: it comes in from above to the start of its first shield bar's path, then
+ * follows that. When a bar with another path comes up, it glides from wherever it is to the
+ * start of it. Paths are places on the screen here. Bars that share one carry on along it.
+ */
+export function byPhase(paths: readonly Path[], enterTicks = 120, glideTicks = 75): Mover {
+  let path = paths[0];
+  let from = [path(0)[0], -40];
+  let since = 0;
+  let ticks = enterTicks;
+  return (e) => {
+    const next = paths[e.phase];
+    if (next !== path) {
+      path = next;
+      from = [e.x, e.y];
+      since = e.t;
+      ticks = glideTicks;
+    }
+    const t = e.t - since;
+    const k = ease(Math.min(1, t / ticks));
+    const [x, y] = path(Math.max(0, t - ticks));
+    e.x = from[0] + (x - from[0]) * k;
+    e.y = from[1] + (y - from[1]) * k;
+  };
+}
+
 /** Whether a ship at (x, y) with a hitbox of this radius is touching the enemy's shield. One that is flying away does no harm. */
 export function touches(e: Enemy, x: number, y: number, radius: number): boolean {
   return e.alive && !e.retreating && Math.hypot(e.x - x, e.y - y) < e.shield.radius + radius;

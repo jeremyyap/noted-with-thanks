@@ -2,7 +2,7 @@ import { W } from '../config';
 import type { Rng } from '../core/rng';
 import type { ScriptGen } from '../core/script';
 import { BOSS_MOVES, MAX_LEVEL, type BossMove } from '../enemies/bossMoves';
-import { createEnemy, enterHover, type Enemy } from '../enemies/enemy';
+import { byPhase, createEnemy, type Enemy, type Path } from '../enemies/enemy';
 import { DEPARTMENTS, FEATURED, levelName, type Department, type LevelId, type Run } from '../run/run';
 import { MODES } from '../run/modes';
 import type { ShieldId } from '../shields/shields';
@@ -42,6 +42,9 @@ export function bossLevel(run: Run, at = run.at): number {
   return Math.min(MAX_LEVEL, place + MODES[run.mode].harder);
 }
 
+/** How a boss moves unless its attack says otherwise. */
+const sway: Path = (t) => [W / 2 + 110 * Math.sin((t / 420) * Math.PI * 2), 130];
+
 /** The shield of bar `i` (from 0). `departments` are the run's; `plain` is what Procurement's wears. */
 function barShield(id: LevelId, i: number, departments: readonly Department[], plain: ShieldId): ShieldId {
   if (id === 'intro') return plain;
@@ -73,7 +76,7 @@ export function spawnBoss(
       radius: 46,
       regenScale: HEALING_SPEED,
       score: id === 'boss' ? 10000 : 5000,
-      move: enterHover(W / 2, 130, 110, 420, 120),
+      move: byPhase(moves.map((m) => m.path?.(a) ?? sway)),
       phases: moves.map((m, i) => {
         const shield = barShield(id, i, departments, plain);
         return { shield, max: barSize(shield, id, i, at), pattern: m.pattern(a, level) };

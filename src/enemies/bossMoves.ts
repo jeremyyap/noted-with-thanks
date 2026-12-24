@@ -7,7 +7,7 @@ import type { LevelId } from '../run/run';
 import type { Arena } from '../stage/arena';
 import { SCHEMES } from './bossColours';
 import { crossfire, risers, wall } from './bossPatterns';
-import type { Enemy } from './enemy';
+import type { Enemy, Path } from './enemy';
 import {
   BIG,
   braidFrom,
@@ -45,6 +45,8 @@ export interface BossMove {
   name: string;
   /** `level` is from 1 to MAX_LEVEL. */
   pattern: (a: Arena, level?: number) => Pattern;
+  /** Where the boss is during it, if it doesn't just sway from side to side as usual. */
+  path?: (a: Arena) => Path;
 }
 
 export const MAX_LEVEL = 5;
@@ -225,6 +227,29 @@ const profitMargin = (a: Arena, level: number): Pattern =>
       }
     },
   );
+
+/** The height the boss stays at, how long a dash takes and how long it then stops for (ticks), how near the sides it goes, and the shortest dash. */
+const DASH_Y = 130;
+const DASH_TICKS = 30;
+const DASH_REST = 150;
+const DASH_EDGE = 80;
+const DASH_MIN = 120;
+
+/** Dashes to one side or the other and stops there a while, over and over, somewhere else each time. */
+const dashAndStop = (a: Arena): Path => {
+  const stops = [W / 2];
+  return (t) => {
+    const n = Math.floor(t / (DASH_REST + DASH_TICKS));
+    while (stops.length < n + 2) {
+      const last = stops[stops.length - 1];
+      let x = last;
+      while (Math.abs(x - last) < DASH_MIN) x = a.rng.range(DASH_EDGE, W - DASH_EDGE);
+      stops.push(x);
+    }
+    const k = Math.max(0, (t % (DASH_REST + DASH_TICKS)) - DASH_REST) / DASH_TICKS;
+    return [stops[n] + (stops[n + 1] - stops[n]) * (1 - (1 - k) * (1 - k)), DASH_Y];
+  };
+};
 
 /** Debts double in size every 2.5 seconds, however fast bullets fly. */
 const DEBT_GROWTH = (2 ** (1 / 150) - 1) / ENEMY_PACE;
@@ -668,9 +693,10 @@ const crossFunctional = (a: Arena): Pattern =>
 // ------------------------------------------------------------------
 
 /** A boss's moves, whose bullets are its main colour unless they have one of their own. */
-const pool = (id: LevelId, moves: [name: string, pattern: (a: Arena, level: number) => Pattern][]): BossMove[] =>
-  moves.map(([name, pattern]) => ({
+const pool = (id: LevelId, moves: [name: string, pattern: (a: Arena, level: number) => Pattern, path?: (a: Arena) => Path][]): BossMove[] =>
+  moves.map(([name, pattern, path]) => ({
     name,
+    path,
     pattern: (a, level = 1) =>
       dressed(a, pattern(a, level), (b) => {
         if (b.tint === ENEMY_COLOR) b.tint = SCHEMES[id].main;
@@ -687,7 +713,7 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
     ['spreadsheet', spreadsheet],
     ['dividends', (a) => dividends(a, 165, 40)],
     ['four quarters', fourQuarters],
-    ['profit margin', profitMargin],
+    ['profit margin', profitMargin, dashAndStop],
     ['compound interest', compoundInterest],
   ]),
   sustainability: pool('sustainability', [['carbon cycle', carbonCycle], ['rising tide', risingTide], ['return to sender', returnToSender]]),
