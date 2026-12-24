@@ -548,6 +548,60 @@ const biophilicDesign = (a: Arena, level: number): Pattern => {
   })(a, 240, 400));
 };
 
+/** The hose sprays this fast, swings this far either side of straight down (radians), and takes this long there and back (ticks). */
+const HOSE_SPEED = 2.4;
+const HOSE_REACH = 0.85;
+const HOSE_PERIOD = 420;
+/** It splutters: so long on, then so long off (ticks), which leaves gaps to get through. */
+const HOSE_ON = 44;
+const HOSE_OFF = 18;
+/** How long a patch of paint lasts, and for how much of that the gold shows through (ticks). */
+const PAINT_LASTS = 120;
+const PAINT_WORN = 40;
+
+/**
+ * A hose sprays green from side to side, and leaves see-through patches of paint where it hits. The
+ * paint does no harm, but it only covers up what is under it: a while later the gold shows through,
+ * and then bursts out in a ring.
+ */
+const greenwashing = (a: Arena): Pattern =>
+  function* (e) {
+    const swing = a.rng.next() < 0.5 ? -1 : 1;
+    let splashes: { x: number; y: number; at: number }[] = [];
+    let patches: { b: Bullet; at: number }[] = [];
+    yield 90;
+    for (let t = 0; ; t++) {
+      const ang = DOWN + swing * HOSE_REACH * Math.sin((t / HOSE_PERIOD) * TAU);
+      const on = t % (HOSE_ON + HOSE_OFF);
+      // Each squirt starts with a drop of clean water.
+      if (on === 0) fire(a, e.x, e.y, ang, HOSE_SPEED, { radius: BIG, look: 'drop', tint: sustainability.second });
+      else if (on < HOSE_ON && on % 4 === 0) fire(a, e.x, e.y, ang + a.rng.range(-0.03, 0.03), HOSE_SPEED, { radius: a.rng.range(6, 9), look: 'plain', tint: sustainability.main });
+      if (on === 20) {
+        const far = a.rng.range(170, 440);
+        const [x, y] = [e.x + Math.cos(ang) * far, e.y + Math.sin(ang) * far];
+        // It gets there with the spray.
+        if (x > 30 && x < W - 30 && y < H - 40) splashes.push({ x, y, at: t + far / (HOSE_SPEED * a.pool.enemyPace) });
+      }
+      splashes = splashes.filter((s) => {
+        if (t < s.at) return true;
+        const b = fire(a, s.x, s.y, DOWN, 0, { radius: 38, look: 'plain', tint: sustainability.main });
+        if (b) {
+          b.arming = Infinity;
+          patches.push({ b, at: t + PAINT_LASTS });
+        }
+        return false;
+      });
+      patches = patches.filter(({ b, at }) => {
+        if (t === at - PAINT_WORN) b.tint = sustainability.third;
+        if (t < at) return true;
+        ring(a, b, 8, 1.6, a.rng.range(0, TAU), { radius: BIG, look: 'plain', tint: sustainability.third });
+        a.pool.release(b);
+        return false;
+      });
+      yield 1;
+    }
+  };
+
 /** How far rings swell, to the bottom corners, and how long shots are away (ticks). */
 const SWELL_REACH = 540;
 const SWELL_TICKS = 660;
@@ -980,6 +1034,7 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
   sustainability: pool('sustainability', [
     ['carbon footprint', carbonFootprint, smallCircle],
     ['biophilic design', biophilicDesign, centred],
+    ['greenwashing', greenwashing],
     ['carbon cycle', carbonCycle],
     ['rising tide', risingTide],
     ['return to sender', returnToSender],
