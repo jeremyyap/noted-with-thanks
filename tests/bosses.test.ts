@@ -219,6 +219,27 @@ describe('Cost Containment', () => {
     for (let i = 1; i < 5; i++) expect(halves[i]).toBeLessThan(halves[i - 1]);
   });
 
+  it('has the boss go over to above each square, without a jump', () => {
+    const { a } = arena(5);
+    const e = spawnBoss(a, 'finance', ['finance'], 1, [containment], 'plain', 5);
+    let [x, since, above] = [e.x, 0, 0];
+    let newest = { x: -1, y: -1 };
+    for (let t = 0; t < 2400; t++) {
+      e.t++;
+      e.move(e);
+      e.script!.step();
+      expect(Math.abs(e.x - x)).toBeLessThan(13);
+      x = e.x;
+      const fresh = boxes(a, true).find((s) => e.sent && Math.abs(s.x - e.sent.to) < 0.01);
+      if (fresh && fresh.x !== newest.x) [newest, since] = [fresh, t];
+      if (t > 200 && t === since + 70) {
+        expect(e.x).toBeCloseTo(newest.x);
+        above++;
+      }
+    }
+    expect(above).toBeGreaterThan(3);
+  });
+
   it('starts as a harmless red patch, with the outline only when the burst comes', () => {
     const { a } = arena(1);
     const e = spawnBoss(a, 'finance', ['finance'], 1, [containment], 'plain', 1);

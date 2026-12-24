@@ -7,7 +7,7 @@ import type { LevelId } from '../run/run';
 import type { Arena } from '../stage/arena';
 import { SCHEMES } from './bossColours';
 import { crossfire, risers, wall } from './bossPatterns';
-import type { Enemy, Path } from './enemy';
+import { ease, type Enemy, type Path } from './enemy';
 import {
   BIG,
   braidFrom,
@@ -377,6 +377,14 @@ const laserSquare = (a: Arena, tint: number, lit: boolean) => {
 const SQUARE_EDGE = 14;
 const SQUARE_TOP = 215;
 
+/** The boss goes over to above each square as its outline shows, in this many ticks. */
+const FOLLOW_TICKS = 60;
+const aboveSquares = (): Path => (_, e) => {
+  if (!e?.sent) return [W / 2, 130];
+  const { from, to, at } = e.sent;
+  return [from + (to - from) * ease(Math.min(1, (e.t - at) / FOLLOW_TICKS)), 130];
+};
+
 /** How long a square is red before the burst, how long after that its lasers set off, and how long they stay shut (ticks). */
 const SQUARE_WARNING = 30;
 const SQUARE_DELAY = 45;
@@ -440,6 +448,7 @@ const costContainment = (a: Arena, level: number): Pattern => {
     yield SQUARE_WARNING;
     const outline = laserSquare(a, finance.third, false);
     outline.place(at.x, at.y, half);
+    e.sent = { from: e.x, to: at.x, at: e.t };
     const way = a.rng.next() < 0.5 ? -1 : 1;
     const from = a.rng.range(0, TAU);
     // All at once, fast, then slowing to a drift. The slowest coins are still out of the square well before it shuts.
@@ -912,7 +921,7 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
     ['profit margin', profitMargin, dashAndStop],
     ['compound interest', compoundInterest],
     ['clawback provision', clawbackProvision, smallCircle],
-    ['cost containment', costContainment],
+    ['cost containment', costContainment, aboveSquares],
   ]),
   sustainability: pool('sustainability', [['carbon cycle', carbonCycle], ['rising tide', risingTide], ['return to sender', returnToSender]]),
   legal: pool('legal', [['fine print', finePrint], ['cross-examination', crossExamination], ['closing argument', closingArgument]]),
