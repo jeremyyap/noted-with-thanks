@@ -887,7 +887,7 @@ export class Game implements Arena {
   private sendDrafts(): void {
     const targets = this.enemies
       .filter((e) => e.alive && !e.retreating)
-      .map((e) => ({ x: e.x, y: e.y, vx: e.vx, vy: e.vy, left: e.shield.value / (e.tethered ? SYNERGY_DAMAGE : 1) }));
+      .map((e) => ({ x: e.x, y: e.y, vx: e.vx, vy: e.vy, stop: e.stop, left: e.shield.value / (e.tethered ? SYNERGY_DAMAGE : 1) }));
     sendDrafts(this.pool, targets);
     this.sfx.play('switch', this.tickCount);
   }

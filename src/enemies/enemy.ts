@@ -24,6 +24,8 @@ export interface Enemy {
   /** How far it moved in the last tick (Draft aims ahead of it). */
   vx: number;
   vy: number;
+  /** Where it will come to a stop, while it is dashing there (for Draft too). */
+  stop: readonly [number, number] | null;
   /** Ticks since spawn, counted at its own pace. */
   t: number;
   /** How many times as fast as usual it moves and fires. */
@@ -117,6 +119,7 @@ export function createEnemy(o: EnemyOptions): Enemy {
     y: -100,
     vx: 0,
     vy: 0,
+    stop: null,
     t: 0,
     pace: 1,
     shield: makeShield(first.shield, first.max, o.radius ?? 22, first.burstThreshold, o.regenScale),
@@ -220,8 +223,8 @@ export function enterHover(x: number, y: number, swayAmp = 0, swayPeriod = 240, 
   };
 }
 
-/** How far from its place an enemy is, `t` ticks after it got there. */
-export type Path = (t: number) => readonly [number, number];
+/** How far from its place an enemy is, `t` ticks after it got there. During a dash, `stop` is where that ends. */
+export type Path = (t: number) => readonly [x: number, y: number, stop?: readonly [number, number]];
 
 /** Come in from above to the start of a path round (x, y), then follow it. */
 export function roam(x: number, y: number, path: Path, enterTicks = 60): Mover {
@@ -279,6 +282,7 @@ export function dash(spots: readonly (readonly [number, number])[], rest: number
     const [x, y] = spots[n % spots.length];
     const [tx, ty] = spots[(n + 1) % spots.length];
     const k = ease(Math.min(1, (t % (ticks + rest)) / ticks));
+    e.stop = k < 1 ? [tx, ty] : null;
     e.x = x + (tx - x) * k;
     e.y = y + (ty - y) * k;
   };
@@ -304,7 +308,8 @@ export function byPhase(paths: readonly Path[], enterTicks = 120, glideTicks = 7
     }
     const t = e.t - since;
     const k = ease(Math.min(1, t / ticks));
-    const [x, y] = path(Math.max(0, t - ticks));
+    const [x, y, stop] = path(Math.max(0, t - ticks));
+    e.stop = t < ticks ? [x, y] : (stop ?? null);
     e.x = from[0] + (x - from[0]) * k;
     e.y = from[1] + (y - from[1]) * k;
   };
@@ -320,6 +325,7 @@ export function retreat(e: Enemy): void {
   const x0 = e.x;
   const y0 = e.y;
   const t0 = e.t;
+  e.stop = null;
   e.leaves = true;
   e.retreating = true;
   e.script = null;

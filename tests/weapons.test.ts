@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { BOSS_MOVES } from '../src/enemies/bossMoves';
+import type { Enemy } from '../src/enemies/enemy';
+import type { Arena } from '../src/stage/arena';
+import { spawnBoss } from '../src/stage/bosses';
 import { BulletPool } from '../src/bullets/pool';
 import { lookOf, MINE_MIN_RADIUS, SHOTS, spawnImpact, tickEdgeBurst } from '../src/bullets/shots';
 import { stepBullet } from '../src/bullets/motion';
@@ -265,6 +269,39 @@ describe('Draft', () => {
       closest = Math.min(closest, Math.hypot(b.x - t.x, b.y - t.y));
     }
     expect(closest).toBeLessThan(10);
+  });
+
+  it('hits a boss it is sent at in the middle of a dash', () => {
+    const profitMargin = BOSS_MOVES.finance.find((m) => m.name === 'profit margin')!;
+    const arena = { pool: new BulletPool(64), rng: new Rng(3), player: { x: 240, y: 560 }, spawn: (e: Enemy) => e } as unknown as Arena;
+    const boss = spawnBoss(arena, 'finance', ['finance'], 1, [profitMargin]);
+    const tick = () => {
+      const { x, y } = boss;
+      boss.t++;
+      boss.move(boss);
+      [boss.vx, boss.vy] = [boss.x - x, boss.y - y];
+    };
+    let sent = 0;
+    for (let t = 0; t < 1500; t++) {
+      tick();
+      if (!boss.stop || boss.y < 130) continue;
+      sent++;
+      const pool = new BulletPool(64);
+      DRAFT.fire({ x: 240, y: 560, focus: false, pool });
+      sendDrafts(pool, [at(boss.x, boss.y, { vx: boss.vx, vy: boss.vy, stop: boss.stop })]);
+      const b = pool.active[0];
+      const from = boss.t;
+      let closest = Infinity;
+      for (let i = 0; i < 75; i++) {
+        stepBullet(b);
+        tick();
+        closest = Math.min(closest, Math.hypot(b.x - boss.x, b.y - boss.y));
+      }
+      expect(closest).toBeLessThan(boss.shield.radius);
+      boss.t = from;
+      boss.move(boss);
+    }
+    expect(sent).toBeGreaterThan(200);
   });
 
   it('flies straight up when there is nobody to send to', () => {

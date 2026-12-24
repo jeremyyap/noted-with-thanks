@@ -247,7 +247,8 @@ const dashAndStop = (a: Arena): Path => {
       stops.push(x);
     }
     const k = Math.max(0, (t % (DASH_REST + DASH_TICKS)) - DASH_REST) / DASH_TICKS;
-    return [stops[n] + (stops[n + 1] - stops[n]) * (1 - (1 - k) * (1 - k)), DASH_Y];
+    const x = stops[n] + (stops[n + 1] - stops[n]) * (1 - (1 - k) * (1 - k));
+    return k > 0 ? [x, DASH_Y, [stops[n + 1], DASH_Y]] : [x, DASH_Y];
   };
 };
 

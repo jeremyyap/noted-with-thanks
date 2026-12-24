@@ -12,6 +12,8 @@ export interface DraftTarget {
   /** How far it moved in the last tick. */
   vx: number;
   vy: number;
+  /** Where it will come to a stop, if it is dashing. */
+  stop?: readonly [number, number] | null;
   /** Damage it can still take. */
   left: number;
 }
@@ -24,12 +26,17 @@ export function savedDrafts(pool: BulletPool): Bullet[] {
     .sort((a, b) => b.age - a.age);
 }
 
-/** The heading that meets a target moving steadily from where it is now, for a shot from (x, y). */
+/** The heading that meets a target moving steadily from where it is now, or as far as its stop, for a shot from (x, y). */
 function lead(x: number, y: number, speed: number, t: DraftTarget): number {
-  let ticks = 0;
+  /** How long until it stops. A dash starts fast, so this is never too long. */
+  const moving = t.stop ? Math.hypot(t.stop[0] - t.x, t.stop[1] - t.y) / Math.max(0.01, Math.hypot(t.vx, t.vy)) : Infinity;
+  let [tx, ty] = [t.x, t.y];
   // Each pass aims at where the target will be after the last pass's flight time.
-  for (let i = 0; i < 4; i++) ticks = Math.hypot(t.x + t.vx * ticks - x, t.y + t.vy * ticks - y) / speed;
-  return Math.atan2(t.y + t.vy * ticks - y, t.x + t.vx * ticks - x);
+  for (let i = 0; i < 4; i++) {
+    const ticks = Math.hypot(tx - x, ty - y) / speed;
+    [tx, ty] = t.stop && ticks >= moving ? t.stop : [t.x + t.vx * ticks, t.y + t.vy * ticks];
+  }
+  return Math.atan2(ty - y, tx - x);
 }
 
 /**
