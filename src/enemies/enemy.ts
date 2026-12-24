@@ -29,6 +29,8 @@ export interface Enemy {
   phases: Phase[];
   phase: number;
   move: Mover;
+  /** Where it will be this many ticks from now, by its own pace, once it is on its path: only bosses know. Others say where they are. */
+  ahead: (ticks: number) => readonly [number, number];
   script: Script | null;
   score: number;
   /** Ticks of hit flash left, for the view. */
@@ -118,6 +120,7 @@ export function createEnemy(o: EnemyOptions): Enemy {
     phases,
     phase: 0,
     move: o.move,
+    ahead: () => [e.x, e.y],
     script: null,
     score: o.score ?? 500,
     flash: 0,
@@ -289,6 +292,8 @@ export function byPhase(paths: readonly Path[], enterTicks = 120, glideTicks = 7
   let from = [path(0)[0], -40];
   let since = 0;
   let ticks = enterTicks;
+  let now = 0;
+  const ahead = (n: number) => path(Math.max(0, now + n - ticks));
   return (e) => {
     const next = paths[e.phase];
     if (next !== path) {
@@ -297,7 +302,8 @@ export function byPhase(paths: readonly Path[], enterTicks = 120, glideTicks = 7
       since = e.t;
       ticks = glideTicks;
     }
-    const t = e.t - since;
+    const t = (now = e.t - since);
+    e.ahead = ahead;
     const k = ease(Math.min(1, t / ticks));
     const [x, y] = path(Math.max(0, t - ticks));
     e.x = from[0] + (x - from[0]) * k;

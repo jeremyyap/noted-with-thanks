@@ -289,7 +289,7 @@ const compoundInterest = (a: Arena, level: number): Pattern => {
 };
 
 /** From how far round the boss money is clawed back: past the bottom corners of the screen, wherever it is in its circle. */
-const CLAW_FROM = 640;
+const CLAW_FROM = 610;
 /** The boss's shield, where the money it gets back is gone. */
 const CLAW_TO = 46;
 
@@ -298,34 +298,17 @@ const CIRCLE = 20;
 const CIRCLE_PERIOD = 360;
 const smallCircle = (): Path => (t) => [W / 2 + CIRCLE * Math.sin((t / CIRCLE_PERIOD) * TAU), 130 - CIRCLE * Math.cos((t / CIRCLE_PERIOD) * TAU)];
 
-/** Keeps all the money heading for the boss as it moves, until it gets there. */
-const followBoss = (a: Arena): Pattern =>
-  function* (e) {
-    for (;;) {
-      for (const b of a.pool.active.slice(0, a.pool.count)) {
-        if (b.faction !== 'enemy' || b.motion !== 'return') continue;
-        b.anchorX = e.x;
-        b.anchorY = e.y;
-        if (distance(b, e) < CLAW_TO) b.life = 1;
-      }
-      yield 1;
-    }
-  };
-
-/** Money from off the screen all round, one bullet every `1 / n` of a turn, that flies slowly to the boss. */
-const claw = (a: Arena, e: Spot, n: number, speed: number, from: number, st: (i: number) => ShotStyle): void => {
+/** A ring of money from off the screen, `n` bullets, that closes in slowly and evenly on where the boss will be when it gets there. */
+const claw = (a: Arena, e: Enemy, n: number, speed: number, from: number, st: (i: number) => ShotStyle): void => {
+  const life = (CLAW_FROM - CLAW_TO) / speed;
+  const [x, y] = e.ahead((life / a.pool.enemyPace) * e.pace);
   for (let i = 0; i < n; i++) {
     const ang = from + (i / n) * TAU;
-    const b = fire(a, e.x + Math.cos(ang) * CLAW_FROM, e.y + Math.sin(ang) * CLAW_FROM, ang + Math.PI, speed, {
-      radius: BIG,
-      motion: 'return',
-      maxSpeed: speed,
-      ...st(i),
-    });
+    const b = fire(a, x + Math.cos(ang) * CLAW_FROM, y + Math.sin(ang) * CLAW_FROM, ang + Math.PI, speed, { radius: BIG, motion: 'return', maxSpeed: speed, life, ...st(i) });
     if (!b) continue;
     b.returning = true;
-    b.anchorX = e.x;
-    b.anchorY = e.y;
+    b.anchorX = x;
+    b.anchorY = y;
   }
 };
 
@@ -333,15 +316,14 @@ const claw = (a: Arena, e: Spot, n: number, speed: number, from: number, st: (i:
  * What was paid out is taken back: money comes in from off the screen on every side, the bottom
  * too, and closes in on the boss, tighter and tighter. In rings at first; then in arms that wind
  * in, so that you have to slip through them; then in arms that wind both ways and cross. Each
- * ring closes in on the boss as it circles. The twist at levels 3 and 5 is that the boss throws coins at you as well.
+ * ring shuts to the size of the boss just where it is by then in its circle. The twist at levels 3 and 5 is that the boss throws coins at you as well.
  */
 const clawbackProvision = (a: Arena, level: number): Pattern => {
   const money = [{ look: 'square' }, { look: 'coin', tint: finance.second }, { look: 'slip', tint: finance.third }] as const;
   const collect: Pattern = function* (e) {
     const from = a.rng.range(0, TAU);
     const turn = a.rng.next() < 0.5 ? -1 : 1;
-    // Until the boss is far enough down that a ring round it is off the screen.
-    yield 60;
+    yield 20;
     for (let n = 0; ; n++) {
       if (level === 1) {
         // Turned a little each time, so that no way in stays clear.
@@ -357,8 +339,8 @@ const clawbackProvision = (a: Arena, level: number): Pattern => {
       }
     }
   };
-  if (level !== 3 && level < 5) return together(followBoss(a), collect);
-  return together(followBoss(a), collect, repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.5, 2.2, COIN))(a, 110, 200));
+  if (level !== 3 && level < 5) return collect;
+  return together(collect, repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.5, 2.2, COIN))(a, 110, 200));
 };
 
 /** A square of moving lasers, `half` px from its middle to each side. A bomb or a wipe can take any of them away. */
