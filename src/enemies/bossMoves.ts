@@ -1,6 +1,6 @@
 import type { Bullet } from '../bullets/bullet';
 import type { ChildStyle, EmitterSpec } from '../bullets/emitter';
-import { fireLaser, LASER_FADE, LASER_RADIUS, movingLaser, placeLaser } from '../bullets/laser';
+import { fireLaser, LASER_FADE, LASER_RADIUS, movingLaser, placeLaser, warningPatch } from '../bullets/laser';
 import { Script, type ScriptGen } from '../core/script';
 import { ENEMY_PACE, H, W } from '../config';
 import type { LevelId } from '../run/run';
@@ -377,7 +377,7 @@ const laserSquare = (a: Arena, tint: number, lit: boolean) => {
 const SQUARE_EDGE = 14;
 const SQUARE_TOP = 215;
 
-/** How long the outline shows before the burst, how long after that its lasers set off, and how long they stay shut (ticks). */
+/** How long a square is red before the burst, how long after that its lasers set off, and how long they stay shut (ticks). */
 const SQUARE_WARNING = 30;
 const SQUARE_DELAY = 45;
 const SQUARE_SHUT = 8;
@@ -387,12 +387,12 @@ const SQUARE_OVERLAP = 135;
 const SQUARE_GAP = 60;
 
 /**
- * An outline shows where costs will be contained. A moment later coins burst out of its middle in
- * rings of different speeds, with rings of notes that spiral out both ways. Then a huge square of
- * lasers closes in from off the screen, turning as it comes, until it shuts on the outline and
- * vanishes, so you have to get in there first, through what comes out. The outline is smaller at
- * every level. Harder: more rings, and lasers that close in sooner. The twist at levels 3
- * and 5 is that the next square starts before the last has shut.
+ * A red patch warns you off where costs will be contained. A moment later its outline shows, and
+ * coins burst out of its middle in rings of different speeds, with rings of notes that spiral out
+ * both ways. Then a huge square of lasers closes in from off the screen, turning as it comes, until
+ * it shuts on the outline and vanishes, so you have to get in there first, through what comes out.
+ * The outline is smaller at every level. Harder: more rings, and lasers that close in sooner. The
+ * twist at levels 3 and 5 is that the next square starts before the last has shut.
  */
 const costContainment = (a: Arena, level: number): Pattern => {
   const half = byLevel(level, 80, 74, 68, 62, 56);
@@ -435,9 +435,11 @@ const costContainment = (a: Arena, level: number): Pattern => {
       if (clear(p) > best) [at, best] = [p, clear(p)];
     }
     last = at;
+    // Red until the burst, as that is no place to be yet.
+    warningPatch(a.pool, at.x, at.y, half, finance.main, Math.round(SQUARE_WARNING / e.pace) + 1);
+    yield SQUARE_WARNING;
     const outline = laserSquare(a, finance.third, false);
     outline.place(at.x, at.y, half);
-    yield SQUARE_WARNING;
     const way = a.rng.next() < 0.5 ? -1 : 1;
     const from = a.rng.range(0, TAU);
     // All at once, fast, then slowing to a drift. The slowest coins are still out of the square well before it shuts.

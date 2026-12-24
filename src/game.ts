@@ -262,6 +262,7 @@ export class Game implements Arena {
       this.trails.view,
       this.bloom.view,
       glowing,
+      this.lanceView.patchView,
       this.bulletView.glowView,
       this.cometView.view,
       this.bulletView.view,

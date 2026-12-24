@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applySpec } from '../src/bullets/bullet';
 import { stepBullet, stepReturn } from '../src/bullets/motion';
+import { canHit } from '../src/bullets/laser';
 import { BulletPool } from '../src/bullets/pool';
 import { hasTail, isPale, launchShot, lookOf, SHOTS, WHITE, type ShotType } from '../src/bullets/shots';
 import { H, W } from '../src/config';
@@ -216,6 +217,24 @@ describe('Cost Containment', () => {
       expect(shut).toBeGreaterThan(1);
     }
     for (let i = 1; i < 5; i++) expect(halves[i]).toBeLessThan(halves[i - 1]);
+  });
+
+  it('starts as a harmless red patch, with the outline only when the burst comes', () => {
+    const { a } = arena(1);
+    const e = spawnBoss(a, 'finance', ['finance'], 1, [containment], 'plain', 1);
+    const all = () => a.pool.active.slice(0, a.pool.count);
+    while (!a.pool.count) e.script!.step();
+    expect(all()).toHaveLength(1);
+    const [patch] = all();
+    const { x, y, length, radius, life } = patch;
+    expect(canHit(patch)).toBe(false);
+    // It is there until the very tick of the burst, as bullets age on the tick they appear too.
+    for (let t = 1; t < life - 1; t++) e.script!.step();
+    expect(all()).toHaveLength(1);
+    e.script!.step();
+    expect(all().some((b) => b.look === 'coin')).toBe(true);
+    const [square] = boxes(a, true);
+    expect([square.x, square.y, square.half]).toEqual([x - length / 2, y, radius]);
   });
 
   it('keeps a square clear of the one before that is still there', () => {

@@ -65,3 +65,13 @@ export function placeLaser(b: Bullet, x1: number, y1: number, x2: number, y2: nu
   b.vx = ((x2 - x1) / b.length) * 1e-4;
   b.vy = ((y2 - y1) / b.length) * 1e-4;
 }
+
+/** Marks a square, `half` px from (x, y) to each side, as unsafe for some ticks: a see-through patch that does no harm itself. */
+export function warningPatch(pool: BulletPool, x: number, y: number, half: number, tint: number, ticks: number): void {
+  // As wide as it is long, like a very wide laser that never fires.
+  const b = movingLaser(pool, tint, false);
+  if (!b) return;
+  b.radius = half;
+  b.life = ticks;
+  placeLaser(b, x - half, y, x + half, y);
+}
