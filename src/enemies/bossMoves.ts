@@ -92,7 +92,7 @@ const spreadsheet = (a: Arena): Pattern =>
     for (let n = a.rng.int(0, 2); ; n++) {
       const shift = (n % 3) * (CELL / 3);
       for (let x = shift; x <= W; x += CELL) fire(a, x, -12, DOWN, 0.4, { ...FROM_EDGE, look: 'square' });
-      for (let y = 60 + shift; y <= H; y += CELL) fire(a, -12, y, 0, 0.4, { ...FROM_EDGE, ...(n % 2 ? { look: 'coin', tint: finance.second } : { look: 'slip', tint: finance.third }) });
+      for (let y = 60 + shift; y <= H; y += CELL) fire(a, -12, y, 0, 0.4, { ...FROM_EDGE, ...(n % 2 ? { look: 'coin', tint: finance.second } : { look: 'note', tint: finance.third }) });
       yield 84;
     }
   };
@@ -112,7 +112,7 @@ const ARM_PERIOD = 620;
 
 /** Four unbroken arms split the screen into quarters and swing to and fro, while blocks are thrown into yours. */
 const fourQuarters = (a: Arena): Pattern => {
-  const money = inTurn({ look: 'coin', tint: finance.second } as const, { look: 'slip', tint: finance.third } as const);
+  const money = inTurn({ look: 'coin', tint: finance.second } as const, { look: 'note', tint: finance.third } as const);
   let block = money();
   return together(
     function* (e) {
@@ -265,7 +265,7 @@ const DEBT_GROWTH = (2 ** (1 / 150) - 1) / ENEMY_PACE;
  * and 5, which are otherwise the ones before them, the small change comes out in full rings.
  */
 const compoundInterest = (a: Arena, level: number): Pattern => {
-  const change = inTurn({ look: 'coin', tint: finance.second } as const, { look: 'slip', tint: finance.third } as const);
+  const change = inTurn({ look: 'coin', tint: finance.second } as const, { look: 'note', tint: finance.third } as const);
   /** At you, but always mostly down, so that no debt rolls about near the top for long. */
   const roll = (e: Spot) => Math.max(DOWN - 0.35, Math.min(DOWN + 0.35, angleTo(a, e)));
   const fullRing = level === 3 || level >= 5;
@@ -323,7 +323,7 @@ const GIANT = 40;
  * boss fires fans of red at you too, and the twist at levels 3 and 5 is that they are giant.
  */
 const clawbackProvision = (a: Arena, level: number): Pattern => {
-  const money = [{ look: 'coin', tint: finance.second }, { look: 'slip', tint: finance.third }, { look: 'square' }] as const;
+  const money = [{ look: 'coin', tint: finance.second }, { look: 'note', tint: finance.third }, { look: 'square' }] as const;
   const collect: Pattern = function* (e) {
     const from = a.rng.range(0, TAU);
     const turn = a.rng.next() < 0.5 ? -1 : 1;
