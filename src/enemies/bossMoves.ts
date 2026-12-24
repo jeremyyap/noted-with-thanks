@@ -691,8 +691,8 @@ const greenwashing = (a: Arena, level: number): Pattern =>
 const SWELL_REACH = 540;
 const SWELL_TICKS = 900 * ENEMY_PACE;
 
-/** How often each of the three rings comes, one after another: with one, two or three of each out at a time (ticks). */
-const SWELL_EVERY = [900, 450, 450, 300, 300] as const;
+/** How often the boss sends out its ring; one from the left or the right comes in between, each half as often (ticks). */
+const SWELL_EVERY = [450, 225, 225, 150, 150] as const;
 
 /** How far to either side of the middle the boss goes (px), and how long it stops there for: its ring sets off halfway through (ticks). */
 const SWELL_ASIDE = 110;
@@ -711,24 +711,23 @@ const sideToSide = (_: Arena, level = 1): Path => (_t, e) => {
   return [from + ((to - from) * (1 - Math.cos(k * Math.PI))) / 2, 130];
 };
 
-/** Rings that swell and shrink back, in turn: from the boss, at one side and then the other, and from the left and right edges. */
+/** Rings that swell and shrink back, in turn: from the boss, at one side and then the other, and from either edge in between. */
 const carbonCycle = (a: Arena, level: number): Pattern =>
   dressed(a, function* (e) {
-    const third = byLevel(level, ...SWELL_EVERY) / 3;
+    const every = byLevel(level, ...SWELL_EVERY);
+    const half = Math.floor(every / 2);
     let to = a.rng.next() < 0.5 ? W / 2 - SWELL_ASIDE : W / 2 + SWELL_ASIDE;
     e.sent = { from: e.x, to, at: e.t };
     // Once it has come in from the top, too.
     yield SWELL_START + SWELL_STOP / 2;
-    for (;;) {
+    for (let x = 0; ; x = W - x) {
       tideRing(a, e, SWELL_REACH, SWELL_TICKS);
       yield SWELL_STOP / 2;
       to = W - to;
       e.sent = { from: e.x, to, at: e.t };
-      yield third - SWELL_STOP / 2;
-      for (const x of [0, W]) {
-        tideRing(a, { x, y: H * 0.35 }, SWELL_REACH, SWELL_TICKS);
-        yield third;
-      }
+      yield half - SWELL_STOP / 2;
+      tideRing(a, { x, y: H * 0.35 }, SWELL_REACH, SWELL_TICKS);
+      yield every - half;
     }
   }, (b) => {
     // The boss's rings are leaves; water comes from the left, and suns from the right.
