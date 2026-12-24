@@ -232,7 +232,7 @@ describe('Carbon Footprint', () => {
 });
 
 describe('Reduce, Reuse, Recycle', () => {
-  it.each([1, 2])('level %i: splits, flies on (from level 2, at a spot near you), and becomes a laser from the edge of the screen to the boss', (level) => {
+  it.each([1, 2])('level %i: splits, flies at a spot near you, and becomes a laser from the edge of the screen to the boss', (level) => {
     const { a } = arena();
     const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'reduce, reuse, recycle')!], 'plain', level);
     const { main, second, third } = SCHEMES.sustainability;
@@ -272,7 +272,7 @@ describe('Reduce, Reuse, Recycle', () => {
     }
     expect(seen).toEqual([second, main, third]);
     // All of them, those that burst out past the edge too.
-    expect(aimed).toBe(level === 1 ? 0 : 4);
+    expect(aimed).toBe(level === 1 ? 3 : 4);
     expect(back).toBe(level === 1 ? 3 : 4);
     expect(a.pool.count).toBe(0);
   });

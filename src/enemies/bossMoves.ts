@@ -494,8 +494,7 @@ const thrown = (far: number, ticks: number) => (far * WASTE_BRAKE) / (1 - Math.e
  * Reduce: big drops of water are thrown out one by one, any way, stop, and split into rings of smaller
  * bullets. Reuse: those stop as well, turn into leaves, and each flies in a straight line at a spot
  * near where you are just then. Recycle: at the edge of the screen it becomes a laser back to the
- * boss. At level 1 they are leaves at once, and fly straight on out. Harder: more of them, in more
- * pieces. The twist at levels 3 and 5: the boss uses what it gets back once more, and fires three
+ * boss. Harder: more of them, in more pieces. The twist at levels 3 and 5: the boss uses what it gets back once more, and fires three
  * lasers at you.
  */
 const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
@@ -520,7 +519,7 @@ const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
       radius: 20,
       tint: sustainability.second,
       look: 'drop',
-      emit: { shape: 'forward', count: pieces, spread: (TAU * (pieces - 1)) / pieces, every: REDUCE_TICKS, times: 1, popAfter: true, child: level === 1 ? leaf : piece },
+      emit: { shape: 'forward', count: pieces, spread: (TAU * (pieces - 1)) / pieces, every: REDUCE_TICKS, times: 1, popAfter: true, child: piece },
     }),
     // Not before the boss is in its place, as the lasers go there.
   )(a, byLevel(level, 57, 50, 50, 32, 32), 130);
