@@ -37,7 +37,8 @@ import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ri
  *
  * A move has five levels: an easy pattern, a medium one, the medium one with a small twist, a
  * hard one, and the hard one with a small twist. Only Finance's, and Sustainability's Carbon
- * Footprint, Biophilic Design and Greenwashing, have them so far: the others play the same at every level.
+ * Footprint, Biophilic Design, Greenwashing and Circularity, have them so far: the others play the
+ * same at every level.
  */
 
 type Pattern = (e: Enemy) => ScriptGen;
@@ -718,7 +719,7 @@ const sideToSide = (_: Arena, level = 1): Path => (_t, e) => {
 };
 
 /** Rings that swell and shrink back, in turn: from the boss, at one side and then the other, and from either edge in between. */
-const carbonCycle = (a: Arena, level: number): Pattern =>
+const circularity = (a: Arena, level: number): Pattern =>
   dressed(a, function* (e) {
     const every = byLevel(level, ...SWELL_EVERY);
     const half = Math.floor(every / 2);
@@ -1109,7 +1110,7 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
     ['carbon footprint', carbonFootprint, smallCircle],
     ['biophilic design', biophilicDesign, centred],
     ['greenwashing', greenwashing, stillAtTop],
-    ['carbon cycle', carbonCycle, sideToSide],
+    ['circularity', circularity, sideToSide],
   ]),
   legal: pool('legal', [['fine print', finePrint], ['cross-examination', crossExamination], ['closing argument', closingArgument]]),
   hr: pool('hr', [['wellness walk', wellnessWalk], ['bonding session', bondingSession], ['mood swings', moodSwings]]),

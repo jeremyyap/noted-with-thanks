@@ -70,7 +70,7 @@ describe('boss moves', () => {
     expect(orders.size).toBeGreaterThan(2);
   });
 
-  const LEVELLED = (id: LevelId, name: string) => id === 'finance' || ['carbon footprint', 'biophilic design', 'greenwashing', 'carbon cycle'].includes(name);
+  const LEVELLED = (id: LevelId, name: string) => id === 'finance' || ['carbon footprint', 'biophilic design', 'greenwashing', 'circularity'].includes(name);
   const moves = LEVELS.flatMap((id) => BOSS_MOVES[id].flatMap((m) => (LEVELLED(id, m.name) ? [1, 2, 3, 4, 5] : [1]).map((level) => ({ id, m, level, name: `${m.name}, level ${level}` }))));
   it.each(moves)("$name: keeps firing, in all of its boss's colours and no others, and never on top of you", ({ id, m, level }) => {
     const { a, log } = arena();
@@ -355,10 +355,10 @@ describe('Greenwashing, levels 4 and 5', () => {
   });
 });
 
-describe('Carbon Cycle', () => {
+describe('Circularity', () => {
   it.each([[1, 7.5], [2, 3.75], [4, 2.5]])('level %i: the boss stops at one side and then the other to send out its leaves, every %f seconds', (level, seconds) => {
     const { a } = arena();
-    const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'carbon cycle')!], 'plain', level);
+    const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'circularity')!], 'plain', level);
     const from: number[] = [];
     const at: number[] = [];
     for (let t = 0; t < 4000; t++) {
@@ -382,7 +382,7 @@ describe('Carbon Cycle', () => {
 
   it.each([[1, 0], [2, 0], [3, 1], [4, 0], [5, 1]])('level %i: %i extra large with each ring of leaves, which comes at you and leaves the screen', (level, large) => {
     const { a } = arena();
-    const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'carbon cycle')!], 'plain', level);
+    const e = spawnBoss(a, 'sustainability', ['finance'], 1, [BOSS_MOVES.sustainability.find((m) => m.name === 'circularity')!], 'plain', level);
     [a.player.x, a.player.y] = [150, 480];
     let rings = 0;
     for (let t = 0; t < 1500; t++) {
