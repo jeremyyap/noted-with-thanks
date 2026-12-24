@@ -479,16 +479,17 @@ const carbonFootprint = (a: Arena, level: number): Pattern => {
   );
 };
 
-/** The share of its speed that waste loses each tick, and how long until it is a sorted heap, and then the pieces of that fly (ticks). */
-const WASTE_BRAKE = 0.03;
+/** How long a drop flies before it bursts, and then its pieces before they turn into leaves (ticks), and the share of its speed each loses in one. */
 const REDUCE_TICKS = 85;
-const REUSE_TICKS = 60;
+const REDUCE_BRAKE = 0.03;
+const REUSE_TICKS = 93;
+const REUSE_BRAKE = 0.0194;
 /** Where lasers to and from the boss end: at its shield plus their own width (px from its middle). */
 const BOSS_EDGE = 54;
 /** How far from you they may aim (px). */
 const REUSE_NEAR = 80;
 /** The speed with which it goes this far (px) in so long. */
-const thrown = (far: number, ticks: number) => (far * WASTE_BRAKE) / (1 - Math.exp(-WASTE_BRAKE * ticks));
+const thrown = (far: number, ticks: number, brake: number) => (far * brake) / (1 - Math.exp(-brake * ticks));
 
 /**
  * Reduce: big drops of water are thrown out one by one, stop, and split into rings of smaller
@@ -503,11 +504,11 @@ const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
     const [ang, far] = [a.rng.range(0, TAU), REUSE_NEAR * Math.sqrt(a.rng.next())];
     return { x: Math.cos(ang) * far, y: Math.sin(ang) * far };
   };
-  const slowing = { motion: 'brake', accel: WASTE_BRAKE } as const;
   const leaf: ChildStyle = { speed: byLevel(level, 2.6, 2.6, 2.6, 2.86, 2.86), radius: 9, tint: sustainability.main, look: 'leaf', beam: { tint: sustainability.third, short: BOSS_EDGE } };
   const piece: ChildStyle = {
-    ...slowing,
-    speed: thrown(180, REUSE_TICKS),
+    motion: 'brake',
+    accel: REUSE_BRAKE,
+    speed: thrown(180, REUSE_TICKS, REUSE_BRAKE),
     radius: 9,
     tint: sustainability.main,
     look: 'plain',
@@ -515,8 +516,9 @@ const reduceReuseRecycle = (a: Arena, level: number): Pattern => {
   };
   const pieces = byLevel(level, 3, 3, 3, 4, 4);
   const throwOut = repeat((_, e) =>
-    void fire(a, e.x, e.y, level === 1 ? DOWN + a.rng.range(-1, 1) : a.rng.range(0, TAU), thrown(byLevel(level, 170, 136, 136, 136, 136), REDUCE_TICKS), {
-      ...slowing,
+    void fire(a, e.x, e.y, level === 1 ? DOWN + a.rng.range(-1, 1) : a.rng.range(0, TAU), thrown(byLevel(level, 170, 136, 136, 136, 136), REDUCE_TICKS, REDUCE_BRAKE), {
+      motion: 'brake',
+      accel: REDUCE_BRAKE,
       radius: 20,
       tint: sustainability.second,
       look: 'drop',
