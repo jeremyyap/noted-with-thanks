@@ -1057,13 +1057,14 @@ const hostileTakeover = (a: Arena): Pattern =>
     repeat((_, e) => ring(a, e, 14, 1.4, a.rng.range(0, TAU), { radius: BIG, look: 'coin', tint: legal.second }))(a, 95, 60),
   );
 
-/** How near you can get to a pill (px), how long it then takes to burst, and how long after it sets off it does so anyway (ticks). */
+/** How near you can get to a pill (px), and how long it then takes to burst (ticks). */
 const PILL_NEAR = 90;
 const PILL_FUSE = 42;
-const PILL_LASTS = 260;
 /** Pills in a ring, and the ticks from one ring to the next. */
 const PILLS = 6;
-const PILL_EVERY = 330;
+const PILL_EVERY = 420;
+/** How fast those left over go back out as the next ring sets off. */
+const PILL_LEAVES = 2;
 /** They stop this far from where you were, or at the edge of the screen if that is nearer, but none stops nearer than PILL_ROOM (px). */
 const PILL_RING = 155;
 const PILL_ROOM = 115;
@@ -1078,32 +1079,39 @@ function toEdge(x: number, y: number, angle: number, margin: number): number {
   return Math.min(reach(x, Math.cos(angle), W), reach(y, Math.sin(angle), H));
 }
 
-/** A ring of round pills comes in from off the screen on every side, stops short of you and stays. Go near one and it turns red, and a moment later it bursts into a ring of blue; those you leave alone go the same way in the end. The boss also fires at you. */
+/** A ring of round pills comes in from off the screen on every side, stops short of you and stays. Go near one and it turns red, and a moment later it bursts into a ring of blue; those you leave alone go back out as the next ring comes. The boss fires at you all the while, so that you can't just stay in the middle. */
 const poisonPill = (a: Arena): Pattern =>
   together(
     function* (e) {
-      let pills: { pill: ReturnType<typeof keep>; age: number; bursts: number }[] = [];
+      let pills: { pill: ReturnType<typeof keep>; out: number; age: number; bursts: number }[] = [];
       yield 50;
       for (let t = 0, due = 0; ; t += e.pace) {
         if (t >= due) {
           due += PILL_EVERY;
           const { x, y } = a.player;
           const turn = a.rng.range(0, TAU);
+          for (const p of pills) {
+            if (p.bursts < Infinity || !p.pill.there()) continue;
+            p.pill.b.motion = 'straight';
+            p.pill.b.vx = Math.cos(p.out) * PILL_LEAVES * ENEMY_PACE;
+            p.pill.b.vy = Math.sin(p.out) * PILL_LEAVES * ENEMY_PACE;
+          }
           for (let i = 0; i < PILLS; i++) {
             const angle = turn + (i / PILLS) * TAU;
             const stop = Math.min(PILL_RING, toEdge(x, y, angle, -PILL_RADIUS));
             if (stop < PILL_ROOM) continue;
             const from = toEdge(x, y, angle, PILL_RADIUS + 10);
             const b = fire(a, x + Math.cos(angle) * from, y + Math.sin(angle) * from, angle + Math.PI, thrown(from - stop, PILL_TICKS, PILL_BRAKE), { motion: 'brake', accel: PILL_BRAKE, radius: PILL_RADIUS, look: 'pill' });
-            pills.push({ pill: keep(b), age: 0, bursts: Infinity });
+            pills.push({ pill: keep(b), out: angle, age: 0, bursts: Infinity });
           }
         }
         pills = pills.filter((p) => {
           if (!p.pill.there()) return false;
           const { b } = p.pill;
           p.age += e.pace;
-          if (p.age > PILL_TICKS / ENEMY_PACE) b.vx = b.vy = 0;
-          if (p.bursts === Infinity && ((p.age > PILL_TICKS && distance(b, a.player) < PILL_NEAR) || p.age > PILL_LASTS)) {
+          if (b.motion === 'brake' && p.age > PILL_TICKS / ENEMY_PACE) b.vx = b.vy = 0;
+          if (p.bursts === Infinity && p.age > PILL_TICKS && distance(b, a.player) < PILL_NEAR) {
+            b.vx = b.vy = 0;
             p.bursts = p.age + PILL_FUSE;
             b.tint = legal.third;
             b.grow = 0.012;
@@ -1117,7 +1125,7 @@ const poisonPill = (a: Arena): Pattern =>
         yield 1;
       }
     },
-    repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.6, 2, { radius: PART, look: 'plain', tint: legal.second }))(a, 95, 130),
+    repeat((_, e) => fan(a, e, angleTo(a, e), 5, 1, 2, { radius: PART, look: 'plain', tint: legal.second }))(a, 95, 100),
   );
 
 // ------------------------------------------------------------------ HR: waves
