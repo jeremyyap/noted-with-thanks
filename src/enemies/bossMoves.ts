@@ -1064,7 +1064,7 @@ const PILL_LASTS = 620;
 /** How long they take to get to their places (ticks). */
 const PILL_TICKS = 110;
 
-/** The boss throws out capsules, which hang about. Come near one and it turns red, and a moment later it bursts into a ring of blue; those you leave alone go the same way in the end. It also fires at you, so that you can't just stay between them. */
+/** The boss throws out round pills, which hang about. Come near one and it turns red, and a moment later it bursts into a ring of blue; those you leave alone go the same way in the end. It also fires at you, so that you can't just stay between them. */
 const poisonPill = (a: Arena): Pattern =>
   together(
     function* (e) {
