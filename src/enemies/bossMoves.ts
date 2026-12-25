@@ -19,7 +19,6 @@ import {
   SMALL,
   sparkingLasers,
   RING_CLEARANCE,
-  screenEdge,
   tideRing,
 } from './squadPatterns';
 import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ring, type ShotStyle, type Spot } from './patterns';
@@ -817,58 +816,6 @@ const closingArgument = (a: Arena): Pattern => {
   }, (b) => sparks(b, again ? legal.second : legal.third));
 };
 
-/** How many rulings there are in a case, and how long after each one the next is read out (ticks). */
-const RULINGS = 5;
-const RULING_EVERY = 28;
-/** How long an old ruling shows before it is lit, and how long they all stay lit (ticks). A new one shows for as long as any laser. */
-const OLD_WARNING = 26;
-const RULING_LIT = 40;
-
-/**
- * Each case adds to the ones before: a laser fires, then the same one and another, then those two and
- * a third, and so on, always where they were and in the same order, until the next case. A new one is
- * red, through where you are, with the usual warning. The old ones are yellow and come with hardly any,
- * but seals at the edge of the screen mark both ends of each. The boss sends rings of blue ink too.
- */
-const precedent = (a: Arena): Pattern =>
-  together(
-    function* () {
-      yield 70;
-      for (;;) {
-        const rulings: { x: number; y: number; ang: number }[] = [];
-        const seals: { b: Bullet; x: number }[] = [];
-        const turn = a.rng.range(0, Math.PI);
-        for (let n = 1; n <= RULINGS; n++) {
-          for (const { x, y, ang } of rulings) {
-            fireLaser(a.pool, x, y, ang, legal.main, OLD_WARNING, RULING_LIT);
-            yield RULING_EVERY;
-          }
-          // Each crosses the others at a wide angle.
-          const ang = turn + n * 2.4 + a.rng.range(-0.2, 0.2);
-          const [x, y] = screenEdge(a.player.x, a.player.y, ang + Math.PI);
-          const end = screenEdge(a.player.x, a.player.y, ang);
-          fireLaser(a.pool, x, y, ang, legal.third, LAWYER_WARNING, RULING_LIT);
-          yield LAWYER_WARNING;
-          rulings.push({ x, y, ang });
-          if (n < RULINGS) {
-            for (const [sx, sy] of [[x, y], end]) {
-              const b = fire(a, sx, sy, DOWN, 1e-4, { radius: 11, look: 'diamond', tint: legal.main });
-              if (!b) continue;
-              // They only mark the place, and never hurt you.
-              b.arming = Infinity;
-              seals.push({ b, x: b.x });
-            }
-          }
-          yield RULING_LIT + 30;
-        }
-        // One that has gone may be some other bullet by now.
-        for (const { b, x } of seals) if (b.alive && b.arming === Infinity && b.x === x) a.pool.release(b);
-        yield 50;
-      }
-    },
-    repeat((_, e) => ring(a, e, 16, 1.5, a.rng.range(0, TAU), { radius: BIG, look: 'drop', tint: legal.second }))(a, 100, 60),
-  );
-
 /** How far folders fly before they open (px), how long that takes, and how long red pages take to open too (ticks). */
 const FOLDER_REACH = 260;
 const FOLDER_TICKS = 100;
@@ -890,111 +837,227 @@ const documentDiscovery = (a: Arena): Pattern => {
   )(a, 70, 50);
 };
 
-/** Half the height of a bar (px), how long it shows before it comes, how long it takes to cross the page, and how long it then stays (ticks). */
-const BAR_HALF = 46;
-const BAR_WARNING = 75;
-const BAR_TICKS = 36;
-const BAR_STAYS = 14;
-const BAR_EVERY = 210;
+/** Marks a bullet that its pattern goes on moving, and tells whether it is still that one: once it is gone, its slot may be some other bullet's. */
+const keep = (b: Bullet | null) => {
+  // Only sine and tide bullets use it themselves.
+  const id = b ? (b.phase = ++kept) : 0;
+  return { b: b!, there: () => !!b?.alive && b.phase === id };
+};
+let kept = 0;
 
-/** A page full of small print comes down, and wide bars black out one strip of it after another, about where you are. Nothing is left behind them but room. */
-const redaction = (a: Arena): Pattern =>
+/** Half the width of a hole of the grid (px), how wide its gaps are, and how often an edge has one that needn't. */
+const HOLE = 112;
+const LOOPHOLE = 62;
+const SPARE_LOOPHOLES = 0.35;
+/** How fast the grid comes down, at first and later on, and how long it takes to slow down (px, ticks). */
+const GRID_RUSH = 3;
+const GRID_DRIFT = 0.55;
+const GRID_SLOWS = 330;
+
+/**
+ * A grid of diagonal lasers comes down over the whole screen, slowly once it is there. Its holes are
+ * diamonds, and there is always a gap in one of the two edges over you, so you have to keep going up
+ * through them, or it takes you off the bottom. The boss fires into it: rings of blue, and red at you.
+ */
+const loopholes = (a: Arena): Pattern =>
   together(
-    function* () {
-      const words = inTurn(legal.second, legal.second, legal.second, legal.main);
-      yield 20;
-      for (;;) {
-        for (let x = a.rng.range(-60, 0); x < W; x += a.rng.range(58, 80)) {
-          const tint = words();
-          for (let n = a.rng.int(3, 6); n > 0; n--, x += LETTER) if (x > 0 && x < W) fire(a, x, -10, DOWN, 1.1, { radius: SMALL, look: 'square', tint });
-        }
-        yield 75;
-      }
-    },
     function* (e) {
-      yield 480;
-      for (;;) {
-        const y = Math.max(230, Math.min(H - BAR_HALF, a.player.y + a.rng.range(-20, 20)));
-        const left = a.rng.next() < 0.5;
-        const patch = movingLaser(a.pool, legal.third, false);
-        if (patch) {
-          patch.radius = BAR_HALF;
-          patch.life = Math.round(BAR_WARNING / e.pace) + 1;
-          placeLaser(patch, 0, y, W, y);
-        }
-        yield BAR_WARNING;
-        const bar = movingLaser(a.pool, legal.third, true);
-        if (bar) {
-          bar.radius = BAR_HALF;
-          const from = left ? -BAR_HALF : W + BAR_HALF;
-          // A bomb or a wipe can take it away, and then its slot may be some other bullet's.
-          let length = 1;
-          for (let t = 0; t < BAR_TICKS + BAR_STAYS && (t === 0 || (bar.alive && bar.length === length)); t += e.pace) {
-            const far = 1 + (W + BAR_HALF) * Math.min(1, t / BAR_TICKS);
-            const to = left ? from + far : from - far;
-            placeLaser(bar, from, y, to, y);
-            length = bar.length;
-            a.pool.clear((b) => b.faction === 'enemy' && b.length === 0 && Math.abs(b.y - y) < BAR_HALF + b.radius && (left ? b.x < to + b.radius : b.x > to - b.radius));
-            yield 1;
+      yield 40;
+      let lines: { line: ReturnType<typeof keep> | null; x1: number; y1: number; x2: number; y2: number }[] = [];
+      /** How far the grid has come down, and the rows there are so far. */
+      let down = 0;
+      let rows = 0;
+      for (let t = 0; ; t += e.pace) {
+        for (; rows * HOLE < down; rows++) {
+          const top = -HOLE - 20 - rows * HOLE;
+          for (let x = rows % 2 ? 0 : HOLE; x <= W; x += 2 * HOLE) {
+            // On the screen, for those at the sides.
+            const open = x - HOLE < -1 ? 1 : x + HOLE > W + 1 ? -1 : a.rng.next() < 0.5 ? -1 : 1;
+            for (const side of [-1, 1]) {
+              const [ex, ey] = [x + side * HOLE, top + HOLE];
+              const parts = side === open || a.rng.next() < SPARE_LOOPHOLES ? [[0, 0.5 - LOOPHOLE / HOLE / Math.SQRT2 / 2], [0.5 + LOOPHOLE / HOLE / Math.SQRT2 / 2, 1]] : [[0, 1]];
+              for (const [from, to] of parts) {
+                lines.push({ line: null, x1: x + (ex - x) * from, y1: top + (ey - top) * from, x2: x + (ex - x) * to, y2: top + (ey - top) * to });
+              }
+            }
           }
-          if (bar.alive && bar.length === length) bar.life = LASER_FADE;
         }
-        yield BAR_EVERY - BAR_WARNING - BAR_TICKS - BAR_STAYS;
+        lines = lines.filter((l) => {
+          const { x1, y1, x2, y2 } = l;
+          // Not until it is about to come onto the screen, or it would be taken for one that has left.
+          if (y2 + down < -15) return true;
+          const line = (l.line ??= keep(movingLaser(a.pool, legal.main, true)));
+          if (!line.there()) return false;
+          if (y1 + down > H + 20) {
+            a.pool.release(line.b);
+            return false;
+          }
+          placeLaser(line.b, x1, y1 + down, x2, y2 + down);
+          return true;
+        });
+        yield 1;
+        const left = Math.max(0, 1 - t / GRID_SLOWS);
+        down += (GRID_DRIFT + (GRID_RUSH - GRID_DRIFT) * left) * e.pace;
       }
     },
+    repeat((_, e) => ring(a, e, 12, 1.4, a.rng.range(0, TAU), { radius: BIG, look: 'plain', tint: legal.second }))(a, 130, 200),
+    repeat((_, e) => fan(a, e, angleTo(a, e), 1, 0, 2.2, { radius: PART, look: 'diamond', tint: legal.third }))(a, 100, 260),
   );
 
-/** Six minutes on the clock: how far its hand goes at once, how often, and how long that takes (ticks). */
-const UNIT = TAU / 10;
-const UNIT_EVERY = 90;
-const UNIT_TICKS = 24;
-/** How long the hands are (px): the minute hand reaches every corner, and you can get round the hour hand's tip. */
-const MINUTE_HAND = 620;
-const HOUR_HAND = 165;
-const HAND_WARNING = 90;
+/** How long the laser between two that are jointly liable is (px), how long it takes to get there from the boss's middle (ticks), and how fast it turns (radians a tick). */
+const JOINT = 150;
+const JOINT_OPENS = 60;
+const JOINT_TURN = 0.028;
 
-/** The boss stays put, high enough to leave more room under it than over it. */
-const clockFace = (): Path => () => [W / 2, H * 0.42];
-
-/** You are charged for every six minutes: the boss is a clock, and its hands are lasers. The minute hand jumps on to where a thin line shows, with a ring of blue each time, and you have to stay ahead of it. */
-const billableHours = (a: Arena): Pattern =>
+/** Two parties, one blue and one red, answer for the same debt: they fly together, spinning, with a laser between them. */
+const jointLiability = (a: Arena): Pattern =>
   function* (e) {
-    yield 110;
-    /** A hand from the boss's edge, at this angle: it is a thin line for a while whenever it is new. */
-    const hand = (tint: number, long: number, lit: boolean) => {
-      let b: Bullet | null = null;
-      let length = 0;
-      return (ang: number, chimes: boolean) => {
-        // A bomb takes it away until the clock next moves on, and its slot may be some other bullet's by now.
-        if (!b?.alive || b.length !== length) {
-          b = chimes ? movingLaser(a.pool, tint, false) : null;
-          if (b && lit) b.arming = Math.round(HAND_WARNING / a.pool.laserPace);
-        }
-        if (!b) return;
-        const [c, s] = [Math.cos(ang), Math.sin(ang)];
-        placeLaser(b, e.x + c * BOSS_EDGE, e.y + s * BOSS_EDGE, e.x + c * long, e.y + s * long);
-        length = b.length;
-      };
-    };
-    const next = hand(legal.main, MINUTE_HAND, false);
-    const minute = hand(legal.main, MINUTE_HAND, true);
-    const hour = hand(legal.third, HOUR_HAND, true);
-    // It starts on the far side of the boss from you.
-    const from = angleTo(a, e) + Math.PI;
-    for (let t = 0, rung = -1; ; t += e.pace) {
-      const units = Math.floor(t / UNIT_EVERY);
-      const into = t - units * UNIT_EVERY - (UNIT_EVERY - UNIT_TICKS);
-      const chimes = units > rung;
-      rung = units;
-      minute(from + (units + ease(Math.max(0, into) / UNIT_TICKS)) * UNIT, chimes);
-      next(from + (units + 1) * UNIT, chimes);
-      hour(from - Math.PI / 2 + (t / UNIT_EVERY) * (UNIT / 12), chimes);
-      if (chimes) {
-        ring(a, e, 16, 1.7, a.rng.range(0, TAU), { radius: BIG, look: 'plain', tint: legal.second });
+    let pairs: { ends: ReturnType<typeof keep>[]; line: ReturnType<typeof keep>; x: number; y: number; ang: number; turned: number; turn: number; age: number }[] = [];
+    const way = inTurn(1, -1);
+    const aside = inTurn(0, -0.55, 0.55, 0, 0.3, -0.3);
+    yield 60;
+    for (let t = 0, due = 0; ; t += e.pace) {
+      if (t >= due) {
+        due += 62;
+        const ang = angleTo(a, e) + aside() + a.rng.range(-0.1, 0.1);
+        const line = movingLaser(a.pool, legal.main, false);
+        // A thin line until it is as long as it gets.
+        if (line) line.arming = Math.round(JOINT_OPENS / a.pool.enemyPace);
+        const ends = [legal.second, legal.third].map((tint) => keep(fire(a, e.x, e.y, ang, 1e-4, { radius: 12, look: 'plain', tint })));
+        pairs.push({ ends, line: keep(line), x: e.x, y: e.y, ang, turned: ang + Math.PI / 2, turn: way() * JOINT_TURN, age: 0 });
       }
+      const pace = a.pool.enemyPace;
+      pairs = pairs.filter((p) => {
+        const all = [...p.ends, p.line];
+        const gone = p.x < -JOINT || p.x > W + JOINT || p.y < -JOINT || p.y > H + JOINT;
+        // If one of them is gone, the others go too.
+        if (gone || all.some((k) => !k.there())) {
+          for (const k of all) if (k.there()) a.pool.release(k.b);
+          return false;
+        }
+        p.age += pace;
+        p.x += Math.cos(p.ang) * 1.6 * pace;
+        p.y += Math.sin(p.ang) * 1.6 * pace;
+        p.turned += p.turn * pace;
+        const half = (JOINT / 2) * ease(Math.min(1, p.age / JOINT_OPENS));
+        const [dx, dy] = [Math.cos(p.turned) * half, Math.sin(p.turned) * half];
+        [p.ends[0].b.x, p.ends[0].b.y, p.ends[1].b.x, p.ends[1].b.y] = [p.x + dx, p.y + dy, p.x - dx, p.y - dy];
+        placeLaser(p.line.b, p.x + dx, p.y + dy, p.x - dx, p.y - dy);
+        return true;
+      });
       yield 1;
     }
   };
+
+/** The company is in this many strips, with a wall between each two, and a gap this high in each (px). */
+const STRIPS = 5;
+const STRIP = W / STRIPS;
+const WALL_GAP = 96;
+/** How long the walls show first, how long a strip shows before it is taken over, how long it then stays so (until the next one is too, so that there is no way back), and how often one is (ticks). */
+const WALL_WARNING = 90;
+const STRIP_WARNING = 95;
+const STRIP_TAKEN = 110;
+const STRIP_EVERY = 100;
+
+/**
+ * Walls of lasers cut the screen into strips, with one gap in each. Then the takeover comes, strip
+ * after strip, from the side that you are on, and you have to get through the gaps to the far side
+ * before it does. Then the walls come down, and it starts again. The boss sends rings of blue all the while.
+ */
+const hostileTakeover = (a: Arena): Pattern =>
+  together(
+    function* () {
+      yield 60;
+      for (;;) {
+        const walls: ReturnType<typeof keep>[] = [];
+        // Each gap a little higher or lower than the last.
+        let gap = a.rng.range(330, 540);
+        const fromLeft = a.player.x < W / 2;
+        const side = (n: number) => (fromLeft ? n * STRIP : W - n * STRIP);
+        for (let n = 1; n < STRIPS; n++) {
+          const step = a.rng.range(70, 150);
+          gap += (gap + step > 575 || (gap - step >= 300 && a.rng.next() < 0.5) ? -1 : 1) * step;
+          for (const [from, to] of [[-20, gap - WALL_GAP / 2], [gap + WALL_GAP / 2, H + 20]]) {
+            const b = movingLaser(a.pool, legal.main, false);
+            if (!b) continue;
+            placeLaser(b, side(n), from, side(n), to);
+            b.arming = Math.round(WALL_WARNING / a.pool.laserPace);
+            walls.push(keep(b));
+          }
+          yield 12;
+        }
+        yield 20;
+        for (let n = 0; n < STRIPS - 1; n++) {
+          const x = side(n + 0.5);
+          const b = movingLaser(a.pool, legal.third, false);
+          if (b) {
+            b.radius = STRIP / 2 - LASER_RADIUS;
+            b.arming = Math.round(STRIP_WARNING / a.pool.laserPace);
+            b.life = b.arming + Math.round(STRIP_TAKEN / a.pool.laserPace) + LASER_FADE;
+            placeLaser(b, x, -60, x, H + 60);
+          }
+          const patch = movingLaser(a.pool, legal.third, false);
+          if (patch) {
+            patch.radius = STRIP / 2 - LASER_RADIUS;
+            patch.life = Math.round(STRIP_WARNING / a.pool.laserPace);
+            placeLaser(patch, x, 0, x, H);
+          }
+          yield STRIP_EVERY;
+        }
+        yield STRIP_TAKEN;
+        for (const w of walls) if (w.there()) w.b.life = LASER_FADE;
+        yield 50;
+      }
+    },
+    repeat((_, e) => ring(a, e, 14, 1.4, a.rng.range(0, TAU), { radius: BIG, look: 'coin', tint: legal.second }))(a, 95, 60),
+  );
+
+/** How near you can get to a pill (px), how long it then takes to burst, and how long it stays if you don't (ticks). */
+const PILL_NEAR = 90;
+const PILL_FUSE = 42;
+const PILL_LASTS = 620;
+/** How long they take to get to their places (ticks). */
+const PILL_TICKS = 110;
+
+/** The boss throws out capsules, which hang about. Come near one and it turns red, and a moment later it bursts into a ring of blue; those you leave alone go the same way in the end. It also fires at you, so that you can't just stay between them. */
+const poisonPill = (a: Arena): Pattern =>
+  together(
+    function* (e) {
+      let pills: { pill: ReturnType<typeof keep>; age: number; bursts: number }[] = [];
+      yield 50;
+      for (let t = 0, due = 0; ; t += e.pace) {
+        if (t >= due) {
+          due += 48;
+          // Not where it would go off at once.
+          let to = { x: 0, y: 0 };
+          for (let i = 0, best = -1; i < 20 && best < PILL_NEAR + 40; i++) {
+            const p = { x: a.rng.range(25, W - 25), y: a.rng.range(240, H - 40) };
+            const clear = Math.min(distance(p, a.player), ...pills.map(({ pill }) => (pill.there() ? distance(p, pill.b) + 60 : Infinity)));
+            if (clear > best) [to, best] = [p, clear];
+          }
+          const b = fire(a, e.x, e.y, Math.atan2(to.y - e.y, to.x - e.x), thrown(distance(e, to), PILL_TICKS, DROP_BRAKE), { motion: 'brake', accel: DROP_BRAKE, radius: 15, look: 'pill' });
+          pills.push({ pill: keep(b), age: 0, bursts: Infinity });
+        }
+        pills = pills.filter((p) => {
+          if (!p.pill.there()) return false;
+          const { b } = p.pill;
+          p.age += e.pace;
+          if (p.bursts === Infinity && ((p.age > PILL_TICKS && distance(b, a.player) < PILL_NEAR) || p.age > PILL_LASTS)) {
+            p.bursts = p.age + PILL_FUSE;
+            b.tint = legal.third;
+            b.grow = 0.012;
+            b.maxRadius = 22;
+          }
+          if (p.age < p.bursts) return true;
+          ring(a, b, 10, 1.7, a.rng.range(0, TAU), { radius: PART, look: 'plain', tint: legal.second });
+          a.pool.release(b);
+          return false;
+        });
+        yield 1;
+      }
+    },
+    repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.6, 2, { radius: PART, look: 'plain', tint: legal.second }))(a, 95, 130),
+  );
 
 // ------------------------------------------------------------------ HR: waves
 
@@ -1296,10 +1359,11 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
     ['fine print', finePrint],
     ['cross-examination', crossExamination],
     ['closing argument', closingArgument],
-    ['precedent', precedent],
     ['document discovery', documentDiscovery],
-    ['redaction', redaction],
-    ['billable hours', billableHours, clockFace],
+    ['loopholes', loopholes],
+    ['joint liability', jointLiability],
+    ['hostile takeover', hostileTakeover, stillAtTop],
+    ['poison pill', poisonPill],
   ]),
   hr: pool('hr', [['wellness walk', wellnessWalk], ['bonding session', bondingSession], ['mood swings', moodSwings]]),
   comms: pool('comms', [

@@ -95,7 +95,7 @@ describe('boss moves', () => {
         }
         // Lasers show a warning line first, or are placed off the screen as they appear.
         if (b.length > 0 && b.arming === 0) expect(Math.min(b.x, W - b.x, b.y, H - b.y)).toBeLessThan(0);
-        else if (b.length > 0) expect(b.arming).toBeGreaterThan(m.name === 'biophilic design' ? 45 : m.name === 'precedent' && b.tint === SCHEMES.legal.main ? 25 : 55);
+        else if (b.length > 0) expect(b.arming).toBeGreaterThan(m.name === 'biophilic design' ? 45 : 55);
         // What appears on you is harmless at first.
         else if (b.arming > 0) expect(b.arming).toBeGreaterThan(55);
         else if (!shown.some((p) => p.x === b.x && p.y === b.y)) expect(Math.hypot(b.x - a.player.x, b.y - a.player.y)).toBeGreaterThan(70);

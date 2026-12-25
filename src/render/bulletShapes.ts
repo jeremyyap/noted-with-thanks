@@ -81,6 +81,8 @@ export const SHAPES: Record<Silhouette, Shape> = {
     })).flat(),
     mark: (m) => path(m, arc(0, 0, 0.72, 0, TAU, 20), 0.13),
   },
+  /** A capsule, with a band round its middle. */
+  pill: { outline: rounded(1.4, 0.78, 0.78), mark: (m) => path(m, [[0, -0.78], [0, 0.78]], 0.18), rolls: true },
 };
 
 /** Draws it in the mark's tint, over a dark copy `edge` times the size if given. */

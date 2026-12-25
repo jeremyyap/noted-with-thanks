@@ -108,14 +108,14 @@ export type ShotLook =
 export type RoundMark = 'pie' | 'screw' | 'recycle' | 'biscuit' | 'bubble' | 'target' | 'ball' | 'arrow' | 'coin';
 export type SquareMark = 'letter' | 'parcel' | 'dollar' | 'brick';
 /** Bosses' bullets that are neither round nor square (see bulletShapes.ts). Their hitbox is still a circle. */
-export type Silhouette = 'leaf' | 'drop' | 'heart' | 'star' | 'triangle' | 'slip' | 'note' | 'longNote' | 'diamond' | 'rocket' | 'sun';
+export type Silhouette = 'leaf' | 'drop' | 'heart' | 'star' | 'triangle' | 'slip' | 'note' | 'longNote' | 'diamond' | 'rocket' | 'sun' | 'pill';
 
 /** Looks drawn instead of the orb (the rest are drawn behind it). */
 export const ORB_LOOKS: ReadonlySet<ShotLook> = new Set<ShotLook>([
   'ring', 'rim', 'mine', 'spin', 'square', 'hexagon',
   'pie', 'screw', 'recycle', 'biscuit', 'bubble', 'target', 'ball', 'arrow', 'coin',
   'letter', 'parcel', 'dollar', 'brick',
-  'leaf', 'drop', 'heart', 'star', 'triangle', 'slip', 'note', 'longNote', 'diamond', 'rocket', 'sun',
+  'leaf', 'drop', 'heart', 'star', 'triangle', 'slip', 'note', 'longNote', 'diamond', 'rocket', 'sun', 'pill',
 ]);
 
 /** Mines smaller than this are drawn as plain orbs (studs would be invisible). */
