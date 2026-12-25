@@ -2,7 +2,7 @@ import type { Bullet } from '../bullets/bullet';
 import type { BulletPool } from '../bullets/pool';
 import { SHOTS } from '../bullets/shots';
 
-/** Draft: how many emails you can have saved at once. Saving the last one sends them all. */
+/** Draft: how many emails you can have saved at once. They wait until you let go. */
 export const MAX_DRAFTS = 18;
 
 /** An enemy a draft may be sent to. */

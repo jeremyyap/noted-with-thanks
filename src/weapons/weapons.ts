@@ -116,7 +116,7 @@ export const CHASER: WeaponDef = {
 export const SEND_COOLDOWN = 20;
 
 /**
- * Hold fire to save emails in the air around you. Let go, or save MAX_DRAFTS, and they are
+ * Hold fire to save up to MAX_DRAFTS emails in the air around you. Let go, and they are
  * all sent, each at the enemy nearest to it (the game calls sendDrafts).
  */
 export const DRAFT: WeaponDef = {
@@ -129,7 +129,6 @@ export const DRAFT: WeaponDef = {
   bullet: SHOTS.draft.spec,
   fire(ctx) {
     const n = savedDrafts(ctx.pool).length;
-    // The game sends a full batch before the next shot.
     if (n >= MAX_DRAFTS) return;
     const b = shoot(ctx, this, ctx.x, UP);
     if (!b) return;

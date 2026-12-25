@@ -851,13 +851,15 @@ export class Game implements Arena {
     if (p.fireTimer > 0) p.fireTimer--;
     // Fires while a key is held, or a weapon's touch button (or always, with a secret seed).
     p.firing = !!this.run?.secret?.nonstop || input.isDown('KeyZ', 'KeyJ', 'Space') || this.touchFire !== null;
-    // Draft: letting go, switching weapons, or having as many as you can save, sends them.
+    // Draft: letting go or switching weapons sends them. With the seed that never stops firing you can't let go, so a full batch does.
     const saved = savedDrafts(this.pool).length;
-    if (saved > 0 && (!p.firing || WEAPONS[p.weapon].id !== 'draft' || saved >= MAX_DRAFTS)) {
+    if (saved > 0 && (!p.firing || WEAPONS[p.weapon].id !== 'draft' || (saved >= MAX_DRAFTS && this.run?.secret?.nonstop))) {
       this.sendDrafts();
       p.fireTimer = SEND_COOLDOWN;
     }
-    if (p.firing && p.fireTimer === 0) {
+    // With as many saved as you can have, Draft waits for you to let go.
+    const full = WEAPONS[p.weapon].id === 'draft' && saved >= MAX_DRAFTS;
+    if (p.firing && p.fireTimer === 0 && !full) {
       const w = WEAPONS[p.weapon];
       w.fire({ x: p.x, y: p.y, focus: p.focus, pool: this.pool, power: this.firePower(w.id), size: shotSize(this.run), fired: p.fired++ });
       p.fireTimer = w.fireInterval;
