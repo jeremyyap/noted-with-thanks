@@ -847,6 +847,8 @@ let kept = 0;
 
 /** Half the width of a hole of the grid (px). */
 const HOLES = [144, 96, 96, 96, 96] as const;
+/** How much higher it is than with a hole in the middle at 3/8 of the screen's height (px). */
+const GRID_RAISED = [0, 50, 50, 50, 50] as const;
 /** How long the boss stays in the middle of a square, and how long it takes to get to the next (ticks). */
 const SQUARE_STAY = 240;
 const SQUARE_GLIDE = 70;
@@ -854,7 +856,7 @@ const SQUARE_GLIDE = 70;
 /** The boss stops in one square of the grid after another: the one in the middle, or one of the two above it, so that you have to cross the lasers to stay under it. */
 const squareToSquare = (a: Arena, level = 1): Path => {
   const hole = byLevel(level, ...HOLES);
-  const middle = H * 0.375;
+  const middle = H * 0.375 - byLevel(level, ...GRID_RAISED);
   // How many squares to the right of the middle one: -1, 0 or 1.
   const stops = [0];
   return (t) => {
@@ -887,6 +889,7 @@ const loopholes = (a: Arena, level: number): Pattern =>
     function* (e) {
       yield 30;
       const hole = byLevel(level, ...HOLES);
+      const first = hole + byLevel(level, ...GRID_RAISED);
       /** Lines from (x, y), across `far` px and down as much, or up if `down` is -1. The next laser sets off along it when it is due. */
       const lines: { x: number; y: number; way: number; down: number; far: number; due: number }[] = [];
       /** Sends one along, its front end this far on its way, and returns how much further back the next one's is. */
@@ -906,7 +909,7 @@ const loopholes = (a: Arena, level: number): Pattern =>
       for (const side of [1, -1]) {
         let down = a.rng.next() < 0.5 ? 1 : -1;
         // Half of them start at the top or the left, and the others at the top or the right.
-        for (let from = hole - 2 * hole * Math.floor((H + hole) / hole / 2); from < W; from += 2 * hole) {
+        for (let from = first - 2 * hole * Math.floor((H + first) / hole / 2); from < W; from += 2 * hole) {
           const [x, y] = from < 0 ? [-10, -from - 10] : [from - 10, -10];
           const far = Math.min(W + 10 - x, H + 10 - y);
           // Every other one goes the other way, from its far end.
