@@ -70,7 +70,7 @@ describe('boss moves', () => {
     expect(orders.size).toBeGreaterThan(2);
   });
 
-  const LEVELLED = (id: LevelId, name: string) => id === 'finance' || ['carbon footprint', 'biophilic design', 'greenwashing', 'circularity'].includes(name);
+  const LEVELLED = (id: LevelId, name: string) => id === 'finance' || ['carbon footprint', 'biophilic design', 'greenwashing', 'circularity', 'loopholes'].includes(name);
   const moves = LEVELS.flatMap((id) => BOSS_MOVES[id].flatMap((m) => (LEVELLED(id, m.name) ? [1, 2, 3, 4, 5] : [1]).map((level) => ({ id, m, level, name: `${m.name}, level ${level}` }))));
   it.each(moves)("$name: keeps firing, in all of its boss's colours and no others, and never on top of you", ({ id, m, level }) => {
     const { a, log } = arena();

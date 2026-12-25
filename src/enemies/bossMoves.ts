@@ -846,7 +846,7 @@ const keep = (b: Bullet | null) => {
 let kept = 0;
 
 /** Half the width of a hole of the grid (px). */
-const HOLE = 96;
+const HOLES = [144, 96, 96, 96, 96] as const;
 /** The lasers that fly along its lines: how long they are, how far apart (from and to), and how fast (px, ticks). */
 const GRID_LASER = [150, 230] as const;
 const LOOPHOLE = [90, 130] as const;
@@ -858,12 +858,14 @@ const GRID_WARNING = 90;
 /**
  * A grid of diagonals covers the screen. Lasers fly slowly along every one, one after another, down one and
  * up the next, so that you can only get from one hole of the grid to the next through the gaps between them.
- * The boss fires into it: rings of blue, and red at you, so that you can't stay in one.
+ * The boss fires into it: rings of blue, and red at you, so that you can't stay in one. The holes are
+ * bigger at level 1.
  */
-const loopholes = (a: Arena): Pattern =>
+const loopholes = (a: Arena, level: number): Pattern =>
   together(
     function* (e) {
       yield 30;
+      const hole = byLevel(level, ...HOLES);
       /** Lines from (x, y), across `far` px and down as much, or up if `down` is -1. The next laser sets off along it when it is due. */
       const lines: { x: number; y: number; way: number; down: number; far: number; due: number }[] = [];
       /** Sends one along, its front end this far on its way, and returns how much further back the next one's is. */
@@ -883,7 +885,7 @@ const loopholes = (a: Arena): Pattern =>
       for (const side of [1, -1]) {
         let down = a.rng.next() < 0.5 ? 1 : -1;
         // Half of them start at the top or the left, and the others at the top or the right.
-        for (let from = HOLE - 2 * HOLE * Math.ceil(H / HOLE / 2); from < W; from += 2 * HOLE) {
+        for (let from = hole - 2 * hole * Math.floor((H + hole) / hole / 2); from < W; from += 2 * hole) {
           const [x, y] = from < 0 ? [-10, -from - 10] : [from - 10, -10];
           const far = Math.min(W + 10 - x, H + 10 - y);
           // Every other one goes the other way, from its far end.
