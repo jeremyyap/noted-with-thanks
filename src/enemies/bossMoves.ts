@@ -816,6 +816,159 @@ const closingArgument = (a: Arena): Pattern => {
   }, (b) => sparks(b, again ? legal.second : legal.third));
 };
 
+/** How often your path is noted (ticks), how long each part shows as a thin line before it is lit, and how long it then stays lit. */
+const PATH_EVERY = 8;
+const PATH_WARNING = 90;
+const PATH_LIT = 210;
+
+/** What you did before is held against you: the way you have flown becomes a laser, a little behind you. The boss sends rings of blue ink and red pens at you. */
+const precedent = (a: Arena): Pattern =>
+  together(
+    function* () {
+      yield 50;
+      for (let from = { x: a.player.x, y: a.player.y }; ; ) {
+        yield PATH_EVERY;
+        const to = { x: a.player.x, y: a.player.y };
+        // Not across the screen, if you have just been put somewhere else.
+        const b = distance(from, to) < 80 && movingLaser(a.pool, legal.main, false);
+        if (b) {
+          placeLaser(b, from.x, from.y, to.x, to.y);
+          b.arming = Math.round(PATH_WARNING / a.pool.laserPace);
+          b.life = b.arming + Math.round(PATH_LIT / a.pool.laserPace) + LASER_FADE;
+        }
+        from = to;
+      }
+    },
+    repeat((_, e) => ring(a, e, 16, 1.5, a.rng.range(0, TAU), { radius: BIG, look: 'drop', tint: legal.second }))(a, 100, 60),
+    repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.5, 2.4, { radius: PART, look: 'rocket', tint: legal.third }))(a, 150, 110),
+  );
+
+/** How far folders fly before they open (px), how long that takes, and how long red pages take to open too (ticks). */
+const FOLDER_REACH = 260;
+const FOLDER_TICKS = 100;
+const PAGE_TICKS = 90;
+
+/** The other side buries you in paper: folders fly at you, stop, and open into five slow pages. The pages of every other folder, the red ones, open into five more each. */
+const documentDiscovery = (a: Arena): Pattern => {
+  const five = { shape: 'forward', count: 5, spread: (TAU * 4) / 5, times: 1, popAfter: true } as const;
+  const page = { radius: 11, look: 'slip' } as const;
+  const once: EmitterSpec = { ...five, every: FOLDER_TICKS, child: { ...page, speed: 1.2, tint: legal.second } };
+  const twice: EmitterSpec = {
+    ...five,
+    every: FOLDER_TICKS,
+    child: { ...page, speed: 1.2, tint: legal.third, emit: { ...five, every: PAGE_TICKS, child: { radius: SMALL, look: 'square', speed: 1, tint: legal.main } } },
+  };
+  const folder = inTurn({ tint: legal.main, emit: once }, { tint: legal.third, emit: twice });
+  return repeat((_, e) =>
+    void fire(a, e.x, e.y, angleTo(a, e) + a.rng.range(-0.45, 0.45), thrown(FOLDER_REACH, FOLDER_TICKS, DROP_BRAKE), { motion: 'brake', accel: DROP_BRAKE, radius: 22, look: 'square', ...folder() }),
+  )(a, 70, 50);
+};
+
+/** Half the height of a bar (px), how long it shows before it comes, how long it takes to cross the page, and how long it then stays (ticks). */
+const BAR_HALF = 46;
+const BAR_WARNING = 75;
+const BAR_TICKS = 36;
+const BAR_STAYS = 14;
+const BAR_EVERY = 210;
+
+/** A page full of small print comes down, and wide bars black out one strip of it after another, about where you are. Nothing is left behind them but room. */
+const redaction = (a: Arena): Pattern =>
+  together(
+    function* () {
+      const words = inTurn(legal.second, legal.second, legal.second, legal.main);
+      yield 20;
+      for (;;) {
+        for (let x = a.rng.range(-60, 0); x < W; x += a.rng.range(58, 80)) {
+          const tint = words();
+          for (let n = a.rng.int(3, 6); n > 0; n--, x += LETTER) if (x > 0 && x < W) fire(a, x, -10, DOWN, 1.3, { radius: SMALL, look: 'square', tint });
+        }
+        yield 45;
+      }
+    },
+    function* (e) {
+      yield 330;
+      for (;;) {
+        const y = Math.max(230, Math.min(H - BAR_HALF, a.player.y + a.rng.range(-20, 20)));
+        const left = a.rng.next() < 0.5;
+        const patch = movingLaser(a.pool, legal.third, false);
+        if (patch) {
+          patch.radius = BAR_HALF;
+          patch.life = Math.round(BAR_WARNING / e.pace) + 1;
+          placeLaser(patch, 0, y, W, y);
+        }
+        yield BAR_WARNING;
+        const bar = movingLaser(a.pool, legal.third, true);
+        if (bar) {
+          bar.radius = BAR_HALF;
+          const from = left ? -BAR_HALF : W + BAR_HALF;
+          // A bomb or a wipe can take it away, and then its slot may be some other bullet's.
+          let length = 1;
+          for (let t = 0; t < BAR_TICKS + BAR_STAYS && (t === 0 || (bar.alive && bar.length === length)); t += e.pace) {
+            const far = 1 + (W + BAR_HALF) * Math.min(1, t / BAR_TICKS);
+            const to = left ? from + far : from - far;
+            placeLaser(bar, from, y, to, y);
+            length = bar.length;
+            a.pool.clear((b) => b.faction === 'enemy' && b.length === 0 && Math.abs(b.y - y) < BAR_HALF + b.radius && (left ? b.x < to + b.radius : b.x > to - b.radius));
+            yield 1;
+          }
+          if (bar.alive && bar.length === length) bar.life = LASER_FADE;
+        }
+        yield BAR_EVERY - BAR_WARNING - BAR_TICKS - BAR_STAYS;
+      }
+    },
+  );
+
+/** Six minutes on the clock: how far its hand goes at once, how often, and how long that takes (ticks). */
+const UNIT = TAU / 10;
+const UNIT_EVERY = 90;
+const UNIT_TICKS = 24;
+/** How long the hands are (px): the minute hand reaches every corner, and you can get round the hour hand's tip. */
+const MINUTE_HAND = 620;
+const HOUR_HAND = 165;
+const HAND_WARNING = 90;
+
+/** The boss stays put, high enough to leave more room under it than over it. */
+const clockFace = (): Path => () => [W / 2, H * 0.42];
+
+/** You are charged for every six minutes: the boss is a clock, and its hands are lasers. The minute hand jumps on to where a thin line shows, with a ring of blue each time, and you have to stay ahead of it. */
+const billableHours = (a: Arena): Pattern =>
+  function* (e) {
+    yield 110;
+    /** A hand from the boss's edge, at this angle: it is a thin line for a while whenever it is new. */
+    const hand = (tint: number, long: number, lit: boolean) => {
+      let b: Bullet | null = null;
+      let length = 0;
+      return (ang: number) => {
+        // A bomb takes it away for a moment, and its slot may be some other bullet's by now.
+        if (!b?.alive || b.length !== length) {
+          b = movingLaser(a.pool, tint, false);
+          if (b && lit) b.arming = Math.round(HAND_WARNING / a.pool.laserPace);
+        }
+        if (!b) return;
+        const [c, s] = [Math.cos(ang), Math.sin(ang)];
+        placeLaser(b, e.x + c * BOSS_EDGE, e.y + s * BOSS_EDGE, e.x + c * long, e.y + s * long);
+        length = b.length;
+      };
+    };
+    const next = hand(legal.main, MINUTE_HAND, false);
+    const minute = hand(legal.main, MINUTE_HAND, true);
+    const hour = hand(legal.third, HOUR_HAND, true);
+    // It starts on the far side of the boss from you.
+    const from = angleTo(a, e) + Math.PI;
+    for (let t = 0, rung = 0; ; t += e.pace) {
+      const units = Math.floor(t / UNIT_EVERY);
+      const into = t - units * UNIT_EVERY - (UNIT_EVERY - UNIT_TICKS);
+      minute(from + (units + ease(Math.max(0, into) / UNIT_TICKS)) * UNIT);
+      next(from + (units + 1) * UNIT);
+      hour(from - Math.PI / 2 + (t / UNIT_EVERY) * (UNIT / 12));
+      if (units > rung) {
+        rung = units;
+        ring(a, e, 16, 1.7, a.rng.range(0, TAU), { radius: BIG, look: 'plain', tint: legal.second });
+      }
+      yield 1;
+    }
+  };
+
 // ------------------------------------------------------------------ HR: waves
 
 const AISLE = 96;
@@ -1112,7 +1265,15 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
     ['greenwashing', greenwashing, stillAtTop],
     ['circularity', circularity, sideToSide],
   ]),
-  legal: pool('legal', [['fine print', finePrint], ['cross-examination', crossExamination], ['closing argument', closingArgument]]),
+  legal: pool('legal', [
+    ['fine print', finePrint],
+    ['cross-examination', crossExamination],
+    ['closing argument', closingArgument],
+    ['precedent', precedent],
+    ['document discovery', documentDiscovery],
+    ['redaction', redaction],
+    ['billable hours', billableHours, clockFace],
+  ]),
   hr: pool('hr', [['wellness walk', wellnessWalk], ['bonding session', bondingSession], ['mood swings', moodSwings]]),
   comms: pool('comms', [
     ['press release', (a) => pressRelease(a, 190, 40)],
