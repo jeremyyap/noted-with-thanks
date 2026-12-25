@@ -1057,14 +1057,46 @@ const hostileTakeover = (a: Arena): Pattern =>
     repeat((_, e) => ring(a, e, 14, 1.4, a.rng.range(0, TAU), { radius: BIG, look: 'coin', tint: legal.second }))(a, 95, 60),
   );
 
-/** How near you can get to a pill (px), how long it then takes to burst, and how long it stays if you don't (ticks). */
+/** How near a pill gets to you before it goes off (px), and how long it then takes to burst (ticks). */
 const PILL_NEAR = 90;
 const PILL_FUSE = 42;
-const PILL_LASTS = 620;
-/** How long they take to get to their places (ticks). */
-const PILL_TICKS = 110;
+/** Pills appear this far from you, or at the edge of the screen if that is nearer, but never nearer than PILL_ROOM (px). */
+const PILL_RING = 220;
+const PILL_ROOM = 130;
+/** How far apart they are round you (radians), how near they close in to where you were (px), and in how long (ticks): all together, so the nearer are slower. */
+const PILL_APART = TAU / 5;
+const PILL_CLOSED = 60;
+const PILL_CLOSES = 167;
+const PILL_RADIUS = 15;
+/** Ticks from one ring of pills to the next. */
+const PILL_EVERY = 300;
 
-/** The boss throws out round pills, which hang about. Come near one and it turns red, and a moment later it bursts into a ring of blue; those you leave alone go the same way in the end. It also fires at you, so that you can't just stay between them. */
+/** Where pills appear round the player: evenly spaced, all the way round or, near an edge of the screen, over the part with room. */
+function pillSpots(a: Arena): { angle: number; far: number }[] {
+  const { x, y } = a.player;
+  const steps = 72;
+  const from = a.rng.range(0, TAU);
+  /** How far you can go from `v` in direction `d` before a pill would leave the screen, `size` across. */
+  const reach = (v: number, d: number, size: number) => (Math.abs(d) < 1e-6 ? Infinity : ((d > 0 ? size - PILL_RADIUS : PILL_RADIUS) - v) / d);
+  const far = Array.from({ length: steps }, (_, i) => {
+    const angle = from + (i / steps) * TAU;
+    return Math.min(PILL_RING, reach(x, Math.cos(angle), W), reach(y, Math.sin(angle), H));
+  });
+  const room = far.map((d) => d >= PILL_ROOM);
+  // Starts just after a stretch without room, so that no stretch with room is cut in two.
+  const start = Math.max(0, room.findIndex((ok, i) => ok && !room[(i + steps - 1) % steps]));
+  const spots: { angle: number; far: number }[] = [];
+  for (let i = 0, next = 0; i < steps; i++) {
+    const at = (i / steps) * TAU;
+    // The last mustn't come too near the first.
+    if (at < next - 1e-6 || at > TAU - PILL_APART + 1e-6 || !room[(start + i) % steps]) continue;
+    spots.push({ angle: from + (start / steps) * TAU + at, far: far[(start + i) % steps] });
+    next = at + PILL_APART;
+  }
+  return spots;
+}
+
+/** Round pills appear all round you and close in. One that gets near you stops and turns red, and a moment later it bursts into a ring of blue, so slip out between them; those you get away from burst where you were. The boss also fires at you. */
 const poisonPill = (a: Arena): Pattern =>
   together(
     function* (e) {
@@ -1072,23 +1104,21 @@ const poisonPill = (a: Arena): Pattern =>
       yield 50;
       for (let t = 0, due = 0; ; t += e.pace) {
         if (t >= due) {
-          due += 92;
-          // Not where it would go off at once.
-          let to = { x: 0, y: 0 };
-          for (let i = 0, best = -1; i < 20 && best < PILL_NEAR + 40; i++) {
-            const p = { x: a.rng.range(25, W - 25), y: a.rng.range(240, H - 40) };
-            const clear = Math.min(distance(p, a.player), ...pills.map(({ pill }) => (pill.there() ? distance(p, pill.b) + 60 : Infinity)));
-            if (clear > best) [to, best] = [p, clear];
+          due += PILL_EVERY;
+          const { x, y } = a.player;
+          for (const { angle, far } of pillSpots(a)) {
+            const speed = (far - PILL_CLOSED) / PILL_CLOSES / ENEMY_PACE;
+            const b = fire(a, x + Math.cos(angle) * far, y + Math.sin(angle) * far, angle + Math.PI, speed, { radius: 4, grow: 0.07, maxRadius: PILL_RADIUS, look: 'pill' });
+            pills.push({ pill: keep(b), age: 0, bursts: Infinity });
           }
-          const b = fire(a, e.x, e.y, Math.atan2(to.y - e.y, to.x - e.x), thrown(distance(e, to), PILL_TICKS, DROP_BRAKE), { motion: 'brake', accel: DROP_BRAKE, radius: 15, look: 'pill' });
-          pills.push({ pill: keep(b), age: 0, bursts: Infinity });
         }
         pills = pills.filter((p) => {
           if (!p.pill.there()) return false;
           const { b } = p.pill;
           p.age += e.pace;
-          if (p.bursts === Infinity && ((p.age > PILL_TICKS && distance(b, a.player) < PILL_NEAR) || p.age > PILL_LASTS)) {
+          if (p.bursts === Infinity && (p.age > PILL_CLOSES || distance(b, a.player) < PILL_NEAR)) {
             p.bursts = p.age + PILL_FUSE;
+            b.vx = b.vy = 0;
             b.tint = legal.third;
             b.grow = 0.012;
             b.maxRadius = 22;
