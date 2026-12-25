@@ -869,7 +869,7 @@ const squareToSquare = (a: Arena, level = 1): Path => {
 };
 
 /** The lasers that fly along its lines: how long they are, how far apart (from and to), and how fast (px, ticks). */
-const GRID_LASER = [150, 230] as const;
+const GRID_LASER = [160, 200] as const;
 const LOOPHOLE = [90, 130] as const;
 const GRID_SPEED = 1.6;
 
