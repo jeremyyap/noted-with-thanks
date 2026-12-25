@@ -1063,8 +1063,6 @@ const PILL_FUSE = 42;
 /** Pills in a ring, and the ticks from one ring to the next. */
 const PILLS = 6;
 const PILL_EVERY = 420;
-/** How fast those left over go back out as the next ring sets off. */
-const PILL_LEAVES = 2;
 /** They stop this far from where you were, or just inside the edge of the screen if that is nearer (px): stay by a wall and those that come in there go off at once. */
 const PILL_RING = 155;
 const PILL_RADIUS = 15;
@@ -1078,53 +1076,48 @@ function toEdge(x: number, y: number, angle: number, margin: number): number {
   return Math.min(reach(x, Math.cos(angle), W), reach(y, Math.sin(angle), H));
 }
 
-/** A ring of round pills comes in from off the screen on every side, stops short of you and stays. Go near one and it turns red, and a moment later it bursts into a ring of blue; those you leave alone go back out as the next ring comes. The boss fires at you all the while, so that you can't just stay in the middle. */
-const poisonPill = (a: Arena): Pattern =>
-  together(
-    function* (e) {
-      let pills: { pill: ReturnType<typeof keep>; out: number; age: number; bursts: number }[] = [];
-      yield 50;
-      for (let t = 0, due = 0; ; t += e.pace) {
-        if (t >= due) {
-          due += PILL_EVERY;
-          const { x, y } = a.player;
-          const turn = a.rng.range(0, TAU);
-          for (const p of pills) {
-            if (p.bursts < Infinity || !p.pill.there()) continue;
-            p.pill.b.motion = 'straight';
-            p.pill.b.vx = Math.cos(p.out) * PILL_LEAVES * ENEMY_PACE;
-            p.pill.b.vy = Math.sin(p.out) * PILL_LEAVES * ENEMY_PACE;
-          }
-          for (let i = 0; i < PILLS; i++) {
-            const angle = turn + (i / PILLS) * TAU;
-            const stop = Math.min(PILL_RING, toEdge(x, y, angle, -PILL_RADIUS));
-            const from = toEdge(x, y, angle, PILL_RADIUS + 10);
-            const b = fire(a, x + Math.cos(angle) * from, y + Math.sin(angle) * from, angle + Math.PI, thrown(from - stop, PILL_TICKS, PILL_BRAKE), { motion: 'brake', accel: PILL_BRAKE, radius: PILL_RADIUS, look: 'pill' });
-            pills.push({ pill: keep(b), out: angle, age: 0, bursts: Infinity });
-          }
+/** A ring of round pills comes in from off the screen on every side, stops short of you and stays. Go near one and it turns red, and a moment later it bursts into a ring of blue; those you leave alone all do so as the next ring sets off. From level 2 the boss fires at you all the while, so that you can't just stay in the middle. */
+const poisonPill = (a: Arena, level: number): Pattern => {
+  const pills: Pattern = function* (e) {
+    let live: { pill: ReturnType<typeof keep>; age: number; bursts: number }[] = [];
+    yield 50;
+    for (let t = 0, due = 0; ; t += e.pace) {
+      if (t >= due) {
+        due += PILL_EVERY;
+        const { x, y } = a.player;
+        const turn = a.rng.range(0, TAU);
+        for (let i = 0; i < PILLS; i++) {
+          const angle = turn + (i / PILLS) * TAU;
+          const stop = Math.min(PILL_RING, toEdge(x, y, angle, -PILL_RADIUS));
+          const from = toEdge(x, y, angle, PILL_RADIUS + 10);
+          const b = fire(a, x + Math.cos(angle) * from, y + Math.sin(angle) * from, angle + Math.PI, thrown(from - stop, PILL_TICKS, PILL_BRAKE), { motion: 'brake', accel: PILL_BRAKE, radius: PILL_RADIUS, look: 'pill' });
+          live.push({ pill: keep(b), age: 0, bursts: Infinity });
         }
-        pills = pills.filter((p) => {
-          if (!p.pill.there()) return false;
-          const { b } = p.pill;
-          p.age += e.pace;
-          if (b.motion === 'brake' && p.age > PILL_TICKS / ENEMY_PACE) b.vx = b.vy = 0;
-          if (p.bursts === Infinity && p.age > PILL_TICKS && distance(b, a.player) < PILL_NEAR) {
-            b.vx = b.vy = 0;
-            p.bursts = p.age + PILL_FUSE;
-            b.tint = legal.third;
-            b.grow = 0.012;
-            b.maxRadius = 22;
-          }
-          if (p.age < p.bursts) return true;
-          ring(a, b, 8, 1.7, a.rng.range(0, TAU), { radius: PART, look: 'plain', tint: legal.second });
-          a.pool.release(b);
-          return false;
-        });
-        yield 1;
       }
-    },
-    repeat((_, e) => fan(a, e, angleTo(a, e), 5, 1, 2, { radius: PART, look: 'plain', tint: legal.second }))(a, 95, 100),
-  );
+      live = live.filter((p) => {
+        if (!p.pill.there()) return false;
+        const { b } = p.pill;
+        p.age += e.pace;
+        if (p.age > PILL_TICKS / ENEMY_PACE) b.vx = b.vy = 0;
+        if (p.bursts === Infinity && p.age > PILL_TICKS && (distance(b, a.player) < PILL_NEAR || p.age >= PILL_EVERY)) {
+          b.vx = b.vy = 0;
+          p.bursts = p.age + PILL_FUSE;
+          b.tint = legal.third;
+          b.grow = 0.012;
+          b.maxRadius = 22;
+        }
+        if (p.age < p.bursts) return true;
+        ring(a, b, 8, 1.7, a.rng.range(0, TAU), { radius: PART, look: 'diamond', tint: legal.second });
+        a.pool.release(b);
+        return false;
+      });
+      yield 1;
+    }
+  };
+  // At level 1 there are only the pills.
+  if (level === 1) return pills;
+  return together(pills, repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.6, 2, { radius: PART, look: 'diamond', tint: legal.second }))(a, 95, 130));
+};
 
 // ------------------------------------------------------------------ HR: waves
 

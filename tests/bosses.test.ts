@@ -70,7 +70,7 @@ describe('boss moves', () => {
     expect(orders.size).toBeGreaterThan(2);
   });
 
-  const LEVELLED = (id: LevelId, name: string) => id === 'finance' || ['carbon footprint', 'biophilic design', 'greenwashing', 'circularity', 'loopholes'].includes(name);
+  const LEVELLED = (id: LevelId, name: string) => id === 'finance' || ['carbon footprint', 'biophilic design', 'greenwashing', 'circularity', 'loopholes', 'poison pill'].includes(name);
   const moves = LEVELS.flatMap((id) => BOSS_MOVES[id].flatMap((m) => (LEVELLED(id, m.name) ? [1, 2, 3, 4, 5] : [1]).map((level) => ({ id, m, level, name: `${m.name}, level ${level}` }))));
   it.each(moves)("$name: keeps firing, in all of its boss's colours and no others, and never on top of you", ({ id, m, level }) => {
     const { a, log } = arena();
@@ -107,9 +107,9 @@ describe('boss moves', () => {
     expect(last).toBeGreaterThan(800);
     // White is for its pushback, and cream is too close to it.
     expect([...colours].some(isPale)).toBe(false);
-    // None move here, so Greenwashing's bullets never meet to make blue drops, nor do you come near a poison pill to turn it red: those have tests of their own.
-    const missing = { greenwashing: SCHEMES[id].second, 'poison pill': SCHEMES[id].third }[m.name];
-    expect(colours).toEqual(new Set(Object.values(SCHEMES[id]).filter((c) => c !== missing)));
+    // Greenwashing's blue drops only come once its bullets have met, and none move here: they have a test of their own.
+    const { second, ...rest } = SCHEMES[id];
+    expect(colours).toEqual(new Set(Object.values(m.name === 'greenwashing' ? rest : { second, ...rest })));
   });
 });
 
@@ -789,14 +789,14 @@ describe('Loopholes', () => {
 });
 
 describe('Poison Pill', () => {
-  /** Runs it with you staying at `x`, then going up to the pill nearest to you from tick `near` on. Returns how near they came before that, for how many ticks any were red, and the most there were at once. */
+  /** Runs it with you staying at `x`, then going up to the pill nearest to you from tick `near` on. Returns how near they came before that, when the first turned red, and the most there were at once. */
   function run(near = Infinity, x = W / 2) {
     const { a } = arena();
     a.player.x = x;
     a.player.y = 400;
     const e = spawnBoss(a, 'legal', ['legal'], 1, [BOSS_MOVES.legal.find((m) => m.name === 'poison pill')!], 'plain', 1);
     let closest = Infinity;
-    let red = 0;
+    let firstRed = Infinity;
     let most = 0;
     for (let t = 0; t < 1500; t++) {
       e.t++;
@@ -814,21 +814,23 @@ describe('Poison Pill', () => {
         const { x, y } = pills[far.indexOf(Math.min(...far))];
         [a.player.x, a.player.y] = [x, y + 60];
       }
-      red += pills.filter((b) => b.tint === SCHEMES.legal.third).length;
+      if (pills.some((b) => b.tint === SCHEMES.legal.third)) firstRed = Math.min(firstRed, t);
       most = Math.max(most, pills.length);
     }
-    return { closest, red, most };
+    return { closest, firstRed, most };
   }
 
-  it('come in from off the screen and stop short of you, and none bursts while you keep away', () => {
-    const { closest, red, most } = run();
+  it('come in from off the screen and stop short of you, and wait until the next ring if you keep away', () => {
+    const { closest, firstRed, most } = run();
     expect(closest).toBeGreaterThan(110);
-    expect(red).toBe(0);
-    // Those left over leave as the next ring comes, so they never pile up.
+    // 50 ticks before the first ring, 420 to the next.
+    expect(firstRed).toBeGreaterThan(460);
+    expect(firstRed).toBeLessThan(480);
+    // So they never pile up.
     expect(most).toBeLessThanOrEqual(12);
   });
 
-  it('go off without waiting where they come in beside you, if you stay by a wall', () => expect(run(Infinity, 20).red).toBeGreaterThan(0));
+  it('go off without waiting where they come in beside you, if you stay by a wall', () => expect(run(Infinity, 20).firstRed).toBeLessThan(250));
 
-  it('turn red when you come near', () => expect(run(300).red).toBeGreaterThan(0));
+  it('turn red when you come near', () => expect(run(300).firstRed).toBeLessThanOrEqual(301));
 });
