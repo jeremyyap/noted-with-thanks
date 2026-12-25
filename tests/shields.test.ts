@@ -22,7 +22,7 @@ import {
   shieldSize,
   RESILIENCE,
   HOME_EXACT,
-  HOME_FAN_SPACING,
+  HOME_FAN_REACH,
   SYNERGY,
   PLAIN,
   ALIGNMENT,
@@ -31,7 +31,9 @@ import {
   DISRUPTION_SPEED,
   GRANULARITY,
   GRANULARITY_COUNT,
+  GRANULARITY_PACE,
   GRANULARITY_SPEED,
+  GRANULARITY_SPREAD,
   REFLECT_SPEED_SCALE,
   REFLECT_SPREAD,
   makeShield,
@@ -154,8 +156,10 @@ describe('echo fans', () => {
     expect(echoes).toHaveLength(GRANULARITY_COUNT);
     expect(pool.reflectedCount).toBe(GRANULARITY_COUNT);
     echoes.sort((a, b) => Math.atan2(a.vy, a.vx) - Math.atan2(b.vy, b.vx));
-    // The middle bullet is aimed at the player, within the usual wobble.
-    expect(aimError(echoes[(GRANULARITY_COUNT - 1) / 2], ctx.target)).toBeLessThanOrEqual(REFLECT_SPREAD + 1e-9);
+    // The middle bullet stays in the middle share of the fan, which is aimed at the player within the usual wobble.
+    expect(aimError(echoes[(GRANULARITY_COUNT - 1) / 2], ctx.target)).toBeLessThanOrEqual(
+      REFLECT_SPREAD + GRANULARITY_SPREAD / GRANULARITY_COUNT / 2 + 1e-9,
+    );
     for (const b of echoes) expect(b.faction).toBe('enemy');
   });
 
@@ -208,21 +212,6 @@ describe('echo fans', () => {
 });
 
 describe('waves keep their shape', () => {
-  it('a fan turns as a whole: its members stay exactly as far apart, whatever the seed', () => {
-    for (let seed = 1; seed <= 10; seed++) {
-      const { pool, ctx } = setup(seed);
-      const b = shot(pool, PING);
-      GRANULARITY.onHit(makeShield('granularity', 400, 22), b, CX, CY, ctx);
-      const angles = pool.active
-        .slice(0, pool.count)
-        .filter((e) => e.faction === 'enemy')
-        .map((e) => Math.atan2(e.vy, e.vx))
-        .sort((x, y) => x - y);
-      expect(angles).toHaveLength(GRANULARITY_COUNT);
-      for (let i = 2; i < angles.length; i++) expect(angles[i] - angles[i - 1]).toBeCloseTo(angles[1] - angles[0], 9);
-    }
-  });
-
   it('each burst ring bullet leaves exactly along its spoke', () => {
     const { pool, ctx } = setup(5);
     const s = makeShield('blitz', 100, 22);
@@ -593,8 +582,39 @@ describe('granularity shield', () => {
     expect(pool.count).toBe(GRANULARITY_COUNT);
     for (const b of pool.active.slice(0, pool.count)) {
       expect(b.faction).toBe('enemy');
-      expect(b.speed()).toBeCloseTo(echoSpeed('ping') * GRANULARITY_SPEED);
       expect(b.vy).toBeGreaterThan(0); // toward the player, below
+    }
+  });
+
+  it('each at its own angle and speed, one in each share of the fan, whatever the seed', () => {
+    const share = GRANULARITY_SPREAD / GRANULARITY_COUNT;
+    const gaps = new Set<string>();
+    for (let seed = 1; seed <= 200; seed++) {
+      const { pool, ctx } = setup(seed);
+      GRANULARITY.onHit(makeShield('granularity', 400, 22), shot(pool, PING), CX, CY, ctx);
+      const echoes = pool.active.slice(0, pool.count);
+      const angles = echoes.map((e) => Math.atan2(e.vy, e.vx));
+      for (let i = 1; i < angles.length; i++) {
+        expect(angles[i] - angles[i - 1]).toBeGreaterThan(0);
+        expect(angles[i] - angles[i - 1]).toBeLessThan(2 * share);
+      }
+      expect(angles[angles.length - 1] - angles[0]).toBeLessThanOrEqual(GRANULARITY_SPREAD);
+      const usual = echoSpeed('ping') * GRANULARITY_SPEED;
+      for (const e of echoes) expect(Math.abs(e.speed() / usual - 1)).toBeLessThanOrEqual(GRANULARITY_PACE + 1e-9);
+      expect(new Set(echoes.map((e) => e.speed())).size).toBe(GRANULARITY_COUNT);
+      gaps.add((angles[1] - angles[0]).toFixed(6));
+    }
+    expect(gaps.size).toBeGreaterThan(190);
+  });
+
+  it('a faster or slower one still weaves along the same path', () => {
+    const { pool, ctx } = setup();
+    const b = shot(pool, PAYLOAD);
+    const path = [b.amp / b.speed(), b.freq / b.speed()];
+    GRANULARITY.onHit(makeShield('granularity', 40, 22), b, CX, CY, ctx);
+    for (const e of pool.active.slice(0, pool.count)) {
+      expect(e.amp / e.speed()).toBeCloseTo(path[0], 9);
+      expect(e.freq / e.speed()).toBeCloseTo(path[1], 9);
     }
   });
 
@@ -845,21 +865,22 @@ describe('homing echoes', () => {
     const { pool, ctx } = setup();
     GRANULARITY.onHit(makeShield('granularity', 40, 22), shot(pool, CHASER), CX, CY, ctx);
     for (const e of pool.active.slice(0, pool.count)) {
-      expect(e.speed()).toBeCloseTo(CHASER.bullet.speed * REFLECT_SPEED_SCALE * GRANULARITY_SPEED);
+      const usual = CHASER.bullet.speed * REFLECT_SPEED_SCALE * GRANULARITY_SPEED;
+      expect(Math.abs(e.speed() / usual - 1)).toBeLessThanOrEqual(GRANULARITY_PACE + 1e-9);
       expect(e.turnRadius).toBe(h.turnRadius);
       expect(e.homeDist).toBe(h.dist);
     }
   });
 
-  it('each Granularity echo homes on its own point, spaced evenly beside the one picked for the shot', () => {
+  it('each Granularity echo homes on its own point, beside the one picked for the shot by as much as it is turned', () => {
     const { pool, ctx } = setup();
     GRANULARITY.onHit(makeShield('granularity', 40, 22), shot(pool, CHASER), CX, CY, ctx);
-    const points = pool.active.slice(0, pool.count).map((e) => ({ x: e.homeDX, y: e.homeDY }));
-    const mid = { x: points.reduce((t, p) => t + p.x, 0) / points.length, y: points.reduce((t, p) => t + p.y, 0) / points.length };
-    const offs = points.map((p) => Math.hypot(p.x - mid.x, p.y - mid.y));
-    expect(offs.sort((x, y) => x - y)).toEqual(
-      [0, HOME_FAN_SPACING, HOME_FAN_SPACING, 2 * HOME_FAN_SPACING, 2 * HOME_FAN_SPACING].map((v) => expect.closeTo(v, 6)),
-    );
+    const echoes = pool.active.slice(0, pool.count);
+    for (let i = 1; i < echoes.length; i++) {
+      const [a, b] = [echoes[i - 1], echoes[i]];
+      const turn = Math.atan2(b.vy, b.vx) - Math.atan2(a.vy, a.vx);
+      expect(Math.hypot(b.homeDX - a.homeDX, b.homeDY - a.homeDY)).toBeCloseTo(turn * HOME_FAN_REACH, 6);
+    }
   });
 
   it('so the fan arrives spread out instead of in a clump', () => {
@@ -874,7 +895,7 @@ describe('homing echoes', () => {
       }
     }
     const xs = echoes.map((e) => e.x).sort((a, b) => a - b);
-    expect(xs[xs.length - 1] - xs[0]).toBeGreaterThan(3 * HOME_FAN_SPACING);
+    expect(xs[xs.length - 1] - xs[0]).toBeGreaterThan(50);
   });
 });
 
@@ -1028,7 +1049,7 @@ describe('alignment shield', () => {
     const { pool, ctx } = setup();
     ctx.echoes = [];
     GRANULARITY.onHit(makeShield('granularity', 40, 22), shot(pool, PING), CX, CY, ctx);
-    expect(ctx.echoes.length).toBe(5);
+    expect(ctx.echoes.length).toBe(GRANULARITY_COUNT);
     expect(ctx.echoes.every((o) => o.aimed)).toBe(true);
     ctx.echoes = [];
     DISRUPTION.onHit(makeShield('disruption', 40, 22), shot(pool, PING), CX, CY, ctx);
@@ -1047,14 +1068,14 @@ describe('alignment shield', () => {
       expect(c.tint).toBe(sent[0].b.tint);
     }
     // The middle of the fan points at the player from the copy's own shield.
-    const mid = copies[2];
+    const mid = copies[1];
     const toPlayer = Math.atan2(ctx.target.y - OTHER.y, ctx.target.x - OTHER.x);
     const midAim = Math.atan2(mid.vy, mid.vx);
-    const origAim = Math.atan2(sent[2].b.vy, sent[2].b.vx);
+    const origAim = Math.atan2(sent[1].b.vy, sent[1].b.vx);
     const origToPlayer = Math.atan2(ctx.target.y - CY, ctx.target.x - CX);
     expect(midAim - toPlayer).toBeCloseTo(origAim - origToPlayer);
     // Same gaps between fan members, same speeds.
-    for (let i = 1; i < 5; i++) {
+    for (let i = 1; i < copies.length; i++) {
       const g = Math.atan2(copies[i].vy, copies[i].vx) - Math.atan2(copies[i - 1].vy, copies[i - 1].vx);
       const og = Math.atan2(sent[i].b.vy, sent[i].b.vx) - Math.atan2(sent[i - 1].b.vy, sent[i - 1].b.vx);
       expect(g).toBeCloseTo(og);
