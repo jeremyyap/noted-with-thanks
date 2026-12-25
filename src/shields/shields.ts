@@ -161,13 +161,13 @@ function homePoint(shot: ShotType | null, rng: Rng): [number, number] {
   return [Math.cos(a) * r, Math.sin(a) * r];
 }
 
-/** Gap between the aim points of a homing fan's members, beside the player (px). */
-export const HOME_FAN_SPACING = 28;
+/** How far beside the player a homing fan's member aims, for each radian it is turned from the middle of the fan (px). */
+export const HOME_FAN_REACH = 175;
 
 /**
  * Reflected shots aim at the player, off by up to this many radians either way. The
- * whole wave turns together (a fan keeps its shape); Blitz rings get a random
- * rotation instead. No bullet is turned on its own.
+ * whole wave turns together; Blitz rings get a random rotation instead. Only
+ * Granularity's bullets are also turned on their own, each within its share of the fan.
  */
 export const REFLECT_SPREAD = 0.12;
 
@@ -264,11 +264,22 @@ function drain(s: Shield, b: Bullet, ctx: ShieldCtx): boolean {
   return true;
 }
 
+/**
+ * A fan that is never quite the same twice: it is `spread` radians wide, split into equal
+ * shares, and each bullet flies at a random angle within its own share, at a random speed
+ * up to `pace` (a share of the usual speed) faster or slower.
+ */
+interface LooseFan {
+  count: number;
+  spread: number;
+  pace: number;
+}
+
 interface ReflectOptions {
   /** Multiplies the echo's speed (Leverage: faster, Granularity and Disruption: slower; Blitz's rings have BLITZ_SPEED). */
   speedScale?: number;
-  /** Replaces the shot type's echo fan (Granularity: many bullets for every shot). */
-  fan?: { count: number; gap: number };
+  /** Replaces the shot type's echo fan (Granularity: several bullets for every shot). */
+  fan?: LooseFan;
   /** Disruption: send the shot on the way it was going (through the shield) instead of at the player. */
   through?: boolean;
 }
@@ -344,29 +355,37 @@ function reflectAtTarget(
     (opts.through ? heading : back ? heading + Math.PI : Math.atan2(target.y - b.y, target.x - b.x)) +
     (spread > 0 ? ctx.rng.range(-spread, spread) : 0);
 
-  const { count, gap } = opts.fan ?? echoOf(b.shot);
+  const { fan } = opts;
+  const { count, gap } = fan ? { count: fan.count, gap: fan.spread / fan.count } : echoOf(b.shot);
   const [homeX, homeY] = homePoint(b.shot, ctx.rng);
   /** Those the Spam filter stops. Released last, since the rest are copied from the first. */
   const stopped: Bullet[] = [];
-  for (let i = 0; i < count; i++) {
-    // The original bullet takes the first slot; the rest are copies of it.
-    const e = i === 0 ? b : copyOf(b, ctx.pool);
-    if (!e) break;
-    const a = aim + (i - (count - 1) / 2) * gap;
-    e.vx = Math.cos(a) * speed;
-    e.vy = Math.sin(a) * speed;
+  // The original bullet takes the first slot; the rest are copies of it, made before it gets its own pace.
+  const members = [b];
+  while (members.length < count) {
+    const c = copyOf(b, ctx.pool);
+    if (!c) break;
+    members.push(c);
+  }
+  members.forEach((e, i) => {
+    const turn = (i - (count - 1) / 2 + (fan ? ctx.rng.range(-0.5, 0.5) : 0)) * gap;
+    const pace = fan ? ctx.rng.range(1 - fan.pace, 1 + fan.pace) : 1;
+    timeScale(e, pace);
+    const own = speed * pace;
+    e.vx = Math.cos(aim + turn) * own;
+    e.vy = Math.sin(aim + turn) * own;
     armEcho(e);
     // A homing fan member homes on its own point beside the shot's, spread across
     // the direction it was sent, so the fan arrives as a line rather than a clump.
-    const off = (i - (count - 1) / 2) * HOME_FAN_SPACING;
+    const off = turn * HOME_FAN_REACH;
     e.homeDX = homeX - Math.sin(aim) * off;
     e.homeDY = homeY + Math.cos(aim) * off;
     // Spam: each echo bursts after its own random distance.
     const burst = def?.echoBurst;
-    e.fuse = burst && speed > 0 ? Math.max(1, Math.round(ctx.rng.range(burst.minDist, burst.maxDist) / speed)) : 0;
+    e.fuse = burst && own > 0 ? Math.max(1, Math.round(ctx.rng.range(burst.minDist, burst.maxDist) / own)) : 0;
     if (isFiltered(ctx)) stopped.push(e);
     else ctx.echoes?.push({ b: e, aimed: !opts.through && !back });
-  }
+  });
   for (const e of stopped) ctx.pool.release(e);
 }
 
@@ -656,22 +675,24 @@ function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield,
   }
 }
 
-/** Granularity sends every shot back as this many slow bullets, in a fan this wide apart. */
-export const GRANULARITY_COUNT = 5;
-const GRANULARITY_GAP = 0.16;
-/** Speed of Granularity's echoes, relative to a plain reflection. */
+/** Granularity sends every shot back as this many slow bullets, in a loose fan this wide (radians). */
+export const GRANULARITY_COUNT = 3;
+export const GRANULARITY_SPREAD = 0.64;
+/** Speed of Granularity's echoes, relative to a plain reflection, and how much faster or slower each may be. */
 export const GRANULARITY_SPEED = 0.5;
+export const GRANULARITY_PACE = 0.2;
 
 /**
- * Granularity: every shot comes back as GRANULARITY_COUNT slow bullets fanned at the player.
- * Each is easy to dodge; together they pile up into a slow field. This replaces
+ * Granularity: every shot comes back as GRANULARITY_COUNT slow bullets fanned at the player,
+ * each a little off in direction and speed. Each is easy to dodge; together they pile up into a
+ * slow, uneven field. This replaces
  * the shot type's own echo rule.
  */
 export const GRANULARITY: ShieldDef = {
   id: 'granularity',
   name: 'Granularity',
   color: 0xffd447,
-  onHit: mirror({ speedScale: GRANULARITY_SPEED, fan: { count: GRANULARITY_COUNT, gap: GRANULARITY_GAP } }),
+  onHit: mirror({ speedScale: GRANULARITY_SPEED, fan: { count: GRANULARITY_COUNT, spread: GRANULARITY_SPREAD, pace: GRANULARITY_PACE } }),
 };
 
 /** Resilience: a mirror that regenerates once you stop attacking it, and slowly heals the enemies near it. */
