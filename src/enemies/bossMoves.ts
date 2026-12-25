@@ -845,63 +845,51 @@ const keep = (b: Bullet | null) => {
 };
 let kept = 0;
 
-/** Half the width of a hole of the grid (px), how wide its gaps are, and how often an edge has one that needn't. */
-const HOLE = 112;
-const LOOPHOLE = 62;
-const SPARE_LOOPHOLES = 0.35;
-/** How fast the grid comes down, at first and later on, and how long it takes to slow down (px, ticks). */
-const GRID_RUSH = 3;
-const GRID_DRIFT = 0.55;
-const GRID_SLOWS = 330;
+/** Half the width of a hole of the grid (px). */
+const HOLE = 96;
+/** The lasers that fly along its lines: how long they are, how far apart, and how fast (px, ticks). */
+const GRID_LASER = 190;
+const LOOPHOLE = 110;
+const GRID_SPEED = 2.6;
 
 /**
- * A grid of diagonal lasers comes down over the whole screen, slowly once it is there. Its holes are
- * diamonds, and there is always a gap in one of the two edges over you, so you have to keep going up
- * through them, or it takes you off the bottom. The boss fires into it: rings of blue, and red at you.
+ * A grid of diagonal lines covers the screen and stays where it is. Lasers fly down along every line,
+ * one after another, so that you can only get from one hole of the grid to the next through the
+ * gaps between them. The boss fires into it: rings of blue, and red at you, so that you can't stay in one.
  */
 const loopholes = (a: Arena): Pattern =>
   together(
     function* (e) {
-      yield 40;
-      let lines: { line: ReturnType<typeof keep> | null; x1: number; y1: number; x2: number; y2: number }[] = [];
-      /** How far the grid has come down, and the rows there are so far. */
-      let down = 0;
-      let rows = 0;
-      for (let t = 0; ; t += e.pace) {
-        for (; rows * HOLE < down; rows++) {
-          const top = -HOLE - 20 - rows * HOLE;
-          for (let x = rows % 2 ? 0 : HOLE; x <= W; x += 2 * HOLE) {
-            // On the screen, for those at the sides.
-            const open = x - HOLE < -1 ? 1 : x + HOLE > W + 1 ? -1 : a.rng.next() < 0.5 ? -1 : 1;
-            for (const side of [-1, 1]) {
-              const [ex, ey] = [x + side * HOLE, top + HOLE];
-              const parts = side === open || a.rng.next() < SPARE_LOOPHOLES ? [[0, 0.5 - LOOPHOLE / HOLE / Math.SQRT2 / 2], [0.5 + LOOPHOLE / HOLE / Math.SQRT2 / 2, 1]] : [[0, 1]];
-              for (const [from, to] of parts) {
-                lines.push({ line: null, x1: x + (ex - x) * from, y1: top + (ey - top) * from, x2: x + (ex - x) * to, y2: top + (ey - top) * to });
-              }
-            }
-          }
+      yield 30;
+      const every = (GRID_LASER + LOOPHOLE) / (GRID_SPEED * ENEMY_PACE);
+      const lines: { x: number; y: number; way: number; track: ReturnType<typeof keep> | null; due: number }[] = [];
+      for (const way of [1, -1]) {
+        // Those that go down to the right start at the top or the left, and the others at the top or the right.
+        for (let from = HOLE - 2 * HOLE * Math.ceil(H / HOLE / 2); from < W; from += 2 * HOLE) {
+          const [x, y] = from < 0 ? [-10, -from - 10] : [from - 10, -10];
+          lines.push({ x: way > 0 ? x : W - x, y, way, track: null, due: a.rng.range(20, 20 + every) });
         }
-        lines = lines.filter((l) => {
-          const { x1, y1, x2, y2 } = l;
-          // Not until it is about to come onto the screen, or it would be taken for one that has left.
-          if (y2 + down < -15) return true;
-          const line = (l.line ??= keep(movingLaser(a.pool, legal.main, true)));
-          if (!line.there()) return false;
-          if (y1 + down > H + 20) {
-            a.pool.release(line.b);
-            return false;
+      }
+      for (let t = 0; ; t += e.pace) {
+        for (const l of lines) {
+          if (t < l.due) continue;
+          l.due += every;
+          const v = (GRID_SPEED * a.pool.enemyPace) / Math.SQRT2;
+          // A thin line that does no harm shows the way. A bomb takes it, until the next laser comes.
+          if (!l.track?.there()) {
+            const b = movingLaser(a.pool, legal.main, false);
+            if (b) placeLaser(b, l.x, l.y, l.x + l.way * (H + 20 - l.y), H + 20);
+            l.track = keep(b);
           }
-          placeLaser(line.b, x1, y1 + down, x2, y2 + down);
-          return true;
-        });
+          const b = movingLaser(a.pool, legal.main, true);
+          if (!b) continue;
+          [b.x, b.y, b.vx, b.vy, b.length] = [l.x, l.y, l.way * v, v, GRID_LASER];
+        }
         yield 1;
-        const left = Math.max(0, 1 - t / GRID_SLOWS);
-        down += (GRID_DRIFT + (GRID_RUSH - GRID_DRIFT) * left) * e.pace;
       }
     },
-    repeat((_, e) => ring(a, e, 12, 1.4, a.rng.range(0, TAU), { radius: BIG, look: 'plain', tint: legal.second }))(a, 130, 200),
-    repeat((_, e) => fan(a, e, angleTo(a, e), 1, 0, 2.2, { radius: PART, look: 'diamond', tint: legal.third }))(a, 100, 260),
+    repeat((_, e) => ring(a, e, 12, 1.4, a.rng.range(0, TAU), { radius: BIG, look: 'plain', tint: legal.second }))(a, 130, 120),
+    repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.32, 2.2, { radius: PART, look: 'diamond', tint: legal.third }))(a, 120, 180),
   );
 
 /** How long the laser between two that are jointly liable is (px), how long it takes to get there from the boss's middle (ticks), and how fast it turns (radians a tick). */
