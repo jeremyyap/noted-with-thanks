@@ -850,7 +850,7 @@ const HOLES = [144, 96, 96, 96, 96] as const;
 /** How much higher it is than with a hole in the middle at 3/8 of the screen's height (px). */
 const GRID_RAISED = [0, 50, 50, 50, 50] as const;
 /** How long the boss stays in the middle of a square, and how long it takes to get to the next (ticks). */
-const SQUARE_STAY = 240;
+const SQUARE_STAY = 150;
 const SQUARE_GLIDE = 70;
 
 /** The boss stops in one square of the grid after another: the one in the middle, or one of the two above it, so that you have to cross the lasers to stay under it. */
