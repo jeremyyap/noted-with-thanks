@@ -881,11 +881,14 @@ const GRID_WARNING = 90;
 /**
  * A grid of diagonals covers the screen. Lasers fly slowly along every one, one after another, down one and
  * up the next, so that you can only get from one hole of the grid to the next through the gaps between them.
- * The boss fires into it: rings of blue, and red at you, so that you can't stay in one. The holes are
- * bigger at level 1.
+ * The boss fires into it: rings of blue, and red at you, so that you can't stay in one. At level 1
+ * the holes are bigger, and the rings are blue and red in turn, with nothing aimed at you.
  */
-const loopholes = (a: Arena, level: number): Pattern =>
-  together(
+const loopholes = (a: Arena, level: number): Pattern => {
+  const blue = { look: 'plain', tint: legal.second } as const;
+  const red = { look: 'diamond', tint: legal.third } as const;
+  const style = level === 1 ? inTurn<ShotStyle>(blue, red) : () => blue;
+  return together(
     function* (e) {
       yield 30;
       const hole = byLevel(level, ...HOLES);
@@ -927,9 +930,10 @@ const loopholes = (a: Arena, level: number): Pattern =>
         yield 1;
       }
     },
-    repeat((_, e) => ring(a, e, 12, 1.4, a.rng.range(0, TAU), { radius: BIG, look: 'plain', tint: legal.second }))(a, 130, 120),
-    repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.32, 2.2, { radius: PART, look: 'diamond', tint: legal.third }))(a, 120, 180),
+    repeat((_, e) => ring(a, e, 12, 1.4, a.rng.range(0, TAU), { radius: BIG, ...style() }))(a, 130, 120),
+    ...(level === 1 ? [] : [repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.32, 2.2, { radius: PART, ...red }))(a, 120, 180)]),
   );
+};
 
 /** How long the laser between two that are jointly liable is (px), how long it takes to get there from the boss's middle (ticks), and how fast it turns (radians a tick). */
 const JOINT = 150;
