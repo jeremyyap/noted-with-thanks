@@ -847,6 +847,27 @@ let kept = 0;
 
 /** Half the width of a hole of the grid (px). */
 const HOLES = [144, 96, 96, 96, 96] as const;
+/** How long the boss stays in the middle of a square, and how long it takes to get to the next (ticks). */
+const SQUARE_STAY = 240;
+const SQUARE_GLIDE = 70;
+
+/** The boss stops in one square of the grid after another: the one in the middle, or one of the two above it, so that you have to cross the lasers to stay under it. */
+const squareToSquare = (a: Arena, level = 1): Path => {
+  const hole = byLevel(level, ...HOLES);
+  const middle = H * 0.375;
+  // How many squares to the right of the middle one: -1, 0 or 1.
+  const stops = [0];
+  return (t) => {
+    const n = Math.floor(t / (SQUARE_STAY + SQUARE_GLIDE));
+    while (stops.length < n + 2) stops.push(stops[stops.length - 1] ? 0 : a.rng.next() < 0.5 ? -1 : 1);
+    const k = Math.max(0, (t % (SQUARE_STAY + SQUARE_GLIDE)) - SQUARE_STAY) / SQUARE_GLIDE;
+    const at = (stop: number) => [W / 2 + stop * hole, middle - Math.abs(stop) * hole];
+    const [from, to] = [at(stops[n]), at(stops[n + 1])];
+    const glide = (1 - Math.cos(k * Math.PI)) / 2;
+    return [from[0] + (to[0] - from[0]) * glide, from[1] + (to[1] - from[1]) * glide];
+  };
+};
+
 /** The lasers that fly along its lines: how long they are, how far apart (from and to), and how fast (px, ticks). */
 const GRID_LASER = [150, 230] as const;
 const LOOPHOLE = [90, 130] as const;
@@ -1363,7 +1384,7 @@ export const BOSS_MOVES: Record<LevelId, BossMove[]> = {
     ['cross-examination', crossExamination],
     ['closing argument', closingArgument],
     ['document discovery', documentDiscovery],
-    ['loopholes', loopholes],
+    ['loopholes', loopholes, squareToSquare],
     ['joint liability', jointLiability],
     ['hostile takeover', hostileTakeover, stillAtTop],
     ['poison pill', poisonPill],
