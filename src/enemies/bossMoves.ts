@@ -886,7 +886,7 @@ const redaction = (a: Arena): Pattern =>
       }
     },
     function* (e) {
-      yield 380;
+      yield 480;
       for (;;) {
         const y = Math.max(230, Math.min(H - BAR_HALF, a.player.y + a.rng.range(-20, 20)));
         const left = a.rng.next() < 0.5;
