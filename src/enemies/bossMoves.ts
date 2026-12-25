@@ -847,49 +847,55 @@ let kept = 0;
 
 /** Half the width of a hole of the grid (px). */
 const HOLE = 96;
-/** The lasers that fly along its lines: how long they are, how far apart, and how fast (px, ticks). */
-const GRID_LASER = 190;
-const LOOPHOLE = 110;
+/** The lasers that fly along its lines: how long they are, how far apart (from and to), and how fast (px, ticks). */
+const GRID_LASER = [150, 230] as const;
+const LOOPHOLE = [90, 130] as const;
 const GRID_SPEED = 1.6;
 
 /** How long the first ones, which are all over the screen at once, show as thin lines before they are lit (ticks). */
 const GRID_WARNING = 90;
 
 /**
- * A grid of diagonals covers the screen. Lasers fly slowly down along every one, one after another,
- * so that you can only get from one hole of the grid to the next through the gaps between them.
+ * A grid of diagonals covers the screen. Lasers fly slowly along every one, one after another, down one and
+ * up the next, so that you can only get from one hole of the grid to the next through the gaps between them.
  * The boss fires into it: rings of blue, and red at you, so that you can't stay in one.
  */
 const loopholes = (a: Arena): Pattern =>
   together(
     function* (e) {
       yield 30;
-      const spacing = GRID_LASER + LOOPHOLE;
-      const every = spacing / (GRID_SPEED * ENEMY_PACE);
-      /** A laser whose front end is this far along its line. */
-      const send = (x: number, y: number, way: number, along: number, warning = 0) => {
+      /** Lines from (x, y), across `far` px and down as much, or up if `down` is -1. The next laser sets off along it when it is due. */
+      const lines: { x: number; y: number; way: number; down: number; far: number; due: number }[] = [];
+      /** Sends one along, its front end this far on its way, and returns how much further back the next one's is. */
+      const send = ({ x, y, way, down }: (typeof lines)[number], along: number, warning = 0) => {
+        const long = a.rng.range(...GRID_LASER);
         const b = movingLaser(a.pool, legal.main, true);
-        if (!b) return;
-        const v = (GRID_SPEED * a.pool.enemyPace) / Math.SQRT2;
-        const d = along / Math.SQRT2;
-        [b.x, b.y, b.vx, b.vy, b.length, b.arming] = [x + way * d, y + d, way * v, v, GRID_LASER, Math.round(warning / a.pool.laserPace)];
+        if (b) {
+          const v = (GRID_SPEED * a.pool.enemyPace) / Math.SQRT2;
+          const d = along / Math.SQRT2;
+          [b.x, b.y, b.vx, b.vy, b.length, b.arming] = [x + way * d, y + down * d, way * v, down * v, long, Math.round(warning / a.pool.laserPace)];
+        }
+        return long + a.rng.range(...LOOPHOLE);
       };
-      const lines: { x: number; y: number; way: number; due: number }[] = [];
-      for (const way of [1, -1]) {
-        // Those that go down to the right start at the top or the left, and the others at the top or the right.
+      const speed = GRID_SPEED * ENEMY_PACE;
+      for (const side of [1, -1]) {
+        let down = a.rng.next() < 0.5 ? 1 : -1;
+        // Half of them start at the top or the left, and the others at the top or the right.
         for (let from = HOLE - 2 * HOLE * Math.ceil(H / HOLE / 2); from < W; from += 2 * HOLE) {
           const [x, y] = from < 0 ? [-10, -from - 10] : [from - 10, -10];
-          const l = { x: way > 0 ? x : W - x, y, way, due: a.rng.range(0, every) };
+          const far = Math.min(W + 10 - x, H + 10 - y);
+          // Every other one goes the other way, from its far end.
+          const start = down > 0 ? x : x + far;
+          const l = { x: side > 0 ? start : W - start, y: down > 0 ? y : y + far, way: side * down, down, far, due: 0 };
+          let along = far * Math.SQRT2 + a.rng.range(0, GRID_LASER[1]);
+          while (along > 0) along -= send(l, along, GRID_WARNING);
+          l.due = -along / speed;
           lines.push(l);
-          for (let along = spacing * (1 - l.due / every); along < (H + 20 - y) * Math.SQRT2; along += spacing) send(l.x, y, way, along, GRID_WARNING);
+          down = -down;
         }
       }
       for (let t = 0; ; t += e.pace) {
-        for (const l of lines) {
-          if (t < l.due) continue;
-          l.due += every;
-          send(l.x, l.y, l.way, 0);
-        }
+        for (const l of lines) if (t >= l.due) l.due += send(l, 0) / speed;
         yield 1;
       }
     },
