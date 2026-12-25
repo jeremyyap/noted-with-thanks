@@ -677,7 +677,7 @@ function fireRing(r: RingSpec, angle: number, cx: number, cy: number, s: Shield,
 
 /** Granularity sends every shot back as this many slow bullets, in a loose fan this wide (radians). */
 export const GRANULARITY_COUNT = 3;
-export const GRANULARITY_SPREAD = 0.64;
+export const GRANULARITY_SPREAD = 0.42;
 /** Speed of Granularity's echoes, relative to a plain reflection, and how much faster or slower each may be. */
 export const GRANULARITY_SPEED = 0.5;
 export const GRANULARITY_PACE = 0.2;
