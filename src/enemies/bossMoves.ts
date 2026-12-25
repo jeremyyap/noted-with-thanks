@@ -852,7 +852,7 @@ const GRID_LASER = [150, 230] as const;
 const LOOPHOLE = [90, 130] as const;
 const GRID_SPEED = 1.6;
 
-/** How long the first ones, which are all over the screen at once, show as thin lines before they are lit (ticks). */
+/** How long the first ones, which are all over the screen at once, show as thin lines before they are lit, and all of them after a bomb or a lost life (ticks). */
 const GRID_WARNING = 90;
 
 /**
@@ -874,6 +874,8 @@ const loopholes = (a: Arena): Pattern =>
           const v = (GRID_SPEED * a.pool.enemyPace) / Math.SQRT2;
           const d = along / Math.SQRT2;
           [b.x, b.y, b.vx, b.vy, b.length, b.arming] = [x + way * d, y + down * d, way * v, down * v, long, Math.round(warning / a.pool.laserPace)];
+          // The grid is still there after a bomb.
+          b.relights = Math.round(GRID_WARNING / a.pool.laserPace);
         }
         return long + a.rng.range(...LOOPHOLE);
       };

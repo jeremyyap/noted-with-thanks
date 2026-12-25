@@ -9,6 +9,16 @@ export const WIPE_REACH = Math.hypot(W, H) + 60;
 /** How far a ring that slows down as it spreads has come, from 0 to 1. */
 export const spread = (k: number): number => 1 - (1 - k) * (1 - k);
 
+/** Clears every enemy bullet at once, as a bomb or a lost life does. Lasers that relight stay, as a warning at first. */
+export function clearEnemyFire(pool: BulletPool): void {
+  pool.clear((b) => {
+    if (b.faction !== 'enemy') return false;
+    if (!b.relights || b.doomed) return true;
+    b.arming = Math.max(b.arming, b.relights);
+    return false;
+  });
+}
+
 /**
  * A wave from a broken boss shield that takes every enemy bullet with it as it passes. They
  * are harmless from the start; whatever is fired after that is left alone.

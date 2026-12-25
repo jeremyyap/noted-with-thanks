@@ -117,6 +117,8 @@ export class Bullet {
 
   /** Ticks left as a warning that can't hurt you: a thin line for an enemy laser (see laser.ts), and faint for any other. */
   arming = 0;
+  /** A laser that a bomb or a lost life doesn't take away: it goes back to a warning for this many ticks (0 = it does). */
+  relights = 0;
 
   /** Ticks it stays where it is before it starts to move; Infinity for a saved draft (Draft), until it is sent. */
   hold = 0;
@@ -170,7 +172,7 @@ export class Bullet {
     this.growTo = 0;
     this.drainOnly = false;
     this.length = 0;
-    this.arming = this.hold = 0;
+    this.arming = this.relights = this.hold = 0;
     this.look = null;
     this.life = 0;
     this.trailN = this.trailI = 0;

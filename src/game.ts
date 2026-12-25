@@ -5,7 +5,7 @@ import { bounceEdges, distSqToBullet, growLance, pushTrail, steerToward, stepBul
 import { canHit } from './bullets/laser';
 import { hasTail, PLAYER_SHOT, SHOTS, sizeOf, spawnImpact, tickEdgeBurst, tickFuse } from './bullets/shots';
 import { BulletPool } from './bullets/pool';
-import { Wipe, WIPE_REACH, WIPE_TICKS } from './bullets/wipe';
+import { clearEnemyFire, Wipe, WIPE_REACH, WIPE_TICKS } from './bullets/wipe';
 import { ENEMY_PACE, H, PLAYER, W } from './config';
 import { Input } from './core/input';
 import { FixedLoop } from './core/loop';
@@ -819,7 +819,7 @@ export class Game implements Arena {
 
   private clearEnemyBullets(): void {
     this.finalBursts = [];
-    this.pool.clear((b) => b.faction === 'enemy');
+    clearEnemyFire(this.pool);
     // The laser's growing lances are gone too: the beam starts new ones.
     for (const e of this.enemies) this.beam.release(e);
   }

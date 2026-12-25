@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { canHit } from '../src/bullets/laser';
 import { BulletPool } from '../src/bullets/pool';
-import { Wipe, WIPE_TICKS } from '../src/bullets/wipe';
+import { clearEnemyFire, Wipe, WIPE_TICKS } from '../src/bullets/wipe';
 import { H, W } from '../src/config';
 
 describe('the wipe after a boss loses a shield', () => {
@@ -31,5 +32,21 @@ describe('the wipe after a boss loses a shield', () => {
     while (!wipe.step());
     expect(pool.active.slice(0, pool.count)).toEqual([mine, later]);
     expect(later.doomed).toBe(false);
+  });
+});
+
+describe('a bomb or a lost life', () => {
+  it('takes every enemy bullet but lasers that relight, which are only a warning again', () => {
+    const pool = new BulletPool(10);
+    const mine = Object.assign(pool.alloc()!, { faction: 'player' });
+    Object.assign(pool.alloc()!, { x: 100, y: 100 });
+    const laser = Object.assign(pool.alloc()!, { length: 200, radius: 7, relights: 90 });
+    // Swept away by a wipe already.
+    Object.assign(pool.alloc()!, { length: 200, relights: 90, doomed: true });
+    expect(canHit(laser)).toBe(true);
+    clearEnemyFire(pool);
+    expect(new Set(pool.active.slice(0, pool.count))).toEqual(new Set([mine, laser]));
+    expect(canHit(laser)).toBe(false);
+    expect(laser.arming).toBe(90);
   });
 });
