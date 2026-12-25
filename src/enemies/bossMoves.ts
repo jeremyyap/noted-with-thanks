@@ -1065,9 +1065,8 @@ const PILLS = 6;
 const PILL_EVERY = 420;
 /** How fast those left over go back out as the next ring sets off. */
 const PILL_LEAVES = 2;
-/** They stop this far from where you were, or at the edge of the screen if that is nearer, but none stops nearer than PILL_ROOM (px). */
+/** They stop this far from where you were, or just inside the edge of the screen if that is nearer (px): stay by a wall and those that come in there go off at once. */
 const PILL_RING = 155;
-const PILL_ROOM = 115;
 const PILL_RADIUS = 15;
 /** How long they take to get there (ticks), and how hard they brake. */
 const PILL_TICKS = 150;
@@ -1099,7 +1098,6 @@ const poisonPill = (a: Arena): Pattern =>
           for (let i = 0; i < PILLS; i++) {
             const angle = turn + (i / PILLS) * TAU;
             const stop = Math.min(PILL_RING, toEdge(x, y, angle, -PILL_RADIUS));
-            if (stop < PILL_ROOM) continue;
             const from = toEdge(x, y, angle, PILL_RADIUS + 10);
             const b = fire(a, x + Math.cos(angle) * from, y + Math.sin(angle) * from, angle + Math.PI, thrown(from - stop, PILL_TICKS, PILL_BRAKE), { motion: 'brake', accel: PILL_BRAKE, radius: PILL_RADIUS, look: 'pill' });
             pills.push({ pill: keep(b), out: angle, age: 0, bursts: Infinity });

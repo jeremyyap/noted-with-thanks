@@ -789,10 +789,10 @@ describe('Loopholes', () => {
 });
 
 describe('Poison Pill', () => {
-  /** Runs it with you staying in the middle, then going up to the pill nearest to you from tick `near` on. Returns how near they came before that, for how many ticks any were red, and the most there were at once. */
-  function run(near = Infinity) {
+  /** Runs it with you staying at `x`, then going up to the pill nearest to you from tick `near` on. Returns how near they came before that, for how many ticks any were red, and the most there were at once. */
+  function run(near = Infinity, x = W / 2) {
     const { a } = arena();
-    a.player.x = W / 2;
+    a.player.x = x;
     a.player.y = 400;
     const e = spawnBoss(a, 'legal', ['legal'], 1, [BOSS_MOVES.legal.find((m) => m.name === 'poison pill')!], 'plain', 1);
     let closest = Infinity;
@@ -820,7 +820,7 @@ describe('Poison Pill', () => {
     return { closest, red, most };
   }
 
-  it('comes in from off the screen and stops short of you, and none bursts while you keep away', () => {
+  it('come in from off the screen and stop short of you, and none bursts while you keep away', () => {
     const { closest, red, most } = run();
     expect(closest).toBeGreaterThan(110);
     expect(red).toBe(0);
@@ -828,5 +828,7 @@ describe('Poison Pill', () => {
     expect(most).toBeLessThanOrEqual(12);
   });
 
-  it('turns red when you come near', () => expect(run(300).red).toBeGreaterThan(0));
+  it('go off without waiting where they come in beside you, if you stay by a wall', () => expect(run(Infinity, 20).red).toBeGreaterThan(0));
+
+  it('turn red when you come near', () => expect(run(300).red).toBeGreaterThan(0));
 });
