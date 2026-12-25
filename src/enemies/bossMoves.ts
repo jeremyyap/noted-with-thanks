@@ -850,40 +850,45 @@ const HOLE = 96;
 /** The lasers that fly along its lines: how long they are, how far apart, and how fast (px, ticks). */
 const GRID_LASER = 190;
 const LOOPHOLE = 110;
-const GRID_SPEED = 2.6;
+const GRID_SPEED = 1.6;
+
+/** How long the first ones, which are all over the screen at once, show as thin lines before they are lit (ticks). */
+const GRID_WARNING = 90;
 
 /**
- * A grid of diagonal lines covers the screen and stays where it is. Lasers fly down along every line,
- * one after another, so that you can only get from one hole of the grid to the next through the
- * gaps between them. The boss fires into it: rings of blue, and red at you, so that you can't stay in one.
+ * A grid of diagonals covers the screen. Lasers fly slowly down along every one, one after another,
+ * so that you can only get from one hole of the grid to the next through the gaps between them.
+ * The boss fires into it: rings of blue, and red at you, so that you can't stay in one.
  */
 const loopholes = (a: Arena): Pattern =>
   together(
     function* (e) {
       yield 30;
-      const every = (GRID_LASER + LOOPHOLE) / (GRID_SPEED * ENEMY_PACE);
-      const lines: { x: number; y: number; way: number; track: ReturnType<typeof keep> | null; due: number }[] = [];
+      const spacing = GRID_LASER + LOOPHOLE;
+      const every = spacing / (GRID_SPEED * ENEMY_PACE);
+      /** A laser whose front end is this far along its line. */
+      const send = (x: number, y: number, way: number, along: number, warning = 0) => {
+        const b = movingLaser(a.pool, legal.main, true);
+        if (!b) return;
+        const v = (GRID_SPEED * a.pool.enemyPace) / Math.SQRT2;
+        const d = along / Math.SQRT2;
+        [b.x, b.y, b.vx, b.vy, b.length, b.arming] = [x + way * d, y + d, way * v, v, GRID_LASER, Math.round(warning / a.pool.laserPace)];
+      };
+      const lines: { x: number; y: number; way: number; due: number }[] = [];
       for (const way of [1, -1]) {
         // Those that go down to the right start at the top or the left, and the others at the top or the right.
         for (let from = HOLE - 2 * HOLE * Math.ceil(H / HOLE / 2); from < W; from += 2 * HOLE) {
           const [x, y] = from < 0 ? [-10, -from - 10] : [from - 10, -10];
-          lines.push({ x: way > 0 ? x : W - x, y, way, track: null, due: a.rng.range(20, 20 + every) });
+          const l = { x: way > 0 ? x : W - x, y, way, due: a.rng.range(0, every) };
+          lines.push(l);
+          for (let along = spacing * (1 - l.due / every); along < (H + 20 - y) * Math.SQRT2; along += spacing) send(l.x, y, way, along, GRID_WARNING);
         }
       }
       for (let t = 0; ; t += e.pace) {
         for (const l of lines) {
           if (t < l.due) continue;
           l.due += every;
-          const v = (GRID_SPEED * a.pool.enemyPace) / Math.SQRT2;
-          // A thin line that does no harm shows the way. A bomb takes it, until the next laser comes.
-          if (!l.track?.there()) {
-            const b = movingLaser(a.pool, legal.main, false);
-            if (b) placeLaser(b, l.x, l.y, l.x + l.way * (H + 20 - l.y), H + 20);
-            l.track = keep(b);
-          }
-          const b = movingLaser(a.pool, legal.main, true);
-          if (!b) continue;
-          [b.x, b.y, b.vx, b.vy, b.length] = [l.x, l.y, l.way * v, v, GRID_LASER];
+          send(l.x, l.y, l.way, 0);
         }
         yield 1;
       }
