@@ -885,9 +885,9 @@ const GRID_WARNING = 90;
  * the holes are bigger, and the rings are blue and red in turn, with nothing aimed at you.
  */
 const loopholes = (a: Arena, level: number): Pattern => {
-  const blue = { look: 'plain', tint: legal.second } as const;
+  const blue = { look: 'diamond', tint: legal.second } as const;
   const red = { look: 'diamond', tint: legal.third } as const;
-  const style = level === 1 ? inTurn<ShotStyle>(blue, red) : () => blue;
+  const style = level === 1 ? inTurn(blue, red) : () => blue;
   return together(
     function* (e) {
       yield 30;
