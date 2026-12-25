@@ -850,8 +850,10 @@ const HOLES = [144, 96, 96, 96, 96] as const;
 /** How much higher it is than with a hole in the middle at 3/8 of the screen's height (px). */
 const GRID_RAISED = [0, 60, 60, 60, 60] as const;
 /** How long the boss stays in the middle of a square, and how long it takes to get to the next (ticks). */
-const SQUARE_STAY = 150;
-const SQUARE_GLIDE = 70;
+const SQUARE_STAY = 144;
+const SQUARE_GLIDE = 72;
+/** How often it fires at level 1 (ticks): as it stops and as it leaves, then in the middle of its next stop, and so on, so never on its way. */
+const SQUARE_FIRES = 144;
 
 /** The boss stops in one square of the grid after another: the one in the middle, or one of the two above it, so that you have to cross the lasers to stay under it. */
 const squareToSquare = (a: Arena, level = 1): Path => {
@@ -859,7 +861,9 @@ const squareToSquare = (a: Arena, level = 1): Path => {
   const middle = H * 0.375 - byLevel(level, ...GRID_RAISED);
   // How many squares to the right of the middle one: -1, 0 or 1.
   const stops = [0];
-  return (t) => {
+  return (t, e) => {
+    // Its attack keeps time with it.
+    if (e) e.sent = { from: e.x, to: e.x, at: e.t - t };
     const n = Math.floor(t / (SQUARE_STAY + SQUARE_GLIDE));
     while (stops.length < n + 2) stops.push(stops[stops.length - 1] ? 0 : a.rng.next() < 0.5 ? -1 : 1);
     const k = Math.max(0, (t % (SQUARE_STAY + SQUARE_GLIDE)) - SQUARE_STAY) / SQUARE_GLIDE;
@@ -888,6 +892,17 @@ const loopholes = (a: Arena, level: number): Pattern => {
   const blue = { look: 'diamond', tint: legal.second } as const;
   const red = { look: 'diamond', tint: legal.third } as const;
   const style = level === 1 ? inTurn(blue, red) : () => blue;
+  const rings = (e: Spot) => ring(a, e, 12, 1.4, a.rng.range(0, TAU), { radius: BIG, ...style() });
+  /** Fires in step with the boss's stops. */
+  const inStep: Pattern = function* (e) {
+    for (let due = 0; ; yield 1) {
+      const t = e.t - (e.sent?.at ?? 0);
+      // Not before it is in its place.
+      if (t <= 0 || t < due) continue;
+      due += SQUARE_FIRES;
+      rings(e);
+    }
+  };
   return together(
     function* (e) {
       yield 30;
@@ -930,8 +945,7 @@ const loopholes = (a: Arena, level: number): Pattern => {
         yield 1;
       }
     },
-    repeat((_, e) => ring(a, e, 12, 1.4, a.rng.range(0, TAU), { radius: BIG, ...style() }))(a, 130, 120),
-    ...(level === 1 ? [] : [repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.32, 2.2, { radius: PART, ...red }))(a, 120, 180)]),
+    ...(level === 1 ? [inStep] : [repeat((_, e) => rings(e))(a, 130, 120), repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.32, 2.2, { radius: PART, ...red }))(a, 120, 180)]),
   );
 };
 

@@ -761,3 +761,29 @@ describe('previewing bosses', () => {
     expect(bossGalleryFromUrl('?waves=3')).toBeNull();
   });
 });
+
+describe('Loopholes', () => {
+  it('at level 1 fires every 2.4 seconds, and never while the boss moves', () => {
+    const { a } = arena();
+    const e = spawnBoss(a, 'legal', ['legal'], 1, [BOSS_MOVES.legal.find((m) => m.name === 'loopholes')!], 'plain', 1);
+    const fired: number[] = [];
+    const xs = new Set<number>();
+    for (let t = 1; t <= 1800; t++) {
+      e.t++;
+      e.move(e);
+      e.script!.step();
+      const rings = a.pool.active.slice(0, a.pool.count).filter((b) => b.look === 'diamond');
+      if (rings.length) {
+        fired.push(t);
+        xs.add(Math.round(e.x));
+        // In the middle of a square.
+        expect(Math.min(...[W / 2 - 144, W / 2, W / 2 + 144].map((x) => Math.abs(e.x - x)))).toBeLessThan(0.1);
+      }
+      a.pool.clear();
+    }
+    expect(fired.length).toBeGreaterThan(10);
+    // The first one waits for the boss to be in its place.
+    fired.slice(2).forEach((t, i) => expect(t - fired[i + 1]).toBe(144));
+    expect(xs.size).toBeGreaterThan(1);
+  });
+});
