@@ -880,13 +880,13 @@ const redaction = (a: Arena): Pattern =>
       for (;;) {
         for (let x = a.rng.range(-60, 0); x < W; x += a.rng.range(58, 80)) {
           const tint = words();
-          for (let n = a.rng.int(3, 6); n > 0; n--, x += LETTER) if (x > 0 && x < W) fire(a, x, -10, DOWN, 1.3, { radius: SMALL, look: 'square', tint });
+          for (let n = a.rng.int(3, 6); n > 0; n--, x += LETTER) if (x > 0 && x < W) fire(a, x, -10, DOWN, 1.1, { radius: SMALL, look: 'square', tint });
         }
-        yield 45;
+        yield 75;
       }
     },
     function* (e) {
-      yield 330;
+      yield 380;
       for (;;) {
         const y = Math.max(230, Math.min(H - BAR_HALF, a.player.y + a.rng.range(-20, 20)));
         const left = a.rng.next() < 0.5;
@@ -938,10 +938,10 @@ const billableHours = (a: Arena): Pattern =>
     const hand = (tint: number, long: number, lit: boolean) => {
       let b: Bullet | null = null;
       let length = 0;
-      return (ang: number) => {
-        // A bomb takes it away for a moment, and its slot may be some other bullet's by now.
+      return (ang: number, chimes: boolean) => {
+        // A bomb takes it away until the clock next moves on, and its slot may be some other bullet's by now.
         if (!b?.alive || b.length !== length) {
-          b = movingLaser(a.pool, tint, false);
+          b = chimes ? movingLaser(a.pool, tint, false) : null;
           if (b && lit) b.arming = Math.round(HAND_WARNING / a.pool.laserPace);
         }
         if (!b) return;
@@ -955,14 +955,15 @@ const billableHours = (a: Arena): Pattern =>
     const hour = hand(legal.third, HOUR_HAND, true);
     // It starts on the far side of the boss from you.
     const from = angleTo(a, e) + Math.PI;
-    for (let t = 0, rung = 0; ; t += e.pace) {
+    for (let t = 0, rung = -1; ; t += e.pace) {
       const units = Math.floor(t / UNIT_EVERY);
       const into = t - units * UNIT_EVERY - (UNIT_EVERY - UNIT_TICKS);
-      minute(from + (units + ease(Math.max(0, into) / UNIT_TICKS)) * UNIT);
-      next(from + (units + 1) * UNIT);
-      hour(from - Math.PI / 2 + (t / UNIT_EVERY) * (UNIT / 12));
-      if (units > rung) {
-        rung = units;
+      const chimes = units > rung;
+      rung = units;
+      minute(from + (units + ease(Math.max(0, into) / UNIT_TICKS)) * UNIT, chimes);
+      next(from + (units + 1) * UNIT, chimes);
+      hour(from - Math.PI / 2 + (t / UNIT_EVERY) * (UNIT / 12), chimes);
+      if (chimes) {
         ring(a, e, 16, 1.7, a.rng.range(0, TAU), { radius: BIG, look: 'plain', tint: legal.second });
       }
       yield 1;
