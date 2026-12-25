@@ -102,7 +102,7 @@ export const LAWYER_WARNING = 90;
 export const LAWYER_BEAM = 48;
 
 /** Where a line from (x, y) at this angle leaves the screen. */
-function screenEdge(x: number, y: number, angle: number): [number, number] {
+export function screenEdge(x: number, y: number, angle: number): [number, number] {
   const [c, s] = [Math.cos(angle), Math.sin(angle)];
   const d = Math.min(c > 0 ? (W - x) / c : c < 0 ? -x / c : Infinity, s > 0 ? (H - y) / s : s < 0 ? -y / s : Infinity);
   return [x + c * d, y + s * d];

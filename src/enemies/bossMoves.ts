@@ -19,6 +19,7 @@ import {
   SMALL,
   sparkingLasers,
   RING_CLEARANCE,
+  screenEdge,
   tideRing,
 } from './squadPatterns';
 import { angleTo, bossAmplify, bossBurst, bossMirror, ENEMY_COLOR, fan, fire, ring, type ShotStyle, type Spot } from './patterns';
@@ -816,31 +817,56 @@ const closingArgument = (a: Arena): Pattern => {
   }, (b) => sparks(b, again ? legal.second : legal.third));
 };
 
-/** How often your path is noted (ticks), how long each part shows as a thin line before it is lit, and how long it then stays lit. */
-const PATH_EVERY = 8;
-const PATH_WARNING = 90;
-const PATH_LIT = 210;
+/** How many rulings there are in a case, and how long after each one the next is read out (ticks). */
+const RULINGS = 5;
+const RULING_EVERY = 28;
+/** How long an old ruling shows before it is lit, and how long they all stay lit (ticks). A new one shows for as long as any laser. */
+const OLD_WARNING = 26;
+const RULING_LIT = 40;
 
-/** What you did before is held against you: the way you have flown becomes a laser, a little behind you. The boss sends rings of blue ink and red pens at you. */
+/**
+ * Each case adds to the ones before: a laser fires, then the same one and another, then those two and
+ * a third, and so on, always where they were and in the same order, until the next case. A new one is
+ * red, through where you are, with the usual warning. The old ones are yellow and come with hardly any,
+ * but seals at the edge of the screen mark both ends of each. The boss sends rings of blue ink too.
+ */
 const precedent = (a: Arena): Pattern =>
   together(
     function* () {
-      yield 50;
-      for (let from = { x: a.player.x, y: a.player.y }; ; ) {
-        yield PATH_EVERY;
-        const to = { x: a.player.x, y: a.player.y };
-        // Not across the screen, if you have just been put somewhere else.
-        const b = distance(from, to) < 80 && movingLaser(a.pool, legal.main, false);
-        if (b) {
-          placeLaser(b, from.x, from.y, to.x, to.y);
-          b.arming = Math.round(PATH_WARNING / a.pool.laserPace);
-          b.life = b.arming + Math.round(PATH_LIT / a.pool.laserPace) + LASER_FADE;
+      yield 70;
+      for (;;) {
+        const rulings: { x: number; y: number; ang: number }[] = [];
+        const seals: { b: Bullet; x: number }[] = [];
+        const turn = a.rng.range(0, Math.PI);
+        for (let n = 1; n <= RULINGS; n++) {
+          for (const { x, y, ang } of rulings) {
+            fireLaser(a.pool, x, y, ang, legal.main, OLD_WARNING, RULING_LIT);
+            yield RULING_EVERY;
+          }
+          // Each crosses the others at a wide angle.
+          const ang = turn + n * 2.4 + a.rng.range(-0.2, 0.2);
+          const [x, y] = screenEdge(a.player.x, a.player.y, ang + Math.PI);
+          const end = screenEdge(a.player.x, a.player.y, ang);
+          fireLaser(a.pool, x, y, ang, legal.third, LAWYER_WARNING, RULING_LIT);
+          yield LAWYER_WARNING;
+          rulings.push({ x, y, ang });
+          if (n < RULINGS) {
+            for (const [sx, sy] of [[x, y], end]) {
+              const b = fire(a, sx, sy, DOWN, 1e-4, { radius: 11, look: 'diamond', tint: legal.main });
+              if (!b) continue;
+              // They only mark the place, and never hurt you.
+              b.arming = Infinity;
+              seals.push({ b, x: b.x });
+            }
+          }
+          yield RULING_LIT + 30;
         }
-        from = to;
+        // One that has gone may be some other bullet by now.
+        for (const { b, x } of seals) if (b.alive && b.arming === Infinity && b.x === x) a.pool.release(b);
+        yield 50;
       }
     },
     repeat((_, e) => ring(a, e, 16, 1.5, a.rng.range(0, TAU), { radius: BIG, look: 'drop', tint: legal.second }))(a, 100, 60),
-    repeat((_, e) => fan(a, e, angleTo(a, e), 3, 0.5, 2.4, { radius: PART, look: 'rocket', tint: legal.third }))(a, 150, 110),
   );
 
 /** How far folders fly before they open (px), how long that takes, and how long red pages take to open too (ticks). */
