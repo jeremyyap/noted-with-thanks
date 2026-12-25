@@ -107,9 +107,9 @@ describe('boss moves', () => {
     expect(last).toBeGreaterThan(800);
     // White is for its pushback, and cream is too close to it.
     expect([...colours].some(isPale)).toBe(false);
-    // Greenwashing's blue drops only come once its bullets have met, and none move here: they have a test of their own.
-    const { second, ...rest } = SCHEMES[id];
-    expect(colours).toEqual(new Set(Object.values(m.name === 'greenwashing' ? rest : { second, ...rest })));
+    // None move here, so Greenwashing's bullets never meet to make blue drops, nor do you come near a poison pill to turn it red: those have tests of their own.
+    const missing = { greenwashing: SCHEMES[id].second, 'poison pill': SCHEMES[id].third }[m.name];
+    expect(colours).toEqual(new Set(Object.values(SCHEMES[id]).filter((c) => c !== missing)));
   });
 });
 
@@ -786,4 +786,47 @@ describe('Loopholes', () => {
     fired.slice(2).forEach((t, i) => expect(t - fired[i + 1]).toBe(144));
     expect(xs.size).toBeGreaterThan(1);
   });
+});
+
+describe('Poison Pill', () => {
+  /** Runs it with you staying in the middle, then going up to the pill nearest to you from tick `near` on. Returns how near they came before that, for how many ticks any were red, and the most there were at once. */
+  function run(near = Infinity) {
+    const { a } = arena();
+    a.player.x = W / 2;
+    a.player.y = 400;
+    const e = spawnBoss(a, 'legal', ['legal'], 1, [BOSS_MOVES.legal.find((m) => m.name === 'poison pill')!], 'plain', 1);
+    let closest = Infinity;
+    let red = 0;
+    let most = 0;
+    for (let t = 0; t < 1500; t++) {
+      e.t++;
+      e.move(e);
+      e.script!.step();
+      const live = [...a.pool.active.slice(0, a.pool.count)];
+      for (const b of live) {
+        stepBullet(b);
+        if (b.x < -60 || b.x > W + 60 || b.y < -60 || b.y > H + 60) a.pool.release(b);
+      }
+      const pills = a.pool.active.slice(0, a.pool.count).filter((b) => b.look === 'pill');
+      const far = pills.map((b) => Math.hypot(b.x - a.player.x, b.y - a.player.y));
+      if (t < near) closest = Math.min(closest, ...far);
+      if (t === near) {
+        const { x, y } = pills[far.indexOf(Math.min(...far))];
+        [a.player.x, a.player.y] = [x, y + 60];
+      }
+      red += pills.filter((b) => b.tint === SCHEMES.legal.third).length;
+      most = Math.max(most, pills.length);
+    }
+    return { closest, red, most };
+  }
+
+  it('comes in from off the screen and stops short of you, and none bursts while you keep away', () => {
+    const { closest, red, most } = run();
+    expect(closest).toBeGreaterThan(110);
+    expect(red).toBe(0);
+    // Those left over leave as the next ring comes, so they never pile up.
+    expect(most).toBeLessThanOrEqual(12);
+  });
+
+  it('turns red when you come near', () => expect(run(300).red).toBeGreaterThan(0));
 });
