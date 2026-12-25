@@ -117,7 +117,7 @@ const HOW_TO_WAIT = "You can't fire. Dodge until\ntheir shields run out!";
 export const SHIELD_INTRO: Record<Exclude<ShieldId, 'plain'>, string> = {
   leverage: 'Red shields hit back harder.\nTheir pushback is bigger and faster!',
   resilience: 'Green shields heal when left alone, and slowly\nheal enemies near them. Break them early!',
-  granularity: 'Yellow shields split every shot\ninto five slow bullets. Mind the clutter!',
+  granularity: 'Yellow shields split every shot\ninto three slow bullets. Mind the clutter!',
   synergy: 'Violet shields protect enemies near them.\nBreak them first!',
   alignment: 'Indigo shields copy the pushback\nof enemies near them. Break them early!',
   blitz: 'Blue shields store up your hits,\nthen release them all in one burst!',
