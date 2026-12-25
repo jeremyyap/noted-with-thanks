@@ -821,20 +821,20 @@ const FOLDER_REACH = 260;
 const FOLDER_TICKS = 100;
 const PAGE_TICKS = 90;
 
-/** The other side buries you in paper: folders fly at you, stop, and open into five slow pages. The pages of every other folder, the red ones, open into five more each. */
+/** The other side buries you in paper: folders fly at you, stop, and open into three slow pages, as many as Granularity sends back. The pages of every other folder, the red ones, open into three more each. */
 const documentDiscovery = (a: Arena): Pattern => {
-  const five = { shape: 'forward', count: 5, spread: (TAU * 4) / 5, times: 1, popAfter: true } as const;
+  const three = { shape: 'forward', count: 3, spread: (TAU * 2) / 3, times: 1, popAfter: true } as const;
   const page = { radius: 11, look: 'slip' } as const;
-  const once: EmitterSpec = { ...five, every: FOLDER_TICKS, child: { ...page, speed: 1.2, tint: legal.second } };
+  const once: EmitterSpec = { ...three, every: FOLDER_TICKS, child: { ...page, speed: 1.2, tint: legal.second } };
   const twice: EmitterSpec = {
-    ...five,
+    ...three,
     every: FOLDER_TICKS,
-    child: { ...page, speed: 1.2, tint: legal.third, emit: { ...five, every: PAGE_TICKS, child: { radius: SMALL, look: 'square', speed: 1, tint: legal.main } } },
+    child: { ...page, speed: 1.2, tint: legal.third, emit: { ...three, every: PAGE_TICKS, child: { radius: SMALL, look: 'square', speed: 1, tint: legal.main } } },
   };
   const folder = inTurn({ tint: legal.main, emit: once }, { tint: legal.third, emit: twice });
   return repeat((_, e) =>
     void fire(a, e.x, e.y, angleTo(a, e) + a.rng.range(-0.45, 0.45), thrown(FOLDER_REACH, FOLDER_TICKS, DROP_BRAKE), { motion: 'brake', accel: DROP_BRAKE, radius: 22, look: 'square', ...folder() }),
-  )(a, 70, 50);
+  )(a, 54, 50);
 };
 
 /** Marks a bullet that its pattern goes on moving, and tells whether it is still that one: once it is gone, its slot may be some other bullet's. */
@@ -921,7 +921,7 @@ const jointLiability = (a: Arena): Pattern =>
     yield 60;
     for (let t = 0, due = 0; ; t += e.pace) {
       if (t >= due) {
-        due += 62;
+        due += 86;
         const ang = angleTo(a, e) + aside() + a.rng.range(-0.1, 0.1);
         const line = movingLaser(a.pool, legal.main, false);
         // A thin line until it is as long as it gets.
@@ -1030,7 +1030,7 @@ const poisonPill = (a: Arena): Pattern =>
       yield 50;
       for (let t = 0, due = 0; ; t += e.pace) {
         if (t >= due) {
-          due += 48;
+          due += 92;
           // Not where it would go off at once.
           let to = { x: 0, y: 0 };
           for (let i = 0, best = -1; i < 20 && best < PILL_NEAR + 40; i++) {
@@ -1052,7 +1052,7 @@ const poisonPill = (a: Arena): Pattern =>
             b.maxRadius = 22;
           }
           if (p.age < p.bursts) return true;
-          ring(a, b, 10, 1.7, a.rng.range(0, TAU), { radius: PART, look: 'plain', tint: legal.second });
+          ring(a, b, 8, 1.7, a.rng.range(0, TAU), { radius: PART, look: 'plain', tint: legal.second });
           a.pool.release(b);
           return false;
         });
