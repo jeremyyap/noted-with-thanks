@@ -13,6 +13,8 @@ const ICONS: { kind: Kind; label: string; url?: string }[] = [
   { kind: 'github', label: 'GitHub', url: 'https://github.com/jeremyyap/noted-with-thanks' },
   // Rick Astley, "Never Gonna Give You Up". \u200b lets the label wrap after an underscore.
   { kind: 'video', label: 'nsfw_DO_\u200bNOT_OPEN', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
+  // Looks like one more file, but opens the tip page. Near the top, because short screens hide the last icons.
+  { kind: 'pdf', label: 'Kopi_Claim_\u200bFINAL.pdf', url: 'https://ko-fi.com/jeremyydev' },
   { kind: 'drive', label: 'Shared Drive (S:)' },
   { kind: 'link', label: 'Staff Self-Service' },
   { kind: 'folder', label: 'New folder (3)' },
